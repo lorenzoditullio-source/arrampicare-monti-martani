@@ -10,7 +10,7 @@ images:
     caption: Profilo della Penna della Rocca (707 m) dalla conca ternana
 ---
 
-La catena dei Monti Martani si sviluppa con una direttrice prevalente nord-sud per circa 45 chilometri nelle province di Terni e Perugia. È delimitata a est dalla Valle Umbra e dalla ValSerra, a ovest dalla valle del fiume Tevere e del torrente Naia, e a sud dalla Conca Ternana.
+La catena dei Monti Martani si sviluppa con una direttrice prevalente nord-sud per circa 45 chilometri nelle province di Terni e Perugia. È delimitata a est dalla Valle Umbra e dalla Valserra, a ovest dalla valle del fiume Tevere e del torrente Naia, e a sud dalla Conca Ternana.
 
 Nella porzione meridionale, cime come il Monte di Torre Maggiore (1121 m), la Penna della Rocca e il Colle Zannuto espongono speroni e placche calcaree ben esposte al sole, ideali sia per l'arrampicata sportiva monotiro che per vie multipitch.
 

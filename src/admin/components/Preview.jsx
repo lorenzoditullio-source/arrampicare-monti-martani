@@ -8,7 +8,7 @@ import { PhotoThumb } from './PhotoPicker.jsx';
 import { SketchPreview } from './RouteEditor.jsx';
 import { gradeColors } from './RoutesList.jsx';
 import { photoName } from '../lib/content.js';
-import { cragStats } from '../../lib/crag.js';
+import { cragStats, cragLength } from '../../lib/crag.js';
 import { GradeChart, GradeRange } from './GradeChart.jsx';
 
 function PreviewDialog({ title, onClose, children }) {
@@ -47,7 +47,7 @@ const Badge = ({ grade, children }) => (
 export function RoutePreviewDialog({ gh, data: r, onClose }) {
   const crag = r.type === 'falesia';
   const facts = crag
-    ? [[cragStats(r.cragRoutes) ? 'Vie' : 'Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
+    ? [[cragStats(r.cragRoutes) ? 'Vie' : 'Sviluppo', cragLength(r.cragRoutes || [], r.length)], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
     : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
   const hasGps = typeof r.gps?.lat === 'number' && typeof r.gps?.lng === 'number';
   const [openPitch, setOpenPitch] = useState(0);

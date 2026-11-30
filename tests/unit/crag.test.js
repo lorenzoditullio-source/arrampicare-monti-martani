@@ -56,3 +56,12 @@ test('falesia senza elenco usa il grado scritto; via multipitch il grado massimo
   assert.equal(f.label, '6a – 7a');
   assert.ok(f.min < f.max);
 });
+
+test('sviluppo di una falesia calcolato dall\'elenco vie', async () => {
+  const { cragLength } = await import('../../src/lib/crag.js');
+  const r = n => Array.from({ length: n }, (_, i) => ({ name: `Via ${i}`, grade: '6a' }));
+  assert.equal(cragLength(r(39), '59 vie (6 settori)'), '39 vie (6 settori)');
+  assert.equal(cragLength([{ name: 'Lo spigolo L1' }, { name: 'Lo spigolo L2' }, { name: 'Cactus' }], '11 vie (12 tiri)'), '2 vie (3 tiri)');
+  assert.equal(cragLength([{ name: 'A' }], ''), '1 via');
+  assert.equal(cragLength([], 'Settore monotiri'), 'Settore monotiri');
+});
