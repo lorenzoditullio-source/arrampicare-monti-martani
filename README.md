@@ -11,9 +11,49 @@ falesie, capitoli introduttivi illustrati e mappa degli accessi.
 
 ---
 
-## Aggiornare la guida (senza programmare)
+## Editor della guida
 
-Tutti i contenuti sono file di testo in `src/content/`. Si possono modificare direttamente
+🔒 **https://lorenzoditullio-source.github.io/arrampicare-monti-martani/admin/**
+
+Un pannello web, protetto da password, per modificare la guida da computer o da smartphone:
+
+- **Vie e falesie**: tutti i campi della scheda, tiri, vie della falesia, foto (anche scattate
+  dal telefono), coordinate GPS scelte sulla mappa; controlli in tempo reale prima del salvataggio.
+- **Schizzo della via**: tracciato disegnato a mano libera, ritocco dei punti, soste agganciate
+  al tracciato e collegate ai tiri, foto della parete come sfondo con zoom.
+- **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
+  trascinandoli, toccando la mappa o con la posizione GPS del telefono.
+- **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
+
+Ogni salvataggio diventa un commit su GitHub e il sito si aggiorna in circa 2 minuti; in alto
+a destra l'editor mostra lo stato della pubblicazione. Se un file è stato modificato altrove
+dopo averlo aperto, l'editor non lo sovrascrive e chiede di ricaricare.
+
+### Primo accesso (una volta sola)
+
+1. Apri `/admin/`: compare **Configura l'accesso**.
+2. Crea su GitHub una chiave *fine-grained* (il link nella pagina precompila i campi):
+   - *Repository access*: solo `arrampicare-monti-martani`
+   - *Permissions*: **Contents → Read and write**, **Actions → Read-only**
+   - scadenza: fino a un anno (alla scadenza basta crearne una nuova e ripetere la configurazione)
+3. Incolla la chiave, scegli la password dell'editor (almeno 12 caratteri) e premi **Salva e entra**.
+
+### Come è protetto
+
+- La chiave GitHub viene **cifrata con la password** (PBKDF2-SHA256 con 600.000 iterazioni +
+  AES-256-GCM) direttamente nel browser e salvata in `public/admin/accesso.json`.
+  Il file è pubblico, ma senza password è inutilizzabile: scegli una password lunga.
+- La chiave in chiaro esiste solo nella memoria della scheda del browser durante la sessione
+  e sparisce chiudendola.
+- La chiave può solo leggere/scrivere i file di questo repository e leggere lo stato delle
+  pubblicazioni: nessun altro accesso al tuo account GitHub.
+- Se pensi che la password sia stata scoperta: **revoca la chiave** su GitHub
+  (Settings → Developer settings → Personal access tokens) e ripeti la configurazione.
+- La password si cambia da **Impostazioni** nell'editor.
+
+## Aggiornare la guida senza editor
+
+Tutti i contenuti sono file di testo in `src/content/`. Si possono modificare anche direttamente
 da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il sito si aggiorna da solo.
 
 | Cosa | Dove | Formato |
@@ -36,7 +76,9 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
    - `protectionCategory`: `sport` oppure `trad`
    - `ordine`: posizione nell'elenco (le vie esistenti usano 10, 20, 30…)
    - `gps`: `lat` e `lng` in gradi decimali, `note` facoltativa
-   - per le multipitch: `pitches` (tiri) e `svgPath` (soste dello schizzo, `x` 0–240 e `y` 0–230)
+   - per le multipitch: `pitches` (tiri), `svgPath` (soste dello schizzo, `x` 0–240 e `y` 0–230),
+     facoltativi `route` (tracciato disegnato, lista di punti `[x, y]`) e `sketchPhoto`
+     (foto di sfondo dello schizzo con `zoom` e punto fermo `x`/`y` in %): conviene usare l'editor
    - per le falesie: `season`, `altitude` e `cragRoutes`
 3. Per una foto: caricala in `src/assets/foto/` e scrivi
    `photo: { src: ../../assets/foto/nome-file.jpg, caption: Didascalia }`.
@@ -112,6 +154,8 @@ npm run build:icons   # rigenera le icone da tools/build-icons.mjs
 | `src/pages/` | Pagine: home, introduzione, elenco, scheda via, 404 |
 | `src/layouts/`, `src/components/` | Layout comune, scheda nell'elenco, foto ottimizzata |
 | `src/scripts/` | JavaScript lato browser: progressi, filtri, mappa, PWA |
+| `src/admin/`, `src/pages/admin/` | Editor (Preact): accesso cifrato, client GitHub, moduli, mappa, schizzo |
+| `src/lib/sketch.js` | Geometria dello schizzo, condivisa tra guida ed editor |
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone e manifest dell'app |

@@ -45,6 +45,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin === self.location.origin) {
     if (!url.pathname.startsWith(BASE)) return;
+    if (url.pathname.startsWith(BASE + 'admin/')) return; // editor: sempre dalla rete
     if (req.mode === 'navigate') {
       event.respondWith(networkFirstPage(req));
     } else if (/\.(webp|avif|jpe?g|png|gif)$/i.test(url.pathname) && !url.pathname.startsWith(BASE + 'icons/')) {

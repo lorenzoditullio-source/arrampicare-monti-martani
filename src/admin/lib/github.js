@@ -1,0 +1,124 @@
+// Client minimo per l'API REST di GitHub (lettura file, commit, stato pubblicazione).
+const API = 'https://api.github.com';
+
+export class GitHubError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const b64FromText = text => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+
+export function createGitHub({ token, owner, repo, branch = 'main' }) {
+  const base = `${API}/repos/${owner}/${repo}`;
+
+  async function request(path, { method = 'GET', body, accept = 'application/vnd.github+json', raw = false } = {}) {
+    const res = await fetch(path.startsWith('http') ? path : `${base}${path}`, {
+      method,
+      headers: {
+        Accept: accept,
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      let msg = `GitHub ha risposto ${res.status}`;
+      try { const j = await res.json(); if (j.message) msg += `: ${j.message}`; } catch { /* corpo non JSON */ }
+      if (res.status === 401) msg = 'La chiave GitHub non è valida o è scaduta: aggiornala nelle impostazioni dell\'editor.';
+      if (res.status === 403 && /rate limit/i.test(msg)) msg = 'Troppe richieste a GitHub: riprova tra qualche minuto.';
+      throw new GitHubError(msg, res.status);
+    }
+    if (raw === 'blob') return res.blob();
+    if (raw) return res.text();
+    return res.status === 204 ? null : res.json();
+  }
+
+  return {
+    owner, repo, branch,
+
+    /** Verifica la chiave e restituisce i permessi sul repository. */
+    async checkAccess() {
+      const r = await request('');
+      return { canWrite: !!(r.permissions && r.permissions.push), private: r.private, defaultBranch: r.default_branch };
+    },
+
+    /** Elenco completo dei file del ramo con il loro sha. */
+    async tree() {
+      const ref = await request(`/git/ref/heads/${branch}`);
+      const commitSha = ref.object.sha;
+      const t = await request(`/git/trees/${commitSha}?recursive=1`);
+      const files = new Map();
+      for (const e of t.tree) if (e.type === 'blob') files.set(e.path, e.sha);
+      return { commitSha, files };
+    },
+
+    async readText(path) {
+      return request(`/contents/${encodeURI(path)}?ref=${branch}`, { accept: 'application/vnd.github.raw', raw: true });
+    },
+
+    async readBlob(path) {
+      return request(`/contents/${encodeURI(path)}?ref=${branch}`, { accept: 'application/vnd.github.raw', raw: 'blob' });
+    },
+
+    /**
+     * Un solo commit con più file.
+     * changes: [{ path, text }] | [{ path, base64 }] | [{ path, delete: true }]
+     * expected: Map(path → sha letto all'apertura) per non sovrascrivere modifiche fatte altrove.
+     */
+    async commit(changes, message, expected = new Map()) {
+      const ref = await request(`/git/ref/heads/${branch}`);
+      const parentSha = ref.object.sha;
+      const parent = await request(`/git/commits/${parentSha}`);
+
+      if (expected.size) {
+        const t = await request(`/git/trees/${parentSha}?recursive=1`);
+        const current = new Map(t.tree.filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
+        for (const [path, sha] of expected) {
+          if ((current.get(path) || null) !== (sha || null)) {
+            throw new GitHubError(`Il file ${path} è stato modificato da un'altra parte dopo che l'hai aperto. Ricarica l'editor per vedere la versione aggiornata.`, 409);
+          }
+        }
+      }
+
+      const entries = [];
+      for (const c of changes) {
+        if (c.delete) {
+          entries.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+        } else {
+          const blob = await request('/git/blobs', {
+            method: 'POST',
+            body: { content: c.base64 ?? b64FromText(c.text), encoding: 'base64' },
+          });
+          entries.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
+        }
+      }
+      const tree = await request('/git/trees', { method: 'POST', body: { base_tree: parent.tree.sha, tree: entries } });
+      const commit = await request('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [parentSha] } });
+      try {
+        await request(`/git/refs/heads/${branch}`, { method: 'PATCH', body: { sha: commit.sha, force: false } });
+      } catch (e) {
+        if (e.status === 422) throw new GitHubError('Qualcun altro ha salvato nello stesso momento: riprova a salvare.', 409);
+        throw e;
+      }
+      return commit.sha;
+    },
+
+    /** Stato della pubblicazione (GitHub Actions) per un commit. */
+    async publishStatus(sha) {
+      const r = await request(`/actions/runs?head_sha=${sha}&per_page=5`);
+      const run = (r.workflow_runs || [])[0];
+      if (!run) return { state: 'queued' };
+      if (run.status !== 'completed') return { state: 'running', url: run.html_url };
+      return { state: run.conclusion === 'success' ? 'success' : 'failure', url: run.html_url };
+    },
+  };
+}

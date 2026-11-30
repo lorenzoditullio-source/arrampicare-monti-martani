@@ -1,0 +1,349 @@
+// Modifica (o creazione) di una via / falesia.
+import { useMemo, useState } from 'preact/hooks';
+import { Button, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
+import { PhotoField, PhotoThumb } from './PhotoPicker.jsx';
+import { GpsPickerDialog } from './GpsPicker.jsx';
+import { gradeColors } from './RoutesList.jsx';
+import { validateRoute } from '../lib/validate.js';
+import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
+import { photoChangesFor } from '../lib/photos.js';
+import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+
+const clone = v => JSON.parse(JSON.stringify(v ?? null));
+
+function newRoute(store) {
+  const maxOrder = Math.max(0, ...store.vie.map(r => r.data.ordine || 0));
+  const s = store.settori[0];
+  return {
+    ordine: maxOrder + 10, type: 'multipitch', sector: s ? s.id : '', sectorLabel: s ? s.data.name : '',
+    name: '', openers: '', gradeMax: '', gradeObbl: '', difficultyLevel: 'medio', length: '', pitchesCount: 1,
+    protectionType: '', protectionCategory: 'sport', exposure: '', climbTime: '', descentTime: '', gear: '',
+    gps: {}, gallery: [], summary: '', approach: '', descent: '',
+    svgPath: [], pitches: [{ num: 'L1', grade: '', length: '', bolts: '', desc: '' }],
+  };
+}
+
+/** Oggetto da salvare nel file YAML, con i campi nell'ordine abituale. */
+export function buildRouteData(d) {
+  const multi = d.type === 'multipitch';
+  const gps = {};
+  if (typeof d.gps?.lat === 'number') gps.lat = d.gps.lat;
+  if (typeof d.gps?.lng === 'number') gps.lng = d.gps.lng;
+  if (d.gps?.note && d.gps.note.trim()) gps.note = d.gps.note.trim();
+  const out = {
+    ordine: d.ordine, type: d.type, sector: d.sector, sectorLabel: d.sectorLabel, name: d.name,
+    openers: d.openers || '', gradeMax: d.gradeMax, gradeObbl: d.gradeObbl || '', difficultyLevel: d.difficultyLevel,
+    length: d.length || '', pitchesCount: multi ? (d.pitches || []).length : (Number(d.pitchesCount) || 0),
+    protectionType: d.protectionType || '', protectionCategory: d.protectionCategory, exposure: d.exposure || '',
+  };
+  if (multi) { out.climbTime = d.climbTime || ''; out.descentTime = d.descentTime || ''; }
+  else { out.season = d.season || ''; out.altitude = d.altitude || ''; }
+  out.gear = d.gear || '';
+  if (Object.keys(gps).length) out.gps = gps;
+  if (d.photo && d.photo.src) out.photo = { src: d.photo.src, caption: d.photo.caption || '' };
+  const gallery = (d.gallery || []).filter(g => g && g.src);
+  if (gallery.length) out.gallery = gallery.map(g => ({ src: g.src, caption: g.caption || '' }));
+  out.summary = d.summary || '';
+  out.approach = d.approach || '';
+  out.descent = d.descent || '';
+  if (multi) {
+    if (d.sketchPhoto && d.sketchPhoto.src) out.sketchPhoto = d.sketchPhoto;
+    if (d.route && d.route.length >= 2) out.route = d.route;
+    if (d.svgPath && d.svgPath.length) out.svgPath = d.svgPath;
+    out.pitches = (d.pitches || []).map(p => ({ num: p.num, grade: p.grade, length: p.length || '', bolts: p.bolts || '', desc: p.desc || '' }));
+  } else {
+    out.cragRoutes = (d.cragRoutes || []).map(c => {
+      const r = { name: c.name, grade: c.grade, meters: c.meters || '-', stars: c.stars || '' };
+      if (c.sectorTag) r.sectorTag = c.sectorTag;
+      return r;
+    });
+  }
+  return out;
+}
+
+export function routePhotoNames(d) {
+  return [d.photo, ...(d.gallery || []), d.sketchPhoto].filter(f => f && f.src).map(f => photoName(f.src));
+}
+
+export function SketchPreview({ gh, data, class: cls = '' }) {
+  const line = sketchLine(data.route, data.svgPath);
+  const ph = data.sketchPhoto;
+  return (
+    <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230">
+      {ph && ph.src && <PhotoThumb gh={gh} name={photoName(ph.src)} size="large" style={sketchPhotoStyle(ph)} />}
+      <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" aria-hidden="true">
+        {!(ph && ph.src) && <polygon points="15,220 45,35 195,20 225,220" fill="#3a3532" stroke="#57534e" stroke-width="1" />}
+        <path d={smoothPath(line)} fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" />
+        {(data.svgPath || []).map(s => <circle cx={s.x} cy={s.y} r="5.5" fill="#1c1917" stroke="#fb923c" stroke-width="2" />)}
+      </svg>
+    </div>
+  );
+}
+
+export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: routeId }) {
+  const entry = store.vie.find(r => r.id === routeId);
+  const creating = routeId === 'nuova';
+  const [draft, setDraftState] = useState(() => clone(entry ? entry.data : newRoute(store)));
+  const [errors, setErrors] = useState([]);
+  const [busy, setBusy] = useState('');
+  const [gpsOpen, setGpsOpen] = useState(false);
+  const sectorIds = store.settori.map(s => s.id);
+  const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds), [draft]);
+
+  if (!entry && !creating) {
+    return <div><p class="mb-4">Questa scheda non esiste.</p><LinkButton href="#/vie">Torna all'elenco</LinkButton></div>;
+  }
+
+  const set = patch => { setDraftState(d => ({ ...d, ...patch })); setDirty(true); };
+  const multi = draft.type === 'multipitch';
+
+  async function doSave() {
+    const data = buildRouteData(draft);
+    const problems = validateRoute(data, sectorIds);
+    setErrors(problems);
+    if (problems.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const id = entry ? entry.id : slugify(data.name, store.vie.map(r => r.id));
+    const path = entry ? entry.path : `${PATHS.vie}/${id}.yaml`;
+    const header = entry ? entry.header : `# ${data.name}\n# Il nome del file (${id}) è l'indirizzo della scheda: /via/${id}/`;
+    const photos = routePhotoNames(data);
+    setBusy('Salvataggio…');
+    try {
+      await save({
+        changes: [{ path, text: stringifyYaml(data, header) }, ...photoChangesFor(photos)],
+        message: `${entry ? 'Aggiornata' : 'Nuova'} scheda: ${data.name}`,
+        photoNames: photos,
+        apply: s => ({
+          ...s,
+          vie: entry
+            ? s.vie.map(r => (r.id === id ? { ...r, data } : r))
+            : s.vie.concat([{ id, path, data, header }]).sort((a, b) => a.data.ordine - b.data.ordine),
+        }),
+      });
+      if (!entry) navigate(`#/vie/${id}`, { force: true });
+    } catch (e) {
+      setErrors([e.message || String(e)]);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function doDelete() {
+    if (!entry || !confirm(`Eliminare definitivamente la scheda "${entry.data.name}"? Potrai recuperarla solo dalla cronologia di GitHub.`)) return;
+    setBusy('Eliminazione…');
+    try {
+      await save({
+        changes: [{ path: entry.path, delete: true }],
+        message: `Eliminata scheda: ${entry.data.name}`,
+        apply: s => ({ ...s, vie: s.vie.filter(r => r.id !== entry.id) }),
+      });
+      navigate('#/vie', { force: true });
+    } catch (e) {
+      setErrors([e.message || String(e)]);
+      setBusy('');
+    }
+  }
+
+  const sectorOptions = store.settori.map(s => ({ value: s.id, label: `${s.data.code}. ${s.data.shortName}` }));
+  const changeSector = v => {
+    const s = store.settori.find(x => x.id === v);
+    const oldDefault = store.settori.find(x => x.id === draft.sector)?.data.name;
+    set({ sector: v, ...(s && (!draft.sectorLabel || draft.sectorLabel === oldDefault) ? { sectorLabel: s.data.name } : {}) });
+  };
+
+  return (
+    <div class="max-w-7xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="min-w-0">
+          <a href="#/vie" class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />Vie e falesie</a>
+          <h1 class="text-2xl font-extrabold tracking-tight truncate">{draft.name || (creating ? 'Nuova scheda' : 'Senza nome')}</h1>
+          {entry && <p class="text-xs text-stone-500 font-mono">/via/{entry.id}/</p>}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          {entry && <LinkButton href={`${config.siteUrl}via/${entry.id}/`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
+          <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
+        </div>
+      </div>
+
+      {errors.length > 0 && <div class="mb-4"><ErrorList errors={errors} /></div>}
+
+      <div class="flex flex-wrap gap-6 items-start">
+        <div class="flex-[999_1_620px] min-w-0 flex flex-col gap-4">
+          <Section title="Informazioni principali">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Nome della via" required class="sm:col-span-2"><TextInput value={draft.name} onInput={v => set({ name: v })} /></Field>
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-bold text-stone-700">Tipo <span class="text-rose-700">*</span></span>
+                <Segmented label="Tipo" value={draft.type} onChange={v => set({ type: v, ...(v === 'falesia' && !draft.cragRoutes ? { cragRoutes: [] } : {}), ...(v === 'multipitch' && !(draft.pitches || []).length ? { pitches: [{ num: 'L1', grade: '', length: '', bolts: '', desc: '' }] } : {}) })} options={[{ value: 'multipitch', label: 'Multipitch' }, { value: 'falesia', label: 'Falesia' }]} />
+              </div>
+              <Field label="Settore" required><Select value={draft.sector} onChange={changeSector} options={sectorOptions} /></Field>
+              <Field label="Etichetta del settore" required hint="Es. 2.1.2 Penna della Rocca — La Rocca"><TextInput value={draft.sectorLabel} onInput={v => set({ sectorLabel: v })} /></Field>
+              <Field label="Apritori / attrezzatori"><TextInput value={draft.openers} onInput={v => set({ openers: v })} /></Field>
+              <Field label="Posizione nell'elenco" hint="Le schede sono ordinate per questo numero (10, 20, 30…)"><NumberInput value={draft.ordine} onChange={v => set({ ordine: v })} /></Field>
+            </div>
+          </Section>
+
+          <Section title="Difficoltà e dati tecnici">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Field label="Grado max" required><TextInput mono value={draft.gradeMax} onInput={v => set({ gradeMax: v })} /></Field>
+              <Field label="Grado obbligatorio"><TextInput mono value={draft.gradeObbl} onInput={v => set({ gradeObbl: v })} /></Field>
+              <Field label="Difficoltà" required><Select value={draft.difficultyLevel} onChange={v => set({ difficultyLevel: v })} options={[{ value: 'facile', label: 'Facile' }, { value: 'medio', label: 'Media' }, { value: 'difficile', label: 'Difficile' }]} /></Field>
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-bold text-stone-700">Protezione <span class="text-rose-700">*</span></span>
+                <Segmented label="Protezione" value={draft.protectionCategory} onChange={v => set({ protectionCategory: v })} options={[{ value: 'sport', label: 'Sportiva' }, { value: 'trad', label: 'Trad' }]} />
+              </div>
+              <Field label="Sviluppo"><TextInput value={draft.length} onInput={v => set({ length: v })} /></Field>
+              <Field label="Esposizione"><TextInput value={draft.exposure} onInput={v => set({ exposure: v })} /></Field>
+              {multi ? (
+                <>
+                  <Field label="Tempo di salita"><TextInput value={draft.climbTime} onInput={v => set({ climbTime: v })} /></Field>
+                  <Field label="Discesa (tempo)"><TextInput value={draft.descentTime} onInput={v => set({ descentTime: v })} /></Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Stagione"><TextInput value={draft.season} onInput={v => set({ season: v })} /></Field>
+                  <Field label="Quota / avvicinamento"><TextInput value={draft.altitude} onInput={v => set({ altitude: v })} /></Field>
+                </>
+              )}
+              <Field label="Tipo di chiodatura" class="col-span-2"><TextInput value={draft.protectionType} onInput={v => set({ protectionType: v })} /></Field>
+              <Field label="Materiale" class="col-span-2"><TextInput value={draft.gear} onInput={v => set({ gear: v })} /></Field>
+              {!multi && <Field label="Numero di tiri"><NumberInput value={draft.pitchesCount} onChange={v => set({ pitchesCount: v })} /></Field>}
+            </div>
+          </Section>
+
+          <Section title="Descrizione e avvicinamento" actions={<Button variant="blue" onClick={() => setGpsOpen(true)}><Icon d={icons.pin} size={16} />Scegli il punto sulla mappa</Button>}>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field label="Descrizione breve" class="sm:col-span-3" hint="Appare nell'elenco e in cima alla scheda"><TextArea value={draft.summary} onInput={v => set({ summary: v })} /></Field>
+              <Field label="Latitudine"><NumberInput value={draft.gps?.lat} onChange={v => set({ gps: { ...draft.gps, lat: v } })} /></Field>
+              <Field label="Longitudine"><NumberInput value={draft.gps?.lng} onChange={v => set({ gps: { ...draft.gps, lng: v } })} /></Field>
+              <Field label="Nota sul punto"><TextInput value={draft.gps?.note} onInput={v => set({ gps: { ...draft.gps, note: v } })} /></Field>
+              <Field label="Avvicinamento" class="sm:col-span-3"><TextArea value={draft.approach} onInput={v => set({ approach: v })} /></Field>
+              <Field label="Discesa / calata" class="sm:col-span-3"><TextArea value={draft.descent} onInput={v => set({ descent: v })} /></Field>
+            </div>
+          </Section>
+
+          {multi ? (
+            <Section title={`Tiri (${(draft.pitches || []).length})`}>
+              <Repeater
+                items={draft.pitches || []}
+                onChange={v => set({ pitches: v })}
+                itemLabel={i => `tiro ${i + 1}`}
+                addLabel="Aggiungi tiro"
+                newItem={i => ({ num: `L${i + 1}`, grade: '', length: '', bolts: '', desc: '' })}
+                renderItem={(p, upd) => (
+                  <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                    <Field label="Tiro"><TextInput value={p.num} onInput={v => upd({ ...p, num: v })} /></Field>
+                    <Field label="Grado"><TextInput mono value={p.grade} onInput={v => upd({ ...p, grade: v })} /></Field>
+                    <Field label="Lunghezza"><TextInput value={p.length} onInput={v => upd({ ...p, length: v })} /></Field>
+                    <Field label="Protezioni"><TextInput value={p.bolts} onInput={v => upd({ ...p, bolts: v })} /></Field>
+                    <Field label="Descrizione" class="col-span-2 md:col-span-4"><TextArea rows={2} value={p.desc} onInput={v => upd({ ...p, desc: v })} /></Field>
+                  </div>
+                )}
+              />
+            </Section>
+          ) : (
+            <Section title={`Vie della falesia (${(draft.cragRoutes || []).length})`}>
+              <Repeater
+                items={draft.cragRoutes || []}
+                onChange={v => set({ cragRoutes: v })}
+                itemLabel={i => `via ${i + 1}`}
+                addLabel="Aggiungi via"
+                empty="Nessuna via tabellata."
+                newItem={() => ({ name: '', grade: '', meters: '-', stars: '' })}
+                renderItem={(c, upd) => (
+                  <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
+                    <Field label="Nome" class="col-span-2"><TextInput value={c.name} onInput={v => upd({ ...c, name: v })} /></Field>
+                    <Field label="Grado"><TextInput mono value={c.grade} onInput={v => upd({ ...c, grade: v })} /></Field>
+                    <Field label="Metri"><TextInput value={c.meters} onInput={v => upd({ ...c, meters: v })} /></Field>
+                    <Field label="Bellezza" hint="Es. +++"><TextInput mono value={c.stars} onInput={v => upd({ ...c, stars: v })} /></Field>
+                    <Field label="Settore della falesia (facoltativo)" class="col-span-2 md:col-span-5"><TextInput value={c.sectorTag} onInput={v => upd({ ...c, sectorTag: v || undefined })} /></Field>
+                  </div>
+                )}
+              />
+            </Section>
+          )}
+
+          {multi && (
+            <Section title="Schizzo delle soste">
+              <div class="flex flex-wrap gap-4 items-center">
+                <SketchPreview gh={gh} data={draft} class="w-32 rounded-xl shrink-0" />
+                <p class="flex-1 min-w-[220px] text-sm text-stone-600">
+                  {(draft.route || []).length >= 2 ? 'Tracciato disegnato' : 'Segmenti tra le soste'}
+                  {draft.sketchPhoto?.src ? ' sulla foto della parete' : ' sulla parete stilizzata'}, {(draft.svgPath || []).length} soste.
+                </p>
+                {entry
+                  ? <LinkButton variant="dark" href={`#/vie/${entry.id}/schizzo`}>Modifica lo schizzo</LinkButton>
+                  : <span class="text-xs text-stone-500">Salva la scheda per disegnare lo schizzo.</span>}
+              </div>
+            </Section>
+          )}
+
+          <Section title="Foto">
+            <div class="flex flex-col gap-5">
+              <PhotoField gh={gh} store={store} label="Foto principale" value={draft.photo} onChange={v => set({ photo: v })} />
+              <div class="flex flex-col gap-2">
+                <span class="text-[13px] font-bold text-stone-700">Galleria</span>
+                <Repeater
+                  items={draft.gallery || []}
+                  onChange={v => set({ gallery: v })}
+                  itemLabel={i => `foto ${i + 1} della galleria`}
+                  addLabel="Aggiungi foto alla galleria"
+                  empty="Nessuna foto in galleria."
+                  newItem={() => ({ src: '', caption: '' })}
+                  renderItem={(g, upd) => <PhotoField gh={gh} store={store} label="" allowRemove={false} value={g.src ? g : undefined} onChange={v => upd(v || { src: '', caption: '' })} />}
+                />
+              </div>
+            </div>
+          </Section>
+
+          {entry && (
+            <div class="pt-2">
+              <Button variant="danger" onClick={doDelete} disabled={!!busy}><Icon d={icons.trash} size={16} />Elimina questa scheda</Button>
+            </div>
+          )}
+        </div>
+
+        <aside class="flex-[1_1_320px] max-w-md w-full flex flex-col gap-4 lg:sticky lg:top-24">
+          <div class="bg-white border border-stone-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold tracking-wider uppercase text-stone-500 mb-2.5">Anteprima nell'elenco</div>
+            <div class="border border-stone-200 rounded-2xl p-4">
+              <div class="flex justify-between gap-2 mb-1.5">
+                <span class="text-[11px] font-bold tracking-wide uppercase text-stone-500 line-clamp-1">{draft.sectorLabel}</span>
+                <span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${gradeColors(draft.gradeMax)}`}>{draft.gradeMax || '—'}</span>
+              </div>
+              <div class="text-base font-extrabold mb-1">{draft.name || 'Senza nome'}</div>
+              <p class="text-[13px] text-stone-600 line-clamp-2 mb-3">{draft.summary}</p>
+              <div class="flex gap-2 items-center pt-2.5 border-t border-stone-100 text-xs">
+                <span class={`font-bold px-2 py-0.5 rounded-md ${multi ? 'bg-orange-50 text-orange-800' : 'bg-blue-50 text-blue-700'}`}>
+                  {multi ? `${(draft.pitches || []).length} ${(draft.pitches || []).length === 1 ? 'tiro' : 'tiri'}` : 'Falesia'}
+                </span>
+                <span class="font-semibold text-stone-500">{draft.length}</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white border border-stone-200 rounded-2xl p-4">
+            <div class="text-[11px] font-bold tracking-wider uppercase text-stone-500 mb-2.5">Controlli prima della pubblicazione</div>
+            {liveErrors.length === 0
+              ? <p class="flex items-center gap-2 text-sm text-emerald-800"><span class="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center"><Icon d={icons.check} size={14} stroke={3} /></span>Tutto a posto</p>
+              : <ul class="flex flex-col gap-2 text-sm">{liveErrors.map(e => <li class="flex gap-2"><span class="shrink-0 w-6 h-6 rounded-full bg-rose-100 text-rose-700 font-extrabold flex items-center justify-center" aria-hidden="true">!</span><span class="text-stone-700">{e}</span></li>)}</ul>}
+          </div>
+          <div class="bg-stone-900 text-stone-200 rounded-2xl p-4 text-[13px] leading-relaxed">
+            <div class="font-extrabold text-white mb-1">Cosa succede quando salvi</div>
+            L'editor aggiorna <span class="font-mono text-xs text-orange-300">{entry ? entry.path.replace('src/content/', '') : 'una nuova scheda'}</span> su GitHub. Il sito si ricostruisce e si aggiorna in circa 2 minuti.
+          </div>
+        </aside>
+      </div>
+
+      <MobileSaveBar onSave={doSave} busy={busy} />
+
+      {gpsOpen && (
+        <GpsPickerDialog
+          lat={draft.gps?.lat}
+          lng={draft.gps?.lng}
+          center={store.guida?.data.mapCenter || { lat: 42.6075, lng: 12.6065, zoom: 14 }}
+          onClose={() => setGpsOpen(false)}
+          onPick={(lat, lng) => { set({ gps: { ...draft.gps, lat, lng } }); setGpsOpen(false); }}
+        />
+      )}
+    </div>
+  );
+}

@@ -105,6 +105,16 @@ const vie = defineCollection({
         climbTime: z.string().default(''),
         descentTime: z.string().default(''),
         svgPath: z.array(puntoSchizzo).default([]),
+        // Tracciato disegnato a mano nell'editor (punti x 0–240, y 0–230).
+        // Se manca, lo schizzo unisce le soste con segmenti.
+        route: z.array(z.tuple([z.number().min(0).max(240), z.number().min(0).max(230)])).default([]),
+        // Foto della parete come sfondo dello schizzo (zoom e punto fermo in %)
+        sketchPhoto: z.object({
+          src: image(),
+          zoom: z.number().min(1).max(6).default(1),
+          x: z.number().min(0).max(100).default(50),
+          y: z.number().min(0).max(100).default(50),
+        }).optional(),
         pitches: z.array(tiro).min(1, 'Una via multipitch deve avere almeno un tiro'),
       }),
       z.object({

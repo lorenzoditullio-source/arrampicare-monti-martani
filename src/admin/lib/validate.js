@@ -1,0 +1,77 @@
+// Controlli nell'editor: rispecchiano lo schema di src/content.config.ts,
+// così gli errori si vedono prima di salvare (la build ricontrolla comunque).
+
+const empty = v => v === undefined || v === null || String(v).trim() === '';
+const isNum = v => typeof v === 'number' && !isNaN(v);
+
+export function validateRoute(d, sectorIds) {
+  const e = [];
+  if (empty(d.name)) e.push('Manca il nome della via');
+  if (!['multipitch', 'falesia'].includes(d.type)) e.push('Tipo non valido');
+  if (empty(d.sector) || !sectorIds.includes(d.sector)) e.push('Scegli un settore valido');
+  if (empty(d.sectorLabel)) e.push("Manca l'etichetta del settore");
+  if (empty(d.gradeMax)) e.push('Manca il grado massimo');
+  if (!['facile', 'medio', 'difficile'].includes(d.difficultyLevel)) e.push('Scegli la difficoltà');
+  if (!['sport', 'trad'].includes(d.protectionCategory)) e.push('Scegli il tipo di protezione');
+  if (!isNum(d.ordine)) e.push('La posizione nell\'elenco deve essere un numero');
+  const g = d.gps || {};
+  if (isNum(g.lat) !== isNum(g.lng)) e.push('Le coordinate GPS richiedono sia latitudine sia longitudine');
+  if (isNum(g.lat) && (g.lat < -90 || g.lat > 90)) e.push('Latitudine fuori intervallo');
+  if (isNum(g.lng) && (g.lng < -180 || g.lng > 180)) e.push('Longitudine fuori intervallo');
+  if (d.type === 'multipitch') {
+    const pitches = d.pitches || [];
+    if (!pitches.length) e.push('Una via multipitch deve avere almeno un tiro');
+    pitches.forEach((p, i) => {
+      if (empty(p.num)) e.push(`Tiro ${i + 1}: manca il nome (es. L${i + 1})`);
+      if (empty(p.grade)) e.push(`Tiro ${i + 1}: manca il grado`);
+    });
+    (d.svgPath || []).forEach((s, i) => {
+      if (s.pitchIndex !== undefined && s.pitchIndex >= pitches.length) e.push(`Schizzo: la sosta ${i + 1} è collegata a un tiro che non esiste`);
+    });
+  } else {
+    (d.cragRoutes || []).forEach((r, i) => {
+      if (empty(r.name)) e.push(`Via ${i + 1} della falesia: manca il nome`);
+      if (empty(r.grade)) e.push(`Via ${i + 1} della falesia: manca il grado`);
+    });
+  }
+  [d.photo, ...(d.gallery || [])].filter(Boolean).forEach(f => { if (empty(f.src)) e.push('Una foto non ha il file'); });
+  return e;
+}
+
+export function validatePoint(d, sectorIds) {
+  const e = [];
+  if (empty(d.title)) e.push('Manca il titolo');
+  if (empty(d.code)) e.push('Manca il codice');
+  if (!['settore', 'parcheggio'].includes(d.kind)) e.push('Tipo non valido');
+  if (!isNum(d.lat) || d.lat < -90 || d.lat > 90) e.push('Latitudine non valida');
+  if (!isNum(d.lng) || d.lng < -180 || d.lng > 180) e.push('Longitudine non valida');
+  if (d.sector && !sectorIds.includes(d.sector)) e.push('Settore collegato non valido');
+  return e;
+}
+
+export function validateChapter(d) {
+  const e = [];
+  if (empty(d.title)) e.push('Manca il titolo');
+  if (!isNum(d.ordine)) e.push('La posizione deve essere un numero');
+  return e;
+}
+
+export function validateSector(d) {
+  const e = [];
+  ['code', 'name', 'shortName', 'exposure', 'approachTime', 'parkingName'].forEach(k => {
+    if (empty(d[k])) e.push(`Campo obbligatorio vuoto: ${k}`);
+  });
+  if (!isNum(d.ordine)) e.push('La posizione deve essere un numero');
+  return e;
+}
+
+export function validateGuide(d) {
+  const e = [];
+  ['title', 'shortTitle', 'edition', 'license', 'author', 'area', 'tagline'].forEach(k => {
+    if (empty(d[k])) e.push(`Campo obbligatorio vuoto: ${k}`);
+  });
+  const c = d.mapCenter || {};
+  if (!isNum(c.lat) || !isNum(c.lng)) e.push('Centro mappa non valido');
+  if (!isNum(c.zoom) || c.zoom < 1 || c.zoom > 18) e.push('Zoom della mappa tra 1 e 18');
+  return e;
+}
