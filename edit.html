@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Editor Visuale — Arrampicare nei Monti Martani</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body class="bg-stone-100 text-stone-900 pb-20">
   <header class="bg-stone-900 text-white px-6 py-4 sticky top-0 z-50 shadow-md flex flex-wrap justify-between items-center gap-4">
@@ -66,28 +67,48 @@
       reader.readAsText(file);
     }
 
+    // Trova l'array `const <varName> = [...]` in index.html.
+    // Ignora le parentesi dentro le stringhe (es. un testo con "[nota]") e
+    // legge i dati come JSON, senza eseguire codice.
     function extractArray(source, varName) {
       const marker = `const ${varName} = [`;
       const start = source.indexOf(marker);
       if (start === -1) return null;
-      let idx = source.indexOf('[', start);
+      const idx = source.indexOf('[', start);
       let depth = 0;
+      let quote = null;
       for (let i = idx; i < source.length; i++) {
-        if (source[i] === '[') depth++;
-        else if (source[i] === ']') {
-          depth--;
-          if (depth === 0) {
-            const arrCode = source.slice(idx, i + 1);
-            return { start: idx, end: i + 1, value: (new Function('return ' + arrCode))() };
+        const c = source[i];
+        if (quote) {
+          if (c === '\\') i++;            // salta il carattere con escape
+          else if (c === quote) quote = null;
+          continue;
+        }
+        if (c === '"' || c === "'" || c === '`') quote = c;
+        else if (c === '[') depth++;
+        else if (c === ']' && --depth === 0) {
+          const arrCode = source.slice(idx, i + 1);
+          let value;
+          try {
+            value = JSON.parse(arrCode);
+          } catch (e) {
+            throw new Error(`I dati "${varName}" in index.html non sono JSON valido: ${e.message}`);
           }
+          return { start: idx, end: i + 1, value };
         }
       }
       return null;
     }
 
     function parseDataFromHtml() {
-      const chObj = extractArray(rawHtml, 'introChapters');
-      const rtObj = extractArray(rawHtml, 'routesData');
+      let chObj, rtObj;
+      try {
+        chObj = extractArray(rawHtml, 'introChapters');
+        rtObj = extractArray(rawHtml, 'routesData');
+      } catch (e) {
+        alert(e.message);
+        return;
+      }
       if (!chObj || !rtObj) {
         alert("Impossibile trovare i dati nel file HTML selezionato.");
         return;
@@ -232,7 +253,8 @@
         protectionType: 'Fix inox',
         protectionCategory: 'sport',
         exposure: 'Sud-Ovest',
-        climbTime: 'Primavera - Autunno',
+        climbTime: '2h',
+        descentTime: '30 min',
         gpsCoords: '42.6008, 12.6273',
         photoUrl: 'images/image5.jpg',
         photoCaption: 'Didascalia immagine',
@@ -240,9 +262,13 @@
         approach: 'Descrizione avvicinamento...',
         gear: '12 rinvii, corde da 60m',
         descent: 'Calata in doppia sulla via',
-        description: 'Descrizione generale della via...',
+        summary: 'Descrizione generale della via...',
+        svgPath: [
+          { x: 60, y: 205, label: 'Attacco' },
+          { x: 120, y: 120, label: 'S1', pitchIndex: 0 }
+        ],
         pitches: [
-          { num: 'L1', grade: '5c', length: '30 m', desc: 'Primo tiro...' }
+          { num: 'L1', grade: '5c', length: '30 m', bolts: 'Fix', desc: 'Primo tiro...' }
         ]
       });
       renderAll();
