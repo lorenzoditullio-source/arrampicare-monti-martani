@@ -85,6 +85,16 @@ const mapData = {
       </div>
     </section>
 
+    <aside id="install-banner" hidden aria-label="Installa la guida" class="mx-4 mt-4 rounded-3xl border-2 border-orange-300 bg-white p-4 flex items-center gap-3 shadow-2xs">
+      <img src={url('icons/icon-192.png')} alt="" width="44" height="44" class="w-11 h-11 rounded-2xl shrink-0" />
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-extrabold text-stone-900 leading-tight">Mettila sulla Home del telefono</p>
+        <p class="text-xs text-stone-600 mt-0.5">Si apre con un tocco e funziona anche senza campo.</p>
+      </div>
+      <a href={url('aiuto/#installa')} class="shrink-0 text-xs font-extrabold text-white bg-orange-600 hover:bg-orange-500 rounded-xl px-3 py-2.5 no-underline">Come fare</a>
+      <button type="button" data-install-banner-close aria-label="Non mostrare più" class="shrink-0 w-8 h-8 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 text-sm font-bold">✕</button>
+    </aside>
+
     {recentAlerts.length > 0 && (
       <section aria-labelledby="avvisi-title" class="px-4 pt-6">
         <h2 id="avvisi-title" class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>

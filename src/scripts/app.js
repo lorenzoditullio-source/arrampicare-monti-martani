@@ -293,20 +293,25 @@ function updateOnlineIndicator() {
   }
 }
 
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const showInstallButton = show => document.getElementById('install-app-btn')?.classList.toggle('hidden', !show);
 
-async function installApp() {
+/** Vero se il browser permette di installare con un tocco (Chrome, Edge su Android e computer) */
+export const canPromptInstall = () => !!pwa.installPrompt;
+
+export async function installApp() {
   if (pwa.installPrompt) {
     pwa.installPrompt.prompt();
     const { outcome } = await pwa.installPrompt.userChoice;
     pwa.installPrompt = null;
     if (outcome === 'accepted') showInstallButton(false);
-  } else if (isIOS()) {
-    showToast('Su iPhone: tocca Condividi ⬆️ e poi "Aggiungi alla schermata Home"');
+    document.dispatchEvent(new CustomEvent('install-changed'));
   } else {
-    showToast('Usa il menu del browser → "Installa app" o "Aggiungi a schermata Home"');
+    // iPhone e browser senza installazione automatica: istruzioni passo passo
+    const target = `${BASE}aiuto/#installa`;
+    if (location.pathname === `${BASE}aiuto/`) document.getElementById('installa')?.scrollIntoView({ behavior: 'smooth' });
+    else location.href = target;
   }
 }
 
@@ -314,9 +319,11 @@ window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   pwa.installPrompt = e;
   showInstallButton(!isStandalone());
+  document.dispatchEvent(new CustomEvent('install-changed'));
 });
 window.addEventListener('appinstalled', () => {
   showInstallButton(false);
+  document.dispatchEvent(new CustomEvent('install-changed'));
   showToast('Guida installata! La trovi tra le app ⛰️');
 });
 
@@ -374,7 +381,19 @@ function init() {
 
   document.getElementById('install-app-btn')?.addEventListener('click', installApp);
   document.getElementById('offline-photos-btn')?.addEventListener('click', downloadPhotos);
-  if (isIOS() && !isStandalone()) showInstallButton(true);
+  // "Installa" sempre visibile finché la guida non è installata: con un tocco dove il browser lo
+  // permette, altrimenti porta alle istruzioni passo passo
+  if (!isStandalone()) showInstallButton(true);
+
+  // Invito a installare nella Home (chiudibile, non torna più)
+  const banner = document.getElementById('install-banner');
+  if (banner && !isStandalone() && !loadStored('martani_install_banner_closed', false)) {
+    banner.hidden = false;
+    banner.querySelector('[data-install-banner-close]')?.addEventListener('click', () => {
+      banner.hidden = true;
+      storeJSON('martani_install_banner_closed', true);
+    });
+  }
 
   window.addEventListener('online', updateOnlineIndicator);
   window.addEventListener('offline', updateOnlineIndicator);
