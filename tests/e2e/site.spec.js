@@ -253,6 +253,32 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
   await expect(page.locator('[data-total-done]')).toHaveText('1');
 });
 
+test('come si usa: istruzioni per installare sulla Home e invito nella Home', async ({ page }) => {
+  await page.goto('./');
+  const banner = page.locator('#install-banner');
+  await expect(banner).toBeVisible();
+  await banner.getByRole('link', { name: 'Come fare' }).click();
+  await expect(page).toHaveURL(/aiuto\/#installa$/);
+  // Su iPhone si apre la scheda iPhone con il passo "Aggiungi alla schermata Home"
+  await expect(page.locator('#tab-iphone')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#panel-iphone')).toContainText('Aggiungi alla schermata Home');
+  await page.click('#tab-android');
+  await expect(page.locator('#panel-android')).toBeVisible();
+  await expect(page.locator('#panel-iphone')).toBeHidden();
+  // Le sezioni si aprono anche da link diretto
+  await page.goto('aiuto/#salite');
+  await expect(page.locator('details#salite')).toHaveAttribute('open', '');
+  // Il pulsante "Installa" in alto porta alle istruzioni
+  await page.goto('vie/');
+  await page.click('#install-app-btn');
+  await expect(page).toHaveURL(/aiuto\/#installa$/);
+  // L'invito chiuso non torna più
+  await page.goto('./');
+  await page.click('[data-install-banner-close]');
+  await page.reload();
+  await expect(page.locator('#install-banner')).toBeHidden();
+});
+
 test('segnalazioni, condivisione e Google', async ({ page, request }) => {
   const r = routeWithPitches;
   await page.goto(`via/${r.id}/`);

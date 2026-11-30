@@ -145,3 +145,16 @@ html[data-theme='dark'] .todo-switch { background: #57534e; }
 html[data-theme='dark'] dialog { background-color: #1c1917; color: #f5f5f4; }
 /* Un elemento nascosto resta nascosto anche se ha una classe di layout (flex, grid…) */
 [hidden] { display: none !important; }
+
+/* Pagina "Come si usa" */
+.install-tab { font-size: 12px; font-weight: 700; padding: 8px 4px; border-radius: 12px; color: #57534e; }
+.install-tab[aria-selected='true'] { background: #fff; color: #1c1917; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+html[data-theme='dark'] .install-tab { color: #a8a29e; }
+html[data-theme='dark'] .install-tab[aria-selected='true'] { background: #44403c; color: #fafaf9; }
+.install-steps { counter-reset: step; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5; }
+.install-steps > li { counter-increment: step; position: relative; padding-left: 38px; min-height: 28px; }
+.install-steps > li::before { content: counter(step); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 99px; background: #ea580c; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.install-key { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 5px; margin: 0 2px; border-radius: 7px; border: 1px solid #d6d3d1; background: #fafaf9; color: #1c1917; font-weight: 700; vertical-align: middle; }
+html[data-theme='dark'] .install-key { background: #292524; border-color: #44403c; color: #f5f5f4; }
+.help-item[open] .details-arrow { transform: rotate(180deg); }
+.help-item summary::-webkit-details-marker { display: none; }
