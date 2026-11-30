@@ -24,16 +24,40 @@ gps:
 summary: Via storica ottima per chi inizia ad arrampicare da capocordata su terreno alpinistico con possibilità di varianti di difficoltà superiore.
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, proseguendo sul ghiaione verso sinistra fino al margine sinistro della falesia della Rocca (15 min).
 descent: Entrare nella Rocca e imboccare il canalone di destra seguendo tracce di sentiero fino alla base della parete (circa 15 minuti).
+sketchPhoto:
+  src: ../../assets/foto/la-rocca-panoramica-vie.jpg
+  zoom: 1
+  x: 50
+  y: 50
+route:
+  - - 97
+    - 137
+  - - 102
+    - 133
+  - - 103
+    - 117
+  - - 110
+    - 114
+  - - 107
+    - 96
+  - - 101
+    - 90
+  - - 97
+    - 76
+  - - 102
+    - 64
+  - - 101
+    - 60
 svgPath:
-  - x: 65
-    y: 205
+  - x: 97
+    y: 137
     label: Attacco
-  - x: 95
-    y: 125
+  - x: 109
+    y: 114
     label: S1
     pitchIndex: 0
-  - x: 135
-    y: 45
+  - x: 99
+    y: 84
     label: S2
     pitchIndex: 1
 pitches:
