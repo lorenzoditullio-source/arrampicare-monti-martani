@@ -3,23 +3,23 @@
 ordine: 160
 type: falesia
 sector: colle-zannuto
-sectorLabel: 3.3 Colle Zannuto — Cava di Cesi
+sectorLabel: Colle Zannuto — Cava di Cesi
 name: Falesia Antro del Drago (Accesso Vietato)
 openers: Area storica abbandonata (10 vie)
 gradeMax: N.D.
 gradeObbl: N.D.
-difficultyLevel: facile
+difficultyLevel: medio
 length: 10 vie (dismessa)
 pitchesCount: 0
 protectionType: Vecchia chiodatura da verificare
-protectionCategory: trad
+protectionCategory: sport
 exposure: Ovest
 season: Accesso Vietato
 altitude: 700 m s.l.m.
 gear: Divieto di accesso imposto dalla proprietà della cava
 gps:
-  lat: 42.6065
-  lng: 12.6069
+  lat: 42.606
+  lng: 12.6032
   note: Sopra cava dismessa S.S. 79
 summary: Falesia situata sopra la cava di Cesi dentro una grande caverna di calcare giallo-arancio. Attualmente abbandonata con divieto di accesso.
 approach: Area soggetta a divieto di accesso da parte dei responsabili della cava.
