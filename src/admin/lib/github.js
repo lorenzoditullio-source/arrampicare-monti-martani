@@ -65,6 +65,22 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
       return request(`/contents/${encodeURI(path)}?ref=${branch}`, { accept: 'application/vnd.github.raw', raw: true });
     },
 
+    /** Contenuto di un file a una certa versione (sha del commit). */
+    async readTextAt(path, ref) {
+      return request(`/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, { accept: 'application/vnd.github.raw', raw: true });
+    },
+
+    /** Versioni di un file, dalla più recente: [{ sha, message, date, author }] */
+    async fileHistory(path, perPage = 30) {
+      const list = await request(`/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=${perPage}`);
+      return list.map(c => ({
+        sha: c.sha,
+        message: (c.commit.message || '').split('\n')[0],
+        date: c.commit.author?.date || c.commit.committer?.date,
+        author: c.author?.login || c.commit.author?.name || '',
+      }));
+    },
+
     async readBlob(path) {
       return request(`/contents/${encodeURI(path)}?ref=${branch}`, { accept: 'application/vnd.github.raw', raw: 'blob' });
     },

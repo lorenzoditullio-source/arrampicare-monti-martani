@@ -1,0 +1,262 @@
+// Test dell'editor (/admin/) con un GitHub simulato: nessuna chiamata reale.
+// I passi sono in sequenza e condividono la stessa sessione del browser.
+import { test, expect, devices } from '@playwright/test';
+import YAML from 'yaml';
+import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.js';
+import { routes, chapters, points, multipitch, routeWithPitches } from './content.js';
+
+test.describe.configure({ mode: 'serial' });
+
+const PASSWORD = 'Falesia della Rocca 2026';
+const NEW_PASSWORD = 'Nuova password sicura 7';
+const mock = createGitHubMock();
+const { state } = mock;
+let context;
+let page;
+const errors = [];
+
+/** Clicca e aspetta che il GitHub simulato riceva un nuovo commit. */
+async function saveAndWait(locator) {
+  const before = state.count();
+  await locator.click();
+  await expect.poll(() => state.count(), { timeout: 30_000 }).toBeGreaterThan(before);
+}
+const yamlOf = path => YAML.parse(state.file(path) || '{}');
+
+test.beforeAll(async ({ browser }) => {
+  context = await browser.newContext({ viewport: { width: 1400, height: 950 } });
+  await useMockedServices(context, mock);
+  page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.accept());
+});
+
+test.afterAll(async () => {
+  await context.close();
+});
+
+test('configurazione iniziale: password robusta e chiave cifrata', async () => {
+  await page.goto('admin/');
+  await expect(page.getByRole('heading', { name: "Configura l'accesso" })).toBeVisible();
+  await page.fill('input[autocomplete="off"]', TEST_TOKEN);
+  const pw = page.locator('input[autocomplete="new-password"]');
+  await pw.nth(0).fill('corta');
+  await pw.nth(1).fill('corta');
+  await page.click('button:has-text("Salva e entra")');
+  await expect(page.getByRole('alert')).toContainText('almeno 12 caratteri');
+  await pw.nth(0).fill(PASSWORD);
+  await pw.nth(1).fill(PASSWORD);
+  await page.click('button:has-text("Salva e entra")');
+  await expect(page.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
+  const access = JSON.parse(state.file('public/admin/accesso.json'));
+  expect(access.iterations).toBe(600000);
+  expect(JSON.stringify(access)).not.toContain(TEST_TOKEN);
+  await expect(page.locator('main a[href^="#/vie/"]:not([href="#/vie/nuova"])')).toHaveCount(routes.length);
+});
+
+test('login: password errata respinta, password giusta accettata', async () => {
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await page.fill('input[type=password]', 'password sbagliata 1');
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByText('Password errata')).toBeVisible();
+  await page.fill('input[type=password]', PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
+});
+
+test('modifica di una via con un nuovo tiro', async () => {
+  const r = routeWithPitches;
+  const path = `src/content/vie/${r.id}.yaml`;
+  await page.click(`a[href="#/vie/${r.id}"]`);
+  await expect(page.locator('h1')).toHaveText(r.data.name);
+  await page.locator('label:has-text("Descrizione breve") textarea').fill('Descrizione modificata dall\'editor.');
+  await page.click('button:has-text("Aggiungi tiro")');
+  const last = page.locator('section:has(h2:has-text("Tiri")) .rounded-2xl.border').last();
+  await last.locator('label:has-text("Grado") input').fill('V');
+  await last.locator('label:has-text("Descrizione") textarea').fill('Tiro di prova.');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(path);
+  expect(y.summary).toBe('Descrizione modificata dall\'editor.');
+  expect(y.pitches).toHaveLength(r.data.pitches.length + 1);
+  expect(y.pitchesCount).toBe(r.data.pitches.length + 1);
+  expect(state.file(path).startsWith('#')).toBe(true);
+  expect(state.messages().at(-1)).toBe(`Aggiornata scheda: ${r.data.name}`);
+  await expect(page.getByText('Sito aggiornato')).toBeVisible({ timeout: 20_000 });
+});
+
+test('anteprima della scheda prima di salvare', async () => {
+  await page.locator('label:has-text("Nome della via") input').fill('Nome in anteprima');
+  await page.click('button:has-text("Anteprima")');
+  const dialog = page.getByRole('dialog', { name: 'Nome in anteprima' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Anteprima — non ancora pubblicata')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Nome in anteprima' })).toBeVisible();
+  await expect(dialog.getByText('Tiro di prova.')).toBeHidden();
+  await dialog.getByRole('button', { name: 'Computer' }).click();
+  await dialog.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(dialog).toBeHidden();
+  await page.locator('label:has-text("Nome della via") input').fill(routeWithPitches.data.name);
+});
+
+test('cronologia: confronto e ripristino di una versione precedente', async () => {
+  const r = routeWithPitches;
+  const path = `src/content/vie/${r.id}.yaml`;
+  await page.click('button:has-text("Mostra la cronologia")');
+  const items = page.locator('section:has(h2:has-text("Versioni precedenti")) li');
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText('Versione pubblicata');
+  await items.nth(1).getByRole('button', { name: 'Cosa cambia' }).click();
+  await expect(items.nth(1)).toContainText('descrizione');
+  await expect(items.nth(1)).toContainText('tiri');
+  await items.nth(1).getByRole('button', { name: 'Ripristina nel modulo' }).click();
+  await expect(page.getByText('Controllala e premi')).toBeVisible();
+  await expect(page.locator('label:has-text("Descrizione breve") textarea')).toHaveValue(r.data.summary);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(path);
+  expect(y.summary).toBe(r.data.summary);
+  expect(y.pitches).toHaveLength(r.data.pitches.length);
+});
+
+test('validazione: senza nome non si salva', async () => {
+  await page.locator('label:has-text("Nome della via") input').fill('');
+  const before = state.count();
+  await page.locator('button:has-text("Salva e pubblica")').first().click();
+  await expect(page.getByText('Manca il nome della via').first()).toBeVisible();
+  expect(state.count()).toBe(before);
+  await page.locator('label:has-text("Nome della via") input').fill(routeWithPitches.data.name);
+});
+
+test('foto caricata dal dispositivo e salvata nello stesso commit', async () => {
+  const r = routeWithPitches;
+  await page.locator('section:has(h2:has-text("Foto")) button').first().click();
+  if (await page.getByRole('dialog', { name: 'Scegli una foto' }).isHidden()) {
+    await page.click('button:has-text("Cambia")');
+  }
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  await page.setInputFiles('#photo-upload-input', { name: 'Parete Nord Test.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByText('(nuova, da salvare)')).toBeVisible();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.photo.src).toBe('../../assets/foto/parete-nord-test.jpg');
+  const jpg = state.buffer('src/assets/foto/parete-nord-test.jpg');
+  expect(jpg && jpg[0] === 0xff && jpg[1] === 0xd8).toBe(true);
+});
+
+test('nuova via', async () => {
+  await page.goto('admin/#/vie/nuova');
+  await expect(page.locator('h1')).toHaveText('Nuova scheda');
+  await page.locator('label:has-text("Nome della via") input').fill('Spigolo di Prova E2E');
+  await page.locator('label:has-text("Grado max") input').fill('5c');
+  await page.locator('section:has(h2:has-text("Tiri")) label:has-text("Grado") input').first().fill('5c');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf('src/content/vie/spigolo-di-prova-e2e.yaml');
+  expect(y.name).toBe('Spigolo di Prova E2E');
+  expect(y.type).toBe('multipitch');
+  await expect(page.getByText('/via/spigolo-di-prova-e2e/')).toBeVisible();
+});
+
+test('schizzo: tracciato a mano libera, sosta e foto di sfondo', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await page.click('button:has-text("Disegna tracciato")');
+  const area = page.locator('button[aria-label^="Schizzo della via"]');
+  await area.scrollIntoViewIfNeeded();
+  const box = await area.boundingBox();
+  const P = (x, y) => [box.x + (x / 240) * box.width, box.y + (y / 230) * box.height];
+  await page.mouse.move(...P(100, 215));
+  await page.mouse.down();
+  for (const [x, y] of [[104, 190], [110, 165], [120, 130], [112, 95], [100, 60], [104, 25]]) await page.mouse.move(...P(x, y), { steps: 6 });
+  await page.mouse.up();
+  await page.click('button:has-text("Aggiungi sosta")');
+  await area.click({ position: { x: (121 / 240) * box.width, y: (130 / 230) * box.height } });
+  await page.click('button:has-text("Usa una foto come sfondo"), button:has-text("Cambia foto")');
+  await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
+  await page.locator('input[type=range]').fill('2.5');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.route.length).toBeGreaterThanOrEqual(3);
+  expect(y.route[0][1]).toBeGreaterThan(y.route.at(-1)[1]);
+  expect(y.sketchPhoto.zoom).toBe(2.5);
+  expect(y.svgPath.length).toBe((r.data.svgPath || []).length + 1);
+});
+
+test('mappa: spostamento di un pin e nuovo punto in un solo commit', async () => {
+  const p = points.find(x => x.data.kind === 'parcheggio') || points[0];
+  await page.goto('admin/#/mappa');
+  await expect(page.getByRole('heading', { name: 'Punti della mappa' })).toBeVisible();
+  await page.locator('nav[aria-label="Elenco dei punti"] button', { hasText: p.data.title.slice(0, 20) }).click();
+  const map = await page.locator('.leaflet-container').boundingBox();
+  await page.mouse.click(map.x + map.width * 0.3, map.y + map.height * 0.4);
+  await expect(page.getByText('Spostato da')).toBeVisible();
+  await page.click('button:has-text("Nuovo punto")');
+  await page.locator('aside label:has-text("Titolo") input').fill('Parcheggio di prova');
+  await saveAndWait(page.locator('button:has-text("Salva 2 modifiche")'));
+  const moved = yamlOf(`src/content/punti/${p.id}.yaml`);
+  expect(moved.lat !== p.data.lat || moved.lng !== p.data.lng).toBe(true);
+  expect(state.messages().at(-1)).toMatch(/^Mappa: aggiornati 2 punti/);
+});
+
+test('capitolo: testo, anteprima Markdown e salvataggio', async () => {
+  const ch = chapters[0];
+  await page.goto(`admin/#/capitoli/${ch.id}`);
+  const body = page.locator('label:has-text("Contenuto") textarea');
+  await body.fill((await body.inputValue()) + '\n\nNuovo paragrafo con **grassetto**.');
+  await page.click('button:has-text("Anteprima")');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('strong', { hasText: 'grassetto' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Chiudi' }).click();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(state.file(`src/content/capitoli/${ch.id}.md`)).toContain('Nuovo paragrafo con **grassetto**.');
+});
+
+test('conflitto: una modifica fatta altrove non viene sovrascritta', async () => {
+  const r = routes[routes.length - 1];
+  const path = `src/content/vie/${r.id}.yaml`;
+  await page.goto(`admin/#/vie/${r.id}`);
+  await expect(page.locator('h1')).toHaveText(r.data.name);
+  state.externalEdit(path, state.file(path) + '\n# modificato su GitHub\n');
+  await page.locator('label:has-text("Esposizione") input').fill('Esposizione di prova');
+  await page.locator('button:has-text("Salva e pubblica")').first().click();
+  await expect(page.getByText("modificato da un'altra parte")).toBeVisible();
+  expect(state.file(path)).toContain('# modificato su GitHub');
+  expect(state.file(path)).not.toContain('Esposizione di prova');
+});
+
+test('cambio password e nuovo accesso', async () => {
+  await page.goto('admin/#/impostazioni');
+  await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
+  await page.locator('input[autocomplete="new-password"]').nth(0).fill(NEW_PASSWORD);
+  await page.locator('input[autocomplete="new-password"]').nth(1).fill(NEW_PASSWORD);
+  await page.click('button:has-text("Cambia password")');
+  await expect(page.getByText('Password cambiata')).toBeVisible();
+  await page.click('button:has-text("Esci dall\'editor")');
+  await page.fill('input[type=password]', NEW_PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('heading', { name: 'Impostazioni' })).toBeVisible({ timeout: 60_000 });
+});
+
+test('smartphone: editor senza scorrimento orizzontale', async ({ browser }) => {
+  const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
+  const m = await browser.newContext({ ...iphone });
+  await useMockedServices(m, mock);
+  const mp = await m.newPage();
+  mp.on('pageerror', e => errors.push(e.message));
+  await mp.goto('admin/');
+  await mp.evaluate(a => localStorage.setItem('martani_admin_access', a), state.file('public/admin/accesso.json'));
+  await mp.reload();
+  await mp.fill('input[type=password]', NEW_PASSWORD);
+  await mp.click('button:has-text("Entra")');
+  await expect(mp.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
+  for (const hash of [`#/vie/${routes[0].id}`, '#/mappa', `#/vie/${multipitch[0].id}/schizzo`]) {
+    await mp.goto(`admin/${hash}`);
+    await mp.waitForTimeout(400);
+    expect(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), hash).toBe(true);
+  }
+  await m.close();
+});
+
+test('nessun errore JavaScript durante i test', async () => {
+  expect(errors).toEqual([]);
+});
