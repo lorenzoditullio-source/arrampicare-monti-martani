@@ -1,5 +1,6 @@
 // Funzioni di accesso ai contenuti (usate solo in fase di build).
 import { getCollection, getEntry } from 'astro:content';
+import { approachInfo } from './approach.js';
 
 const byOrder = (a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id);
 
@@ -32,6 +33,7 @@ export async function getRoutes() {
   if (routesCache) return routesCache;
   const routes = (await getCollection('vie')).sort(byOrder);
   const sectorIds = new Set((await getCollection('settori')).map(s => s.id));
+  const parkingIds = new Set((await getCollection('punti')).filter(p => p.data.kind === 'parcheggio').map(p => p.id));
   const problems = [];
   for (const r of routes) {
     const d = r.data;
@@ -44,6 +46,9 @@ export async function getRoutes() {
           problems.push(`vie/${r.id}.yaml: svgPath[${i}].pitchIndex = ${pt.pitchIndex}, ma la via ha solo ${d.pitches.length} tiri (si parte da 0)`);
         }
       });
+    }
+    if (d.parking && !parkingIds.has(d.parking)) {
+      problems.push(`vie/${r.id}.yaml: il parcheggio "${d.parking}" non esiste tra i punti mappa di tipo parcheggio (validi: ${[...parkingIds].join(', ')})`);
     }
     if ((d.gps.lat === undefined) !== (d.gps.lng === undefined)) {
       problems.push(`vie/${r.id}.yaml: gps deve avere sia lat sia lng (oppure nessuno dei due)`);
@@ -70,4 +75,12 @@ export function url(path = '') {
 
 export function mapsDirectionsUrl(lat, lng) {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(5)},${lng.toFixed(5)}`;
+}
+
+/** Dati della mappa dell'avvicinamento di una scheda (vedi approachInfo) */
+export async function getApproach(route) {
+  const d = route.data;
+  const points = (await getCollection('punti')).map(p => ({ id: p.id, ...p.data }));
+  const parking = d.parking ? points.find(p => p.id === d.parking) : null;
+  return approachInfo({ gps: d.gps, parking, track: d.approachTrack, points });
 }
