@@ -167,3 +167,15 @@ html[data-theme='dark'] .install-key { background: #292524; border-color: #44403
 html[data-theme='dark'] .approach-layer { background: #292524; color: #d6d3d1; }
 html[data-theme='dark'] .approach-layer[aria-pressed='true'] { background: #f5f5f4; color: #1c1917; }
 html[data-theme='dark'] .approach-locate { background: #292524; color: #f5f5f4; }
+
+/* Pannello "Copia offline" */
+.offline-status dt { color: #44403c; font-weight: 600; }
+.offline-status dd { font-weight: 800; text-align: right; color: #b45309; }
+.offline-status dd[data-ok='true'] { color: #047857; }
+html[data-theme='dark'] .offline-status dt { color: #d6d3d1; }
+html[data-theme='dark'] .offline-status dd { color: #fcd34d; }
+html[data-theme='dark'] .offline-status dd[data-ok='true'] { color: #6ee7b7; }
+html[data-theme='dark'] .offline-dialog .bg-stone-900 { background-color: #e7e5e4; color: #1c1917; }
+.offline-status dd[data-offline-usage] { color: #1c1917; }
+html[data-theme='dark'] .offline-status dd[data-offline-usage] { color: #f5f5f4; }
+html[data-theme='dark'] .text-amber-900 { color: #fde68a; }

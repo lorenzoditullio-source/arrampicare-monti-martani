@@ -106,8 +106,16 @@ export default function serviceWorker() {
           if (used.has(u)) { images.push(u); imageBytes += size; }
         }
 
-        const version = hash.digest('hex').slice(0, 12);
+        // Le liste di foto e riquadri di mappa da scaricare servono anche senza rete
+        // (per contare cosa è già salvato): entrano nella copia offline
+        core.push(base + 'offline-images.json');
+        if (files.includes('offline-tiles.json')) core.push(base + 'offline-tiles.json');
+        hash.update(JSON.stringify(images));
+
+        // Anche una modifica al solo modello del service worker cambia la versione
         const template = await readFile(new URL('./sw-template.js', import.meta.url), 'utf8');
+        hash.update(template);
+        const version = hash.digest('hex').slice(0, 12);
         const sw = template
           .replace('__VERSION__', version)
           .replace('__BASE__', JSON.stringify(base))
@@ -116,7 +124,8 @@ export default function serviceWorker() {
         await writeFile(join(root, 'offline-images.json'), JSON.stringify(images));
 
         const mb = b => (b / 1024 / 1024).toFixed(1) + ' MB';
-        logger.info(`sw.js v${version}: ${core.length} file in precache (${mb(coreBytes)}), ${images.length} foto scaricabili (${mb(imageBytes)})`);
+        const tiles = files.includes('offline-tiles.json') ? JSON.parse(await readFile(join(root, 'offline-tiles.json'), 'utf8')).length : 0;
+        logger.info(`sw.js v${version}: ${core.length} file in precache (${mb(coreBytes)}), ${images.length} foto scaricabili (${mb(imageBytes)}), ${tiles} riquadri di mappa`);
       },
     },
   };

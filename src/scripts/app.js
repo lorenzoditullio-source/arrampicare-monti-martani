@@ -204,69 +204,119 @@ document.addEventListener('progress-changed', refreshCompletedButtons);
 // =====================================================================
 // PWA
 // =====================================================================
-const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con integrations/service-worker.mjs
-const pwa = { swReady: false, photos: [], photosCached: 0, downloading: false, installPrompt: null };
+const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con integrations/sw-template.js
+const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // idem
+const pwa = { swReady: false, photos: [], photosCached: 0, tiles: [], tilesCached: 0, downloading: false, installPrompt: null, persisted: null, usageMB: null };
 
-async function loadPhotoList() {
+// Liste di foto e riquadri di mappa da scaricare (salvate anche nella copia offline)
+async function loadOfflineLists() {
+  const get = async name => { try { const r = await fetch(`${BASE}${name}`); return r.ok ? await r.json() : []; } catch (e) { return []; } };
+  [pwa.photos, pwa.tiles] = await Promise.all([get('offline-images.json'), get('offline-tiles.json')]);
+}
+
+const offlineComplete = () => pwa.photos.length > 0 && pwa.photosCached >= pwa.photos.length && pwa.tilesCached >= pwa.tiles.length;
+
+function downloadLabel() {
+  if (!('caches' in window)) return '📥 Copia offline non supportata da questo browser';
+  if (pwa.downloading) return `⏳ Scarico… foto ${pwa.photosCached}/${pwa.photos.length} · mappe ${pwa.tilesCached}/${pwa.tiles.length}`;
+  if (offlineComplete()) return '✓ Foto e mappe disponibili offline';
+  const missing = (pwa.photos.length - pwa.photosCached) + (pwa.tiles.length - pwa.tilesCached);
+  const partial = pwa.photosCached + pwa.tilesCached > 0;
+  return partial ? `📥 Completa la copia offline (${missing} file mancanti)` : `📥 Scarica tutto per l'offline (${pwa.photos.length} foto e ${pwa.tiles.length} mappe)`;
+}
+
+function refreshOfflineUi() {
+  document.querySelectorAll('[data-offline-download-label], #offline-photos-label').forEach(el => { el.textContent = downloadLabel(); });
+  document.querySelectorAll('[data-offline-download]').forEach(b => { b.disabled = pwa.downloading; });
+  const set = (sel, text, ok) => document.querySelectorAll(sel).forEach(el => {
+    el.textContent = text;
+    if (ok !== undefined) el.dataset.ok = String(ok);
+  });
+  set('[data-offline-pages]', pwa.swReady ? '✓ Salvate' : navigator.onLine ? '⏳ In preparazione' : '—', pwa.swReady);
+  set('[data-offline-photos]', `${pwa.photosCached}/${pwa.photos.length}`, pwa.photos.length > 0 && pwa.photosCached >= pwa.photos.length);
+  set('[data-offline-tiles]', `${pwa.tilesCached}/${pwa.tiles.length}`, pwa.tilesCached >= pwa.tiles.length);
+  set('[data-offline-persist]', pwa.persisted === null ? '—' : pwa.persisted ? '✓ Sì' : 'No', !!pwa.persisted);
+  set('[data-offline-usage]', pwa.usageMB === null ? '—' : `${pwa.usageMB} MB`);
+  document.querySelectorAll('[data-offline-ios-hint]').forEach(el => { el.hidden = !(isIOS() && !isStandalone()); });
+  updateOnlineIndicator();
+}
+
+async function countCachedOffline() {
+  if (!('caches' in window)) return refreshOfflineUi();
   try {
-    const r = await fetch(`${BASE}offline-images.json`);
-    if (r.ok) pwa.photos = await r.json();
-  } catch (e) { /* offline e lista non in cache */ }
-}
-
-function photosLabel() {
-  if (!('caches' in window)) return '📥 Foto offline non supportate';
-  if (pwa.downloading) return `⏳ Scarico foto… ${pwa.photosCached}/${pwa.photos.length}`;
-  if (pwa.photos.length && pwa.photosCached >= pwa.photos.length) return '✓ Foto disponibili offline';
-  return `📥 Scarica foto per l'offline${pwa.photos.length ? ` (${pwa.photos.length} immagini)` : ''}`;
-}
-
-function refreshPhotosButton() {
-  const label = document.getElementById('offline-photos-label');
-  if (label) label.textContent = photosLabel();
-}
-
-async function countCachedPhotos() {
-  if (!('caches' in window) || !pwa.photos.length) return refreshPhotosButton();
-  try {
-    const cache = await caches.open(IMAGE_CACHE);
-    const hits = await Promise.all(pwa.photos.map(u => cache.match(new URL(u, location.href).href)));
-    pwa.photosCached = hits.filter(Boolean).length;
+    const count = async (name, list) => {
+      const cache = await caches.open(name);
+      const hits = await Promise.all(list.map(u => cache.match(new URL(u, location.href).href)));
+      return hits.filter(Boolean).length;
+    };
+    [pwa.photosCached, pwa.tilesCached] = await Promise.all([count(IMAGE_CACHE, pwa.photos), count(OFFLINE_TILE_CACHE, pwa.tiles)]);
   } catch (e) { /* Cache API non disponibile */ }
-  refreshPhotosButton();
+  await refreshStorageInfo();
+  refreshOfflineUi();
 }
 
-async function downloadPhotos() {
+async function refreshStorageInfo() {
+  try {
+    if (navigator.storage?.persisted) pwa.persisted = await navigator.storage.persisted();
+    if (navigator.storage?.estimate) pwa.usageMB = ((await navigator.storage.estimate()).usage / 1e6).toFixed(1);
+  } catch (e) { /* non disponibile */ }
+}
+
+/** Chiede al browser di non cancellare la copia offline quando manca spazio */
+async function requestPersistence() {
+  try {
+    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch (e) { /* non disponibile */ }
+  await refreshStorageInfo();
+  refreshOfflineUi();
+}
+
+// Scarica le foto e i riquadri della mappa dei sentieri (solo quelli che mancano).
+// I riquadri vanno a due alla volta, per non pesare sul server gratuito di OpenTopoMap.
+async function downloadAll() {
   if (!('caches' in window) || location.protocol === 'file:') {
     showToast('Apri la guida dal sito web per salvarla offline');
     return;
   }
   if (pwa.downloading) return;
-  if (!pwa.photos.length) await loadPhotoList();
+  if (!navigator.onLine) { showToast('Serve una connessione: riprova quando sei online'); return; }
+  if (!pwa.photos.length && !pwa.tiles.length) await loadOfflineLists();
   pwa.downloading = true;
-  pwa.photosCached = 0;
   let failed = 0;
+  refreshOfflineUi();
+  const fetchInto = async (cache, url, init) => {
+    const abs = new URL(url, location.href).href;
+    if (await cache.match(abs)) return true;
+    const resp = await fetch(abs, init);
+    if (!resp.ok) throw new Error(String(resp.status));
+    await cache.put(abs, resp);
+    return true;
+  };
   try {
-    const cache = await caches.open(IMAGE_CACHE);
+    const photoCache = await caches.open(IMAGE_CACHE);
+    pwa.photosCached = 0;
     for (const u of pwa.photos) {
-      const abs = new URL(u, location.href).href;
-      try {
-        if (!(await cache.match(abs))) {
-          const resp = await fetch(abs);
-          if (!resp.ok) throw new Error(String(resp.status));
-          await cache.put(abs, resp);
-        }
-        pwa.photosCached++;
-      } catch (e) { failed++; }
-      refreshPhotosButton();
+      try { await fetchInto(photoCache, u); pwa.photosCached++; } catch (e) { failed++; }
+      refreshOfflineUi();
     }
+    const tileCache = await caches.open(OFFLINE_TILE_CACHE);
+    pwa.tilesCached = 0;
+    const queue = pwa.tiles.slice();
+    const worker = async () => {
+      while (queue.length) {
+        const u = queue.shift();
+        try { await fetchInto(tileCache, u, { mode: 'cors' }); pwa.tilesCached++; } catch (e) { failed++; }
+        refreshOfflineUi();
+      }
+    };
+    await Promise.all([worker(), worker()]);
   } finally {
     pwa.downloading = false;
-    refreshPhotosButton();
+    await requestPersistence();
   }
   showToast(failed
-    ? `Scaricate ${pwa.photosCached} foto, ${failed} non riuscite: riprova con una connessione migliore`
-    : 'Tutte le foto sono disponibili offline ✓');
+    ? `Salvati ${pwa.photosCached + pwa.tilesCached} file, ${failed} non riusciti: riprova con una connessione migliore`
+    : 'Foto e mappe disponibili offline ✓');
 }
 
 function updateOnlineIndicator() {
@@ -274,23 +324,40 @@ function updateOnlineIndicator() {
   const label = document.getElementById('offline-label');
   const dot = document.getElementById('offline-dot');
   if (!badge || !label || !dot) return;
-  const base = 'whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 ';
+  const base = 'whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 hover:border-stone-500 ';
   if (!navigator.onLine) {
     label.textContent = 'Offline';
     dot.className = 'w-2 h-2 rounded-full bg-amber-400';
     badge.className = base + 'text-amber-300';
-    badge.title = pwa.swReady ? 'Stai usando la copia salvata sul dispositivo' : 'Connessione assente: alcune parti potrebbero non caricarsi';
-  } else if (pwa.swReady) {
+    badge.title = pwa.swReady ? 'Stai usando la copia salvata sul dispositivo (tocca per i dettagli)' : 'Connessione assente: alcune parti potrebbero non caricarsi';
+  } else if (pwa.swReady && offlineComplete()) {
     label.textContent = 'Pronta offline';
     dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
     badge.className = base + 'text-emerald-400';
-    badge.title = 'La guida è salvata sul dispositivo e funziona anche senza connessione';
+    badge.title = 'Pagine, foto e mappe sono salvate sul dispositivo (tocca per i dettagli)';
+  } else if (pwa.swReady) {
+    label.textContent = 'Offline parziale';
+    dot.className = 'w-2 h-2 rounded-full bg-orange-400';
+    badge.className = base + 'text-orange-300';
+    badge.title = 'Le pagine sono salvate; foto e mappe vanno scaricate (tocca per i dettagli)';
   } else {
     label.textContent = 'Online';
     dot.className = 'w-2 h-2 rounded-full bg-stone-500';
     badge.className = base + 'text-stone-300';
     badge.title = 'Copia offline non ancora disponibile';
   }
+}
+
+// Pannello "Copia offline" (si apre toccando il bollino in alto)
+function initOfflineDialog() {
+  const dialog = document.getElementById('offline-dialog');
+  const badge = document.getElementById('offline-status-badge');
+  if (!dialog || !badge) return;
+  badge.addEventListener('click', async () => {
+    await countCachedOffline();
+    dialog.showModal();
+  });
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 }
 
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -323,6 +390,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 window.addEventListener('appinstalled', () => {
   showInstallButton(false);
+  requestPersistence();
   document.dispatchEvent(new CustomEvent('install-changed'));
   showToast('Guida installata! La trovi tra le app ⛰️');
 });
@@ -380,7 +448,10 @@ function init() {
   refreshCompletedButtons();
 
   document.getElementById('install-app-btn')?.addEventListener('click', installApp);
-  document.getElementById('offline-photos-btn')?.addEventListener('click', downloadPhotos);
+  document.querySelectorAll('#offline-photos-btn, [data-offline-download]').forEach(b => b.addEventListener('click', downloadAll));
+  initOfflineDialog();
+  // Guida installata: si chiede subito di conservare la copia offline
+  if (isStandalone()) requestPersistence();
   // "Installa" sempre visibile finché la guida non è installata: con un tocco dove il browser lo
   // permette, altrimenti porta alle istruzioni passo passo
   if (!isStandalone()) showInstallButton(true);
@@ -399,7 +470,7 @@ function init() {
   window.addEventListener('offline', updateOnlineIndicator);
   updateOnlineIndicator();
 
-  loadPhotoList().then(countCachedPhotos);
+  loadOfflineLists().then(countCachedOffline);
 
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   const hadController = !!navigator.serviceWorker.controller;
@@ -408,7 +479,7 @@ function init() {
     .catch(err => console.warn('Service worker non registrato:', err));
   navigator.serviceWorker.ready.then(() => {
     pwa.swReady = true;
-    updateOnlineIndicator();
+    refreshOfflineUi();
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) showToast('Guida aggiornata alla nuova versione ✓');

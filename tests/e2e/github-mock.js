@@ -133,5 +133,5 @@ export async function useMockedServices(context, mock) {
   await context.route('https://api.github.com/**', mock.handle);
   // Il file di accesso vero del sito non viene usato: ogni test parte dalla configurazione
   await context.route('**/admin/accesso.json', r => r.fulfill({ status: 404, body: '' }));
-  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) }));
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: Buffer.alloc(0) }));
 }

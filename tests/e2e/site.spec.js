@@ -9,10 +9,12 @@ import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 const inRange = (d, min, max) => { const g = gradeInfo(d); return g.max !== null && g.max >= min && g.min <= max; };
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
+const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 test.use({ ...iphone });
 
 test.beforeEach(async ({ context, page }) => {
-  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.alloc(0) }));
+  // Riquadri di mappa finti: un'immagine vera di 1×1 px, con CORS come i server reali
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
   page.on('pageerror', e => { throw e; });
 });
 
@@ -98,12 +100,30 @@ test('vecchi link, introduzione e pagina 404', async ({ page }) => {
   await expect(page.locator('h1')).toContainText('non esiste');
 });
 
-test('offline: pagine mai visitate e foto scaricate', async ({ page, context }) => {
+test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', async ({ page, context }) => {
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await expect(page.locator('#offline-label')).toHaveText('Pronta offline');
+  // Pagine salvate, foto e mappe ancora no
+  await expect(page.locator('#offline-label')).toHaveText('Offline parziale');
+  await page.click('#offline-status-badge');
+  const dialog = page.locator('#offline-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-offline-pages]')).toHaveText('✓ Salvate');
+  await expect(dialog.locator('[data-offline-tiles]')).toHaveText(/^0\/\d+$/);
+  await dialog.locator('form button').click();
   await page.click('#offline-photos-btn');
   await expect(page.locator('#offline-photos-label')).toHaveText(/^✓/, { timeout: 90_000 });
+  await expect(page.locator('#offline-label')).toHaveText('Pronta offline');
+  const tiles = await page.evaluate(async () => ({
+    list: (await (await fetch('offline-tiles.json')).json()).length,
+    saved: (await (await caches.open('martani-tiles-offline-v1')).keys()).length,
+  }));
+  expect(tiles.list).toBeGreaterThan(0);
+  expect(tiles.saved).toBe(tiles.list);
+  await page.click('#offline-status-badge');
+  await expect(dialog.locator('[data-offline-tiles]')).toHaveText(`${tiles.list}/${tiles.list}`);
+  await expect(dialog.locator('[data-offline-tiles]')).toHaveAttribute('data-ok', 'true');
+  await dialog.locator('form button').click();
 
   await context.setOffline(true);
   const r = routes[routes.length - 1];
@@ -119,6 +139,11 @@ test('offline: pagine mai visitate e foto scaricate', async ({ page, context }) 
   const sec = sectors[0].id;
   await page.goto(`vie/?settore=${sec}`);
   await expect(page.locator('[data-route-card]:not([data-hidden])')).toHaveCount(countBy(d => d.sector === sec));
+  // Mappa dell'avvicinamento senza rete: i riquadri scaricati si vedono
+  if (routeWithMapy) {
+    await page.goto(`via/${routeWithMapy.id}/`);
+    await expect.poll(async () => page.$$eval('[data-approach-map] .leaflet-tile', ts => ts.length && ts.every(t => t.complete && t.naturalWidth > 0)), { timeout: 10_000 }).toBe(true);
+  }
   await context.setOffline(false);
 });
 
