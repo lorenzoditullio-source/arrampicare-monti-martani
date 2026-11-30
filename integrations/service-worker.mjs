@@ -11,11 +11,12 @@
 // =====================================================================
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { join, relative, sep, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const IMAGE_EXT = /\.(webp|avif|jpe?g|png|gif)$/i;
-const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/];
+// admin/: l'editor non va salvato per l'offline e deve essere sempre aggiornato
+const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/, /^admin\//];
 // Dei font scarichiamo solo i sottoinsiemi latini (gli altri non servono per l'italiano)
 const isUnneededFont = p => /\.woff2?$/.test(p) && !/latin/.test(p);
 
@@ -51,6 +52,34 @@ export default function serviceWorker() {
         let coreBytes = 0;
         let imageBytes = 0;
 
+        // File raggiungibili dalle pagine pubbliche (HTML → CSS/JS → import/url):
+        // così il codice usato solo dall'editor (/admin/) non finisce nella copia offline.
+        const reachable = new Set();
+        const toRel = (ref, from) => {
+          const clean = ref.split('#')[0].split('?')[0].replace(/&amp;/g, '&');
+          if (!clean || /^(https?:|data:|mailto:|tel:|javascript:)/.test(clean)) return null;
+          if (clean.startsWith(base)) return decodeURI(clean.slice(base.length));
+          if (clean.startsWith('/')) return null;
+          return posix.normalize(posix.join(posix.dirname(from), decodeURI(clean)));
+        };
+        const queue = files.filter(p => p.endsWith('.html'));
+        while (queue.length) {
+          const p = queue.pop();
+          if (reachable.has(p) || !files.includes(p)) continue;
+          reachable.add(p);
+          if (!/\.(html|css|js|mjs|webmanifest)$/.test(p)) continue;
+          const text = await readFile(join(root, p), 'utf8');
+          const refs = [];
+          if (p.endsWith('.html')) for (const [, u] of text.matchAll(/\s(?:href|src)="([^"]+)"/g)) refs.push(u);
+          if (p.endsWith('.css')) for (const [, u] of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) refs.push(u);
+          if (/\.m?js$/.test(p)) {
+            for (const [, u] of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+\.(?:m?js|css))["']/g)) refs.push(u);
+            for (const [, u] of text.matchAll(/["'](\/[^"']*?_astro\/[^"']+)["']/g)) refs.push(u);
+          }
+          if (p.endsWith('.webmanifest')) for (const [, u] of text.matchAll(/"src"\s*:\s*"([^"]+)"/g)) refs.push(u);
+          for (const r of refs) { const rel = toRel(r, p); if (rel) queue.push(rel); }
+        }
+
         for (const p of files) {
           const full = join(root, p);
           hash.update(p);
@@ -59,7 +88,7 @@ export default function serviceWorker() {
           const isIcon = p.startsWith('icons/');
           if (IMAGE_EXT.test(p) && !isIcon) {
             imageSizes.set(base + p, size);
-          } else if (!isUnneededFont(p)) {
+          } else if (!isUnneededFont(p) && (reachable.has(p) || isIcon || p === 'manifest.webmanifest')) {
             // pagine: /via/x/index.html -> /via/x/
             core.push(base + p.replace(/(^|\/)index\.html$/, '$1'));
             coreBytes += size;

@@ -2,7 +2,9 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import { getImage } from 'astro:assets';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
+import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 
 export const getStaticPaths = (async () => {
   const routes = await getRoutes();
@@ -17,6 +19,14 @@ const r = route.data;
 const isCrag = r.type === 'falesia';
 const hasGps = r.gps.lat !== undefined && r.gps.lng !== undefined;
 const gpsText = hasGps ? `${r.gps.lat.toFixed(4)}, ${r.gps.lng.toFixed(4)}` : '';
+// Schizzo: tracciato disegnato (o segmenti tra le soste) e foto di sfondo facoltativa
+const sketch = r.type === 'multipitch' ? {
+  stations: r.svgPath,
+  path: smoothPath(sketchLine(r.route, r.svgPath)),
+  photo: r.sketchPhoto
+    ? { img: await getImage({ src: r.sketchPhoto.src, width: Math.min(1200, r.sketchPhoto.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(r.sketchPhoto) }
+    : null,
+} : null;
 const facts = isCrag
   ? [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
   : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
@@ -89,26 +99,34 @@ const facts = isCrag
           </div>
         )}
 
-        {r.type === 'multipitch' && r.svgPath.length > 0 && (
+        {sketch && (sketch.stations.length > 0 || r.route.length >= 2) && (
           <div class="bg-stone-900 text-white rounded-3xl p-4 shadow-xs">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-bold text-orange-400">Schizzo Soste Interattivo</span>
               <span class="text-[10px] text-stone-400">Tocca una sosta per aprire il tiro</span>
             </div>
-            <svg viewBox="0 0 240 230" class="w-full h-auto bg-stone-800/80 rounded-2xl border border-stone-700" role="img" aria-label={`Schizzo delle soste di ${r.name}`}>
-              <polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5" />
-              <polyline points={r.svgPath.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="5,3" />
-              {r.svgPath.map(pt => {
-                // Etichette a sinistra del punto quando sarebbero tagliate a destra
-                const right = pt.x > 165;
-                return (
-                  <g data-sketch-pitch={pt.pitchIndex} class={pt.pitchIndex !== undefined ? 'cursor-pointer' : ''}>
-                    <circle cx={pt.x} cy={pt.y} r="6" fill="#1c1917" stroke="#fb923c" stroke-width="2" data-sketch-dot={pt.pitchIndex} />
-                    <text x={right ? pt.x - 10 : pt.x + 10} y={pt.y + 3} text-anchor={right ? 'end' : 'start'} fill="#fafaf9" font-size="9" font-weight="700">{pt.label}</text>
-                  </g>
-                );
-              })}
-            </svg>
+            <div class="relative w-full overflow-hidden rounded-2xl border border-stone-700 bg-stone-800/80" style="aspect-ratio: 240 / 230">
+              {sketch.photo && (
+                <img src={sketch.photo.img.src} alt="" loading="lazy" decoding="async" style={sketch.photo.style} />
+              )}
+              <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" role="img" aria-label={`Schizzo delle soste di ${r.name}`}>
+                {!sketch.photo && <polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5" />}
+                {sketch.photo && <path d={sketch.path} fill="none" stroke="#000" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />}
+                <path d={sketch.path} fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round" />
+                {sketch.stations.map(pt => {
+                  // Etichette a sinistra del punto quando sarebbero tagliate a destra
+                  const right = pt.x > 165;
+                  return (
+                    <g data-sketch-pitch={pt.pitchIndex} class={pt.pitchIndex !== undefined ? 'cursor-pointer' : ''}>
+                      <circle cx={pt.x} cy={pt.y} r="6" fill="#1c1917" stroke="#fb923c" stroke-width="2" data-sketch-dot={pt.pitchIndex} />
+                      {pt.label && (
+                        <text x={right ? pt.x - 10 : pt.x + 10} y={pt.y + 3} text-anchor={right ? 'end' : 'start'} fill="#fafaf9" font-size="9" font-weight="700" paint-order="stroke" stroke="#1c1917" stroke-width={sketch.photo ? 2.5 : 0}>{pt.label}</text>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
           </div>
         )}
 

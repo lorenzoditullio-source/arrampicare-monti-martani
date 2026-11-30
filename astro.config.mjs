@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
 import serviceWorker from './integrations/service-worker.mjs';
 
 // Indirizzo di pubblicazione. Con GitHub Pages "di progetto" il sito sta in
@@ -17,5 +18,6 @@ export default defineConfig({
     // Le foto vengono ottimizzate in fase di build (WebP ridimensionati)
     service: { entrypoint: 'astro/assets/services/sharp' },
   },
-  integrations: [serviceWorker()],
+  // preact: usato solo dall'editor in /admin/
+  integrations: [preact(), serviceWorker()],
 });

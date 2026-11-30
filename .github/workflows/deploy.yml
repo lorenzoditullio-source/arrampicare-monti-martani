@@ -49,6 +49,8 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           # es. "/arrampicare-monti-martani/"; "/" con un dominio personalizzato o nelle pull request
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Repository in cui l'editor (/admin/) salva le modifiche
+          PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
 
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
