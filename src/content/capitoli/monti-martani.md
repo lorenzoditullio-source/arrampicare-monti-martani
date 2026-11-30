@@ -1,7 +1,7 @@
 ---
 ordine: 20
 icon: ⛰️
-title: 1.1 Monti Martani — Geografia e Roccia
+title: Geografia e Roccia
 subtitle: Il massiccio calcareo tra Conca Ternana, Tevere e Valle Umbra
 images:
   - src: ../../assets/foto/inquadramento-geografico-monti-martani.png
