@@ -2,18 +2,40 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Guida open source all'arrampicata nei Monti Martani (Terni / Cesi): vie multipitch, falesie, mappa degli accessi. Consultabile anche offline.">
     <meta name="theme-color" content="#1c1917">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Martani">
+    <meta name="application-name" content="Martani">
+    <meta property="og:title" content="Arrampicare nei Monti Martani">
+    <meta property="og:description" content="Guida open source: vie multipitch, falesie e mappa degli accessi. Funziona anche offline.">
+    <meta property="og:type" content="website">
     <title>Arrampicare nei Monti Martani — Guida Open Source v. 2.1</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icone: generate da tools/build-icons.mjs (npm run build:icons) -->
+    <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+
+    <!-- Tutte le risorse sono locali: la guida funziona anche senza connessione -->
+    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+    <script src="assets/vendor/leaflet/leaflet.js"></script>
     <style>
+        /* Aree sicure iPhone (notch / Dynamic Island / barra home) */
+        .safe-top { padding-top: env(safe-area-inset-top); }
+        .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+        .safe-bottom { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+        .pb-safe-nav { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+        @media (min-width: 768px) { .pb-safe-nav { padding-bottom: 2.5rem; } }
+        .lightbox-safe {
+            padding-top: calc(1rem + env(safe-area-inset-top));
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+        }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: #fafaf9;
@@ -61,13 +83,13 @@
 
     <div id="app-frame" class="app-shell flex flex-col">
         <!-- Top Navigation Bar (Desktop & Mobile) -->
-        <header class="bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0">
+        <header class="bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0 safe-top safe-x">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
                 <button onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group">
-                    <span class="w-8 h-8 rounded-xl bg-orange-600 flex items-center justify-center text-sm shadow-xs group-hover:bg-orange-500 transition">⛰️</span>
+                    <img src="assets/icons/favicon.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-xl shadow-xs group-hover:opacity-90 transition">
                     <div>
                         <div class="text-xs sm:text-sm font-extrabold tracking-tight leading-none">Monti Martani</div>
-                        <div class="text-[10px] text-stone-400 font-medium mt-0.5">Guida Arrampicata v. 2.1</div>
+                        <div class="text-[10px] text-stone-400 font-medium mt-0.5 whitespace-nowrap">Guida Arrampicata v. 2.1</div>
                     </div>
                 </button>
 
@@ -80,35 +102,36 @@
                         1. Introduzione
                     </button>
                     <button onclick="navigateTo('routes')" id="desk-nav-routes" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-300 hover:text-white hover:bg-stone-800/60 transition">
-                        Elenco Vie (<span id="desk-completed-counter">0</span>/<span id="desk-total-counter">25</span>)
+                        Elenco Vie (<span id="desk-completed-counter">0</span>/<span id="desk-total-counter">29</span>)
                     </button>
                 </nav>
 
-                <!-- Stato Offline & Download 1-Clic -->
+                <!-- Stato offline reale (service worker) & installazione app -->
                 <div class="flex items-center gap-2">
-                    <span id="offline-status-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-emerald-400 border border-stone-700">
-                        <span id="offline-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span id="offline-label">Pronta Offline</span>
+                    <span id="offline-status-badge" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+                        <span id="offline-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+                        <span id="offline-label">Online</span>
                     </span>
                     <button
-                        onclick="downloadOfflineCopy()"
-                        title="Scarica una copia HTML completa da consultare offline anche senza internet"
-                        class="inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-3 py-1.5 rounded-xl transition shadow-2xs"
+                        id="install-app-btn"
+                        onclick="installApp()"
+                        title="Installa la guida sul telefono o sul computer"
+                        class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-3 py-1.5 rounded-xl transition shadow-2xs"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        <span class="hidden sm:inline">Salva Offline</span>
+                        <span class="hidden sm:inline">Installa</span>
                     </button>
                 </div>
             </div>
         </header>
 
         <!-- Area Contenuto Principale -->
-        <main id="app-scroll-container" class="flex-1 w-full max-w-6xl mx-auto pb-20 md:pb-10"></main>
+        <main id="app-scroll-container" class="flex-1 w-full max-w-6xl mx-auto pb-safe-nav safe-x"></main>
 
         <!-- Barra Navigazione Inferiore Smartphone (< 768px) -->
-        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-stone-200 px-3 py-2 flex items-center justify-around z-30">
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-stone-200 px-3 pt-2 safe-bottom flex items-center justify-around z-30">
             <button onclick="navigateTo('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-orange-600 font-semibold text-xs px-3 py-1.5 rounded-xl transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
@@ -127,12 +150,12 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                 </svg>
-                <span>Elenco (<span id="completed-counter">0</span>/<span id="total-counter">25</span>)</span>
+                <span>Elenco (<span id="completed-counter">0</span>/<span id="total-counter">29</span>)</span>
             </button>
         </nav>
 
         <!-- Lightbox Foto a Schermo Intero -->
-        <div id="photo-lightbox" onclick="closePhotoLightbox()" class="hidden fixed inset-0 bg-stone-950/95 z-50 flex flex-col justify-between p-4 sm:p-6 fade-in">
+        <div id="photo-lightbox" onclick="closePhotoLightbox()" class="hidden fixed inset-0 bg-stone-950/95 z-50 flex flex-col justify-between px-4 sm:px-6 lightbox-safe fade-in">
             <div class="max-w-5xl w-full mx-auto flex items-center justify-between text-white">
                 <span class="text-xs font-bold text-orange-400 uppercase tracking-wider">Foto / Schizzo Parete</span>
                 <button onclick="closePhotoLightbox()" class="px-3.5 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-xl text-xs font-bold">
@@ -146,7 +169,7 @@
         </div>
 
         <!-- Toast Feedback -->
-        <div id="toast-box" class="pointer-events-none fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:max-w-sm bg-stone-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 transition-opacity duration-200 z-50 flex items-center justify-between border border-stone-700">
+        <div id="toast-box" style="margin-bottom: env(safe-area-inset-bottom);" class="pointer-events-none fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:max-w-sm bg-stone-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 transition-opacity duration-200 z-50 flex items-center justify-between border border-stone-700">
             <span id="toast-message">Messaggio</span>
         </div>
     </div>
@@ -226,7 +249,42 @@
             }
         ];
 
-        let mapLocations = JSON.parse(localStorage.getItem('martani_calibrated_pins_v21') || 'null') || JSON.parse(JSON.stringify(defaultMapLocations));
+        // ==========================================
+        // UTILITÀ: escape HTML e storage sicuro
+        // ==========================================
+        // Tutti i testi provenienti dai dati passano da esc() prima di finire
+        // in innerHTML: un "<", "&" o una virgoletta non possono rompere la pagina.
+        function esc(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Legge JSON da localStorage senza mai bloccare l'app (storage pieno,
+        // disattivato o corrotto). legacyKeys: chiavi delle versioni precedenti.
+        function loadStored(key, fallback, legacyKeys = []) {
+            for (const k of [key, ...legacyKeys]) {
+                try {
+                    const raw = localStorage.getItem(k);
+                    if (raw !== null) return JSON.parse(raw);
+                } catch (e) { /* ignora e prova la chiave successiva */ }
+            }
+            return fallback;
+        }
+
+        function storeJSON(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage non disponibile */ }
+        }
+
+        // Lo strumento "Sposta Pin" serve solo a chi cura la guida:
+        // si attiva aprendo la pagina con ?calibra (es. index.html?calibra).
+        const MAP_CALIBRATION_ENABLED = new URLSearchParams(location.search).has('calibra');
+
+        let mapLocations = (MAP_CALIBRATION_ENABLED && loadStored('martani_calibrated_pins', null, ['martani_calibrated_pins_v21']))
+            || JSON.parse(JSON.stringify(defaultMapLocations));
 
         // ==========================================
         // 2. MACRO-SETTORI & CAPITOLI INTRODUTTIVI
@@ -2981,13 +3039,16 @@
             activeFilter: 'all',
             onlyCompleted: false,
             expandedPitchIndex: 0,
-            completedRoutes: JSON.parse(localStorage.getItem('martani_v21_completed') || '[]'),
-            checkedPitches: JSON.parse(localStorage.getItem('martani_v21_pitches') || '{}')
+            // Chiavi stabili tra le versioni; le vecchie chiavi v21 vengono lette come fallback
+            completedRoutes: loadStored('martani_completed', [], ['martani_v21_completed']),
+            checkedPitches: loadStored('martani_pitches', {}, ['martani_v21_pitches'])
         };
+        if (!Array.isArray(state.completedRoutes)) state.completedRoutes = [];
+        if (typeof state.checkedPitches !== 'object' || state.checkedPitches === null) state.checkedPitches = {};
 
         function saveState() {
-            localStorage.setItem('martani_v21_completed', JSON.stringify(state.completedRoutes));
-            localStorage.setItem('martani_v21_pitches', JSON.stringify(state.checkedPitches));
+            storeJSON('martani_completed', state.completedRoutes);
+            storeJSON('martani_pitches', state.checkedPitches);
             updateCompletedCounter();
         }
 
@@ -3018,6 +3079,16 @@
         }
 
         function copyToClipboard(text, successMsg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast(successMsg || 'Copiato negli appunti!'))
+                    .catch(() => legacyCopy(text, successMsg));
+                return;
+            }
+            legacyCopy(text, successMsg);
+        }
+
+        function legacyCopy(text, successMsg) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
@@ -3067,36 +3138,102 @@
             });
         }
 
-        function navigateTo(viewName) {
-            state.view = viewName;
+        // ------------------------------------------
+        // ROUTING: ogni schermata ha il suo indirizzo
+        //   #/                      Home e mappa
+        //   #/introduzione[/<id>]   Capitoli introduttivi
+        //   #/vie[?settore=<id>]    Elenco vie e falesie
+        //   #/via/<id>              Scheda di una via
+        // Il tasto "indietro" del telefono funziona e i link si possono condividere.
+        // ------------------------------------------
+        const BASE_TITLE = document.title;
+
+        function goTo(hash) {
+            if (location.hash === hash || (hash === '#/' && location.hash === '')) {
+                applyRoute();
+            } else {
+                location.hash = hash;
+            }
+        }
+
+        function routesHash(sectorId) {
+            return sectorId && sectorId !== 'all' ? `#/vie?settore=${encodeURIComponent(sectorId)}` : '#/vie';
+        }
+
+        function applyRoute() {
+            const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+            const [path, queryString = ''] = raw.split('?');
+            const [section, param] = path.split('/');
+            const query = new URLSearchParams(queryString);
+            let scrollTarget = null;
+
+            if (section === 'introduzione') {
+                state.view = 'intro';
+                state.selectedIntroId = param || null;
+                if (param) scrollTarget = `intro-card-${param}`;
+                document.title = `Introduzione — ${BASE_TITLE}`;
+            } else if (section === 'vie') {
+                const sector = query.get('settore');
+                state.view = 'routes';
+                state.selectedSectorId = sectorsData.some(s => s.id === sector) ? sector : 'all';
+                if (query.has('q')) state.searchQuery = query.get('q');
+                document.title = `Elenco vie — ${BASE_TITLE}`;
+            } else if (section === 'via' && routesData.some(r => r.id === param)) {
+                if (state.selectedRouteId !== param) state.expandedPitchIndex = 0;
+                state.selectedRouteId = param;
+                state.view = 'detail';
+                const route = routesData.find(r => r.id === param);
+                document.title = `${route.name} (${route.gradeMax}) — Monti Martani`;
+            } else {
+                state.view = 'home';
+                document.title = BASE_TITLE;
+            }
+
+            closePhotoLightbox();
             render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (scrollTarget) {
+                setTimeout(() => {
+                    const target = document.getElementById(scrollTarget);
+                    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 60);
+            } else {
+                window.scrollTo({ top: 0, behavior: 'auto' });
+            }
+        }
+
+        window.addEventListener('hashchange', applyRoute);
+
+        function navigateTo(viewName) {
+            if (viewName === 'intro') goTo('#/introduzione');
+            else if (viewName === 'routes') goTo(routesHash(state.selectedSectorId));
+            else goTo('#/');
         }
 
         function openIntroChapter(chapterId) {
-            state.selectedIntroId = chapterId;
-            state.view = 'intro';
-            render();
-            setTimeout(() => {
-                const target = document.getElementById(`intro-card-${chapterId}`);
-                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 60);
+            goTo(`#/introduzione/${encodeURIComponent(chapterId)}`);
         }
 
         function openSectorRoutes(sectorId, optionalSearchQuery) {
             state.selectedSectorId = sectorId || 'all';
             state.searchQuery = optionalSearchQuery || '';
-            state.view = 'routes';
-            render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            goTo(routesHash(state.selectedSectorId));
         }
 
         function openRouteDetail(routeId) {
-            state.selectedRouteId = routeId;
-            state.expandedPitchIndex = 0;
-            state.view = 'detail';
-            render();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            goTo(`#/via/${encodeURIComponent(routeId)}`);
+        }
+
+        function shareCurrentRoute() {
+            const route = routesData.find(r => r.id === state.selectedRouteId);
+            if (!route) return;
+            const url = location.href;
+            if (navigator.share) {
+                navigator.share({ title: route.name, text: `${route.name} (${route.gradeMax}) — Monti Martani`, url })
+                    .catch(() => { /* condivisione annullata */ });
+            } else {
+                copyToClipboard(url, 'Link alla scheda copiato!');
+            }
         }
 
         function handleSearchInput(val) {
@@ -3156,10 +3293,18 @@
             lb.classList.remove('hidden');
         }
 
+        function openPhotoLightboxFrom(el) {
+            openPhotoLightbox(el.dataset.src, el.dataset.caption);
+        }
+
         function closePhotoLightbox() {
             const lb = document.getElementById('photo-lightbox');
             if (lb) lb.classList.add('hidden');
         }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closePhotoLightbox();
+        });
 
         // ==========================================
         // 6. SCHERMATA 1: HOME + MAPPA TOPOGRAFICA CALIBRATA
@@ -3202,10 +3347,11 @@
                                     </svg>
                                 </button>
                                 <button
-                                    onclick="downloadOfflineCopy()"
+                                    id="offline-photos-btn"
+                                    onclick="downloadPhotosForOffline()"
                                     class="py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold text-xs rounded-2xl border border-stone-700 flex items-center justify-center gap-2 transition"
                                 >
-                                    <span>📥 Scarica guida per uso offline</span>
+                                    <span id="offline-photos-label">${offlinePhotosLabel()}</span>
                                 </button>
                             </div>
                         </div>
@@ -3228,13 +3374,13 @@
                                 <div class="grid grid-cols-2 gap-2.5">
                                     ${introChapters.map(ch => `
                                         <button
-                                            onclick="openIntroChapter('${ch.id}')"
+                                            onclick="openIntroChapter('${esc(ch.id)}')"
                                             class="bg-white hover:border-orange-400 active:scale-[0.98] text-left p-3.5 rounded-2xl border border-stone-200/90 shadow-2xs transition flex flex-col justify-between"
                                         >
-                                            <span class="text-lg mb-1.5 block">${ch.icon}</span>
+                                            <span class="text-lg mb-1.5 block">${esc(ch.icon)}</span>
                                             <div>
-                                                <div class="text-xs font-bold text-stone-900 leading-snug mb-0.5">${ch.title}</div>
-                                                <div class="text-[10px] text-stone-500 line-clamp-1">${ch.subtitle}</div>
+                                                <div class="text-xs font-bold text-stone-900 leading-snug mb-0.5">${esc(ch.title)}</div>
+                                                <div class="text-[10px] text-stone-500 line-clamp-1">${esc(ch.subtitle)}</div>
                                             </div>
                                         </button>
                                     `).join('')}
@@ -3249,16 +3395,16 @@
                                         const count = routesData.filter(r => r.sectorId === sec.id).length;
                                         return `
                                             <button
-                                                onclick="openSectorRoutes('${sec.id}')"
+                                                onclick="openSectorRoutes('${esc(sec.id)}')"
                                                 class="w-full bg-white hover:border-orange-400 active:scale-[0.99] p-3.5 rounded-2xl border border-stone-200 flex items-center justify-between transition text-left"
                                             >
                                                 <div class="flex items-center gap-3">
                                                     <span class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-extrabold text-xs flex items-center justify-center shrink-0">
-                                                        ${sec.code}
+                                                        ${esc(sec.code)}
                                                     </span>
                                                     <div>
-                                                        <div class="text-xs sm:text-sm font-bold text-stone-900">${sec.name}</div>
-                                                        <div class="text-[11px] text-stone-500">Esp. ${sec.exposure} • Avv. ${sec.approachTime}</div>
+                                                        <div class="text-xs sm:text-sm font-bold text-stone-900">${esc(sec.name)}</div>
+                                                        <div class="text-[11px] text-stone-500">Esp. ${esc(sec.exposure)} • Avv. ${esc(sec.approachTime)}</div>
                                                     </div>
                                                 </div>
                                                 <span class="text-xs font-bold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-lg shrink-0">
@@ -3279,7 +3425,7 @@
                                     <span class="text-[11px] text-stone-500">Tocca un pin per aprire le vie o navigare con Google Maps</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <button
+                                    ${MAP_CALIBRATION_ENABLED ? `<button
                                         onclick="toggleMapEditMode()"
                                         class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                                             state.mapEditMode
@@ -3288,7 +3434,7 @@
                                         }"
                                     >
                                         ${state.mapEditMode ? '✓ Fine Modifica' : '✏️ Sposta Pin'}
-                                    </button>
+                                    </button>` : ''}
                                     <button
                                         onclick="setMapLayer('topo')"
                                         class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
@@ -3387,7 +3533,10 @@
         }
 
         function resetMapLocations() {
-            localStorage.removeItem('martani_calibrated_pins_v21');
+            try {
+                localStorage.removeItem('martani_calibrated_pins');
+                localStorage.removeItem('martani_calibrated_pins_v21');
+            } catch (e) { /* storage non disponibile */ }
             mapLocations = JSON.parse(JSON.stringify(defaultMapLocations));
             render();
             showToast('Ripristinate le coordinate calibrate originali');
@@ -3424,8 +3573,8 @@
                 const isSector = loc.kind === 'sector';
                 const dragRing = state.mapEditMode ? 'outline: 3px dashed #f59e0b; outline-offset: 2px; cursor: grab;' : '';
                 const iconHtml = isSector
-                    ? `<div style="background:#ea580c;color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);${dragRing}">${loc.code}</div>`
-                    : `<div style="background:#1d4ed8;color:#fff;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.3);${dragRing}">${loc.code || 'P'}</div>`;
+                    ? `<div style="background:#ea580c;color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);${dragRing}">${esc(loc.code)}</div>`
+                    : `<div style="background:#1d4ed8;color:#fff;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.3);${dragRing}">${esc(loc.code || 'P')}</div>`;
 
                 const customIcon = L.divIcon({
                     html: iconHtml,
@@ -3435,26 +3584,26 @@
                 });
 
                 const gmapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${loc.lat.toFixed(5)},${loc.lng.toFixed(5)}`;
-                const filterArg = loc.filterQuery ? `'${loc.filterQuery.replace(/'/g, "\\'")}'` : `''`;
 
                 const popupHtml = `
                     <div style="min-width:205px;max-width:240px;">
                         <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:${isSector ? '#c2410c' : '#1d4ed8'};margin-bottom:2px;">
-                            ${isSector ? `Settore [${loc.code}]` : `Parcheggio [${loc.code}]`}
+                            ${isSector ? `Settore [${esc(loc.code)}]` : `Parcheggio [${esc(loc.code)}]`}
                         </div>
                         <div style="font-size:13px;font-weight:800;color:#1c1917;line-height:1.25;margin-bottom:4px;">
-                            ${loc.title}
+                            ${esc(loc.title)}
                         </div>
                         <div style="font-size:10px;font-family:monospace;color:#78716c;margin-bottom:5px;">
                             GPS: ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}
                         </div>
                         <div style="font-size:11px;color:#57534e;line-height:1.35;margin-bottom:10px;">
-                            ${loc.subtitle}
+                            ${esc(loc.subtitle)}
                         </div>
                         <div style="display:flex;flex-direction:column;gap:6px;">
                             ${isSector ? `
                                 <button
-                                    onclick="openSectorRoutes('${loc.sectorId}', ${filterArg})"
+                                    data-sector="${esc(loc.sectorId)}" data-filter="${esc(loc.filterQuery || '')}"
+                                    onclick="openSectorRoutes(this.dataset.sector, this.dataset.filter)"
                                     style="background:#ea580c;color:#fff;border:none;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer;width:100%;"
                                 >
                                     Vedi schede vie del settore →
@@ -3482,8 +3631,8 @@
                         const pos = e.target.getLatLng();
                         loc.lat = Number(pos.lat.toFixed(4));
                         loc.lng = Number(pos.lng.toFixed(4));
-                        localStorage.setItem('martani_calibrated_pins_v21', JSON.stringify(mapLocations));
-                        showToast(`[${loc.code}] ${loc.title}: ${loc.lat}, ${loc.lng}`);
+                        storeJSON('martani_calibrated_pins', mapLocations);
+                        showToast(`[${esc(loc.code)}] ${esc(loc.title)}: ${esc(loc.lat)}, ${esc(loc.lng)}`);
                     });
                 } else {
                     marker.bindPopup(popupHtml);
@@ -3505,25 +3654,25 @@
 
                     <div class="space-y-4">
                         ${introChapters.map(ch => `
-                            <article id="intro-card-${ch.id}" class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs">
+                            <article id="intro-card-${esc(ch.id)}" class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs">
                                 <div class="flex items-start gap-3 mb-3">
                                     <span class="w-10 h-10 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-lg shrink-0">
-                                        ${ch.icon}
+                                        ${esc(ch.icon)}
                                     </span>
                                     <div>
-                                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900 leading-snug">${ch.title}</h2>
-                                        <p class="text-xs text-stone-500">${ch.subtitle}</p>
+                                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900 leading-snug">${esc(ch.title)}</h2>
+                                        <p class="text-xs text-stone-500">${esc(ch.subtitle)}</p>
                                     </div>
                                 </div>
                                 <div class="space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed">
-                                    ${ch.content.map(p => `<p>${p}</p>`).join('')}
+                                    ${ch.content.map(p => `<p>${esc(p)}</p>`).join('')}
                                 </div>
                                 ${ch.images && ch.images.length ? `
                                     <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         ${ch.images.map(img => `
-                                            <figure onclick="openPhotoLightbox('${img.url}', '${img.caption.replace(/'/g, "\'")}')" class="cursor-zoom-in group bg-stone-50 rounded-2xl p-2 border border-stone-200 overflow-hidden">
-                                                <img src="${img.url}" alt="${img.caption}" class="w-full h-44 object-contain rounded-xl bg-white group-hover:scale-[1.02] transition" />
-                                                <figcaption class="text-[11px] text-stone-500 mt-1.5 px-1">${img.caption}</figcaption>
+                                            <figure onclick="openPhotoLightboxFrom(this)" data-src="${esc(img.url)}" data-caption="${esc(img.caption)}" class="cursor-zoom-in group bg-stone-50 rounded-2xl p-2 border border-stone-200 overflow-hidden">
+                                                <img loading="lazy" decoding="async" src="${esc(img.url)}" alt="${esc(img.caption)}" class="w-full h-44 object-contain rounded-xl bg-white group-hover:scale-[1.02] transition" />
+                                                <figcaption class="text-[11px] text-stone-500 mt-1.5 px-1">${esc(img.caption)}</figcaption>
                                             </figure>
                                         `).join('')}
                                     </div>
@@ -3558,7 +3707,7 @@
 
                 if (state.searchQuery.trim() !== '') {
                     const q = state.searchQuery.toLowerCase();
-                    const hay = `${route.name} ${route.sector} ${route.gradeMax} ${route.openers || ''} ${route.summary}`.toLowerCase();
+                    const hay = `${esc(route.name)} ${esc(route.sector)} ${esc(route.gradeMax)} ${esc(route.openers || '')} ${esc(route.summary)}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
@@ -3589,7 +3738,7 @@
                         >
                             <option value="all" ${state.selectedSectorId === 'all' ? 'selected' : ''}>Tutti i settori (${routesData.length})</option>
                             ${sectorsData.map(s => `
-                                <option value="${s.id}" ${state.selectedSectorId === s.id ? 'selected' : ''}>${s.code}. ${s.shortName}</option>
+                                <option value="${esc(s.id)}" ${state.selectedSectorId === s.id ? 'selected' : ''}>${esc(s.code)}. ${esc(s.shortName)}</option>
                             `).join('')}
                         </select>
                     </div>
@@ -3599,7 +3748,7 @@
                         <input
                             id="routes-search-input"
                             type="text"
-                            value="${state.searchQuery}"
+                            value="${esc(state.searchQuery)}"
                             oninput="handleSearchInput(this.value)"
                             placeholder="Cerca nome via, settore (es. Sant’Andrea), grado (es. 6a, IV+), apritore..."
                             class="w-full bg-white border border-stone-300 rounded-2xl pl-9 pr-4 py-2.5 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-orange-500"
@@ -3639,7 +3788,7 @@
                         <div class="bg-white rounded-3xl p-8 text-center border border-stone-200">
                             <p class="text-sm font-bold text-stone-700 mb-1">Nessuna via corrisponde ai filtri</p>
                             <p class="text-xs text-stone-500 mb-4">Prova a resettare la ricerca o cambiare settore.</p>
-                            <button onclick="state.activeFilter='all';state.selectedSectorId='all';state.searchQuery='';state.onlyCompleted=false;render();" class="px-4 py-2 bg-orange-600 text-white text-xs font-bold rounded-xl">
+                            <button onclick="state.activeFilter='all';state.onlyCompleted=false;openSectorRoutes('all');" class="px-4 py-2 bg-orange-600 text-white text-xs font-bold rounded-xl">
                                 Mostra tutte le schede
                             </button>
                         </div>
@@ -3650,31 +3799,31 @@
                                 const isCrag = r.type === 'falesia';
                                 return `
                                     <article
-                                        onclick="openRouteDetail('${r.id}')"
+                                        onclick="openRouteDetail('${esc(r.id)}')"
                                         class="bg-white hover:border-orange-400 active:scale-[0.99] rounded-2xl p-4 border ${isDone ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200'} shadow-2xs transition cursor-pointer flex flex-col justify-between"
                                     >
                                         <div>
                                             <div class="flex items-start justify-between gap-2 mb-1.5">
-                                                <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500 line-clamp-1">${r.sector}</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500 line-clamp-1">${esc(r.sector)}</span>
                                                 <span class="shrink-0 font-mono-code text-xs font-extrabold px-2 py-0.5 rounded-lg border ${getGradeBadgeColor(r.gradeMax)}">
-                                                    ${r.gradeMax}
+                                                    ${esc(r.gradeMax)}
                                                 </span>
                                             </div>
 
-                                            <h2 class="text-sm sm:text-base font-extrabold text-stone-900 leading-snug mb-1">${r.name}</h2>
-                                            <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-3">${r.summary}</p>
+                                            <h2 class="text-sm sm:text-base font-extrabold text-stone-900 leading-snug mb-1">${esc(r.name)}</h2>
+                                            <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-3">${esc(r.summary)}</p>
                                         </div>
 
                                         <div class="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isCrag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700'}">
-                                                    ${isCrag ? 'Falesia' : `${r.pitchesCount} tiri`}
+                                                    ${isCrag ? 'Falesia' : `${esc(r.pitchesCount)} tiri`}
                                                 </span>
-                                                <span class="text-[11px] font-semibold text-stone-500">${r.length}</span>
+                                                <span class="text-[11px] font-semibold text-stone-500">${esc(r.length)}</span>
                                             </div>
 
                                             <button
-                                                onclick="toggleRouteCompleted('${r.id}', event)"
+                                                onclick="toggleRouteCompleted('${esc(r.id)}', event)"
                                                 class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                                                     isDone
                                                         ? 'bg-emerald-600 text-white border-emerald-600'
@@ -3711,8 +3860,19 @@
                             ← Elenco vie
                         </button>
 
+                        <div class="flex items-center gap-2">
                         <button
-                            onclick="toggleRouteCompleted('${route.id}', event)"
+                            onclick="shareCurrentRoute()"
+                            title="Condividi il link a questa scheda"
+                            class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                            </svg>
+                            <span class="hidden sm:inline">Condividi</span>
+                        </button>
+                        <button
+                            onclick="toggleRouteCompleted('${esc(route.id)}', event)"
                             class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl border transition ${
                                 isDone
                                     ? 'bg-emerald-600 text-white border-emerald-600'
@@ -3721,38 +3881,39 @@
                         >
                             ${isDone ? '✓ Via salita' : 'Segna come salita'}
                         </button>
+                        </div>
                     </div>
 
                     <!-- Intestazione Scheda -->
                     <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs mb-5">
                         <div class="flex flex-wrap items-center gap-2 mb-2">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">
-                                ${route.sector}
+                                ${esc(route.sector)}
                             </span>
                             <span class="font-mono-code text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${getGradeBadgeColor(route.gradeMax)}">
-                                Max ${route.gradeMax} (${route.gradeObbl} obbl.)
+                                Max ${esc(route.gradeMax)} (${esc(route.gradeObbl)} obbl.)
                             </span>
                         </div>
 
-                        <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight mb-1">${route.name}</h1>
-                        <p class="text-xs text-stone-500 mb-4">Apritori / Attrezzatori: <strong class="text-stone-700">${route.openers}</strong></p>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight mb-1">${esc(route.name)}</h1>
+                        <p class="text-xs text-stone-500 mb-4">Apritori / Attrezzatori: <strong class="text-stone-700">${esc(route.openers)}</strong></p>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                             <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
                                 <div class="text-[10px] font-bold uppercase text-stone-400">Sviluppo</div>
-                                <div class="font-extrabold text-stone-900 mt-0.5">${route.length}</div>
+                                <div class="font-extrabold text-stone-900 mt-0.5">${esc(route.length)}</div>
                             </div>
                             <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
                                 <div class="text-[10px] font-bold uppercase text-stone-400">Esposizione</div>
-                                <div class="font-extrabold text-stone-900 mt-0.5">${route.exposure}</div>
+                                <div class="font-extrabold text-stone-900 mt-0.5">${esc(route.exposure)}</div>
                             </div>
                             <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
                                 <div class="text-[10px] font-bold uppercase text-stone-400">${isCrag ? 'Stagione' : 'Tempo Salita'}</div>
-                                <div class="font-extrabold text-stone-900 mt-0.5">${route.climbTime}</div>
+                                <div class="font-extrabold text-stone-900 mt-0.5">${esc(route.climbTime)}</div>
                             </div>
                             <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/70">
                                 <div class="text-[10px] font-bold uppercase text-stone-400">${isCrag ? 'Quota / Avv.' : 'Discesa'}</div>
-                                <div class="font-extrabold text-stone-900 mt-0.5">${route.descentTime}</div>
+                                <div class="font-extrabold text-stone-900 mt-0.5">${esc(route.descentTime)}</div>
                             </div>
                         </div>
                     </div>
@@ -3763,19 +3924,19 @@
                         <div class="lg:col-span-5 space-y-4">
                             ${route.photoUrl ? `
                                 <div class="bg-white rounded-3xl p-3 border border-stone-200 shadow-2xs">
-                                    <div onclick="openPhotoLightbox('${route.photoUrl}', '${(route.photoCaption || '').replace(/'/g, "\\'")}')" class="relative cursor-zoom-in group overflow-hidden rounded-2xl">
-                                        <img src="${route.photoUrl}" alt="${route.name}" class="w-full h-auto object-cover group-hover:scale-[1.02] transition duration-300" />
+                                    <div onclick="openPhotoLightboxFrom(this)" data-src="${esc(route.photoUrl)}" data-caption="${esc(route.photoCaption || '')}" class="relative cursor-zoom-in group overflow-hidden rounded-2xl">
+                                        <img loading="lazy" decoding="async" src="${esc(route.photoUrl)}" alt="${esc(route.name)}" class="w-full h-auto object-cover group-hover:scale-[1.02] transition duration-300" />
                                         <span class="absolute bottom-2 right-2 bg-stone-900/80 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">
                                             🔍 Ingrandisci
                                         </span>
                                     </div>
-                                    ${route.photoCaption ? `<p class="text-[11px] text-stone-500 mt-2 px-1">${route.photoCaption}</p>` : ''}
+                                    ${route.photoCaption ? `<p class="text-[11px] text-stone-500 mt-2 px-1">${esc(route.photoCaption)}</p>` : ''}
                                     ${route.gallery && route.gallery.length ? `
                                         <div class="mt-3 pt-3 border-t border-stone-100 grid grid-cols-2 gap-2">
                                             ${route.gallery.map(g => `
-                                                <div onclick="openPhotoLightbox('${g.url}', '${g.caption.replace(/'/g, "\'")}')" class="cursor-zoom-in group bg-stone-50 rounded-xl p-1.5 border border-stone-200 overflow-hidden">
-                                                    <img src="${g.url}" alt="${g.caption}" class="w-full h-24 object-cover rounded-lg group-hover:scale-[1.03] transition" />
-                                                    <p class="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight">${g.caption}</p>
+                                                <div onclick="openPhotoLightboxFrom(this)" data-src="${esc(g.url)}" data-caption="${esc(g.caption)}" class="cursor-zoom-in group bg-stone-50 rounded-xl p-1.5 border border-stone-200 overflow-hidden">
+                                                    <img loading="lazy" decoding="async" src="${esc(g.url)}" alt="${esc(g.caption)}" class="w-full h-24 object-cover rounded-lg group-hover:scale-[1.03] transition" />
+                                                    <p class="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight">${esc(g.caption)}</p>
                                                 </div>
                                             `).join('')}
                                         </div>
@@ -3792,16 +3953,16 @@
                                     <svg viewBox="0 0 240 230" class="w-full h-auto bg-stone-800/80 rounded-2xl border border-stone-700">
                                         <polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5" />
                                         <polyline
-                                            points="${route.svgPath.map(p => `${p.x},${p.y}`).join(' ')}"
+                                            points="${route.svgPath.map(p => `${esc(p.x)},${esc(p.y)}`).join(' ')}"
                                             fill="none"
                                             stroke="#f97316"
                                             stroke-width="2.5"
                                             stroke-dasharray="5,3"
                                         />
                                         ${route.svgPath.map(pt => `
-                                            <g onclick="${pt.pitchIndex !== undefined ? `togglePitchAccordion(${pt.pitchIndex})` : ''}" class="${pt.pitchIndex !== undefined ? 'cursor-pointer' : ''}">
-                                                <circle cx="${pt.x}" cy="${pt.y}" r="6" fill="${pt.pitchIndex === state.expandedPitchIndex ? '#ea580c' : '#1c1917'}" stroke="#fb923c" stroke-width="2" />
-                                                <text x="${pt.x + 10}" y="${pt.y + 3}" fill="#fafaf9" font-size="9" font-weight="700">${pt.label}</text>
+                                            <g onclick="${pt.pitchIndex !== undefined ? `togglePitchAccordion(${esc(pt.pitchIndex)})` : ''}" class="${pt.pitchIndex !== undefined ? 'cursor-pointer' : ''}">
+                                                <circle cx="${esc(pt.x)}" cy="${esc(pt.y)}" r="6" fill="${pt.pitchIndex === state.expandedPitchIndex ? '#ea580c' : '#1c1917'}" stroke="#fb923c" stroke-width="2" />
+                                                <text x="${pt.x + 10}" y="${pt.y + 3}" fill="#fafaf9" font-size="9" font-weight="700">${esc(pt.label)}</text>
                                             </g>
                                         `).join('')}
                                     </svg>
@@ -3812,10 +3973,10 @@
                             <div class="bg-white rounded-3xl p-5 border border-stone-200 space-y-3.5 text-xs sm:text-sm">
                                 <div>
                                     <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">🥾 Avvicinamento</div>
-                                    <p class="text-stone-700 leading-relaxed">${route.approach}</p>
+                                    <p class="text-stone-700 leading-relaxed">${esc(route.approach)}</p>
                                     <div class="mt-2 flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80">
-                                        <span class="font-mono-code text-[11px] text-stone-700 truncate">${route.gpsCoords}</span>
-                                        <button onclick="copyToClipboard('${route.gpsCoords.replace(/'/g, "\\'")}', 'Coordinate GPS copiate!')" class="shrink-0 text-[11px] font-bold text-orange-700 hover:underline">
+                                        <span class="font-mono-code text-[11px] text-stone-700 truncate">${esc(route.gpsCoords)}</span>
+                                        <button onclick="copyToClipboard(this.dataset.copy, 'Coordinate GPS copiate!')" data-copy="${esc(route.gpsCoords)}" class="shrink-0 text-[11px] font-bold text-orange-700 hover:underline">
                                             Copia
                                         </button>
                                     </div>
@@ -3823,12 +3984,12 @@
 
                                 <div class="pt-3 border-t border-stone-100">
                                     <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">🧗 Chiodatura e Materiale</div>
-                                    <p class="text-stone-700">${route.protectionType} — ${route.gear}</p>
+                                    <p class="text-stone-700">${esc(route.protectionType)} — ${esc(route.gear)}</p>
                                 </div>
 
                                 <div class="pt-3 border-t border-stone-100">
                                     <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">⬇️ Discesa / Calata</div>
-                                    <p class="text-stone-700 leading-relaxed">${route.descent}</p>
+                                    <p class="text-stone-700 leading-relaxed">${esc(route.descent)}</p>
                                 </div>
                             </div>
                         </div>
@@ -3855,14 +4016,14 @@
                                                     ${route.cragRoutes.map(cr => `
                                                         <tr class="hover:bg-stone-50">
                                                             <td class="py-2.5 pr-2">
-                                                                <div class="font-bold text-stone-900">${cr.name}</div>
-                                                                ${cr.sectorTag ? `<div class="text-[10px] text-stone-400">${cr.sectorTag}</div>` : ''}
+                                                                <div class="font-bold text-stone-900">${esc(cr.name)}</div>
+                                                                ${cr.sectorTag ? `<div class="text-[10px] text-stone-400">${esc(cr.sectorTag)}</div>` : ''}
                                                             </td>
                                                             <td class="py-2.5 px-2">
-                                                                <span class="font-mono-code font-bold px-2 py-0.5 rounded border ${getGradeBadgeColor(cr.grade)}">${cr.grade}</span>
+                                                                <span class="font-mono-code font-bold px-2 py-0.5 rounded border ${getGradeBadgeColor(cr.grade)}">${esc(cr.grade)}</span>
                                                             </td>
-                                                            <td class="py-2.5 px-2 text-stone-500">${cr.meters || '-'}</td>
-                                                            <td class="py-2.5 pl-2 text-right font-mono-code text-amber-600 font-bold">${cr.stars || ''}</td>
+                                                            <td class="py-2.5 px-2 text-stone-500">${esc(cr.meters || '-')}</td>
+                                                            <td class="py-2.5 pl-2 text-right font-mono-code text-amber-600 font-bold">${esc(cr.stars || '')}</td>
                                                         </tr>
                                                     `).join('')}
                                                 </tbody>
@@ -3879,7 +4040,7 @@
 
                                     ${route.pitches.map((p, idx) => {
                                         const isExpanded = state.expandedPitchIndex === idx;
-                                        const isPitchDone = !!state.checkedPitches[`${route.id}_${idx}`];
+                                        const isPitchDone = !!state.checkedPitches[`${esc(route.id)}_${idx}`];
                                         return `
                                             <div class="bg-white rounded-2xl border ${isPitchDone ? 'border-emerald-300 bg-emerald-50/20' : 'border-stone-200'} overflow-hidden shadow-2xs">
                                                 <div
@@ -3888,7 +4049,7 @@
                                                 >
                                                     <div class="flex items-center gap-2.5">
                                                         <button
-                                                            onclick="togglePitchChecked('${route.id}', ${idx}, event)"
+                                                            onclick="togglePitchChecked('${esc(route.id)}', ${idx}, event)"
                                                             class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold transition ${
                                                                 isPitchDone
                                                                     ? 'bg-emerald-600 border-emerald-600 text-white'
@@ -3897,16 +4058,16 @@
                                                         >
                                                             ✓
                                                         </button>
-                                                        <span class="font-extrabold text-sm text-stone-900">${p.num}</span>
-                                                        <span class="font-mono-code text-xs font-extrabold px-2 py-0.5 rounded-lg border ${getGradeBadgeColor(p.grade)}">${p.grade}</span>
-                                                        <span class="text-xs font-semibold text-stone-500">${p.length}</span>
+                                                        <span class="font-extrabold text-sm text-stone-900">${esc(p.num)}</span>
+                                                        <span class="font-mono-code text-xs font-extrabold px-2 py-0.5 rounded-lg border ${getGradeBadgeColor(p.grade)}">${esc(p.grade)}</span>
+                                                        <span class="text-xs font-semibold text-stone-500">${esc(p.length)}</span>
                                                     </div>
                                                     <span class="text-xs text-stone-400 font-bold">${isExpanded ? '▲' : '▼'}</span>
                                                 </div>
                                                 ${isExpanded ? `
                                                     <div class="px-4 pb-4 pt-1 border-t border-stone-100 text-xs sm:text-sm text-stone-700 leading-relaxed">
-                                                        <div class="text-[11px] font-semibold text-stone-400 mb-1">Protezioni: ${p.bolts}</div>
-                                                        <p>${p.desc}</p>
+                                                        <div class="text-[11px] font-semibold text-stone-400 mb-1">Protezioni: ${esc(p.bolts)}</div>
+                                                        <p>${esc(p.desc)}</p>
                                                     </div>
                                                 ` : ''}
                                             </div>
@@ -3941,69 +4102,12 @@
             }
         }
 
-        function setupOfflineSupport() {
-            const updateOnlineIndicator = () => {
-                const label = document.getElementById('offline-label');
-                const dot = document.getElementById('offline-dot');
-                if (!label || !dot) return;
-                if (navigator.onLine) {
-                    label.textContent = 'Pronta Offline';
-                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                } else {
-                    label.textContent = 'Modalità Offline';
-                    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                }
-            };
-
-            window.addEventListener('online', updateOnlineIndicator);
-            window.addEventListener('offline', updateOnlineIndicator);
-            updateOnlineIndicator();
-
-            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-                const swCode = `
-                    const CACHE_NAME = 'martani-guida-v21';
-                    self.addEventListener('install', e => {
-                        e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
-                        self.skipWaiting();
-                    });
-                    self.addEventListener('fetch', e => {
-                        e.respondWith(
-                            caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
-                                const copy = resp.clone();
-                                caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
-                                return resp;
-                            }).catch(() => cached))
-                        );
-                    });
-                `;
-                const blob = new Blob([swCode], { type: 'application/javascript' });
-                navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
-            }
-        }
-
-        function downloadOfflineCopy() {
-            try {
-                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'arrampicare-monti-martani-offline.html';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast('Copia offline scaricata sul dispositivo!');
-            } catch (err) {
-                showToast('Usa Salva Pagina del browser per salvare offline');
-            }
-        }
-
         window.onload = function() {
             updateCompletedCounter();
-            setupOfflineSupport();
-            render();
+            setupOfflineSupport();   // assets/js/pwa.js
+            applyRoute();
         };
     </script>
+    <script src="assets/js/pwa.js"></script>
 </body>
 </html>

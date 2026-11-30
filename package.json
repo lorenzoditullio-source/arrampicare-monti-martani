@@ -1,0 +1,21 @@
+{
+  "name": "arrampicare-monti-martani",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Guida di arrampicata ai Monti Martani — PWA statica consultabile offline",
+  "license": "CC0-1.0",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o assets/css/app.css --minify",
+    "build:vendor": "node tools/copy-vendor.mjs",
+    "build:icons": "node tools/build-icons.mjs",
+    "build": "npm run build:vendor && npm run build:icons && npm run build:css",
+    "serve": "npx --yes http-server -c-1 -p 8080 ."
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.1.0",
+    "@fontsource-variable/jetbrains-mono": "^5.1.0",
+    "leaflet": "1.9.4",
+    "sharp": "^0.33.5",
+    "tailwindcss": "3.4.17"
+  }
+}
