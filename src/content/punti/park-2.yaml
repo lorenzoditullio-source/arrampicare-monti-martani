@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 60
+kind: parcheggio
+code: P2
+title: Parcheggio Vocabolo S. Biagio / Sentiero 3
+subtitle: Accesso sterrata e sentiero CAI n. 3 per Colle Zannuto
+lat: 42.6032
+lng: 12.6086

@@ -1,0 +1,58 @@
+# La Zagara di Ernesto
+# Il nome del file (zagara-ernesto) è l'indirizzo della scheda: /via/zagara-ernesto/
+ordine: 70
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.2.3 Penna della Rocca — Parete Sud-Ovest
+name: La Zagara di Ernesto
+openers: A. Pasquantonio, M. Principi, A. Leonardi e altri (2025)
+gradeMax: 6b+
+gradeObbl: 6a
+difficultyLevel: medio
+length: 100 m
+pitchesCount: 3
+protectionType: Interamente attrezzata a fix (S1)
+protectionCategory: sport
+exposure: Sud-Ovest
+climbTime: 2h 00m
+descentTime: 20 min (doppie)
+gear: 14 rinvii
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: A destra di Tommaso Flavio
+summary: Recente itinerario sportivo aperto nel 2025 immediatamente a destra della Tommaso Flavio, caratterizzato da un lungo traverso e una pancia tecnica.
+approach: Stesso avvicinamento della parete sud-ovest (15 min dal Santuario Madonna dell'Ulivo), attacco subito a destra di Tommaso Flavio.
+descent: In corda doppia lungo la via.
+svgPath:
+  - x: 120
+    y: 205
+    label: Attacco
+  - x: 165
+    y: 165
+    label: S1
+    pitchIndex: 0
+  - x: 175
+    y: 105
+    label: S2
+    pitchIndex: 1
+  - x: 170
+    y: 45
+    label: S3
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: 5c+
+    length: 15 m
+    bolts: Fix
+    desc: Lungo traverso verso il lato destro fino alla prima sosta.
+  - num: L2
+    grade: 6b+
+    length: 45 m
+    bolts: Fix
+    desc: Prosegue su placca compatta e verticale per poi superare una pancia fino alla sosta.
+  - num: L3
+    grade: 6a
+    length: 40 m
+    bolts: Fix
+    desc: Ultimo tiro tecnico su calcare grigio fino alla sosta finale.

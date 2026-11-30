@@ -1,0 +1,9 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 30
+kind: settore
+code: "4"
+title: Monte Eolo / Falesia Sant’Erasmo
+subtitle: 6 settori immersi nel bosco + Concatenamento multipitch e Due Torri
+lat: 42.6104
+lng: 12.5908
+sector: monte-eolo

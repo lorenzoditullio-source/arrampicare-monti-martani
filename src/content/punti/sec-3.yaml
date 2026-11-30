@@ -1,0 +1,9 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 20
+kind: settore
+code: "3"
+title: Colle Zannuto & Antro del Drago
+subtitle: Falesia di Colle Zannuto, Cercando gli Umbri Dispersi e Antro del Drago
+lat: 42.6065
+lng: 12.6069
+sector: colle-zannuto

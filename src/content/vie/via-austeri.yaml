@@ -1,0 +1,67 @@
+# Via Austeri — Parete Est (Itinerario 8)
+# Il nome del file (via-austeri) è l'indirizzo della scheda: /via/via-austeri/
+ordine: 100
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.3.2 Penna della Rocca — Parete Austeri
+name: Via Austeri — Parete Est (Itinerario 8)
+openers: Silvano Lepri e Paolo Nobili (1976, rettifica C. Capuano)
+gradeMax: V+
+gradeObbl: D+ / R2
+difficultyLevel: facile
+length: 110 m
+pitchesCount: 4
+protectionType: Chiodi classici + soste a 2 fix (R2)
+protectionCategory: trad
+exposure: Est
+climbTime: 2h 15m
+descentTime: 30 min
+gear: NDA (friend medi/piccoli, cordini)
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Targa Orlando Austeri
+summary: Storica linea al centro della parete est dedicata a Orlando Austeri (targa e croce all'attacco). Soste attrezzate a fix.
+approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), fino alla croce e alla targa commemorativa alla base.
+descent: Dal terrazzo finale effettuare una doppia di 30 m nel canalone opposto (calata su albero 5 m sotto l'ultima sosta) e scendere per tracce alla base.
+svgPath:
+  - x: 110
+    y: 205
+    label: Attacco (Targa)
+  - x: 115
+    y: 155
+    label: S1
+    pitchIndex: 0
+  - x: 105
+    y: 105
+    label: S2
+    pitchIndex: 1
+  - x: 115
+    y: 60
+    label: S3
+    pitchIndex: 2
+  - x: 120
+    y: 25
+    label: S4 Terrazzo
+    pitchIndex: 3
+pitches:
+  - num: L1
+    grade: III+
+    length: 20 m
+    bolts: 2 chiodi
+    desc: Attacco dritti sopra la targa commemorativa su rocce articolate, piccolo diedro uscendo a destra fino a un terrazzino.
+  - num: L2
+    grade: V+
+    length: 35 m
+    bolts: Chiodi + clessidra
+    desc: Lungo lame (chiodo), diedro a sinistra fino a chiodo con cordino azzurro, leggero strapiombo a sinistra e dritti fino al tettino che nasconde la sosta.
+  - num: L3
+    grade: IV
+    length: 30 m
+    bolts: Chiodi + 2 Fix
+    desc: Fessura obliqua a destra poi diedro a sinistra (chiodi), canale facile, pilastrino a destra fino a masso con cavo d'acciaio e sosta su 2 fix.
+  - num: L4
+    grade: III-
+    length: 20 m
+    bolts: 2 Fix
+    desc: Tenersi a destra tra arbusti aggirando una parete strapiombante a sinistra fino al comodissimo terrazzo finale.

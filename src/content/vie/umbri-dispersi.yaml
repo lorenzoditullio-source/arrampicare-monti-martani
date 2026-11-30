@@ -1,0 +1,70 @@
+# Cercando gli Umbri Dispersi
+# Il nome del file (umbri-dispersi) è l'indirizzo della scheda: /via/umbri-dispersi/
+ordine: 150
+type: multipitch
+sector: colle-zannuto
+sectorLabel: 3.1.2 Colle Zannuto — Parete Principale
+name: Cercando gli Umbri Dispersi
+openers: Carlo e Gianni Pagliochini, Silvano Lepri, Pierbattisti (1986)
+gradeMax: V+
+gradeObbl: TD
+difficultyLevel: medio
+length: 130 m
+pitchesCount: 3
+protectionType: Via d'avventura (chiodi e alberi)
+protectionCategory: trad
+exposure: Ovest
+climbTime: 2h 30m
+descentTime: 40 min a piedi
+gear: NDA, chiodi e martello indispensabili, GPS consigliato
+gps:
+  lat: 42.6059
+  lng: 12.6068
+  note: Attacco via
+photo:
+  src: ../../assets/foto/umbri-dispersi-tracciato-mappa.png
+  caption: Tracciato della via, mappa di avvicinamento/discesa e Carlo Capuano sul primo tiro
+gallery:
+  - src: ../../assets/foto/umbri-dispersi-mappa-attacco.png
+    caption: Mappa dettaglio avvicinamento all'attacco della via
+  - src: ../../assets/foto/umbri-dispersi-primo-tiro.jpg
+    caption: Carlo Capuano impegnato sul primo tiro
+  - src: ../../assets/foto/umbri-dispersi-passaggio-chiave.jpg
+    caption: Passaggio chiave sul primo tiro di Cercando gli Umbri Dispersi
+  - src: ../../assets/foto/umbri-dispersi-traccia-gps.png
+    caption: Traccia GPS completa di avvicinamento e discesa
+summary: Itinerario selvaggio e d'avventura riservato a cordate esperte. Avvicinamento intricato nel sottobosco e roccia da verificare.
+approach: Da Cesi percorrere via della Lince poi a sinistra in strada di Lione fino al primo tornante. Seguire il sentiero verso ovest e tagliare a destra verso la parete (usare GPS). Attacco sulla cima di un piccolo gendarme.
+descent: Proseguire per rocce facili verso nord fino alla cima di Colle Zannuto, poi sentiero a destra fino a Fonte Regne e discesa nel fosso "Valle di Licino" fino alla strada (40 min).
+svgPath:
+  - x: 95
+    y: 205
+    label: Attacco (Gendarme)
+  - x: 125
+    y: 145
+    label: S1 Albero
+    pitchIndex: 0
+  - x: 115
+    y: 85
+    label: S2 Albero
+    pitchIndex: 1
+  - x: 135
+    y: 30
+    label: S3 Cima
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: V
+    length: 40 m
+    bolts: 2 chiodi + albero
+    desc: A destra di un diedro-canale salire un caminetto giallastro, attraversare il canale e salire una rampa obliqua a destra sotto un tettino (2 chiodi), cengia erbosa e placche fino a sosta su alberello.
+  - num: L2
+    grade: V+
+    length: 40 m
+    bolts: Alpinistica
+    desc: Diedri e fessure piegando leggermente a sinistra, poi fessura verticale verso zona appoggiata e diedri fino a sosta su alberello a destra.
+  - num: L3
+    grade: IV
+    length: 50 m
+    bolts: Albero
+    desc: Diedri verticali (attenzione ai sassi instabili), piegare nel canale a sinistra fino alla cima della parete (sosta su albero).

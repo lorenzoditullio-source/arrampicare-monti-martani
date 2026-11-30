@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 70
+kind: parcheggio
+code: P3
+title: Parcheggio Eremo di Sant’Erasmo / Osservatorio
+subtitle: Accesso per Falesia Sant’Erasmo e Falesia Le Due Torri
+lat: 42.6143
+lng: 12.5914

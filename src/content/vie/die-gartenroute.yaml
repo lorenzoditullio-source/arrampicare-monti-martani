@@ -1,0 +1,43 @@
+# Die Gartenroute (Itinerario 15)
+# Il nome del file (die-gartenroute) è l'indirizzo della scheda: /via/die-gartenroute/
+ordine: 220
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.5 Monte Eolo — Penne di Sant’Andrea
+name: Die Gartenroute (Itinerario 15)
+openers: Approccio al pilastro superiore
+gradeMax: 5a
+gradeObbl: 5a
+difficultyLevel: facile
+length: 45 m
+pitchesCount: 1
+protectionType: Interamente attrezzata a fix (S1)
+protectionCategory: sport
+exposure: Sud
+climbTime: 30 min
+descentTime: 10 min (corda fissa + cengia)
+gear: 14 rinvii
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: Destra Falesia S. Andrea
+photo:
+  src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
+  caption: Tracciato di Die Gartenroute (15) e Akuna Matata (16) — foto Pino Calandrella
+summary: Interessante tiro di approccio alla parte alta del pilastro; conduce in prossimità dell'attacco di Akuna Matata.
+approach: Come per la falesia di Sant'Andrea, subito dopo l'ultima via "La neve del 2012" (targhetta alla base).
+descent: Spostarsi alla base dello spigolo dove è fissata una corda fissa e traversare su piccola cengia verso destra fino al sentiero principale (oppure proseguire su Akuna Matata).
+svgPath:
+  - x: 105
+    y: 205
+    label: Attacco (Targhetta)
+  - x: 125
+    y: 120
+    label: S1 Pilastro
+    pitchIndex: 0
+pitches:
+  - num: L1
+    grade: 5a
+    length: 45 m
+    bolts: Fix
+    desc: Salire due tratti verticali interrotti da una cengia fino a una crestina (possibile sosta intermedia), poi per facili rocce spostandosi a destra verso la sosta.

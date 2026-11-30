@@ -1,0 +1,81 @@
+# Falesia della Rocca (12 lunghezze)
+# Il nome del file (falesia-rocca) è l'indirizzo della scheda: /via/falesia-rocca/
+ordine: 40
+type: falesia
+sector: penna-rocca
+sectorLabel: 2.1.4 Penna della Rocca — Falesia
+name: Falesia della Rocca (12 lunghezze)
+openers: Valorizzata da Alessandro Quadriglia
+gradeMax: 6b+
+gradeObbl: 5a
+difficultyLevel: facile
+length: 11 vie (12 tiri)
+pitchesCount: 12
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud-Est
+season: Primavera - Autunno
+altitude: 400 m s.l.m.
+gear: Corda singola, 10-12 rinvii
+gps:
+  lat: 42.6
+  lng: 12.6221
+  note: Santuario Madonna dell’Ulivo
+photo:
+  src: ../../assets/foto/la-rocca-panoramica-vie.jpg
+  caption: "La Rocca: panoramica delle vie e mappa accesso dal Santuario Madonna dell’Ulivo"
+gallery:
+  - src: ../../assets/foto/mappa-accesso-penna-rocca.jpg
+    caption: Mappa accesso alla Penna della Rocca
+summary: Falesia situata sotto la rocca diruta che domina la conca ternana, riattrezzata in ottica sportiva con ottima chiodatura a fix inox.
+approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto e seguire il ghiaione verso sinistra fino alla base (15 min).
+descent: Calata sportiva in moulinette dagli anelli di sosta.
+cragRoutes:
+  - name: Cactus
+    grade: 6a
+    meters: "-"
+    stars: +++
+  - name: Assalto alla rocca
+    grade: 5c
+    meters: "-"
+    stars: +++
+  - name: Olio bollente
+    grade: 6a+
+    meters: "-"
+    stars: +++
+  - name: Parla porco cane
+    grade: 6b
+    meters: "-"
+    stars: ++++
+  - name: Giulia
+    grade: 6a+
+    meters: "-"
+    stars: +++
+  - name: Mitra
+    grade: 5c
+    meters: "-"
+    stars: +++
+  - name: Non sarà un’avventura
+    grade: 6b
+    meters: "-"
+    stars: ++++
+  - name: Clessidre senza tempo
+    grade: 6a+
+    meters: "-"
+    stars: ++++
+  - name: Zazzà
+    grade: 6b+
+    meters: "-"
+    stars: ++++
+  - name: Viaggio in prima classe
+    grade: 6b+
+    meters: "-"
+    stars: ++++
+  - name: Lo spigolo L1
+    grade: 5a
+    meters: "-"
+    stars: +++
+  - name: Lo spigolo L2
+    grade: 5c
+    meters: "-"
+    stars: +++

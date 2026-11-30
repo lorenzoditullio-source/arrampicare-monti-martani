@@ -1,0 +1,159 @@
+---
+import Base from '../layouts/Base.astro';
+import { getGuide, getRoutes, getSectors, getChapters, getMapPoints, url, mapsDirectionsUrl } from '../lib/data.js';
+
+const guide = await getGuide();
+const routes = await getRoutes();
+const sectors = await getSectors();
+const chapters = await getChapters();
+const points = await getMapPoints();
+
+const multipitchCount = routes.filter(r => r.data.type === 'multipitch').length;
+const cragsCount = routes.filter(r => r.data.type === 'falesia').length;
+
+// Dati per la mappa (letti dallo script lato browser)
+const mapData = {
+  center: guide.mapCenter,
+  points: points.map(p => {
+    const sectorId = p.data.sector?.id;
+    let routesHref = null;
+    if (p.data.kind === 'settore' && sectorId) {
+      const params = new URLSearchParams({ settore: sectorId });
+      if (p.data.filterQuery) params.set('q', p.data.filterQuery);
+      routesHref = `${url('vie/')}?${params}`;
+    }
+    return {
+      kind: p.data.kind,
+      code: p.data.code,
+      title: p.data.title,
+      subtitle: p.data.subtitle,
+      lat: p.data.lat,
+      lng: p.data.lng,
+      routesHref,
+      directionsHref: mapsDirectionsUrl(p.data.lat, p.data.lng),
+    };
+  }),
+};
+---
+<Base active="home">
+  <div class="fade-in pb-6">
+    <section class="bg-stone-900 text-white px-5 sm:px-8 pt-6 pb-7 rounded-b-3xl md:rounded-3xl md:mt-5 md:mx-4 shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+        <div class="max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-stone-800 text-orange-400 px-2.5 py-1 rounded-full border border-stone-700">
+              <span aria-hidden="true">⛰️</span> {guide.area}
+            </span>
+            <span class="font-mono text-[10px] font-semibold text-stone-300 bg-stone-800 px-2 py-0.5 rounded border border-stone-700">
+              {guide.edition} • {guide.license}
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight mb-2">{guide.title}</h1>
+          <p class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+            {guide.tagline} di <strong class="text-white">{guide.author}</strong>:
+            <strong class="text-white">{multipitchCount} vie multipitch</strong> e
+            <strong class="text-white">{cragsCount} falesie</strong> tra {sectors.map(s => s.data.shortName).join(', ').replace(/, ([^,]*)$/, ' e $1')}.
+          </p>
+        </div>
+
+        <div class="shrink-0 flex flex-col sm:flex-row md:flex-col gap-2">
+          <a href={url('vie/')} class="py-3 px-5 bg-orange-600 hover:bg-orange-500 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-2xl shadow-sm flex items-center justify-between gap-4 transition">
+            <span>Esplora tutte le schede ({routes.length})</span>
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <button id="offline-photos-btn" type="button" class="py-2.5 px-4 bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold text-xs rounded-2xl border border-stone-700 flex items-center justify-center gap-2 transition">
+            <span id="offline-photos-label">📥 Scarica foto per l'offline</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 px-4 pt-6">
+      <div class="lg:col-span-5 space-y-6">
+        <section>
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">1. Parte Introduttiva</h2>
+            <a href={url('introduzione/')} class="text-xs font-bold text-orange-700 hover:underline">Leggi tutto →</a>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            {chapters.map(ch => (
+              <a href={url(`introduzione/#${ch.id}`)} class="bg-white hover:border-orange-400 active:scale-[0.98] text-left p-3.5 rounded-2xl border border-stone-200/90 shadow-2xs transition flex flex-col justify-between">
+                <span class="text-lg mb-1.5 block" aria-hidden="true">{ch.data.icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-stone-900 leading-snug mb-0.5">{ch.data.title}</div>
+                  <div class="text-[10px] text-stone-500 line-clamp-1">{ch.data.subtitle}</div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Aree e Pareti Principali</h2>
+          <div class="space-y-2.5">
+            {sectors.map(sec => {
+              const count = routes.filter(r => r.data.sector.id === sec.id).length;
+              return (
+                <a href={url(`vie/?settore=${sec.id}`)} class="w-full bg-white hover:border-orange-400 active:scale-[0.99] p-3.5 rounded-2xl border border-stone-200 flex items-center justify-between transition text-left">
+                  <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-extrabold text-xs flex items-center justify-center shrink-0">{sec.data.code}</span>
+                    <div>
+                      <div class="text-xs sm:text-sm font-bold text-stone-900">{sec.data.name}</div>
+                      <div class="text-[11px] text-stone-500">Esp. {sec.data.exposure} • Avv. {sec.data.approachTime}</div>
+                    </div>
+                  </div>
+                  <span class="text-xs font-bold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-lg shrink-0">{count} schede →</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <section class="lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Mappa Topografica & Accessi</h2>
+            <span class="text-[11px] text-stone-500">Tocca un pin per aprire le vie o navigare con Google Maps</span>
+          </div>
+          <div class="flex items-center gap-1.5" role="group" aria-label="Tipo di mappa">
+            <button type="button" data-map-layer="topo" aria-pressed="true" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Sentieri / Topo</button>
+            <button type="button" data-map-layer="sat" aria-pressed="false" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Satellite</button>
+          </div>
+        </div>
+
+        <div id="map-calibration" class="hidden mb-2.5 bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs text-amber-950">
+          <div class="font-extrabold">Calibrazione pin attiva</div>
+          <div class="text-[11px] text-amber-800 mb-2">Trascina i pin per affinare la posizione, poi copia le coordinate e aggiornale nei file in <code>src/content/punti/</code>.</div>
+          <button type="button" id="copy-calibrated" class="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white font-bold text-[11px] rounded-xl transition">📋 Copia coordinate</button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-2.5 border border-stone-300/90 shadow-xs overflow-hidden">
+          <div id="martani-map" class="w-full h-[380px] sm:h-[460px] rounded-2xl bg-[#efeae1] overflow-hidden relative" data-map={JSON.stringify(mapData)}>
+            <noscript><p class="p-4 text-xs text-stone-600">La mappa richiede JavaScript.</p></noscript>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-1 text-[11px] font-semibold text-stone-600">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-600 border-2 border-white shadow-2xs inline-block"></span> Settori Pareti</span>
+              <span class="flex items-center gap-1.5"><span class="px-1.5 rounded bg-blue-700 text-white text-[9px] font-extrabold">P</span> Parcheggi</span>
+            </div>
+            <a href={`https://www.google.com/maps/search/?api=1&query=${guide.mapCenter.lat},${guide.mapCenter.lng}`} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-bold hover:underline">
+              Apri comprensorio su Google Maps ↗
+            </a>
+          </div>
+        </div>
+
+        <ul class="sr-only">
+          {mapData.points.map(p => <li><a href={p.directionsHref}>{p.title}</a></li>)}
+        </ul>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { initMap } from '../scripts/map.js';
+  initMap();
+</script>

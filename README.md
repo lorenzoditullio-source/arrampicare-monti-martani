@@ -1,83 +1,128 @@
 # Arrampicare nei Monti Martani — Guida Interattiva
 
-Guida open source (CC0) all'arrampicata nei Monti Martani (Terni / Cesi): 22 vie multipitch,
-7 falesie, capitoli introduttivi illustrati e mappa degli accessi.
+Guida open source (CC0) all'arrampicata nei Monti Martani (Terni / Cesi): vie multipitch,
+falesie, capitoli introduttivi illustrati e mappa degli accessi.
 
-È una **web app installabile (PWA)**: si consulta da desktop e smartphone, si aggiunge alla
-schermata Home con la sua icona e **funziona anche senza connessione**.
+È un **sito statico generato con [Astro](https://astro.build)** e una **web app installabile
+(PWA)**: si consulta da desktop e smartphone, si aggiunge alla schermata Home con la sua icona e
+**funziona anche senza connessione**.
 
-## Contenuto del repository
+🌐 **https://lorenzoditullio-source.github.io/arrampicare-monti-martani/**
 
-| Percorso | Cosa contiene |
-|---|---|
-| `index.html` | La guida: dati (`introChapters`, `routesData`, `sectorsData`, `defaultMapLocations`) e interfaccia |
-| `edit.html` | Editor visuale: modifica capitoli, schede e immagini ed esporta un nuovo `index.html` |
-| `images/` | Foto, mappe di accesso e tracciati delle vie |
-| `manifest.webmanifest` | Nome, colori e icone dell'app installata |
-| `sw.js` | Service worker: salva la guida sul dispositivo per l'uso offline |
-| `assets/css/app.css` | CSS generato da Tailwind (non modificare a mano: vedi sotto) |
-| `assets/js/pwa.js` | Stato offline, pulsante "Installa", download delle foto per l'offline |
-| `assets/icons/` | Favicon e icone per iPhone/Android, generate da `tools/build-icons.mjs` |
-| `assets/vendor/`, `assets/fonts/` | Leaflet e font ospitati localmente (nessun CDN esterno) |
-| `src/tailwind.css`, `tailwind.config.js` | Sorgenti del CSS |
-| `tools/` | Script di build (icone, copia librerie) |
+---
 
-## Indirizzi delle schermate
+## Aggiornare la guida (senza programmare)
 
-Ogni schermata ha un link proprio, condivisibile, e il tasto "indietro" funziona:
+Tutti i contenuti sono file di testo in `src/content/`. Si possono modificare direttamente
+da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il sito si aggiorna da solo.
 
-- `#/` — Home e mappa
-- `#/introduzione` oppure `#/introduzione/<id-capitolo>`
-- `#/vie` oppure `#/vie?settore=penna-rocca` (`colle-zannuto`, `monte-eolo`)
-- `#/via/<id-via>` — es. `#/via/assalto-rocca`
+| Cosa | Dove | Formato |
+|---|---|---|
+| Vie e falesie | `src/content/vie/<id>.yaml` | un file per scheda; il nome del file è l'indirizzo (`/via/<id>/`) |
+| Capitoli introduttivi | `src/content/capitoli/<id>.md` | intestazione YAML + testo Markdown |
+| Settori | `src/content/settori/<id>.yaml` | nome, esposizione, avvicinamento |
+| Pin della mappa | `src/content/punti/<id>.yaml` | settori e parcheggi con coordinate |
+| Copertina, autore, bibliografia | `src/content/guida/info.yaml` | |
+| Foto | `src/assets/foto/` | JPG/PNG a piena risoluzione: le versioni leggere vengono create in automatico |
 
-Lo strumento per spostare i pin della mappa è nascosto agli utenti: si attiva aprendo
-`index.html?calibra`.
+### Aggiungere una nuova via
 
-## Pubblicazione
+1. Copia un file esistente in `src/content/vie/` (es. `assalto-rocca.yaml`) con un nuovo nome,
+   per esempio `nuova-via.yaml` (minuscole e trattini).
+2. Modifica i campi. I principali:
+   - `type`: `multipitch` oppure `falesia`
+   - `sector`: `penna-rocca`, `colle-zannuto` oppure `monte-eolo`
+   - `difficultyLevel`: `facile`, `medio` oppure `difficile`
+   - `protectionCategory`: `sport` oppure `trad`
+   - `ordine`: posizione nell'elenco (le vie esistenti usano 10, 20, 30…)
+   - `gps`: `lat` e `lng` in gradi decimali, `note` facoltativa
+   - per le multipitch: `pitches` (tiri) e `svgPath` (soste dello schizzo, `x` 0–240 e `y` 0–230)
+   - per le falesie: `season`, `altitude` e `cragRoutes`
+3. Per una foto: caricala in `src/assets/foto/` e scrivi
+   `photo: { src: ../../assets/foto/nome-file.jpg, caption: Didascalia }`.
 
-Il sito è statico: basta pubblicare i file così come sono, ad esempio con **GitHub Pages**
-(Settings → Pages → Branch `main`, cartella `/`). Il service worker e l'installazione come app
-richiedono HTTPS (GitHub Pages lo fornisce) oppure `localhost`.
+### Se qualcosa è sbagliato
 
-Per provarlo in locale:
+Prima di pubblicare, ogni modifica viene **controllata automaticamente**: campi obbligatori,
+valori ammessi, foto esistenti, settori validi, link interni. Se c'è un errore la pubblicazione
+si ferma, **il sito resta alla versione precedente** e nella scheda **Actions** del repository
+compare il messaggio con il file e il campo da correggere, ad esempio:
 
-```bash
-npm run serve
+```
+vie → assalto-rocca: difficultyLevel: Invalid enum value. Expected 'facile' | 'medio' | 'difficile', received 'semplice'
+vie/assalto-rocca.yaml: il settore "penna-rocka" non esiste (settori validi: colle-zannuto, monte-eolo, penna-rocca)
 ```
 
-e apri http://localhost:8080.
+Per modifiche più grandi conviene lavorare su un ramo e aprire una pull request: i controlli
+girano anche lì, senza pubblicare nulla.
 
-## Aggiornare la guida
+---
 
-1. **Testi, vie e immagini**: usa `edit.html` (o modifica direttamente gli array in `index.html`),
-   metti le nuove foto in `images/` e fai il commit.
-2. **Rilascio**: se hai cambiato `index.html`, gli utenti ricevono la nuova versione alla prima
-   apertura con connessione. Se hai cambiato CSS, JS, icone o librerie, incrementa `VERSION`
-   in `sw.js`.
-3. **Classi Tailwind nuove** in `index.html`/`edit.html`: rigenera il CSS (vedi sotto).
+## Indirizzi del sito
 
-## Build (solo per chi modifica grafica, icone o librerie)
+- `/` — Home e mappa
+- `/introduzione/` (ancore `#premessa`, `#storia`, …)
+- `/vie/` — elenco, filtrabile con `?settore=<id>` e `?q=<testo>`
+- `/via/<id>/` — scheda di una via
+- I vecchi link della versione 2.2 (`#/via/<id>`) vengono reindirizzati automaticamente.
+- Lo strumento per spostare i pin della mappa si attiva con `?calibra` sulla home: trascina i pin,
+  copia le coordinate e incollale nei file in `src/content/punti/`.
 
-Richiede Node.js 18+.
+## Funzionamento offline
+
+- Alla prima visita il service worker salva sul dispositivo **tutte le pagine**, la grafica e i font.
+- Le foto si salvano man mano che si guardano, oppure tutte insieme con il pulsante
+  **"Scarica foto per l'offline"** nella home.
+- A ogni pubblicazione il service worker cambia versione da solo e gli utenti ricevono gli
+  aggiornamenti alla prima apertura con connessione.
+- I progressi (vie salite, tiri spuntati) restano nel browser dell'utente.
+
+---
+
+## Per sviluppatori
+
+Richiede Node.js 20+ (consigliato 22).
 
 ```bash
 npm install
 ```
 
 ```bash
-npm run build:css     # rigenera assets/css/app.css dopo modifiche alle classi Tailwind
+npm run dev       # server di sviluppo su http://localhost:4321/arrampicare-monti-martani/
 ```
 
 ```bash
-npm run build:icons   # rigenera tutte le icone da tools/build-icons.mjs
+npm run build     # genera dist/ e controlla link e file della PWA
 ```
 
 ```bash
-npm run build:vendor  # ricopia Leaflet e font da node_modules
+npm run preview   # serve dist/ in locale (il service worker funziona su localhost)
 ```
 
-I file generati sono inclusi nel repository, così il sito funziona senza dover eseguire la build.
+```bash
+npm run build:icons   # rigenera le icone da tools/build-icons.mjs
+```
+
+### Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `src/content.config.ts` | Schema e controlli dei contenuti |
+| `src/content/`, `src/assets/foto/` | Contenuti e foto |
+| `src/pages/` | Pagine: home, introduzione, elenco, scheda via, 404 |
+| `src/layouts/`, `src/components/` | Layout comune, scheda nell'elenco, foto ottimizzata |
+| `src/scripts/` | JavaScript lato browser: progressi, filtri, mappa, PWA |
+| `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
+| `integrations/` | Generazione del service worker (`sw.js`) a fine build |
+| `public/` | Icone e manifest dell'app |
+| `tools/` | Generatore di icone, controllo del sito |
+| `.github/workflows/deploy.yml` | Build, controlli e pubblicazione su GitHub Pages |
+
+### Pubblicazione
+
+Il workflow pubblica su GitHub Pages a ogni push su `main`.
+Impostazione richiesta (una volta): **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Con un dominio personalizzato indirizzo e percorso vengono ricavati automaticamente.
 
 ## Licenza
 

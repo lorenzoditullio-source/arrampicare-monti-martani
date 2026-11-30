@@ -1,0 +1,142 @@
+---
+import '../styles/global.css';
+import { getGuide, getRoutes, url } from '../lib/data.js';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'home' | 'intro' | 'routes' | null;
+}
+
+const guide = await getGuide();
+const routes = await getRoutes();
+const { title, description, active = null } = Astro.props;
+const fullTitle = title ? `${title} — ${guide.shortTitle}` : `${guide.title} — Guida Open Source ${guide.edition}`;
+const desc = description ?? `Guida open source all'arrampicata nei ${guide.area}: vie multipitch, falesie, mappa degli accessi. Consultabile anche offline.`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+
+const navItems = [
+  { key: 'home', href: url(''), desk: 'Home / Mappa', mobile: 'Home / Mappa',
+    icon: 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7' },
+  { key: 'intro', href: url('introduzione/'), desk: '1. Introduzione', mobile: 'Introduzione',
+    icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
+  { key: 'routes', href: url('vie/'), desk: 'Elenco Vie', mobile: 'Elenco',
+    icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
+];
+---
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={desc} />
+  <link rel="canonical" href={canonical} />
+  <meta name="theme-color" content="#1c1917" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Martani" />
+  <meta name="application-name" content="Martani" />
+  <meta property="og:title" content={title ?? guide.title} />
+  <meta property="og:description" content={desc} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL(url('icons/icon-512.png'), Astro.site)} />
+  <link rel="icon" href={url('icons/favicon.svg')} type="image/svg+xml" />
+  <link rel="icon" href={url('icons/favicon-32.png')} sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href={url('icons/apple-touch-icon.png')} />
+  <link rel="manifest" href={url('manifest.webmanifest')} />
+  <slot name="head" />
+</head>
+<body class="min-h-screen flex flex-col selection:bg-orange-200 selection:text-stone-900" data-route-ids={routes.map(r => r.id).join(' ')}>
+  <div class="w-full min-h-screen min-h-[100dvh] flex flex-col">
+    <header class="bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0 safe-top safe-x">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <a href={url('')} class="flex items-center gap-2.5 text-left group">
+          <img src={url('icons/favicon.svg')} alt="" width="32" height="32" class="w-8 h-8 rounded-xl shadow-xs group-hover:opacity-90 transition" />
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold tracking-tight leading-none">{guide.shortTitle}</div>
+            <div class="text-[10px] text-stone-400 font-medium mt-0.5 whitespace-nowrap">Guida Arrampicata {guide.edition}</div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1.5" aria-label="Sezioni">
+          {navItems.map(item => (
+            <a
+              href={item.href}
+              aria-current={active === item.key ? 'page' : undefined}
+              class:list={[
+                'px-3.5 py-2 rounded-xl text-xs transition',
+                active === item.key ? 'font-bold bg-stone-800 text-orange-400' : 'font-semibold text-stone-300 hover:text-white hover:bg-stone-800/60',
+              ]}
+            >
+              {item.desk}{item.key === 'routes' && <> (<span data-completed-count>0</span>/{routes.length})</>}
+            </a>
+          ))}
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <span id="offline-status-badge" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+            <span id="offline-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+            <span id="offline-label">Online</span>
+          </span>
+          <button
+            id="install-app-btn"
+            type="button"
+            title="Installa la guida sul telefono o sul computer"
+            class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-3 py-1.5 rounded-xl transition shadow-2xs"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">Installa</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto pb-safe-nav safe-x">
+      <slot />
+    </main>
+
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-stone-200 px-3 pt-2 safe-bottom flex items-center justify-around z-30" aria-label="Sezioni">
+      {navItems.map(item => (
+        <a
+          href={item.href}
+          aria-current={active === item.key ? 'page' : undefined}
+          class:list={[
+            'flex flex-col items-center gap-0.5 text-xs px-3 py-1.5 rounded-xl transition',
+            active === item.key ? 'text-orange-600 font-semibold' : 'text-stone-500 hover:text-stone-800 font-medium',
+          ]}
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d={item.icon} />
+          </svg>
+          <span>{item.mobile}{item.key === 'routes' && <> (<span data-completed-count>0</span>/{routes.length})</>}</span>
+        </a>
+      ))}
+    </nav>
+
+    <!-- Lightbox foto a schermo intero -->
+    <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Foto ingrandita" class="hidden fixed inset-0 bg-stone-950/95 z-50 flex flex-col justify-between px-4 sm:px-6 lightbox-safe fade-in">
+      <div class="max-w-5xl w-full mx-auto flex items-center justify-between text-white">
+        <span class="text-xs font-bold text-orange-400 uppercase tracking-wider">Foto / Schizzo Parete</span>
+        <button type="button" data-lightbox-close class="px-3.5 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-xl text-xs font-bold">✕ Chiudi</button>
+      </div>
+      <div class="flex-1 flex items-center justify-center my-3 overflow-hidden">
+        <img id="lightbox-img" src="data:," alt="" class="max-w-full max-h-full rounded-2xl object-contain shadow-2xl border border-stone-800" />
+      </div>
+      <p id="lightbox-caption" class="max-w-3xl mx-auto text-xs sm:text-sm text-stone-300 text-center pb-2 leading-relaxed"></p>
+    </div>
+
+    <div id="toast-box" role="status" aria-live="polite" class="toast-safe pointer-events-none fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:max-w-sm bg-stone-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 transition-opacity duration-200 z-50 flex items-center justify-between border border-stone-700">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <script>
+    import '../scripts/app.js';
+  </script>
+</body>
+</html>

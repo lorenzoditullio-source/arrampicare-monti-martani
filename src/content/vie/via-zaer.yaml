@@ -1,0 +1,49 @@
+# ZAER
+# Il nome del file (via-zaer) è l'indirizzo della scheda: /via/via-zaer/
+ordine: 240
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.7 Monte Eolo — Penne di Sant’Andrea
+name: ZAER
+openers: Marco Principi, Alessandro Pasquantonio e Andrea Leonardi (2024)
+gradeMax: 5c
+gradeObbl: 5b
+difficultyLevel: facile
+length: 45 m
+pitchesCount: 2
+protectionType: Fix acciaio inox (S1)
+protectionCategory: sport
+exposure: Sud
+climbTime: 1h 00m
+descentTime: 20 min (come Akuna Matata)
+gear: 12 rinvii
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: A sinistra del 2° tiro Akuna Matata
+summary: Sfrutta la bellissima parete di placca alla sinistra di Akuna Matata, partendo dai primi 3 spit del secondo tiro di quest'ultima.
+approach: Come per Akuna Matata (raggiungere S1 di Akuna Matata).
+descent: Vedere discesa di Akuna Matata (doppie o sentiero CAI 674/c).
+svgPath:
+  - x: 110
+    y: 205
+    label: Attacco (S1 Akuna)
+  - x: 80
+    y: 135
+    label: S1 Terrazzino
+    pitchIndex: 0
+  - x: 75
+    y: 60
+    label: S2
+    pitchIndex: 1
+pitches:
+  - num: L1
+    grade: 5b
+    length: 15 m
+    bolts: Fix
+    desc: Sfrutta i primi 3 spit di L2 di Akuna Matata per poi deviare a sinistra in un traverso che termina su un comodo terrazzino.
+  - num: L2
+    grade: 5c
+    length: 30 m
+    bolts: Fix
+    desc: Tiro di placca su ottima roccia che continua verticalmente fino a un diedro oltre il quale si scorge la sosta.

@@ -1,0 +1,64 @@
+# Le Ali dell’Angelo (Itinerario 4)
+# Il nome del file (ali-angelo) è l'indirizzo della scheda: /via/ali-angelo/
+ordine: 50
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.2.1 Penna della Rocca — Parete Sud-Ovest
+name: Le Ali dell’Angelo (Itinerario 4)
+openers: Lorenzo Di Tullio e Carlo Capuano (2016, restyling 2018)
+gradeMax: 6a
+gradeObbl: 5b
+difficultyLevel: facile
+length: 100 m
+pitchesCount: 3
+protectionType: Fix + qualche chiodo (S1)
+protectionCategory: sport
+exposure: Sud-Ovest
+climbTime: 1h 45m
+descentTime: 20 min (doppie)
+gear: 14 rinvii, mezze corde o corda da 60m
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Parete Sud-Ovest
+photo:
+  src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+  caption: Penna della Rocca parete sud-ovest (it. 4) e secondo tiro delle Ali dell’Angelo — foto di Pino Calandrella
+gallery:
+  - src: ../../assets/foto/ali-angelo-secondo-tiro.jpg
+    caption: Secondo tiro de Le Ali dell'Angelo — foto di Pino Calandrella
+summary: "Sale il netto diedro obliquo che incide lo scudo della parete sud-ovest. ATTENZIONE: non seguire i fix color oro a destra di L1 (roccia friabile)."
+approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, salire il ghiaione verso sinistra, costeggiare il bosco e deviare a destra verso le pareti (15 min).
+descent: In doppia lungo la via (con una doppia da 60 m dalla terza sosta si arriva direttamente a terra).
+svgPath:
+  - x: 75
+    y: 205
+    label: Attacco (Chiodo)
+  - x: 95
+    y: 150
+    label: S1
+    pitchIndex: 0
+  - x: 115
+    y: 95
+    label: S2
+    pitchIndex: 1
+  - x: 130
+    y: 40
+    label: S3
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: 5c
+    length: 40 m
+    bolts: Chiodo + Fix
+    desc: Attacco con chiodo come prima protezione; salire la placca a sinistra, aggirare lo spigolo a destra e traversare fino al diedro risalendolo fino alla sosta. Non seguire i fix oro a destra.
+  - num: L2
+    grade: 6a
+    length: 30 m
+    bolts: Fix
+    desc: Proseguire lungo il diedro accennato, deviare leggermente a destra per uscire dallo strapiombo e continuare su placche appoggiate fino in sosta.
+  - num: L3
+    grade: 5a
+    length: 30 m
+    bolts: Fix
+    desc: Proseguire dritti per placche appoggiate fino a un diedrino al termine del quale si trova la sosta su una comoda cengia.

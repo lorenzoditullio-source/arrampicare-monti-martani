@@ -1,0 +1,61 @@
+# Via delle Placche (Itinerario 7)
+# Il nome del file (via-placche) è l'indirizzo della scheda: /via/via-placche/
+ordine: 90
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.3.1 Penna della Rocca — Parete Austeri
+name: Via delle Placche (Itinerario 7)
+openers: S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti (1979-85)
+gradeMax: VI
+gradeObbl: TD / R2
+difficultyLevel: medio
+length: 110 m
+pitchesCount: 3
+protectionType: Chiodi tradizionali + alcuni fix (R2)
+protectionCategory: trad
+exposure: Est
+climbTime: 2h 30m
+descentTime: 30 min
+gear: NDA (friend/nut, cordini), corde da 60m
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Parete Austeri — Margine sx
+photo:
+  src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+  caption: Panoramica Parete Sud-Ovest — Itinerario 7 (Via delle Placche)
+summary: Considerata la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
+approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato lo sperone ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
+descent: Consigliabile scendere dalla seconda sosta con una doppia da 60 m (oppure traversare a destra verso S3 della Via Austeri).
+svgPath:
+  - x: 65
+    y: 205
+    label: Attacco
+  - x: 75
+    y: 130
+    label: S1
+    pitchIndex: 0
+  - x: 60
+    y: 75
+    label: S2
+    pitchIndex: 1
+  - x: 80
+    y: 30
+    label: S3
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: VI
+    length: 35 m
+    bolts: 3 Fix + 3 chiodi
+    desc: Placca appoggiata (1 fix poco visibile), superare lo strapiombo a sinistra (2 fix), poi spigolo fino a terrazzo erboso e camino/placca fino a sosta sotto un tetto.
+  - num: L2
+    grade: V+
+    length: 20 m
+    bolts: 1 Fix + 3 chiodi
+    desc: Traverso a sinistra per circa 10 m (1 fix) fino a una fessura, risalirla fino alla sosta su esile cengia.
+  - num: L3
+    grade: III+ / II+
+    length: 50 m
+    bolts: Alpinistica
+    desc: Sconsigliato proseguire dritti su roccia mediocre; consigliato traversare a destra per diedro-rampa fino a S3 di Via Austeri.
