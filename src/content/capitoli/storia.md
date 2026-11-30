@@ -1,7 +1,7 @@
 ---
 ordine: 30
 icon: ⛏️
-title: 1.2 Cenni di Storia Alpinistica
+title: Cenni di Storia Alpinistica
 subtitle: Dai pionieri del CAI Terni alle vie plaisir moderne
 images:
   - src: ../../assets/foto/tommaso-flavio-ultimo-tiro.jpg
