@@ -110,10 +110,10 @@ const navItems = [
         </nav>
 
         <div class="flex items-center gap-2">
-          <span id="offline-status-badge" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+          <button type="button" id="offline-status-badge" aria-haspopup="dialog" aria-controls="offline-dialog" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
             <span id="offline-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
             <span id="offline-label">Online</span>
-          </span>
+          </button>
           <a
             href={url('aiuto/')}
             title="Come si usa la guida"
@@ -200,6 +200,27 @@ const navItems = [
         </a>
       ))}
     </nav>
+
+    <!-- Stato della copia offline (si apre dal bollino in alto) -->
+    <dialog id="offline-dialog" aria-labelledby="offline-dialog-title" class="offline-dialog rounded-3xl p-0 w-[min(92vw,420px)] backdrop:bg-stone-900/60 bg-white text-stone-900">
+      <div class="p-5 flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-3">
+          <h2 id="offline-dialog-title" class="text-lg font-extrabold">Copia offline</h2>
+          <form method="dialog"><button class="w-9 h-9 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button></form>
+        </div>
+        <p class="text-sm text-stone-600 -mt-1">Quello che la guida ha salvato su questo dispositivo per funzionare senza campo.</p>
+        <dl class="offline-status grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+          <dt>Pagine e grafica</dt><dd data-offline-pages>—</dd>
+          <dt>Foto e schizzi</dt><dd data-offline-photos>—</dd>
+          <dt>Mappe dei sentieri</dt><dd data-offline-tiles>—</dd>
+          <dt>Memoria protetta <span class="block text-[11px] text-stone-500 font-normal">il browser non la cancella se manca spazio</span></dt><dd data-offline-persist>—</dd>
+          <dt>Spazio usato</dt><dd data-offline-usage>—</dd>
+        </dl>
+        <button type="button" data-offline-download class="w-full text-sm font-extrabold text-white bg-stone-900 hover:bg-stone-800 disabled:opacity-60 rounded-xl px-4 py-3"><span data-offline-download-label>📥 Scarica tutto per l'offline</span></button>
+        <p class="text-[11px] text-stone-500 leading-relaxed">Le mappe salvate sono quelle della zona della guida (vista «Sentieri»). La vista satellite e le zone fuori dalla guida servono la connessione.</p>
+        <p data-offline-ios-hint hidden class="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900">Su iPhone e iPad <strong>installa la guida sulla Home</strong>: altrimenti Safari cancella i dati del sito, salite comprese, dopo 7 giorni senza usarla. <a href={url('aiuto/#installa')} class="font-bold underline">Come fare</a></p>
+      </div>
+    </dialog>
 
     <!-- Lightbox foto a schermo intero -->
     <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Foto ingrandita" class="hidden fixed inset-0 bg-stone-950/95 z-50 flex flex-col justify-between px-4 sm:px-6 lightbox-safe fade-in">

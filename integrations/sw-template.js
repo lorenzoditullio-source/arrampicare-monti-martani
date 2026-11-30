@@ -8,15 +8,20 @@
 //    manca o è lenta si usa la copia salvata.
 //  - CSS/JS/font/icone: salvati all'installazione.
 //  - Foto: copia salvata se presente, altrimenti rete + salvataggio.
-//  - Tasselli mappa: salvati man mano che si consultano (max MAX_TILES, anche quelli delle mappe di avvicinamento).
+//  - Tasselli mappa: quelli scaricati con «Scarica tutto per l'offline» stanno in
+//    OFFLINE_TILE_CACHE e non si cancellano; gli altri si salvano man mano che si
+//    consultano (max MAX_TILES). Si salvano solo risposte leggibili (CORS): quelle
+//    "opache" occuperebbero nella quota circa 100 volte il loro peso.
 // =====================================================================
 const VERSION = '__VERSION__';
 const BASE = __BASE__;
 const CORE_CACHE = `martani-core-${VERSION}`;
 const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con src/scripts/app.js
-const TILE_CACHE = 'martani-tiles-v1';
+const TILE_CACHE = 'martani-tiles-v2';
+const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // deve coincidere con src/scripts/app.js
 const MAX_TILES = 400;
-const NETWORK_TIMEOUT_MS = 3500;
+// Con campo scarso: dopo 2 secondi senza risposta si usa la copia salvata
+const NETWORK_TIMEOUT_MS = 2000;
 const TILE_HOSTS = ['tile.opentopomap.org', 'server.arcgisonline.com'];
 
 const CORE_ASSETS = __CORE_ASSETS__;
@@ -31,7 +36,8 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keep = new Set([CORE_CACHE, IMAGE_CACHE, TILE_CACHE]);
+    // Le vecchie cache (es. martani-tiles-v1 con i tasselli opachi) vengono cancellate
+    const keep = new Set([CORE_CACHE, IMAGE_CACHE, TILE_CACHE, OFFLINE_TILE_CACHE]);
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k.startsWith('martani-') && !keep.has(k)).map(k => caches.delete(k)));
     await self.clients.claim();
@@ -59,7 +65,7 @@ self.addEventListener('fetch', event => {
   }
 
   if (TILE_HOSTS.some(h => url.hostname.endsWith(h))) {
-    event.respondWith(cacheFirst(req, TILE_CACHE, MAX_TILES));
+    event.respondWith(tileResponse(req));
   }
 });
 
@@ -121,13 +127,24 @@ async function cacheFirst(req, cacheName, maxEntries) {
   if (cached) return cached;
   try {
     const resp = await fetch(req);
-    if (resp.ok || resp.type === 'opaque') {
+    if (resp.ok) {
       cache.put(req, resp.clone()).then(() => maxEntries && trimCache(cache, maxEntries)).catch(() => {});
     }
     return resp;
   } catch (e) {
     return new Response('', { status: 504, statusText: 'Offline' });
   }
+}
+
+// Tasselli: prima quelli scaricati per l'offline, poi quelli visti di recente, poi la rete
+async function tileResponse(req) {
+  const offline = await caches.open(OFFLINE_TILE_CACHE);
+  const hit = await offline.match(req.url, { ignoreVary: true });
+  if (hit) return hit;
+  // Richieste fatte dal download «Scarica tutto» (fetch, non <img>): le salva già la pagina
+  // in OFFLINE_TILE_CACHE, qui passano dritte alla rete per non tenerne due copie
+  if (req.destination !== 'image') return fetch(req);
+  return cacheFirst(req, TILE_CACHE, MAX_TILES);
 }
 
 // Foto: come cacheFirst, ma se offline manca la misura richiesta (srcset) ne usa

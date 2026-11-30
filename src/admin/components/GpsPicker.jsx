@@ -3,10 +3,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
 import { Button, Icon, icons } from './ui.jsx';
 
-export const TILE_LAYERS = {
-  topo: { url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', options: { maxZoom: 17, attribution: '© OpenStreetMap, SRTM | OpenTopoMap' } },
-  sat: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', options: { maxZoom: 18, attribution: '© Esri, Maxar, Earthstar Geographics' } },
-};
+// Stesse mappe del sito (src/scripts/tiles.js)
+import { LAYERS as TILE_LAYERS } from '../../scripts/tiles.js';
+export { TILE_LAYERS };
 
 const r4 = n => Math.round(n * 10000) / 10000;
 
