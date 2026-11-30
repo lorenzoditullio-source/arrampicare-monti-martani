@@ -100,3 +100,19 @@ export function cragRouteBand(grade) {
   const i = cragRouteIndex(grade);
   return i === 'progetto' ? HARDEST : bandOf(i);
 }
+
+/**
+ * Sviluppo di una falesia calcolato dall'elenco vie, es. "39 vie (6 settori)".
+ * "Lo spigolo L1" e "Lo spigolo L2" sono una via di due tiri. Dal testo scritto
+ * si tengono solo i settori ("(6 settori)"). Senza elenco resta il testo scritto.
+ */
+export function cragLength(cragRoutes = [], written = '') {
+  const rows = cragRoutes.length;
+  if (!rows) return written;
+  const vie = new Set(cragRoutes.map(c => String(c.name).replace(/\s+L\d+$/i, '').trim().toLowerCase())).size;
+  const parts = [];
+  if (rows !== vie) parts.push(`${rows} tiri`);
+  const settori = /(\d+\s+settori)/i.exec(written)?.[1];
+  if (settori) parts.push(settori.toLowerCase());
+  return `${vie} ${vie === 1 ? 'via' : 'vie'}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+}

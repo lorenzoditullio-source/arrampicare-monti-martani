@@ -7,7 +7,7 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/da
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide } from '../../lib/data.js';
-import { gradeInfo, cragRouteIndex, cragRouteBand } from '../../lib/crag.js';
+import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength } from '../../lib/crag.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 
 export const getStaticPaths = (async () => {
@@ -36,6 +36,8 @@ const alerts = activeAlerts(r.alerts);
 const grade = gradeInfo(r);
 // Spunte delle singole vie della falesia
 const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
+// Falesia con elenco: lo sviluppo (numero di vie) si calcola dall'elenco
+const lengthText = isCrag ? cragLength(r.cragRoutes, r.length) : r.length;
 const crag = grade.stats;
 const barMax = crag ? Math.max(...crag.bars.map(b => b.count)) : 0;
 // Grado di una via dell'elenco per grafico e filtro ("6b+/6c" conta come 6c, i progetti a parte)
@@ -67,11 +69,11 @@ const jsonLd = {
       ? { '@type': 'PropertyValue', name: 'Gradi', value: grade.label }
       : { '@type': 'PropertyValue', name: 'Grado massimo', value: grade.label },
     { '@type': 'PropertyValue', name: 'Tipo', value: isCrag ? 'Falesia' : 'Via multipitch' },
-    ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: r.length }] : []),
+    ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: lengthText }] : []),
   ],
 };
 const facts = isCrag
-  ? [[crag ? 'Vie' : 'Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
+  ? [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
   : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
 ---
 <Base title={`${r.name} (${grade.label})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>

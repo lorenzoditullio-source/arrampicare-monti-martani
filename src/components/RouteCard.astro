@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import { gradeBadgeClass, url } from '../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, isoDay } from '../lib/alerts.js';
 import { exposureCardinals } from '../lib/grades.js';
-import { gradeInfo } from '../lib/crag.js';
+import { gradeInfo, cragLength } from '../lib/crag.js';
 import { cragClimbIds } from '../lib/climbs.js';
 
 interface Props { route: CollectionEntry<'vie'> }
@@ -59,7 +59,7 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
       <span class:list={['text-[10px] font-bold px-2 py-0.5 rounded-md', isCrag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700']}>
         {isCrag ? 'Falesia' : `${r.pitchesCount} ${r.pitchesCount === 1 ? 'tiro' : 'tiri'}`}
       </span>
-      <span class="text-[11px] font-semibold text-stone-500">{r.length}</span>
+      <span class="text-[11px] font-semibold text-stone-500">{isCrag ? cragLength(r.cragRoutes, r.length) : r.length}</span>
     </div>
     {isCrag ? (
       climbIds.length > 0 && (

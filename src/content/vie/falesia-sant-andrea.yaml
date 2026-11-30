@@ -1,13 +1,13 @@
-# Falesia e Pilastri di Sant’Andrea (27 vie)
+# Falesia e Pilastri di Sant’Andrea
 # Il nome del file (falesia-sant-andrea) è l'indirizzo della scheda: /via/falesia-sant-andrea/
 ordine: 190
 type: falesia
 sector: monte-eolo
-sectorLabel: 4.3.1 & 4.3.4 Penne di Sant’Andrea (Cesi)
-name: Falesia e Pilastri di Sant’Andrea (27 vie)
+sectorLabel: 4.3.1 & 4.3.4 Monte Eolo — Penne di Sant’Andrea
+name: Falesia e Pilastri di Sant’Andrea
 openers: Settori storici e recenti sopra Cesi
 difficultyLevel: facile
-length: 27 vie (2 settori)
+length: 26 vie (2 settori)
 pitchesCount: 27
 protectionType: Fix acciaio inox
 protectionCategory: sport

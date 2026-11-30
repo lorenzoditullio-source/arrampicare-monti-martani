@@ -10,7 +10,7 @@ import { validateRoute } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
-import { cragStats, gradeInfo } from '../../lib/crag.js';
+import { cragLength, cragStats, gradeInfo } from '../../lib/crag.js';
 import { GradeChart, GradeRange } from './GradeChart.jsx';
 import { parseYamlFile } from '../lib/content.js';
 import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
@@ -46,7 +46,8 @@ export function buildRouteData(d) {
   else if (!cragStats(d.cragRoutes) && d.gradeMax) out.gradeMax = d.gradeMax;
   Object.assign(out, {
     difficultyLevel: d.difficultyLevel,
-    length: d.length || '', pitchesCount: multi ? (d.pitches || []).length : (Number(d.pitchesCount) || 0),
+    // Falesia con elenco: il numero di vie si calcola dall'elenco
+    length: multi ? (d.length || '') : cragLength(d.cragRoutes || [], d.length || ''), pitchesCount: multi ? (d.pitches || []).length : (Number(d.pitchesCount) || 0),
     protectionType: d.protectionType || '', protectionCategory: d.protectionCategory, exposure: d.exposure || '',
   });
   if (multi) { out.climbTime = d.climbTime || ''; out.descentTime = d.descentTime || ''; }
@@ -250,7 +251,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                 <span class="text-[13px] font-bold text-stone-700">Protezione <span class="text-rose-700">*</span></span>
                 <Segmented label="Protezione" value={draft.protectionCategory} onChange={v => set({ protectionCategory: v })} options={[{ value: 'sport', label: 'Sportiva' }, { value: 'trad', label: 'Trad' }]} />
               </div>
-              <Field label="Sviluppo"><TextInput value={draft.length} onInput={v => set({ length: v })} /></Field>
+              {!multi && (draft.cragRoutes || []).length > 0 ? (
+                <div class="flex flex-col gap-1.5">
+                  <span class="text-[13px] font-bold text-stone-700">Vie</span>
+                  <span class="font-bold text-sm py-2">{cragLength(draft.cragRoutes, draft.length)}</span>
+                  <span class="text-xs text-stone-500">Calcolato dall'elenco vie</span>
+                </div>
+              ) : (
+                <Field label="Sviluppo" hint={multi ? undefined : 'Con l\'elenco vie si calcola da solo'}><TextInput value={draft.length} onInput={v => set({ length: v })} /></Field>
+              )}
               <Field label="Esposizione"><TextInput value={draft.exposure} onInput={v => set({ exposure: v })} /></Field>
               {multi ? (
                 <>
@@ -411,7 +420,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                 <span class={`font-bold px-2 py-0.5 rounded-md ${multi ? 'bg-orange-50 text-orange-800' : 'bg-blue-50 text-blue-700'}`}>
                   {multi ? `${(draft.pitches || []).length} ${(draft.pitches || []).length === 1 ? 'tiro' : 'tiri'}` : 'Falesia'}
                 </span>
-                <span class="font-semibold text-stone-500">{draft.length}</span>
+                <span class="font-semibold text-stone-500">{multi ? draft.length : cragLength(draft.cragRoutes || [], draft.length)}</span>
               </div>
             </div>
           </div>
