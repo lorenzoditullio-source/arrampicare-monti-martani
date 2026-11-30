@@ -23,7 +23,9 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  # Nelle pull request si interrompe il controllo precedente; su main una pubblicazione
+  # in corso arriva sempre in fondo (quelle in attesa vengono sostituite dalla più recente)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

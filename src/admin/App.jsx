@@ -149,7 +149,7 @@ export default function App({ config }) {
       };
     });
     setPublish({ sha, state: 'queued', message, startedAt: Date.now() });
-    setToast('Salvato su GitHub ✓ La guida si aggiornerà tra circa 2 minuti.');
+    setToast('Salvato su GitHub ✓ La guida si aggiornerà tra pochi minuti: l\'indicatore in alto mostra quando è online.');
     return sha;
   }, [gh, store]);
 
@@ -236,7 +236,7 @@ export default function App({ config }) {
           </a>
           <div class="flex items-center gap-2 flex-wrap">
             <PublishBadge publish={publish} />
-            <a href={config.siteUrl} target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-orange-300 hover:text-orange-200 px-2 py-2 no-underline">Apri il sito ↗</a>
+            <a href={`${config.siteUrl}?v=${publish ? publish.sha.slice(0, 7) : Date.now()}`} target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-orange-300 hover:text-orange-200 px-2 py-2 no-underline">Apri il sito ↗</a>
           </div>
         </div>
         <nav aria-label="Sezioni dell'editor" class="lg:hidden flex gap-1 overflow-x-auto px-3 pb-2 no-scrollbar">

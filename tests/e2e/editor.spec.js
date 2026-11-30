@@ -118,6 +118,20 @@ test('cronologia: confronto e ripristino di una versione precedente', async () =
   expect(y.pitches).toHaveLength(r.data.pitches.length);
 });
 
+test('pubblicazione sostituita da un salvataggio successivo: non risulta fallita', async () => {
+  await page.locator('label:has-text("Esposizione") input').fill('Sud-Ovest (verificata)');
+  state.cancelNextCommit = true;
+  const before = state.count();
+  await page.locator('button:has-text("Salva e pubblica")').first().click();
+  await expect.poll(() => state.count(), { timeout: 30_000 }).toBeGreaterThan(before);
+  // Un altro salvataggio arriva subito dopo e prende il posto della pubblicazione annullata
+  state.externalEdit('src/content/nota-test.txt', 'salvataggio successivo', 'Salvataggio successivo');
+  await expect(page.getByText('Sito aggiornato')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Pubblicazione fallita')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText(routeWithPitches.data.name, { timeout: 60_000 });
+});
+
 test('validazione: senza nome non si salva', async () => {
   await page.locator('label:has-text("Nome della via") input').fill('');
   const before = state.count();

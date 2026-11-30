@@ -165,7 +165,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           {entry && <p class="text-xs text-stone-500 font-mono">/via/{entry.id}/</p>}
         </div>
         <div class="flex flex-wrap gap-2">
-          {entry && <LinkButton href={`${config.siteUrl}via/${entry.id}/`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
+          {entry && <LinkButton href={`${config.siteUrl}via/${entry.id}/?v=${Date.now()}`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
           <Button onClick={() => setPreview(true)}><Icon d={icons.search} size={16} />Anteprima</Button>
           <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
         </div>
@@ -350,7 +350,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </div>
           <div class="bg-stone-900 text-stone-200 rounded-2xl p-4 text-[13px] leading-relaxed">
             <div class="font-extrabold text-white mb-1">Cosa succede quando salvi</div>
-            L'editor aggiorna <span class="font-mono text-xs text-orange-300">{entry ? entry.path.replace('src/content/', '') : 'una nuova scheda'}</span> su GitHub. Il sito si ricostruisce e si aggiorna in circa 2 minuti.
+            L'editor aggiorna <span class="font-mono text-xs text-orange-300">{entry ? entry.path.replace('src/content/', '') : 'una nuova scheda'}</span> su GitHub. Il sito si ricostruisce e si aggiorna in pochi minuti: quando l'indicatore in alto diventa verde, «Vedi sul sito» mostra la nuova versione.
           </div>
         </aside>
       </div>

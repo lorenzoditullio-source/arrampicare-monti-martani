@@ -134,7 +134,17 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
       const run = (r.workflow_runs || [])[0];
       if (!run) return { state: 'queued' };
       if (run.status !== 'completed') return { state: 'running', url: run.html_url };
-      return { state: run.conclusion === 'success' ? 'success' : 'failure', url: run.html_url };
+      if (run.conclusion === 'success') return { state: 'success', url: run.html_url };
+      if (run.conclusion === 'cancelled' || run.conclusion === 'skipped') {
+        // Sostituita da un salvataggio successivo: conta lo stato della pubblicazione più recente
+        const latest = await request(`/actions/runs?branch=${encodeURIComponent(branch)}&event=push&per_page=1`);
+        const last = (latest.workflow_runs || [])[0];
+        if (last && last.head_sha !== sha) {
+          if (last.status !== 'completed') return { state: 'running', url: last.html_url, superseded: true };
+          return { state: last.conclusion === 'success' ? 'success' : 'failure', url: last.html_url, superseded: true };
+        }
+      }
+      return { state: 'failure', url: run.html_url };
     },
   };
 }

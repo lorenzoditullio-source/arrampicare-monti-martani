@@ -29,7 +29,10 @@ export function createGitHubMock() {
   let counter = 1;
   const date = () => new Date(Date.UTC(2026, 0, 1, 10, counter)).toISOString();
 
+  const cancelled = new Set();
   const state = {
+    /** Se true, la pubblicazione del prossimo commit risulterà annullata (sostituita) */
+    cancelNextCommit: false,
     get head() { return head; },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
     buffer(path) { return commits.get(head).files.get(path) || null; },
@@ -98,6 +101,7 @@ export function createGitHubMock() {
       const body = JSON.parse(req.postData());
       const id = `c${counter++}`;
       commits.set(id, { files: trees.get(body.tree), parent: body.parents[0], message: body.message, date: date(), pending: true });
+      if (state.cancelNextCommit) { cancelled.add(id); state.cancelNextCommit = false; }
       return json({ sha: id });
     }
     if (method === 'PATCH' && p === '/git/refs/heads/main') {
@@ -108,7 +112,9 @@ export function createGitHubMock() {
       return json({ object: { sha: head } });
     }
     if (method === 'GET' && p === '/actions/runs') {
-      return json({ workflow_runs: [{ status: 'completed', conclusion: 'success', html_url: 'https://github.com/esempio/actions/runs/1' }] });
+      const sha = url.searchParams.get('head_sha') || head;
+      const conclusion = cancelled.has(sha) ? 'cancelled' : 'success';
+      return json({ workflow_runs: [{ head_sha: sha, status: 'completed', conclusion, html_url: `https://github.com/esempio/actions/runs/${sha}` }] });
     }
     return json({ message: `Non simulato: ${method} ${p}` }, 404);
   }
