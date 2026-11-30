@@ -24,16 +24,37 @@ gps:
 summary: Attacca dallo spigolo destro della falesia della Rocca e prosegue su placche appoggiate fino alla cima.
 approach: Come per la Falesia della Rocca (15 minuti dal Santuario Madonna dell'Ulivo), portandosi sullo spigolo destro.
 descent: Dalla cima della Rocca scendere lungo il canalone di destra fino alla base.
+sketchPhoto:
+  src: ../../assets/foto/la-rocca-panoramica-vie.jpg
+  zoom: 1
+  x: 50
+  y: 50
+route:
+  - - 98
+    - 140
+  - - 102
+    - 137
+  - - 102
+    - 119
+  - - 107
+    - 115
+  - - 110
+    - 105
+  - - 101
+    - 94
+  - - 101
+    - 86
+  - - 96
+    - 74
+  - - 102
+    - 57
 svgPath:
-  - x: 165
-    y: 205
-    label: Attacco
-  - x: 160
-    y: 120
+  - x: 102
+    y: 117
     label: S1
     pitchIndex: 0
-  - x: 145
-    y: 45
+  - x: 100
+    y: 83
     label: S2
     pitchIndex: 1
 pitches:
