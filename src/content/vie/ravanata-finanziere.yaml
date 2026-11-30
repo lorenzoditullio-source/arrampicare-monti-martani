@@ -1,0 +1,109 @@
+# Ravanata del Finanziere (Itinerario 6)
+# Il nome del file (ravanata-finanziere) è l'indirizzo della scheda: /via/ravanata-finanziere/
+ordine: 80
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.2.4 Penna della Rocca — Parete Sud-Ovest
+name: Ravanata del Finanziere (Itinerario 6)
+openers: Lorenzo Di Tullio e Carlo Capuano (2018)
+gradeMax: 6a+
+gradeObbl: 5c
+difficultyLevel: facile
+length: 200 m
+pitchesCount: 8
+protectionType: Fix sui primi 2 tiri, poi alpinistica (S1/R1)
+protectionCategory: trad
+exposure: Sud-Ovest
+climbTime: 3h 30m
+descentTime: 40 min
+gear: NDA (friend/cordini per clessidre e alberi), 12 rinvii
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Sperone tra SO e Austeri
+photo:
+  src: ../../assets/foto/ravanata-finanziere-primo-tiro.jpg
+  caption: Itinerario 6 sulla panoramica Sud-Ovest e primo tiro della Ravanata del Finanziere — foto di Pino Calandrella
+gallery:
+  - src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+    caption: Tracciato (Itinerario 6) sulla panoramica Sud-Ovest
+summary: "La via più lunga della parete: primi due tiri sportivi a fix e parte alta d'avventura fino in vetta alla Penna della Rocca."
+approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima dello sperone che divide dalla parete Austeri.
+descent: Possibile calata di 50 m da S2, doppia da S5 fino al terrazzo delle doppie di Austeri, oppure proseguire fino in cima scendendo per la cresta verso la forcella con la Rocca.
+svgPath:
+  - x: 140
+    y: 210
+    label: Attacco
+  - x: 155
+    y: 185
+    label: S1
+    pitchIndex: 0
+  - x: 165
+    y: 160
+    label: S2
+    pitchIndex: 1
+  - x: 160
+    y: 135
+    label: S3
+    pitchIndex: 2
+  - x: 155
+    y: 110
+    label: S4
+    pitchIndex: 3
+  - x: 165
+    y: 85
+    label: S5
+    pitchIndex: 4
+  - x: 155
+    y: 60
+    label: S6
+    pitchIndex: 5
+  - x: 145
+    y: 38
+    label: S7
+    pitchIndex: 6
+  - x: 140
+    y: 18
+    label: Cima
+    pitchIndex: 7
+pitches:
+  - num: L1
+    grade: 6a+
+    length: 30 m
+    bolts: Fix
+    desc: Placca articolata piegando leggermente a destra verso una zona di roccia gialla, poi dritti fino al terrazzo erboso.
+  - num: L2
+    grade: 5c+
+    length: 40 m
+    bolts: Fix
+    desc: Piegare a destra, superare un tettino e proseguire per diedro obliquo fino alla sosta (da qui calata di 50 m a terra).
+  - num: L3
+    grade: IV
+    length: 20 m
+    bolts: Clessidre
+    desc: Lungo la fessura e poi dritti per rampette fino a sosta su clessidre.
+  - num: L4
+    grade: II
+    length: 40 m
+    bolts: Alpinistica
+    desc: Dritti per paretine puntando all'evidente placca.
+  - num: L5
+    grade: 5c / III
+    length: 40 m
+    bolts: 3 Fix + cordone
+    desc: Salire la placca compatta (3 fix) fino a un terrazzo, poi 10 m a destra fino a sosta con cordone blu.
+  - num: L6
+    grade: III
+    length: 30 m
+    bolts: Fix
+    desc: Lungo lo spigolo fino a una forcella con sosta a fix.
+  - num: L7
+    grade: II
+    length: 60 m
+    bolts: Albero
+    desc: Cresta verso un boschetto sospeso superandolo a sinistra fino a sostare su albero.
+  - num: L8
+    grade: III
+    length: 40 m
+    bolts: Clessidra
+    desc: Dritti per placche articolate fino a una clessidra con cordone sotto la vetta.

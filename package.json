@@ -1,21 +1,28 @@
 {
   "name": "arrampicare-monti-martani",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Guida di arrampicata ai Monti Martani — PWA statica consultabile offline",
+  "type": "module",
+  "description": "Guida di arrampicata ai Monti Martani — sito statico Astro, PWA consultabile offline",
   "license": "CC0-1.0",
   "scripts": {
-    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o assets/css/app.css --minify",
-    "build:vendor": "node tools/copy-vendor.mjs",
-    "build:icons": "node tools/build-icons.mjs",
-    "build": "npm run build:vendor && npm run build:icons && npm run build:css",
-    "serve": "npx --yes http-server -c-1 -p 8080 ."
+    "dev": "astro dev",
+    "build": "astro build && node tools/check-site.mjs",
+    "preview": "astro preview",
+    "check": "astro sync && node tools/check-site.mjs",
+    "build:icons": "node tools/build-icons.mjs"
   },
-  "devDependencies": {
+  "dependencies": {
     "@fontsource-variable/inter": "^5.1.0",
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
-    "leaflet": "1.9.4",
+    "astro": "5.18.1",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
     "sharp": "^0.33.5",
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "3.4.17",
+    "yaml": "^2.6.1"
   }
 }

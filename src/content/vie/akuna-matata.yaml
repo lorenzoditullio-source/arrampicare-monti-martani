@@ -1,0 +1,84 @@
+# Akuna Matata (Itinerario 16)
+# Il nome del file (akuna-matata) è l'indirizzo della scheda: /via/akuna-matata/
+ordine: 230
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.6 Monte Eolo — Penne di Sant’Andrea
+name: Akuna Matata (Itinerario 16)
+openers: Marco Principi e Francesco Novelli (2019)
+gradeMax: 6a+
+gradeObbl: 5a
+difficultyLevel: facile
+length: 135 m
+pitchesCount: 5
+protectionType: Fix (L3 distanziati, integrabili) (S1)
+protectionCategory: sport
+exposure: Sud
+climbTime: 2h 15m
+descentTime: 20 min (doppie o sentiero CAI 674/c)
+gear: 14 rinvii, qualche friend medio per L3
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: A monte di Die Gartenroute
+photo:
+  src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
+  caption: Tracciato di Die Gartenroute (15), Akuna Matata (16) e il grande anello di ferro degli anni '80 — foto Pino Calandrella
+gallery:
+  - src: ../../assets/foto/akuna-matata-tratti-finali.jpg
+    caption: I tratti finali della via Akuna Matata
+  - src: ../../assets/foto/anello-di-ferro-anni-80.jpg
+    caption: Il grande anello di ferro degli anni '80 lungo il tracciato
+summary: Ripercorre in parte la storica "Via dell'Anello" (Lepri-Nobili 1981) salendo direttamente il placcone monolitico superiore.
+approach: A monte di Die Gartenroute (raggiungibile salendo Die Gartenroute oppure dal sentiero principale tramite la cengia con corda fissa).
+descent: In doppia sulla via (corde da 60 m saltando L5) fino alla corda fissa, oppure a piedi verso la falesia Le Due Torri e il sentiero CAI 674/c Andrea Sabatini (20 min).
+svgPath:
+  - x: 115
+    y: 205
+    label: Attacco
+  - x: 115
+    y: 170
+    label: S1
+    pitchIndex: 0
+  - x: 105
+    y: 135
+    label: S2
+    pitchIndex: 1
+  - x: 100
+    y: 95
+    label: S3
+    pitchIndex: 2
+  - x: 115
+    y: 55
+    label: S4 (Anello)
+    pitchIndex: 3
+  - x: 125
+    y: 22
+    label: Cima
+    pitchIndex: 4
+pitches:
+  - num: L1
+    grade: 4a
+    length: 30 m
+    bolts: Fix
+    desc: Salire la facile placca ammanigliata fino alla base del pilastro su una cengia.
+  - num: L2
+    grade: 5b
+    length: 25 m
+    bolts: Fix
+    desc: Salire verso sinistra seguendo piccole cenge fino alla placca, poi per caminetto fino al terrazzo di sosta.
+  - num: L3
+    grade: 6a+
+    length: 30 m
+    bolts: Fix + friend
+    desc: Dritti sulle sovrastanti placche poi leggermente a sinistra per un diedro fino a comodo terrazzo (chiodatura più lunga, integrabile a friend).
+  - num: L4
+    grade: 5b
+    length: 30 m
+    bolts: Fix + grande anello
+    desc: Diedro fessurato a destra poi paretine verticali incontrando il grande anello di ferro degli anni '80 fino a sosta a fix.
+  - num: L5
+    grade: III
+    length: 20 m
+    bolts: Alpinistica
+    desc: Proseguire per saltini fino alla cima.

@@ -1,0 +1,90 @@
+# Falesia di Colle Zannuto (15 vie)
+# Il nome del file (falesia-colle-zannuto) è l'indirizzo della scheda: /via/falesia-colle-zannuto/
+ordine: 140
+type: falesia
+sector: colle-zannuto
+sectorLabel: 3.1 Colle Zannuto — Falesia
+name: Falesia di Colle Zannuto (15 vie)
+openers: Andrea Di Bari e altri
+gradeMax: 8b
+gradeObbl: 6b
+difficultyLevel: difficile
+length: 15 vie
+pitchesCount: 15
+protectionType: Fix acciaio inox (anelli chiusi, manovra richiesta)
+protectionCategory: sport
+exposure: Ovest / Bosco
+season: Estate
+altitude: 700 m s.l.m.
+gear: Corda da 70/80m, 15 rinvii
+gps:
+  lat: 42.6032
+  lng: 12.6086
+  note: Voc. S. Biagio / Sentiero 3
+photo:
+  src: ../../assets/foto/mappa-accesso-colle-zannuto.jpg
+  caption: Mappa di accesso alla falesia e pareti di Colle Zannuto
+summary: La falesia più bella della zona per qualità del calcare e lunghezza dei tiri, immersa in un ambiente selvaggio sopra Cesi.
+approach: Da Cesi salire la sterrata via Vocabolo S. Biagio (consigliato 4x4), al casolare a sinistra e al cartello CAI n.3 a destra. Parcheggiare a 550m s.l.m., seguire il sentiero n.3 per 15 min fino a quota 700m, entrare nel bosco a destra superando un muretto e scendere nel canale con corde fisse.
+descent: "Soste con anello chiuso di calata: manovra in sosta richiesta."
+cragRoutes:
+  - name: Old boy
+    grade: 7b
+    meters: "-"
+    stars: ""
+  - name: Match point
+    grade: Progetto
+    meters: "-"
+    stars: ""
+  - name: La bocca del lupo
+    grade: 7b/7b+
+    meters: "-"
+    stars: ""
+  - name: La rabbia giovane
+    grade: 8b
+    meters: "-"
+    stars: ""
+  - name: La fontana della vergine
+    grade: 7b
+    meters: "-"
+    stars: ""
+  - name: Gomorra
+    grade: 7c
+    meters: "-"
+    stars: ""
+  - name: Inception
+    grade: 8a+
+    meters: "-"
+    stars: ""
+  - name: Ferro 3
+    grade: 6c
+    meters: "-"
+    stars: ""
+  - name: Bud guy
+    grade: 6c+
+    meters: "-"
+    stars: ""
+  - name: Japon
+    grade: 6b+
+    meters: "-"
+    stars: ""
+  - name: "2046"
+    grade: 7a+
+    meters: "-"
+    stars: ""
+  - name: Nostalghia
+    grade: 6b+
+    meters: "-"
+    stars: ""
+  - name: Fizcarraldo
+    grade: 6c+
+    meters: "-"
+    stars: ""
+  - name: Sorgo rosso
+    grade: 7a+
+    meters: "-"
+    stars: ""
+  - name: Delitto perfetto
+    grade: 6b
+    meters: "-"
+    stars: ""

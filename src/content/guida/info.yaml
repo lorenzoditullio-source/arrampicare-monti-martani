@@ -1,0 +1,15 @@
+# Informazioni generali della guida (copertina, crediti, bibliografia)
+title: Arrampicare nei Monti Martani
+shortTitle: Monti Martani
+edition: v. 2.1
+license: CC0
+author: Lorenzo Di Tullio
+area: Monti Martani • Terni / Cesi
+tagline: Appunti di arrampicata sportiva e alpinistica
+mapCenter:
+  lat: 42.6075
+  lng: 12.6065
+  zoom: 14
+bibliography:
+  - "*Al di là delle ciminiere — Salite su roccia nel ternano*, CAI Terni (1988)."
+  - Archivio storico montimartani.it, climbook.com e falesia.it.

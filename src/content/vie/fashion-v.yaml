@@ -1,0 +1,61 @@
+# Fashion V (Itinerario 10)
+# Il nome del file (fashion-v) è l'indirizzo della scheda: /via/fashion-v/
+ordine: 120
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.3.4 Penna della Rocca — Parete Austeri
+name: Fashion V (Itinerario 10)
+openers: Carlo Capuano e altri (2010)
+gradeMax: VI+
+gradeObbl: TD+
+difficultyLevel: medio
+length: 110 m
+pitchesCount: 3
+protectionType: Classica con fix sul passaggio chiave
+protectionCategory: trad
+exposure: Est
+climbTime: 2h 30m
+descentTime: 30 min
+gear: NDA (friend, nut, cordini)
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Parete Austeri — Destra targa
+photo:
+  src: ../../assets/foto/parete-austeri-fashion-v.jpg
+  caption: Parete Austeri (itinerario 10) e primo tiro di Fashion V — foto di Pino Calandrella
+summary: Ripercorre la prima parte del "Naso dell'Indiano" (Lepri-Nobili 1978) per poi deviare a sinistra su una placca verticale tecnica.
+approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco presso una clessidra con cordino poco a destra della targa Austeri.
+descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto e discesa per tracce di sentiero.
+svgPath:
+  - x: 145
+    y: 205
+    label: Attacco
+  - x: 155
+    y: 140
+    label: S1
+    pitchIndex: 0
+  - x: 165
+    y: 80
+    label: S2
+    pitchIndex: 1
+  - x: 140
+    y: 25
+    label: S3 Terrazzo
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: IV
+    length: 40 m
+    bolts: Clessidra + trad
+    desc: Placche facili fino a una placca verticale nera chiusa da un tettino a sinistra; non andare a destra verso la catena ma proseguire per salti fino alla sosta.
+  - num: L2
+    grade: VI+
+    length: 30 m
+    bolts: Chiodi + Fix
+    desc: Placca verticale leggermente a sinistra (chiodi), poi a destra sul grande masso sporgente (Naso dell'Indiano) e in verticale fino alla fessura in alto a sinistra (sosta su albero).
+  - num: L3
+    grade: III
+    length: 40 m
+    bolts: Alpinistica
+    desc: A destra per facile placca fino a una cengia, superare la paretina sopra (attenzione roccia poco solida) fino al terrazzo delle doppie.

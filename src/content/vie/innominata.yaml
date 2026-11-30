@@ -1,0 +1,49 @@
+# Innominata
+# Il nome del file (innominata) è l'indirizzo della scheda: /via/innominata/
+ordine: 30
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.1.3 Penna della Rocca — La Rocca
+name: Innominata
+openers: Carlo Catalano (Anni '80)
+gradeMax: 5c
+gradeObbl: III+
+difficultyLevel: facile
+length: 90 m
+pitchesCount: 2
+protectionType: Fix sullo spigolo + NDA
+protectionCategory: trad
+exposure: Sud-Ovest
+climbTime: 1h 15m
+descentTime: 15 min a piedi
+gear: NDA (Normale Dotazione Alpinistica)
+gps:
+  lat: 42.6
+  lng: 12.6221
+  note: Santuario Madonna dell’Ulivo
+summary: Attacca dallo spigolo destro della falesia della Rocca e prosegue su placche appoggiate fino alla cima.
+approach: Come per la Falesia della Rocca (15 minuti dal Santuario Madonna dell'Ulivo), portandosi sullo spigolo destro.
+descent: Dalla cima della Rocca scendere lungo il canalone di destra fino alla base.
+svgPath:
+  - x: 165
+    y: 205
+    label: Attacco
+  - x: 160
+    y: 120
+    label: S1
+    pitchIndex: 0
+  - x: 145
+    y: 45
+    label: S2
+    pitchIndex: 1
+pitches:
+  - num: L1
+    grade: 5c
+    length: 35 m
+    bolts: Fix
+    desc: Salire lo spigolo destro della falesia (primo tiro attrezzato).
+  - num: L2
+    grade: III+
+    length: 55 m
+    bolts: NDA
+    desc: Proseguire su placche appoggiate fino alla cima della Rocca.

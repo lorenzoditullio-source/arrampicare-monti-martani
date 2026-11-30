@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/data.js';
+---
+<Base title="Pagina non trovata">
+  <div class="px-4 pt-16 pb-10 max-w-md mx-auto text-center">
+    <div class="text-5xl mb-3" aria-hidden="true">🧗</div>
+    <h1 class="text-xl font-extrabold text-stone-900 mb-2">Questa via non esiste (ancora)</h1>
+    <p class="text-sm text-stone-600 mb-6">La pagina che cerchi è stata spostata o rinominata.</p>
+    <div class="flex flex-col sm:flex-row gap-2 justify-center">
+      <a href={url('vie/')} class="px-4 py-2.5 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold rounded-xl">Elenco vie</a>
+      <a href={url('')} class="px-4 py-2.5 bg-white border border-stone-200 text-stone-700 text-xs font-bold rounded-xl">Home e mappa</a>
+    </div>
+  </div>
+</Base>

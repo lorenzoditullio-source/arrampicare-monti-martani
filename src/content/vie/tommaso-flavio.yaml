@@ -1,0 +1,73 @@
+# Tommaso Flavio (Itinerario 5)
+# Il nome del file (tommaso-flavio) è l'indirizzo della scheda: /via/tommaso-flavio/
+ordine: 60
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.2.2 Penna della Rocca — Parete Sud-Ovest
+name: Tommaso Flavio (Itinerario 5)
+openers: Carlo Capuano, Lorenzo Di Tullio e altri (2015)
+gradeMax: 6b
+gradeObbl: 5c
+difficultyLevel: medio
+length: 105 m
+pitchesCount: 4
+protectionType: Fix + qualche chiodo (S1)
+protectionCategory: sport
+exposure: Sud-Ovest
+climbTime: 2h 00m
+descentTime: 25 min (doppie)
+gear: 14 rinvii, due corde da 60m
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Parete Sud-Ovest
+photo:
+  src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+  caption: Penna della Rocca parete sud-ovest (itinerario 5) e Carlo Capuano in apertura sull’ultimo tiro
+gallery:
+  - src: ../../assets/foto/tommaso-flavio-ultimo-tiro.jpg
+    caption: Carlo Capuano in apertura sull'ultimo tiro della Tommaso Flavio
+summary: Supera le placche compatte e i piccoli tetti della porzione centrale della parete sud-ovest con bella arrampicata su roccia buona.
+approach: Come per Le Ali dell'Angelo (15 minuti dal Santuario Madonna dell'Ulivo), nella porzione centrale della parete sud-ovest.
+descent: In corda doppia lungo la via (soste attrezzate con anello).
+svgPath:
+  - x: 105
+    y: 205
+    label: Attacco
+  - x: 125
+    y: 165
+    label: S1
+    pitchIndex: 0
+  - x: 145
+    y: 125
+    label: S2
+    pitchIndex: 1
+  - x: 135
+    y: 80
+    label: S3
+    pitchIndex: 2
+  - x: 150
+    y: 38
+    label: S4
+    pitchIndex: 3
+pitches:
+  - num: L1
+    grade: 6a
+    length: 15 m
+    bolts: Fix
+    desc: Attacco su piccola rampa obliqua verso destra, superare lo spigolo accennato e proseguire in placca fino a una fessura che porta al terrazzo di sosta (variante 6a a sinistra).
+  - num: L2
+    grade: 6b
+    length: 20 m
+    bolts: Fix
+    desc: Proseguire lungo la rampa verso destra, poi per un piccolo diedro strapiombante fino a superare il tetto sopra il quale si trova la sosta.
+  - num: L3
+    grade: 5b
+    length: 40 m
+    bolts: Fix
+    desc: Salire verticalmente e poi deviare a sinistra per piccoli salti più facili.
+  - num: L4
+    grade: 5c
+    length: 30 m
+    bolts: Fix
+    desc: Salire la placca sopra la sosta, deviare verso destra e poi dritti per un diedro.

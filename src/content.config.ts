@@ -1,0 +1,148 @@
+// =====================================================================
+// SCHEMA DEI CONTENUTI
+// Ogni file in src/content/ viene controllato qui durante la build:
+// se manca un campo obbligatorio, un valore non è tra quelli ammessi,
+// una foto non esiste o un settore non è definito, la build si ferma
+// con un messaggio che indica file e campo da correggere.
+// =====================================================================
+import { defineCollection, reference, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+const testo = z.string().trim().min(1);
+
+// Una foto con didascalia. `src` è il percorso relativo al file, es.
+// ../../assets/foto/penna-rocca-profilo.jpg
+const foto = (image: () => z.ZodTypeAny) =>
+  z.object({
+    src: image(),
+    caption: z.string().default(''),
+  });
+
+const settori = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/settori' }),
+  schema: z.object({
+    ordine: z.number(),
+    code: testo,
+    name: testo,
+    shortName: testo,
+    exposure: testo,
+    approachTime: testo,
+    parkingName: testo,
+  }),
+});
+
+const punti = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/punti' }),
+  schema: z.object({
+    ordine: z.number(),
+    kind: z.enum(['settore', 'parcheggio']),
+    code: testo,
+    title: testo,
+    subtitle: z.string().default(''),
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    sector: reference('settori').optional(),
+    filterQuery: z.string().optional(),
+  }),
+});
+
+const tiro = z.object({
+  num: testo,
+  grade: testo,
+  length: z.string().default(''),
+  bolts: z.string().default(''),
+  desc: z.string().default(''),
+});
+
+const viaFalesia = z.object({
+  name: testo,
+  grade: testo,
+  meters: z.string().default('-'),
+  stars: z.string().default(''),
+  sectorTag: z.string().optional(),
+});
+
+const puntoSchizzo = z.object({
+  x: z.number().min(0).max(240),
+  y: z.number().min(0).max(230),
+  label: z.string().default(''),
+  pitchIndex: z.number().int().min(0).optional(),
+});
+
+const vie = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/vie' }),
+  schema: ({ image }) => {
+    const comuni = {
+      ordine: z.number(),
+      sector: reference('settori'),
+      sectorLabel: testo,
+      name: testo,
+      openers: z.string().default(''),
+      gradeMax: testo,
+      gradeObbl: z.string().default(''),
+      difficultyLevel: z.enum(['facile', 'medio', 'difficile']),
+      length: z.string().default(''),
+      pitchesCount: z.number().int().min(0).default(1),
+      protectionType: z.string().default(''),
+      protectionCategory: z.enum(['sport', 'trad']),
+      exposure: z.string().default(''),
+      gear: z.string().default(''),
+      gps: z.object({
+        lat: z.number().min(-90).max(90).optional(),
+        lng: z.number().min(-180).max(180).optional(),
+        note: z.string().optional(),
+      }).default({}),
+      photo: foto(image).optional(),
+      gallery: z.array(foto(image)).default([]),
+      summary: z.string().default(''),
+      approach: z.string().default(''),
+      descent: z.string().default(''),
+    };
+    return z.discriminatedUnion('type', [
+      z.object({
+        type: z.literal('multipitch'),
+        ...comuni,
+        climbTime: z.string().default(''),
+        descentTime: z.string().default(''),
+        svgPath: z.array(puntoSchizzo).default([]),
+        pitches: z.array(tiro).min(1, 'Una via multipitch deve avere almeno un tiro'),
+      }),
+      z.object({
+        type: z.literal('falesia'),
+        ...comuni,
+        season: z.string().default(''),
+        altitude: z.string().default(''),
+        cragRoutes: z.array(viaFalesia).default([]),
+      }),
+    ]);
+  },
+});
+
+const capitoli = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/capitoli' }),
+  schema: ({ image }) =>
+    z.object({
+      ordine: z.number(),
+      icon: z.string().default('📍'),
+      title: testo,
+      subtitle: z.string().default(''),
+      images: z.array(foto(image)).default([]),
+    }),
+});
+
+const guida = defineCollection({
+  loader: glob({ pattern: 'info.yaml', base: './src/content/guida' }),
+  schema: z.object({
+    title: testo,
+    shortTitle: testo,
+    edition: testo,
+    license: testo,
+    author: testo,
+    area: testo,
+    tagline: testo,
+    mapCenter: z.object({ lat: z.number(), lng: z.number(), zoom: z.number().int().min(1).max(18) }),
+    bibliography: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { settori, punti, vie, capitoli, guida };

@@ -1,0 +1,73 @@
+// Funzioni di accesso ai contenuti (usate solo in fase di build).
+import { getCollection, getEntry } from 'astro:content';
+
+const byOrder = (a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id);
+
+export async function getGuide() {
+  const entry = await getEntry('guida', 'info');
+  if (!entry) throw new Error('Manca src/content/guida/info.yaml');
+  return entry.data;
+}
+
+export async function getSectors() {
+  return (await getCollection('settori')).sort(byOrder);
+}
+
+export async function getChapters() {
+  return (await getCollection('capitoli')).sort(byOrder);
+}
+
+export async function getMapPoints() {
+  const points = (await getCollection('punti')).sort(byOrder);
+  const sectorIds = new Set((await getCollection('settori')).map(s => s.id));
+  const problems = points
+    .filter(p => p.data.sector && !sectorIds.has(p.data.sector.id))
+    .map(p => `punti/${p.id}.yaml: il settore "${p.data.sector.id}" non esiste (settori validi: ${[...sectorIds].join(', ')})`);
+  if (problems.length) throw new Error('Errori nei punti della mappa:\n- ' + problems.join('\n- '));
+  return points;
+}
+
+let routesCache;
+export async function getRoutes() {
+  if (routesCache) return routesCache;
+  const routes = (await getCollection('vie')).sort(byOrder);
+  const sectorIds = new Set((await getCollection('settori')).map(s => s.id));
+  const problems = [];
+  for (const r of routes) {
+    const d = r.data;
+    if (!sectorIds.has(d.sector.id)) {
+      problems.push(`vie/${r.id}.yaml: il settore "${d.sector.id}" non esiste (settori validi: ${[...sectorIds].join(', ')})`);
+    }
+    if (d.type === 'multipitch') {
+      d.svgPath.forEach((pt, i) => {
+        if (pt.pitchIndex !== undefined && pt.pitchIndex >= d.pitches.length) {
+          problems.push(`vie/${r.id}.yaml: svgPath[${i}].pitchIndex = ${pt.pitchIndex}, ma la via ha solo ${d.pitches.length} tiri (si parte da 0)`);
+        }
+      });
+    }
+    if ((d.gps.lat === undefined) !== (d.gps.lng === undefined)) {
+      problems.push(`vie/${r.id}.yaml: gps deve avere sia lat sia lng (oppure nessuno dei due)`);
+    }
+  }
+  if (problems.length) throw new Error('Errori nei dati delle vie:\n- ' + problems.join('\n- '));
+  routesCache = routes;
+  return routes;
+}
+
+// Colore del badge del grado
+export function gradeBadgeClass(grade) {
+  const g = (grade || '').toLowerCase();
+  if (g.startsWith('7') || g.startsWith('8') || g.includes('td')) return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (g.startsWith('6b') || g.startsWith('6c') || g.includes('vi')) return 'bg-amber-50 text-amber-800 border-amber-200';
+  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+}
+
+// Percorso interno con la base del sito (es. /arrampicare-monti-martani/via/x/)
+export function url(path = '') {
+  const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+  return base + path.replace(/^\//, '');
+}
+
+export function mapsDirectionsUrl(lat, lng) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(5)},${lng.toFixed(5)}`;
+}

@@ -1,0 +1,52 @@
+---
+// Foto ottimizzata: genera in build una versione WebP per la pagina
+// e una più grande per la lightbox. Toccandola si apre a schermo intero.
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+interface Props {
+  image: ImageMetadata;
+  caption?: string;
+  alt?: string;
+  /** larghezza della versione mostrata nella pagina */
+  width?: number;
+  class?: string;
+  imgClass?: string;
+  showCaption?: boolean;
+  captionClass?: string;
+  badge?: boolean;
+  tag?: 'figure' | 'div';
+}
+
+const {
+  image,
+  caption = '',
+  alt,
+  width = 800,
+  class: className = '',
+  imgClass = 'w-full h-auto',
+  showCaption = true,
+  captionClass = 'text-[11px] text-stone-500 mt-1.5 px-1',
+  badge = false,
+} = Astro.props;
+
+const display = await getImage({ src: image, width: Math.min(width, image.width), format: 'webp', quality: 70 });
+const large = await getImage({ src: image, width: Math.min(1400, image.width), format: 'webp', quality: 72 });
+---
+<figure class:list={['cursor-zoom-in group overflow-hidden', className]} data-lightbox={large.src} data-caption={caption} role="button" tabindex="0" aria-label={`Ingrandisci: ${caption || alt || 'foto'}`}>
+  <div class="relative overflow-hidden rounded-xl">
+    <img
+      src={display.src}
+      width={display.attributes.width}
+      height={display.attributes.height}
+      alt={alt ?? caption}
+      loading="lazy"
+      decoding="async"
+      class:list={[imgClass, 'group-hover:scale-[1.02] transition duration-300']}
+    />
+    {badge && (
+      <span class="absolute bottom-2 right-2 bg-stone-900/80 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">🔍 Ingrandisci</span>
+    )}
+  </div>
+  {showCaption && caption && <figcaption class={captionClass}>{caption}</figcaption>}
+</figure>

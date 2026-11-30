@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 50
+kind: parcheggio
+code: P1
+title: Parcheggio Santuario Madonna dell’Ulivo
+subtitle: Accesso per Penna della Rocca (La Rocca, Sud-Ovest, Austeri, Est)
+lat: 42.6
+lng: 12.6221

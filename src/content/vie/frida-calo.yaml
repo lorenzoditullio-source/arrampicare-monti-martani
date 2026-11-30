@@ -1,0 +1,58 @@
+# Frida “Calo”
+# Il nome del file (frida-calo) è l'indirizzo della scheda: /via/frida-calo/
+ordine: 210
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.3 Monte Eolo — Penne di Sant’Andrea
+name: Frida “Calo”
+openers: Carlo Capuano e Alessandro Pasquantonio (ottobre 2024)
+gradeMax: 6b+
+gradeObbl: 6a
+difficultyLevel: medio
+length: 80 m
+pitchesCount: 3
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud
+climbTime: 1h 30m
+descentTime: 15 min (a piedi o 3 doppie)
+gear: 12 rinvii
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: A sinistra di Rock n’ Roll
+summary: Itinerario recente aperto nell'ottobre 2024 immediatamente a sinistra di Rock n' Roll con un bellissimo terzo tiro su placca.
+approach: Come per Rock n' Roll, l'attacco è situato subito alla sua sinistra.
+descent: Dalla sosta finale è possibile proseguire a piedi lungo il sentiero fino alla strada principale oppure effettuare 3 calate in doppia.
+svgPath:
+  - x: 65
+    y: 205
+    label: Attacco
+  - x: 60
+    y: 145
+    label: S1
+    pitchIndex: 0
+  - x: 65
+    y: 90
+    label: S2
+    pitchIndex: 1
+  - x: 75
+    y: 35
+    label: S3
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: 6b
+    length: 25 m
+    bolts: Fix
+    desc: Si parte subito su placca; dopo una decina di metri si affronta un diedro al termine del quale (passaggio erboso) si trova la sosta.
+  - num: L2
+    grade: 5c
+    length: 25 m
+    bolts: Fix
+    desc: Tiro di raccordo su roccia da ripulire leggermente.
+  - num: L3
+    grade: 6b+
+    length: 30 m
+    bolts: Fix
+    desc: Affrontare la parete a sinistra su una bellissima placca, per poi deviare a destra a metà tiro seguendo una piccola fessura fino in sosta.

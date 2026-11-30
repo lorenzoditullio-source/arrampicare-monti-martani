@@ -1,0 +1,49 @@
+# Assalto alla Rocca
+# Il nome del file (assalto-rocca) è l'indirizzo della scheda: /via/assalto-rocca/
+ordine: 20
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.1.2 Penna della Rocca — La Rocca
+name: Assalto alla Rocca
+openers: Silvano Lepri e Conti (1979)
+gradeMax: IV+
+gradeObbl: AD+
+difficultyLevel: facile
+length: 90 m
+pitchesCount: 2
+protectionType: L1 a fix + terreno alpinistico
+protectionCategory: trad
+exposure: Sud-Ovest
+climbTime: 1h 15m
+descentTime: 15 min a piedi
+gear: NDA (Normale Dotazione Alpinistica), cordini per alberi
+gps:
+  lat: 42.6
+  lng: 12.6221
+  note: Santuario Madonna dell’Ulivo
+summary: Via storica ottima per chi inizia ad arrampicare da capocordata su terreno alpinistico con possibilità di varianti di difficoltà superiore.
+approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, proseguendo sul ghiaione verso sinistra fino al margine sinistro della falesia della Rocca (15 min).
+descent: Entrare nella Rocca e imboccare il canalone di destra seguendo tracce di sentiero fino alla base della parete (circa 15 minuti).
+svgPath:
+  - x: 65
+    y: 205
+    label: Attacco
+  - x: 95
+    y: 125
+    label: S1
+    pitchIndex: 0
+  - x: 135
+    y: 45
+    label: S2
+    pitchIndex: 1
+pitches:
+  - num: L1
+    grade: III
+    length: 40 m
+    bolts: Fix
+    desc: Salire dritti per placche su roccia molto buona fino a un terrazzino. Deviare leggermente a destra su rocce più appoggiate e poi verso sinistra, superando dei gradoni fino a un ampio terrazzo erboso. Sosta su alberello.
+  - num: L2
+    grade: IV+
+    length: 30 m
+    bolts: Alpinistica
+    desc: Superare la paretina che si trova di fronte leggermente a destra e proseguire per ampi terrazzi fino alla Rocca (variante diretta con passi di V).

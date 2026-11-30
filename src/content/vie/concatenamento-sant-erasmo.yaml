@@ -1,0 +1,67 @@
+# Concatenamento Multipitch di Sant’Erasmo
+# Il nome del file (concatenamento-sant-erasmo) è l'indirizzo della scheda: /via/concatenamento-sant-erasmo/
+ordine: 180
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.2 Monte Eolo — Sant’Erasmo
+name: Concatenamento Multipitch di Sant’Erasmo
+openers: Combinazione tiri della falesia
+gradeMax: 6a
+gradeObbl: 5b
+difficultyLevel: facile
+length: 65 m
+pitchesCount: 4
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud-Est
+climbTime: 1h 15m
+descentTime: 10 min a piedi
+gear: 12 rinvii, corda singola da 60m
+gps:
+  lat: 42.6104
+  lng: 12.5908
+  note: Scaletta a pioli — Sant’Erasmo
+summary: Combinazione di tiri della falesia che permette di raggiungere direttamente i ruderi posti sulla sommità dell'altopiano di Sant'Erasmo.
+approach: Come per la falesia di Sant'Erasmo (15 min dall'Eremo), attaccando direttamente dalla scaletta a pioli fissata in parete.
+descent: Dall'uscita presso i ruderi delle Torri si rientra comodamente a piedi verso l'Eremo di Sant'Erasmo in 10 minuti.
+svgPath:
+  - x: 90
+    y: 205
+    label: Attacco (Scaletta)
+  - x: 105
+    y: 160
+    label: S1
+    pitchIndex: 0
+  - x: 115
+    y: 115
+    label: S2
+    pitchIndex: 1
+  - x: 125
+    y: 70
+    label: S3
+    pitchIndex: 2
+  - x: 135
+    y: 30
+    label: Ruderi
+    pitchIndex: 3
+pitches:
+  - num: L1
+    grade: 5c
+    length: 15 m
+    bolts: Fix
+    desc: Si attacca dalla scaletta a pioli; si può salire sia la via di destra che quella di sinistra.
+  - num: L2
+    grade: 5b
+    length: 15 m
+    bolts: Fix
+    desc: Secondo tiro su calcare articolato.
+  - num: L3
+    grade: 5b / 6a
+    length: 15 m
+    bolts: Fix
+    desc: Si può scegliere tra due vie simili adiacenti.
+  - num: L4
+    grade: 6a
+    length: 20 m
+    bolts: Fix
+    desc: Ultimo tiro fino all'uscita presso i ruderi sull'altopiano.

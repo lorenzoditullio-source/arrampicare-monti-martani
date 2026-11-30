@@ -1,0 +1,58 @@
+# Canti nel Bosco
+# Il nome del file (canti-bosco) è l'indirizzo della scheda: /via/canti-bosco/
+ordine: 250
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.7 Monte Eolo — Penne di Sant’Andrea
+name: Canti nel Bosco
+openers: Settore destro Akuna Matata
+gradeMax: 5c
+gradeObbl: 5b
+difficultyLevel: facile
+length: 75 m
+pitchesCount: 3
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud
+climbTime: 1h 15m
+descentTime: 20 min (doppie)
+gear: 12 rinvii
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: A destra di Akuna Matata
+summary: Via plaisir di tre lunghezze situata immediatamente sulla destra di Akuna Matata.
+approach: Come per Akuna Matata, attaccando sulla destra della stessa.
+descent: In corda doppia lungo la via.
+svgPath:
+  - x: 135
+    y: 205
+    label: Attacco
+  - x: 140
+    y: 150
+    label: S1
+    pitchIndex: 0
+  - x: 145
+    y: 95
+    label: S2
+    pitchIndex: 1
+  - x: 145
+    y: 40
+    label: S3
+    pitchIndex: 2
+pitches:
+  - num: L1
+    grade: 5b
+    length: 25 m
+    bolts: Fix
+    desc: Prima lunghezza su calcare articolato.
+  - num: L2
+    grade: 5c
+    length: 25 m
+    bolts: Fix
+    desc: Seconda lunghezza su placca lavorata.
+  - num: L3
+    grade: 5c
+    length: 25 m
+    bolts: Fix
+    desc: Terza lunghezza fino alla sosta di calata.

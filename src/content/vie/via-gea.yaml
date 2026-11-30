@@ -1,0 +1,67 @@
+# GEA (Itinerario 9)
+# Il nome del file (via-gea) è l'indirizzo della scheda: /via/via-gea/
+ordine: 110
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.3.3 Penna della Rocca — Parete Austeri
+name: GEA (Itinerario 9)
+openers: Carlo Capuano e altri (2011)
+gradeMax: 6a+
+gradeObbl: 5c
+difficultyLevel: medio
+length: 110 m
+pitchesCount: 4
+protectionType: "Mista: Fix + chiodi e clessidre (S2/R2)"
+protectionCategory: trad
+exposure: Est
+climbTime: 2h 15m
+descentTime: 30 min
+gear: "NDA (friend fino al #2, cordini), 10 rinvii"
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Parete Austeri — Centro-dx
+summary: Dedicata a Giulio, Elia e Anita. Condivide L1 con la Austeri per poi salire autonomamente a destra su un secondo tiro di roccia fantastica.
+approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco sopra la targa Austeri o poco a destra.
+descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto (5 m sotto l'ultima sosta) e rientro per sentiero.
+svgPath:
+  - x: 115
+    y: 205
+    label: Attacco
+  - x: 120
+    y: 155
+    label: S1
+    pitchIndex: 0
+  - x: 140
+    y: 100
+    label: S2
+    pitchIndex: 1
+  - x: 145
+    y: 60
+    label: S3
+    pitchIndex: 2
+  - x: 130
+    y: 25
+    label: S4 Terrazzo
+    pitchIndex: 3
+pitches:
+  - num: L1
+    grade: III+
+    length: 20 m
+    bolts: Chiodo + cordone
+    desc: Lama-fessura sopra o poco a destra della targa fino al terrazzino di sosta in comune con Austeri.
+  - num: L2
+    grade: 6a+
+    length: 40 m
+    bolts: Fix + trad
+    desc: Diedro e poi leggermente a destra puntando a un evidente tetto, placca verticale e secondo strapiombo fino in sosta.
+  - num: L3
+    grade: 5b
+    length: 20 m
+    bolts: Fix azzurro
+    desc: Verso destra in placca e dritti fino a un piccolo tetto protetto da uno spit azzurro, superandolo a destra.
+  - num: L4
+    grade: III
+    length: 30 m
+    bolts: Clessidra
+    desc: Diedro-camino con cordone rosso su clessidra, terrazzo e ultimo salto roccioso fino al terrazzo delle doppie.

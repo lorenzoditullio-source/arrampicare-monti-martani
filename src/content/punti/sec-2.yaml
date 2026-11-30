@@ -1,0 +1,9 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 10
+kind: settore
+code: "2"
+title: Penna della Rocca (707 m)
+subtitle: La Rocca, Parete Sud-Ovest, Parete Austeri ed Est (13 schede)
+lat: 42.6008
+lng: 12.6273
+sector: penna-rocca

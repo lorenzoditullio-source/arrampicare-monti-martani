@@ -1,0 +1,25 @@
+# Sassi dei Pelasgi
+# Il nome del file (sassi-pelasgi) è l'indirizzo della scheda: /via/sassi-pelasgi/
+ordine: 290
+type: falesia
+sector: monte-eolo
+sectorLabel: 4.5 Monte Eolo — Cesi (S.S. 79)
+name: Sassi dei Pelasgi
+openers: Settore d'arrampicata sopra Cesi
+gradeMax: N.D.
+gradeObbl: N.D.
+difficultyLevel: facile
+length: Settore monotiri
+pitchesCount: 0
+protectionType: Fix / Chiodatura locale
+protectionCategory: sport
+exposure: Sud-Ovest
+season: Primavera - Autunno - Inverno
+altitude: 10 min avv.
+gear: Corda singola, 10 rinvii
+gps:
+  note: S.S. 79 — Cartello stradale località Cesi
+summary: Piccolo settore immerso nel bosco di pini d'Aleppo immediatamente a monte del cartello stradale di Cesi lungo la S.S. 79.
+approach: Parcheggiare l'auto su uno slargo (a destra venendo da Terni) della S.S. 79 in corrispondenza del cartello stradale di Cesi. Imboccare il sentiero poco oltre che sale prima verso Cesi e poi a destra nel bosco di pini d'Aleppo (10 min).
+descent: Calata sportiva dagli anelli di sosta.
+cragRoutes: []

@@ -27,7 +27,7 @@ const svg = ({ rounded = false, scale = 1, transparent = false } = {}) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${bg}<g transform="translate(${t} ${t}) scale(${scale})">${ART}</g></svg>`;
 };
 
-const out = 'assets/icons';
+const out = 'public/icons';
 mkdirSync(out, { recursive: true });
 
 // Favicon vettoriale (angoli arrotondati) e sorgente maskable di riferimento

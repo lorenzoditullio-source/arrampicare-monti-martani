@@ -1,0 +1,82 @@
+# Rock n’ Roll
+# Il nome del file (rock-n-roll) è l'indirizzo della scheda: /via/rock-n-roll/
+ordine: 200
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.2 Monte Eolo — Penne di Sant’Andrea
+name: Rock n’ Roll
+openers: Marco Biagiola e Stefano Laurenti (2018)
+gradeMax: 6b+
+gradeObbl: 6a
+difficultyLevel: medio
+length: 110 m
+pitchesCount: 5
+protectionType: Interamente attrezzata a fix (S1)
+protectionCategory: sport
+exposure: Sud
+climbTime: 2h 00m
+descentTime: 20 min (doppie)
+gear: 14 rinvii, due corde da 60m
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: Sentiero Falesia Sant’Andrea
+photo:
+  src: ../../assets/foto/rock-n-roll-tracciato.jpg
+  caption: Tracciato della via Rock n’ Roll e secondo tiro — foto di Pino Calandrella
+gallery:
+  - src: ../../assets/foto/rock-n-roll-secondo-tiro.jpg
+    caption: Il bellissimo secondo tiro della via Rock n' Roll
+summary: Bella via plaisir chiodata dal basso che segue diverse fessure e diedri regalando una scalata tecnica e divertente.
+approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
+descent: In corda doppia lungo la via.
+svgPath:
+  - x: 80
+    y: 210
+    label: Attacco
+  - x: 95
+    y: 175
+    label: S1
+    pitchIndex: 0
+  - x: 85
+    y: 135
+    label: S2
+    pitchIndex: 1
+  - x: 115
+    y: 100
+    label: S3
+    pitchIndex: 2
+  - x: 130
+    y: 65
+    label: S4
+    pitchIndex: 3
+  - x: 140
+    y: 30
+    label: S5
+    pitchIndex: 4
+pitches:
+  - num: L1
+    grade: 6a+
+    length: 20 m
+    bolts: Fix
+    desc: Salire dritti sulla placca poco a sinistra di uno spigolo che si aggira poco prima del terrazzo di sosta.
+  - num: L2
+    grade: 6a
+    length: 25 m
+    bolts: Fix
+    desc: Seguire il diedro-fessura sulla sinistra fino al suo termine.
+  - num: L3
+    grade: 6b
+    length: 25 m
+    bolts: Fix
+    desc: Traversare per circa 10 m verso destra fino a prendere una fessura, seguirla e al suo termine traversare verso sinistra.
+  - num: L4
+    grade: 4c
+    length: 20 m
+    bolts: Fix
+    desc: Aggirare sulla destra la placca iniziale e per facili rampe arrivare alla sosta.
+  - num: L5
+    grade: 6b+
+    length: 20 m
+    bolts: Fix
+    desc: Salire la larga fessura sulla destra per poi proseguire in un diedro e per paretine fino alla sosta.

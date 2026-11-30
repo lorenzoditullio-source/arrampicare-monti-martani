@@ -1,0 +1,79 @@
+# Dente del Cinghiale
+# Il nome del file (dente-cinghiale) è l'indirizzo della scheda: /via/dente-cinghiale/
+ordine: 130
+type: multipitch
+sector: penna-rocca
+sectorLabel: 2.4.1 Penna della Rocca — Parete Est
+name: Dente del Cinghiale
+openers: Itinerario classico di cresta/sperone
+gradeMax: IV
+gradeObbl: AD+
+difficultyLevel: facile
+length: 150 m
+pitchesCount: 5
+protectionType: Alpinistica (soste da attrezzare su spuntoni/alberi)
+protectionCategory: trad
+exposure: Est
+climbTime: 2h 30m
+descentTime: 45 min a piedi
+gear: NDA, cordini lunghi per spuntoni e alberi, 2 corde 50/60m
+gps:
+  lat: 42.6008
+  lng: 12.6273
+  note: Spigolo destro Parete Austeri
+photo:
+  src: ../../assets/foto/parete-est-dente-del-cinghiale.jpg
+  caption: Parete est Penna della Rocca — Dente del Cinghiale, foto di Bruno Spina
+summary: Itinerario d'ambiente lungo lo sperone est fino alla vetta della Penna della Rocca. Consigliati tiri da 30 m per evitare attriti.
+approach: Raggiunta la base della Parete Austeri (20 min), proseguire sotto la parete aggirando lo spigolo destro e salire per tracce fino allo spiazzo con bollo rosso (25-30 min).
+descent: Percorrere la cresta sommitale fino alla sella con la cima della Penna della Rocca, scendere a destra nel boschetto verso il versante ovest e aggirare lo spigolone fino alla base.
+svgPath:
+  - x: 185
+    y: 205
+    label: Attacco (Bollo)
+  - x: 180
+    y: 165
+    label: S1
+    pitchIndex: 0
+  - x: 175
+    y: 130
+    label: S2 Selletta
+    pitchIndex: 1
+  - x: 170
+    y: 95
+    label: S3
+    pitchIndex: 2
+  - x: 165
+    y: 60
+    label: S4 Tetto
+    pitchIndex: 3
+  - x: 155
+    y: 22
+    label: Vetta
+    pitchIndex: 4
+pitches:
+  - num: L1
+    grade: III
+    length: 30 m
+    bolts: Spuntoni
+    desc: Attacco sull'evidente crestina formata da grandi blocchi (bollo rosso alla base), sosta su spuntoni.
+  - num: L2
+    grade: III
+    length: 30 m
+    bolts: Spuntoni
+    desc: Proseguire per via intuitiva fino a una selletta (possibile via di fuga a destra verso il ghiaione).
+  - num: L3
+    grade: III
+    length: 30 m
+    bolts: Alberi
+    desc: Proseguire sull'accennato filo di cresta passando tra diversi alberelli.
+  - num: L4
+    grade: IV
+    length: 30 m
+    bolts: 2 chiodi
+    desc: Saliscendi poi placchetta solcata da una bella fessura fino a sosta su alberello e spuntone sotto un tetto evidente.
+  - num: L5
+    grade: IV
+    length: 30 m
+    bolts: 2 chiodi
+    desc: Affrontare il tetto da destra, rimontarlo sulla verticale della sosta e proseguire in placca e canale erboso fino alla vetta.

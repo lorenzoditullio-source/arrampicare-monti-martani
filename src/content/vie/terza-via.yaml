@@ -1,0 +1,70 @@
+# La Terza Via
+# Il nome del file (terza-via) è l'indirizzo della scheda: /via/terza-via/
+ordine: 270
+type: multipitch
+sector: monte-eolo
+sectorLabel: 4.3.9 Monte Eolo — Penne di Sant’Andrea
+name: La Terza Via
+openers: Settore destro pilastro superiore
+gradeMax: 6b+
+gradeObbl: 5c
+difficultyLevel: medio
+length: 100 m
+pitchesCount: 4
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud
+climbTime: 1h 45m
+descentTime: 25 min (doppie su Akuna Matata)
+gear: 12 rinvii, due corde da 60m
+gps:
+  lat: 42.6124
+  lng: 12.5854
+  note: A destra di Qualche Volta
+photo:
+  src: ../../assets/foto/terza-via-tracciato.jpg
+  caption: Tracciato della Terza Via con indicazione delle calate in doppia
+summary: Quattro lunghezze di ottima arrampicata che culminano sulla cresta sommitale con rientro sulle calate di Akuna Matata.
+approach: Come per Akuna Matata, sul lato destro del pilastro superiore.
+descent: Seguire la facile cresta fino a raggiungere le doppie di Akuna Matata (corde da 60 m) fino alla corda fissa e al sentiero principale.
+svgPath:
+  - x: 175
+    y: 205
+    label: Attacco
+  - x: 180
+    y: 160
+    label: S1
+    pitchIndex: 0
+  - x: 185
+    y: 115
+    label: S2
+    pitchIndex: 1
+  - x: 180
+    y: 70
+    label: S3
+    pitchIndex: 2
+  - x: 165
+    y: 30
+    label: Cresta
+    pitchIndex: 3
+pitches:
+  - num: L1
+    grade: 5c
+    length: 25 m
+    bolts: Fix
+    desc: Prima lunghezza di riscaldamento su calcare grigio.
+  - num: L2
+    grade: 6b+
+    length: 25 m
+    bolts: Fix
+    desc: Tiro chiave della via con passaggi tecnici su placca/muro.
+  - num: L3
+    grade: 6a
+    length: 25 m
+    bolts: Fix
+    desc: Terza lunghezza continua.
+  - num: L4
+    grade: 5c
+    length: 25 m
+    bolts: Fix
+    desc: Quarta lunghezza fino alla facile cresta sommitale.

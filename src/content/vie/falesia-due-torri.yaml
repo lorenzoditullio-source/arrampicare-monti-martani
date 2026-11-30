@@ -1,0 +1,59 @@
+# Falesia Le Due Torri (8 vie)
+# Il nome del file (falesia-due-torri) è l'indirizzo della scheda: /via/falesia-due-torri/
+ordine: 280
+type: falesia
+sector: monte-eolo
+sectorLabel: 4.4 Monte Eolo — Osservatorio / S. Erasmo
+name: Falesia Le Due Torri (8 vie)
+openers: Luigi Martino e Federico Nullo
+gradeMax: 8a+
+gradeObbl: 5b
+difficultyLevel: facile
+length: 8 vie
+pitchesCount: 8
+protectionType: Fix acciaio inox
+protectionCategory: sport
+exposure: Sud-Est
+season: Inverno - Primavera - Autunno
+altitude: 580 m s.l.m.
+gear: Corda singola 60m, 10 rinvii
+gps:
+  lat: 42.6143
+  lng: 12.5914
+  note: Osservatorio Astronomico / S. Erasmo
+summary: Piccola falesia ben esposta nei pressi dell'Osservatorio Astronomico sopra Cesi con tiri dal 5b fino all'8a+.
+approach: Da Terni Nord verso Cesi, poi Strada della Pittura, via di Terra Maiura (cartello giallo OSSERVATORIO) e Vocabolo S. Erasmo per 2,7 km fino all'Osservatorio. Scendere a sud lasciando l'osservatorio a destra, seguire gli omini e la freccia sull'albero verso sud-est fino alla bacheca alla base (10 min).
+descent: Calata sportiva dagli anelli di sosta.
+cragRoutes:
+  - name: Habanero
+    grade: 5c+
+    meters: 10 m
+    stars: +++
+  - name: Morbidis e Gnomis
+    grade: 5b
+    meters: 14 m
+    stars: ++
+  - name: Tienilo duro
+    grade: 7b+
+    meters: 14 m
+    stars: ""
+  - name: La forza del muschio
+    grade: 7c+/8a+
+    meters: 20 m
+    stars: +++
+  - name: I 4 e la liberazione
+    grade: 7b
+    meters: 16 m
+    stars: ++
+  - name: Federico spaccacaviglie
+    grade: 6b+/6c
+    meters: 18 m
+    stars: ++++
+  - name: La via del di dietro
+    grade: 6a+
+    meters: 18 m
+    stars: +++
+  - name: Fifty/fifty
+    grade: 6a
+    meters: 15 m
+    stars: +++
