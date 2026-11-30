@@ -21,6 +21,9 @@ gps:
   lat: 42.6008
   lng: 12.6256
   note: Santuario Madonna dell’Ulivo
+photo:
+  src: ../../assets/foto/mappa-accesso-penna-rocca.jpg
+  caption: Accesso alla via
 summary: Attacca dallo spigolo destro della falesia della Rocca e prosegue su placche appoggiate fino alla cima.
 approach: Come per la Falesia della Rocca (15 minuti dal Santuario Madonna dell'Ulivo), portandosi sullo spigolo destro.
 descent: Dalla cima della Rocca scendere lungo il canalone di destra fino alla base.
