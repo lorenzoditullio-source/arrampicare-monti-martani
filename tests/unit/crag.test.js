@@ -1,14 +1,18 @@
 // Gradi delle falesie: intervallo, grafico per grado e fasce di colore
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bandOf, cragStats, gradeInfo, gradeSpan, rangeLabel } from '../../src/lib/crag.js';
+import { bandOf, cragRouteBand, cragRouteIndex, cragStats, gradeInfo, gradeSpan, rangeLabel } from '../../src/lib/crag.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 
-test('fasce: verde fino al 5c, giallo 6a–7c+, rosso dall\'8a', () => {
+test('fasce: verde fino al 5c, giallo 6a–6c+, blu 7a–7c+, rosso dall\'8a e progetti', () => {
   assert.equal(bandOf(gradeIndex('4b')).key, 'facile');
   assert.equal(bandOf(gradeIndex('5c')).key, 'facile');
   assert.equal(bandOf(gradeIndex('6a')).key, 'medio');
-  assert.equal(bandOf(gradeIndex('7c+')).key, 'medio');
+  assert.equal(bandOf(gradeIndex('6c+')).key, 'medio');
+  assert.equal(bandOf(gradeIndex('7a')).key, 'impegnativo');
+  assert.equal(bandOf(gradeIndex('7c+')).key, 'impegnativo');
+  assert.equal(cragRouteBand('Progetto').key, 'difficile');
+  assert.equal(cragRouteIndex('Progetto'), 'progetto');
   assert.equal(bandOf(gradeIndex('8a')).key, 'difficile');
   assert.equal(bandOf(null), null);
 });
@@ -29,13 +33,16 @@ test('intervallo, barre e conteggi', () => {
   assert.equal(s.hardest.band.key, 'difficile');
   assert.equal(s.total, 5);
   assert.equal(s.graded, 4);
+  assert.equal(s.projects, 1);
+  // i progetti hanno una barra rossa in fondo
+  assert.deepEqual([s.bars.at(-1).index, s.bars.at(-1).count, s.bars.at(-1).band.key], ['progetto', 1, 'difficile']);
   // dal 5c all'8a+ senza buchi; il grado doppio conta nel più alto (8a+)
   assert.equal(s.bars[0].grade, '5c');
-  assert.equal(s.bars.at(-1).grade, '8a+');
+  assert.equal(s.bars.at(-2).grade, '8a+');
   assert.equal(s.bars.find(b => b.grade === '6a').count, 2);
   assert.equal(s.bars.find(b => b.grade === '7c+').count, 0);
   assert.equal(s.bars.find(b => b.grade === '8a+').count, 1);
-  assert.deepEqual(s.bands.map(b => b.count), [1, 2, 1]);
+  assert.deepEqual(s.bands.map(b => b.count), [1, 2, 0, 2]);
   assert.deepEqual(s.mode, { grades: ['6a'], count: 2 });
 });
 

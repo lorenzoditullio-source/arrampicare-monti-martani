@@ -2,8 +2,8 @@
 // come sulla scheda del sito.
 import { cragStats } from '../../lib/crag.js';
 
-const BAND_BG = { facile: '#dcfce7', medio: '#fef3c7', difficile: '#fee2e2' };
-const BAND_FG = { facile: '#14532d', medio: '#713f12', difficile: '#7f1d1d' };
+const BAND_BG = { facile: '#dcfce7', medio: '#fef3c7', impegnativo: '#dbeafe', difficile: '#fee2e2' };
+const BAND_FG = { facile: '#14532d', medio: '#713f12', impegnativo: '#1e3a8a', difficile: '#7f1d1d' };
 
 export function GradeChip({ grade, band }) {
   return (
@@ -38,7 +38,7 @@ export function GradeChart({ cragRoutes, height = 120 }) {
       </ul>
       <div role="img" aria-label={stats.bars.filter(b => b.count).map(b => `${b.grade}: ${b.count}`).join(', ')} class="flex items-end gap-0.5 border-b border-stone-300" style={{ height: `${height + 22}px` }}>
         {stats.bars.map(b => (
-          <div class="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-0.5" title={`${b.grade}: ${b.count}`}>
+          <div class="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-0.5" title={`${b.label ?? b.grade}: ${b.count}`}>
             <span class="text-[10px] font-bold text-stone-700">{b.count || ''}</span>
             <span class="w-full rounded-t" style={{ height: `${b.count ? Math.max(5, Math.round((b.count / max) * height)) : 2}px`, background: b.count ? b.band.color : '#d6d3d1' }} />
           </div>
