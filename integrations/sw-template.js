@@ -78,7 +78,9 @@ async function cachedPage(cache, url) {
 
 async function networkFirstPage(req) {
   const cache = await caches.open(CORE_CACHE);
-  const network = fetch(req).then(resp => {
+  // cache: 'no-cache' → il browser chiede sempre al server se la pagina è cambiata
+  // (GitHub Pages altrimenti permette di riusare una copia vecchia fino a 10 minuti)
+  const network = fetch(req, { cache: 'no-cache' }).then(resp => {
     if (resp.ok && resp.type === 'basic') {
       const u = new URL(req.url);
       u.search = '';
