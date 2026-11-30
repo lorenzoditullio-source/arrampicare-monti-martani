@@ -27,20 +27,42 @@ photo:
 summary: Considerata la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
 approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato lo sperone ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
 descent: Consigliabile scendere dalla seconda sosta con una doppia da 60 m (oppure traversare a destra verso S3 della Via Austeri).
+sketchPhoto:
+  src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+  zoom: 1
+  x: 50
+  y: 50
+route:
+  - - 178
+    - 201
+  - - 176
+    - 168
+  - - 164
+    - 163
+  - - 158
+    - 157
+  - - 157
+    - 151
+  - - 163
+    - 103
+  - - 170
+    - 92
+  - - 174
+    - 90
 svgPath:
-  - x: 65
-    y: 205
+  - x: 178
+    y: 199
     label: Attacco
-  - x: 75
-    y: 130
+  - x: 177
+    y: 167
     label: S1
     pitchIndex: 0
-  - x: 60
-    y: 75
+  - x: 160
+    y: 148
     label: S2
     pitchIndex: 1
-  - x: 80
-    y: 30
+  - x: 173
+    y: 89
     label: S3
     pitchIndex: 2
 pitches:
