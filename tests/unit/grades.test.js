@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import YAML from 'yaml';
 import { frenchEquivalent, gradeIndex, exposureCardinals } from '../../src/lib/grades.js';
 import { activeAlerts } from '../../src/lib/alerts.js';
+import { gradeInfo } from '../../src/lib/crag.js';
 
 test('gradi francesi e UIAA sulla stessa scala', () => {
   assert.equal(frenchEquivalent('6b+'), '6b+');
@@ -16,12 +17,12 @@ test('gradi francesi e UIAA sulla stessa scala', () => {
   assert.ok(gradeIndex('VII') > gradeIndex('VI+'));
 });
 
-test('ogni grado massimo della guida è leggibile (tranne N.D.)', () => {
+test('ogni scheda ha un grado leggibile (tranne N.D.)', () => {
   const dir = new URL('../../src/content/vie/', import.meta.url);
   for (const f of readdirSync(dir).filter(n => n.endsWith('.yaml'))) {
-    const g = YAML.parse(readFileSync(new URL(f, dir), 'utf8')).gradeMax;
-    if (g === 'N.D.') continue;
-    assert.notEqual(gradeIndex(g), null, `${f}: ${g}`);
+    const d = YAML.parse(readFileSync(new URL(f, dir), 'utf8'));
+    if (d.gradeMax === 'N.D.') continue;
+    assert.notEqual(gradeInfo(d).max, null, `${f}: nessun grado leggibile`);
   }
 });
 

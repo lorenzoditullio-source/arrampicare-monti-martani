@@ -49,3 +49,38 @@ export function initRouteDetail() {
 
   refresh();
 }
+
+// Falesia: toccando una barra del grafico "Vie per grado" l'elenco mostra solo quel grado
+export function initGradeChart() {
+  const chart = document.querySelector('[data-grade-chart]');
+  if (!chart) return;
+  const bars = [...chart.querySelectorAll('[data-grade-bar]')];
+  const rows = [...document.querySelectorAll('[data-crag-row]')];
+  const title = document.querySelector('[data-crag-title]');
+  const clear = document.querySelector('[data-crag-clear]');
+  let selected = null;
+
+  function apply() {
+    let shown = 0;
+    for (const row of rows) {
+      const hide = selected !== null && row.dataset.cragRow !== selected;
+      row.hidden = hide;
+      if (!hide) shown++;
+    }
+    for (const bar of bars) {
+      const on = bar.dataset.gradeBar === selected;
+      bar.setAttribute('aria-pressed', String(on));
+      bar.style.opacity = selected !== null && !on ? '0.35' : '';
+    }
+    const label = bars.find(b => b.dataset.gradeBar === selected)?.dataset.gradeLabel;
+    if (title) title.textContent = selected === null ? title.dataset.titleAll : `Vie di ${label} (${shown})`;
+    if (clear) clear.hidden = selected === null;
+  }
+
+  bars.forEach(bar => bar.addEventListener('click', () => {
+    if (bar.disabled) return;
+    selected = selected === bar.dataset.gradeBar ? null : bar.dataset.gradeBar;
+    apply();
+  }));
+  clear?.addEventListener('click', () => { selected = null; apply(); });
+}

@@ -1,6 +1,8 @@
 // Controlli nell'editor: rispecchiano lo schema di src/content.config.ts,
 // così gli errori si vedono prima di salvare (la build ricontrolla comunque).
 
+import { cragStats } from '../../lib/crag.js';
+
 const empty = v => v === undefined || v === null || String(v).trim() === '';
 const isNum = v => typeof v === 'number' && !isNaN(v);
 
@@ -10,7 +12,10 @@ export function validateRoute(d, sectorIds) {
   if (!['multipitch', 'falesia'].includes(d.type)) e.push('Tipo non valido');
   if (empty(d.sector) || !sectorIds.includes(d.sector)) e.push('Scegli un settore valido');
   if (empty(d.sectorLabel)) e.push("Manca l'etichetta del settore");
-  if (empty(d.gradeMax)) e.push('Manca il grado massimo');
+  if (d.type === 'multipitch' && empty(d.gradeMax)) e.push('Manca il grado massimo');
+  if (d.type === 'falesia' && !cragStats(d.cragRoutes) && empty(d.gradeMax)) {
+    e.push('Aggiungi almeno una via con un grado (es. 6a) nell\'elenco della falesia, oppure scrivi il grado della falesia');
+  }
   if (!['facile', 'medio', 'difficile'].includes(d.difficultyLevel)) e.push('Scegli la difficoltà');
   if (!['sport', 'trad'].includes(d.protectionCategory)) e.push('Scegli il tipo di protezione');
   if (!isNum(d.ordine)) e.push('La posizione nell\'elenco deve essere un numero');

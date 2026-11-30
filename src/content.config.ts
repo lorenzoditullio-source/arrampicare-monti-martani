@@ -86,8 +86,6 @@ const vie = defineCollection({
       sectorLabel: testo,
       name: testo,
       openers: z.string().default(''),
-      gradeMax: testo,
-      gradeObbl: z.string().default(''),
       difficultyLevel: z.enum(['facile', 'medio', 'difficile']),
       length: z.string().default(''),
       pitchesCount: z.number().int().min(0).default(1),
@@ -111,6 +109,8 @@ const vie = defineCollection({
       z.object({
         type: z.literal('multipitch'),
         ...comuni,
+        gradeMax: testo,
+        gradeObbl: z.string().default(''),
         climbTime: z.string().default(''),
         descentTime: z.string().default(''),
         svgPath: z.array(puntoSchizzo).default([]),
@@ -129,6 +129,9 @@ const vie = defineCollection({
       z.object({
         type: z.literal('falesia'),
         ...comuni,
+        // Il grado minimo e massimo si calcolano dall'elenco vie (cragRoutes).
+        // gradeMax serve solo se l'elenco è vuoto (es. "N.D." per una falesia dismessa).
+        gradeMax: z.string().default(''),
         season: z.string().default(''),
         altitude: z.string().default(''),
         cragRoutes: z.array(viaFalesia).default([]),

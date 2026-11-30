@@ -1,0 +1,51 @@
+// Gradi delle falesie: intervallo, grafico per grado e fasce di colore
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bandOf, cragStats, gradeInfo, gradeSpan, rangeLabel } from '../../src/lib/crag.js';
+import { gradeIndex } from '../../src/lib/grades.js';
+
+test('fasce: verde fino al 5c, giallo 6a–7c+, rosso dall\'8a', () => {
+  assert.equal(bandOf(gradeIndex('4b')).key, 'facile');
+  assert.equal(bandOf(gradeIndex('5c')).key, 'facile');
+  assert.equal(bandOf(gradeIndex('6a')).key, 'medio');
+  assert.equal(bandOf(gradeIndex('7c+')).key, 'medio');
+  assert.equal(bandOf(gradeIndex('8a')).key, 'difficile');
+  assert.equal(bandOf(null), null);
+});
+
+test('gradi doppi e non leggibili', () => {
+  assert.deepEqual(gradeSpan('6b+/6c'), [gradeIndex('6b+'), gradeIndex('6c')]);
+  assert.equal(gradeSpan('Progetto'), null);
+});
+
+test('intervallo, barre e conteggi', () => {
+  const s = cragStats([
+    { name: 'A', grade: '5c+' }, { name: 'B', grade: '6a' }, { name: 'C', grade: '6a' },
+    { name: 'D', grade: '7c+/8a+' }, { name: 'E', grade: 'Progetto' },
+  ]);
+  assert.equal(s.easiest.name, 'A');
+  assert.equal(s.hardest.name, 'D');
+  assert.equal(rangeLabel(s), '5c+ – 7c+/8a+');
+  assert.equal(s.hardest.band.key, 'difficile');
+  assert.equal(s.total, 5);
+  assert.equal(s.graded, 4);
+  // dal 5c all'8a+ senza buchi; il grado doppio conta nel più alto (8a+)
+  assert.equal(s.bars[0].grade, '5c');
+  assert.equal(s.bars.at(-1).grade, '8a+');
+  assert.equal(s.bars.find(b => b.grade === '6a').count, 2);
+  assert.equal(s.bars.find(b => b.grade === '7c+').count, 0);
+  assert.equal(s.bars.find(b => b.grade === '8a+').count, 1);
+  assert.deepEqual(s.bands.map(b => b.count), [1, 2, 1]);
+  assert.deepEqual(s.mode, { grades: ['6a'], count: 2 });
+});
+
+test('falesia senza elenco usa il grado scritto; via multipitch il grado massimo', () => {
+  assert.equal(cragStats([]), null);
+  assert.equal(gradeInfo({ type: 'falesia', gradeMax: 'N.D.', cragRoutes: [] }).label, 'N.D.');
+  const v = gradeInfo({ type: 'multipitch', gradeMax: '6b+' });
+  assert.equal(v.label, '6b+');
+  assert.equal(v.min, v.max);
+  const f = gradeInfo({ type: 'falesia', cragRoutes: [{ name: 'x', grade: '6a' }, { name: 'y', grade: '7a' }] });
+  assert.equal(f.label, '6a – 7a');
+  assert.ok(f.min < f.max);
+});

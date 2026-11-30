@@ -10,6 +10,8 @@ import { validateRoute } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+import { cragStats, gradeInfo } from '../../lib/crag.js';
+import { GradeChart, GradeRange } from './GradeChart.jsx';
 import { parseYamlFile } from '../lib/content.js';
 import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
 import { RoutePreviewDialog } from './Preview.jsx';
@@ -37,10 +39,16 @@ export function buildRouteData(d) {
   if (d.gps?.note && d.gps.note.trim()) gps.note = d.gps.note.trim();
   const out = {
     ordine: d.ordine, type: d.type, sector: d.sector, sectorLabel: d.sectorLabel, name: d.name,
-    openers: d.openers || '', gradeMax: d.gradeMax, gradeObbl: d.gradeObbl || '', difficultyLevel: d.difficultyLevel,
+    openers: d.openers || '',
+  };
+  // Falesia: il grado minimo e massimo si calcolano dall'elenco vie; il grado scritto serve solo se l'elenco non ha gradi
+  if (multi) { out.gradeMax = d.gradeMax; out.gradeObbl = d.gradeObbl || ''; }
+  else if (!cragStats(d.cragRoutes) && d.gradeMax) out.gradeMax = d.gradeMax;
+  Object.assign(out, {
+    difficultyLevel: d.difficultyLevel,
     length: d.length || '', pitchesCount: multi ? (d.pitches || []).length : (Number(d.pitchesCount) || 0),
     protectionType: d.protectionType || '', protectionCategory: d.protectionCategory, exposure: d.exposure || '',
-  };
+  });
   if (multi) { out.climbTime = d.climbTime || ''; out.descentTime = d.descentTime || ''; }
   else { out.season = d.season || ''; out.altitude = d.altitude || ''; }
   out.gear = d.gear || '';
@@ -223,8 +231,20 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
 
           <Section title="Difficoltà e dati tecnici">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <Field label="Grado max" required><TextInput mono value={draft.gradeMax} onInput={v => set({ gradeMax: v })} /></Field>
-              <Field label="Grado obbligatorio"><TextInput mono value={draft.gradeObbl} onInput={v => set({ gradeObbl: v })} /></Field>
+              {multi ? (
+                <>
+                  <Field label="Grado max" required><TextInput mono value={draft.gradeMax} onInput={v => set({ gradeMax: v })} /></Field>
+                  <Field label="Grado obbligatorio"><TextInput mono value={draft.gradeObbl} onInput={v => set({ gradeObbl: v })} /></Field>
+                </>
+              ) : cragStats(draft.cragRoutes) ? (
+                <div class="col-span-2 flex flex-col gap-1.5">
+                  <span class="text-[13px] font-bold text-stone-700">Gradi</span>
+                  <GradeRange stats={cragStats(draft.cragRoutes)} />
+                  <span class="text-xs text-stone-500">Dalla via più facile alla più difficile: si calcolano da soli dall'elenco qui sotto.</span>
+                </div>
+              ) : (
+                <Field label="Grado della falesia" required class="col-span-2" hint="Solo se l'elenco vie è vuoto (es. N.D.). Con l'elenco, i gradi si calcolano da soli."><TextInput mono value={draft.gradeMax} onInput={v => set({ gradeMax: v })} /></Field>
+              )}
               <Field label="Difficoltà" required><Select value={draft.difficultyLevel} onChange={v => set({ difficultyLevel: v })} options={[{ value: 'facile', label: 'Facile' }, { value: 'medio', label: 'Media' }, { value: 'difficile', label: 'Difficile' }]} /></Field>
               <div class="flex flex-col gap-1.5">
                 <span class="text-[13px] font-bold text-stone-700">Protezione <span class="text-rose-700">*</span></span>
@@ -280,6 +300,12 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
               />
             </Section>
           ) : (
+            <>
+            {cragStats(draft.cragRoutes) && (
+              <Section title="Vie per grado">
+                <GradeChart cragRoutes={draft.cragRoutes} />
+              </Section>
+            )}
             <Section title={`Vie della falesia (${(draft.cragRoutes || []).length})`}>
               <Repeater
                 items={draft.cragRoutes || []}
@@ -299,6 +325,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                 )}
               />
             </Section>
+            </>
           )}
 
           {multi && (
@@ -376,7 +403,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             <div class="border border-stone-200 rounded-2xl p-4">
               <div class="flex justify-between gap-2 mb-1.5">
                 <span class="text-[11px] font-bold tracking-wide uppercase text-stone-500 line-clamp-1">{draft.sectorLabel}</span>
-                <span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${gradeColors(draft.gradeMax)}`}>{draft.gradeMax || '—'}</span>
+                <span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border whitespace-nowrap ${multi ? gradeColors(draft.gradeMax) : 'bg-stone-50 text-stone-800 border-stone-200'}`}>{(multi ? draft.gradeMax : gradeInfo(draft).label) || '—'}</span>
               </div>
               <div class="text-base font-extrabold mb-1">{draft.name || 'Senza nome'}</div>
               <p class="text-[13px] text-stone-600 line-clamp-2 mb-3">{draft.summary}</p>
