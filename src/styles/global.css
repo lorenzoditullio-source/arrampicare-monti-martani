@@ -122,3 +122,26 @@ html[data-theme='dark'] .band-medio { --band-bg: rgb(202 138 4 / 0.22); --band-f
 html[data-theme='dark'] .band-impegnativo { --band-bg: rgb(37 99 235 / 0.28); --band-fg: #93c5fd; }
 html[data-theme='dark'] .band-difficile { --band-bg: rgb(220 38 38 / 0.25); --band-fg: #fca5a5; }
 html[data-theme='dark'] .grade-bar-empty { background-color: #44403c; }
+
+/* Avanzamento delle salite in una falesia (scheda nell'elenco) */
+.crag-progress[data-some-done] { background-color: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+html[data-theme='dark'] .crag-progress[data-some-done] { background-color: rgb(6 95 70 / 0.35); color: #6ee7b7; border-color: rgb(16 185 129 / 0.4); }
+
+/* Riepilogo delle salite in una falesia */
+.crag-summary { background-color: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+.crag-summary-track { background-color: #dcfce7; }
+.crag-summary-fill { background-color: #15803d; transition: width .3s; }
+html[data-theme='dark'] .crag-summary { background-color: rgb(6 95 70 / 0.25); border-color: rgb(16 185 129 / 0.35); color: #a7f3d0; }
+html[data-theme='dark'] .crag-summary-track { background-color: rgb(16 185 129 / 0.2); }
+html[data-theme='dark'] .crag-summary-fill { background-color: #22c55e; }
+/* Interruttore "Solo vie da fare" */
+.todo-switch { width: 40px; height: 24px; border-radius: 99px; background: #d6d3d1; position: relative; flex: none; transition: background .2s; }
+.todo-switch > span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: left .2s; }
+[aria-pressed='true'] > .todo-switch { background: #15803d; }
+[aria-pressed='true'] > .todo-switch > span { left: 19px; }
+html[data-theme='dark'] .todo-switch { background: #57534e; }
+#long-routes[open] .details-arrow { transform: rotate(180deg); }
+#long-routes summary::-webkit-details-marker { display: none; }
+html[data-theme='dark'] dialog { background-color: #1c1917; color: #f5f5f4; }
+/* Un elemento nascosto resta nascosto anche se ha una classe di layout (flex, grid…) */
+[hidden] { display: none !important; }

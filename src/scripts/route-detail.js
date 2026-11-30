@@ -50,20 +50,26 @@ export function initRouteDetail() {
   refresh();
 }
 
-// Falesia: toccando una barra del grafico "Vie per grado" l'elenco mostra solo quel grado
+// Falesia: grafico "Vie per grado" (salite / da fare), filtro per grado,
+// interruttore "Solo vie da fare" e riepilogo delle salite
 export function initGradeChart() {
   const chart = document.querySelector('[data-grade-chart]');
-  if (!chart) return;
-  const bars = [...chart.querySelectorAll('[data-grade-bar]')];
   const rows = [...document.querySelectorAll('[data-crag-row]')];
+  if (!chart && !rows.length) return;
+  const bars = chart ? [...chart.querySelectorAll('[data-grade-bar]')] : [];
   const title = document.querySelector('[data-crag-title]');
   const clear = document.querySelector('[data-crag-clear]');
+  const todoBtn = document.querySelector('[data-crag-todo]');
+  const empty = document.querySelector('[data-crag-empty]');
+  const summary = document.querySelector('[data-crag-summary]');
   let selected = null;
+  let todoOnly = false;
+  const isDone = row => progress.isCompleted(row.dataset.climbId);
 
   function apply() {
     let shown = 0;
     for (const row of rows) {
-      const hide = selected !== null && row.dataset.cragRow !== selected;
+      const hide = (selected !== null && row.dataset.cragRow !== selected) || (todoOnly && isDone(row));
       row.hidden = hide;
       if (!hide) shown++;
     }
@@ -71,10 +77,33 @@ export function initGradeChart() {
       const on = bar.dataset.gradeBar === selected;
       bar.setAttribute('aria-pressed', String(on));
       bar.style.opacity = selected !== null && !on ? '0.35' : '';
+      // Parte piena = vie salite
+      const of = rows.filter(r => r.dataset.cragRow === bar.dataset.gradeBar);
+      if (!of.length) continue;
+      const done = of.filter(isDone).length;
+      const label = bar.querySelector('[data-bar-label]');
+      if (label) label.textContent = `${done}/${of.length}`;
+      const doneEl = bar.querySelector('[data-bar-done]');
+      if (doneEl) doneEl.style.height = `${(done / of.length) * 100}%`;
+      const base = bar.getAttribute('aria-label').split(':')[0];
+      bar.setAttribute('aria-label', `${base}: ${done} salite su ${of.length}`);
     }
     const label = bars.find(b => b.dataset.gradeBar === selected)?.dataset.gradeLabel;
     if (title) title.textContent = selected === null ? title.dataset.titleAll : `${label} (${shown})`;
     if (clear) clear.hidden = selected === null;
+    if (todoBtn) todoBtn.setAttribute('aria-pressed', String(todoOnly));
+    if (empty) empty.hidden = shown > 0 || !rows.length;
+
+    if (summary) {
+      const done = rows.filter(isDone).length;
+      summary.querySelector('[data-crag-summary-bar]').style.width = `${rows.length ? (done / rows.length) * 100 : 0}%`;
+      const next = rows.filter(r => !isDone(r) && r.dataset.cragRow !== '' && r.dataset.cragRow !== 'progetto')
+        .sort((a, b) => Number(a.dataset.cragRow) - Number(b.dataset.cragRow))[0];
+      const text = summary.querySelector('[data-crag-next]');
+      if (done === 0) text.textContent = 'Spunta le vie che hai salito nell\'elenco qui sotto.';
+      else if (next) text.textContent = `La più facile che ti manca: ${next.dataset.name} (${next.dataset.grade})`;
+      else text.textContent = 'Le hai salite tutte! 🎉';
+    }
   }
 
   bars.forEach(bar => bar.addEventListener('click', () => {
@@ -83,4 +112,7 @@ export function initGradeChart() {
     apply();
   }));
   clear?.addEventListener('click', () => { selected = null; apply(); });
+  todoBtn?.addEventListener('click', () => { todoOnly = !todoOnly; apply(); });
+  document.addEventListener('progress-changed', apply);
+  apply();
 }

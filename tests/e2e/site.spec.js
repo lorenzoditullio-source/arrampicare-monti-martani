@@ -1,5 +1,6 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
@@ -186,6 +187,70 @@ test('falesia: i progetti hanno una barra rossa nel grafico', async ({ page }) =
   await bar.click();
   await expect(page.locator('[data-crag-row]:visible')).toHaveCount(n);
   await expect(page.locator('[data-crag-title]')).toHaveText(`Progetti (${n})`);
+});
+
+test('falesia: spunte sulle vie, riepilogo, grafico e «Solo vie da fare»', async ({ page }) => {
+  test.skip(!cragWithRoutes, 'nessuna falesia con elenco vie');
+  const r = cragWithRoutes;
+  const n = r.data.cragRoutes.length;
+  await page.goto(`via/${r.id}/`);
+  // Niente più "Segna come salita" per tutta la falesia
+  await expect(page.locator(`[data-toggle-completed="${r.id}"]`)).toHaveCount(0);
+  const summary = page.locator('[data-crag-summary]');
+  await expect(summary).toContainText(`0/${n}`);
+  const first = page.locator('[data-crag-row]').first();
+  await first.locator('[data-toggle-completed]').click();
+  await expect(first.locator('[data-toggle-completed]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(summary).toContainText(`1/${n}`);
+  await expect(summary.locator('[data-crag-next]')).toContainText('La più facile che ti manca');
+  // La barra del suo grado mostra 1 salita
+  const gi = await first.getAttribute('data-crag-row');
+  await expect(page.locator(`[data-grade-bar="${gi}"] [data-bar-label]`)).toHaveText(/^1\//);
+  // Solo vie da fare: la via spuntata sparisce
+  await page.click('[data-crag-todo]');
+  await expect(page.locator('[data-crag-row]:visible')).toHaveCount(n - 1);
+  // Il contatore nel menu e l'elenco ricordano la spunta
+  await page.reload();
+  await expect(page.locator('[data-crag-summary]')).toContainText(`1/${n}`);
+  await page.goto('vie/');
+  await expect(page.locator(`[data-route-card][data-route-id="${r.id}"] [data-progress-of]`)).toContainText(`1/${n}`);
+  await page.click('#only-completed');
+  await expect(page.locator('[data-route-card]:not([data-hidden])')).toHaveCount(1);
+});
+
+test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) => {
+  const v = routeWithPitches;
+  await page.goto(`via/${v.id}/`);
+  await page.click(`[data-toggle-completed="${v.id}"]`);
+  await page.goto('salite/');
+  await expect(page.locator('[data-total-done]')).toHaveText('1');
+  await expect(page.locator('[data-backup-status]')).toContainText('Non hai ancora salvato');
+  const row = page.locator(`[data-long-row="${v.id}"]`);
+  await expect(row.locator('[data-pitch-text]')).toContainText('salita');
+  await page.click('[data-long-todo]');
+  await expect(row).toBeHidden();
+  await page.click('[data-long-todo]');
+
+  // Esporta: scarica il file e segna la data della copia
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
+  expect(download.suggestedFilename()).toMatch(/^salite-monti-martani-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(file.completed).toContain(v.id);
+  await expect(page.locator('[data-backup-status]')).toContainText('Ultima copia');
+
+  // Togli la spunta, poi importa il file con «Unisci»
+  await row.locator('[data-toggle-completed]').click();
+  await expect(page.locator('[data-total-done]')).toHaveText('0');
+  await page.setInputFiles('#backup-file', { name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.locator('#import-dialog')).toContainText('1 nuova');
+  await page.click('#import-dialog button[value="merge"]');
+  await expect(page.locator('[data-total-done]')).toHaveText('1');
+  await expect(row.locator('[data-toggle-completed]')).toHaveAttribute('aria-pressed', 'true');
+
+  // Un file sbagliato non cambia nulla
+  await page.setInputFiles('#backup-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(page.locator('#toast-message')).toContainText('non è una copia');
+  await expect(page.locator('[data-total-done]')).toHaveText('1');
 });
 
 test('segnalazioni, condivisione e Google', async ({ page, request }) => {
