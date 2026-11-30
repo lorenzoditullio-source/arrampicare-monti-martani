@@ -55,6 +55,11 @@ export function initRoutesList() {
     return true;
   };
 
+  // Via lunga salita, oppure falesia con almeno una via salita
+  const isClimbed = card => card.dataset.climbIds
+    ? progress.countDone(card.dataset.climbIds.split(' ')) > 0
+    : progress.isCompleted(card.dataset.routeId);
+
   const matchesFilter = card => {
     switch (state.filter) {
       case 'multipitch': return card.dataset.type === 'multipitch';
@@ -83,7 +88,7 @@ export function initRoutesList() {
     for (const card of cards) {
       const show =
         (state.sector === 'all' || card.dataset.sector === state.sector) &&
-        (!state.onlyCompleted || progress.isCompleted(card.dataset.routeId)) &&
+        (!state.onlyCompleted || isClimbed(card)) &&
         matchesFilter(card) &&
         matchesAdvanced(card) &&
         (!q || card.dataset.search.includes(q));

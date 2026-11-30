@@ -4,6 +4,7 @@ import { gradeBadgeClass, url } from '../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, isoDay } from '../lib/alerts.js';
 import { exposureCardinals } from '../lib/grades.js';
 import { gradeInfo } from '../lib/crag.js';
+import { cragClimbIds } from '../lib/climbs.js';
 
 interface Props { route: CollectionEntry<'vie'> }
 const { route } = Astro.props;
@@ -13,6 +14,8 @@ const isCrag = r.type === 'falesia';
 const grade = gradeInfo(r);
 const search = [r.name, r.sectorLabel, grade.label, r.openers, r.summary].join(' ').toLowerCase();
 const alert = activeAlerts(r.alerts)[0];
+// Falesia: le spunte sono sulle singole vie; qui si vede quante ne hai salite
+const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
 ---
 <article
   data-route-card
@@ -26,6 +29,7 @@ const alert = activeAlerts(r.alerts)[0];
   data-grade-min={grade.min ?? ''}
   data-exposure={exposureCardinals(r.exposure).join(' ')}
   data-alert={alert ? alert.level : undefined}
+  data-climb-ids={isCrag ? climbIds.join(' ') : undefined}
   class="relative bg-white hover:border-orange-400 rounded-2xl p-4 border border-stone-200 shadow-2xs transition flex flex-col justify-between"
 >
   <div>
@@ -57,17 +61,25 @@ const alert = activeAlerts(r.alerts)[0];
       </span>
       <span class="text-[11px] font-semibold text-stone-500">{r.length}</span>
     </div>
-    <button
-      type="button"
-      data-toggle-completed={route.id}
-      data-label-on="✓ Salita"
-      data-label-off="Segna"
-      data-class-on="bg-emerald-600 text-white border-emerald-600"
-      data-class-off="bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
-      aria-pressed="false"
-      class="relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
-    >
-      <span data-label>Segna</span>
-    </button>
+    {isCrag ? (
+      climbIds.length > 0 && (
+        <span data-progress-of={climbIds.join(' ')} title="Vie salite in questa falesia" class="crag-progress relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-stone-50 text-stone-500 border-stone-200">
+          ✓ <span data-progress-text>0/{climbIds.length}</span>
+        </span>
+      )
+    ) : (
+      <button
+        type="button"
+        data-toggle-completed={route.id}
+        data-label-on="✓ Salita"
+        data-label-off="Segna"
+        data-class-on="bg-emerald-600 text-white border-emerald-600"
+        data-class-off="bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
+        aria-pressed="false"
+        class="relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
+      >
+        <span data-label>Segna</span>
+      </button>
+    )}
   </div>
 </article>

@@ -46,6 +46,14 @@ export const progress = {
     this.save();
     return this.pitches[k];
   },
+  /** Quante vie di un elenco di identificativi sono salite */
+  countDone(ids) { return ids.filter(id => this.completed.includes(id)).length; },
+  /** Sostituisce tutti i progressi (importazione della copia di sicurezza) */
+  replaceAll(completed, pitches) {
+    this.completed = [...new Set(completed)];
+    this.pitches = { ...pitches };
+    this.save();
+  },
   save() {
     storeJSON('martani_completed', this.completed);
     storeJSON('martani_pitches', this.pitches);
@@ -176,7 +184,15 @@ function refreshCompletedButtons() {
     (btn.dataset.classOn || '').split(' ').filter(Boolean).forEach(c => btn.classList.toggle(c, done));
     (btn.dataset.classOff || '').split(' ').filter(Boolean).forEach(c => btn.classList.toggle(c, !done));
   });
-  document.querySelectorAll('[data-route-card]').forEach(card => {
+  // Avanzamento "salite / totale" (es. la scheda di una falesia nell'elenco)
+  document.querySelectorAll('[data-progress-of]').forEach(el => {
+    const ids = el.dataset.progressOf.split(' ').filter(Boolean);
+    const done = progress.countDone(ids);
+    const text = el.querySelector('[data-progress-text]') || el;
+    text.textContent = `${done}/${ids.length}`;
+    el.toggleAttribute('data-some-done', done > 0);
+  });
+  document.querySelectorAll('[data-route-card][data-type="multipitch"]').forEach(card => {
     const done = progress.isCompleted(card.dataset.routeId);
     card.classList.toggle('border-emerald-300', done);
     card.classList.toggle('bg-emerald-50/20', done);

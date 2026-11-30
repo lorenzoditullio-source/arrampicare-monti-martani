@@ -1,0 +1,141 @@
+---
+// "Le mie salite": riepilogo delle vie spuntate (salvate solo su questo dispositivo)
+// e copia di sicurezza (esporta / importa un file).
+import Base from '../layouts/Base.astro';
+import { getRoutes, url, gradeBadgeClass } from '../lib/data.js';
+import { listClimbs, cragClimbIds } from '../lib/climbs.js';
+import { BANDS } from '../lib/crag.js';
+
+const routes = await getRoutes();
+const climbs = listClimbs(routes);
+const crags = routes
+  .filter(r => r.data.type === 'falesia' && r.data.cragRoutes.length > 0)
+  .map(r => ({ id: r.id, name: r.data.name, ids: cragClimbIds(r.id, r.data.cragRoutes) }));
+const long = climbs.filter(c => c.kind === 'via').map(c => {
+  const r = routes.find(x => x.id === c.id);
+  return { ...c, where: r.data.sectorLabel.split('—').pop().trim() };
+});
+// Dati per i conteggi nel browser (fascia di colore e grado di ogni via)
+const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: typeof c.index === 'number' ? c.index : null, grade: c.grade, name: c.name }));
+---
+<Base title="Le mie salite" active="climbs" description="Le vie che hai salito nei Monti Martani, salvate sul tuo dispositivo, con copia di sicurezza.">
+  <div class="fade-in px-4 pt-5 pb-10 max-w-3xl mx-auto w-full flex flex-col gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Le mie salite</h1>
+      <p class="text-xs text-stone-500 mt-0.5">Spunta le vie nelle schede: le salite restano salvate su questo dispositivo.</p>
+    </div>
+
+    <section aria-labelledby="totali" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
+      <h2 id="totali" class="sr-only">Totali</h2>
+      <div class="flex items-baseline gap-2">
+        <span data-total-done class="text-4xl font-extrabold tracking-tight text-stone-900">0</span>
+        <span class="text-sm text-stone-600">vie salite su {climbs.length}</span>
+      </div>
+      <div class="flex h-2.5 rounded-full overflow-hidden gap-0.5 my-3 bg-stone-100" aria-hidden="true">
+        {BANDS.map(b => <span data-band-seg={b.key} class:list={['grade-bar', `band-${b.key}`]} style="width:0%"></span>)}
+      </div>
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-stone-700">
+        {BANDS.map(b => (
+          <li class:list={['flex items-center gap-1.5', `band-${b.key}`]}>
+            <span class="w-2.5 h-2.5 rounded-sm band-dot" aria-hidden="true"></span>{b.label}
+            <strong data-band-count={b.key} class="ml-auto text-stone-900">0</strong>
+          </li>
+        ))}
+      </ul>
+      <p data-best class="mt-3 text-xs text-stone-600" hidden></p>
+    </section>
+
+    <section aria-labelledby="per-luogo" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
+      <h2 id="per-luogo" class="text-base font-extrabold text-stone-900 mb-1">Per falesia e via</h2>
+      <ul>
+        {crags.map(c => (
+          <li class="border-t border-stone-100 first:border-t-0">
+            <a href={url(`via/${c.id}/`)} data-place data-progress-of={c.ids.join(' ')} class="flex items-center gap-3 py-2.5 group">
+              <span class="flex-1 min-w-0">
+                <span class="flex justify-between gap-2 text-sm mb-1.5">
+                  <span class="font-bold text-stone-900 group-hover:text-orange-700 truncate">{c.name}</span>
+                  <span class="text-stone-600 shrink-0"><span data-progress-text>0/{c.ids.length}</span></span>
+                </span>
+                <span class="block h-1.5 rounded-full bg-stone-100 overflow-hidden"><span data-place-bar class="block h-full rounded-full bg-emerald-600" style="width:0%"></span></span>
+              </span>
+              <span class="text-stone-400 font-bold" aria-hidden="true">›</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <details id="long-routes" class="mt-2 rounded-2xl border border-stone-200 bg-stone-50" open>
+        <summary data-place data-progress-of={long.map(c => c.id).join(' ')} class="flex items-center gap-3 p-3 cursor-pointer list-none">
+          <span class="flex-1 min-w-0">
+            <span class="flex justify-between gap-2 text-sm mb-1.5">
+              <span class="font-extrabold text-stone-900">Vie lunghe</span>
+              <span class="text-stone-600"><span data-progress-text>0/{long.length}</span></span>
+            </span>
+            <span class="block h-1.5 rounded-full bg-stone-200 overflow-hidden"><span data-place-bar class="block h-full rounded-full bg-emerald-600" style="width:0%"></span></span>
+          </span>
+          <span class="details-arrow text-stone-500 font-bold text-xs transition-transform" aria-hidden="true">▼</span>
+        </summary>
+        <div class="px-3 pb-3">
+          <button type="button" data-long-todo aria-pressed="false" class="w-full flex items-center justify-between gap-2 text-xs font-bold text-stone-800 bg-white border border-stone-200 rounded-xl px-3 py-2.5 mb-1">
+            <span>Solo vie da fare</span>
+            <span class="todo-switch" aria-hidden="true"><span></span></span>
+          </button>
+          <ul>
+            {long.map(c => (
+              <li data-long-row={c.id} class="flex items-center gap-3 py-2 border-t border-stone-200/70 first:border-t-0">
+                <button
+                  type="button"
+                  data-toggle-completed={c.id}
+                  data-label-on="✓"
+                  data-label-off=""
+                  data-class-on="bg-emerald-600 border-emerald-600 text-white"
+                  data-class-off="bg-white border-stone-400 text-transparent"
+                  aria-pressed="false"
+                  aria-label={`Segna come salita: ${c.name}`}
+                  class="shrink-0 w-8 h-8 rounded-lg border-2 flex items-center justify-center text-sm font-extrabold transition bg-white border-stone-400 text-transparent"
+                ><span data-label></span></button>
+                <a href={url(`via/${c.id}/`)} class="flex-1 min-w-0 group">
+                  <span class="block text-sm font-bold text-stone-900 group-hover:text-orange-700 truncate">{c.name}</span>
+                  <span class="block text-[11px] text-stone-500">{c.where} · <span data-pitch-text={c.id} data-pitches={c.pitches}>{c.pitches} {c.pitches === 1 ? 'tiro' : 'tiri'}</span></span>
+                </a>
+                <span class:list={['shrink-0 font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(c.grade)]}>{c.grade}</span>
+              </li>
+            ))}
+          </ul>
+          <p data-long-empty hidden class="text-xs text-stone-600 text-center py-3">🎉 Le hai salite tutte!</p>
+          <p class="text-[11px] text-stone-500 mt-2">Apri la scheda di una via per spuntare i singoli tiri.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="backup" aria-labelledby="backup-title" class="backup-card bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-2xs">
+      <h2 id="backup-title" class="text-base font-extrabold text-stone-900 mb-1">💾 Copia di sicurezza</h2>
+      <p class="text-sm text-stone-700 leading-relaxed mb-3">Le salite sono salvate solo su questo dispositivo. Salva una copia per non perderle se cambi telefono o cancelli i dati del browser.</p>
+      <p data-backup-status class="text-xs font-bold rounded-xl px-3 py-2 mb-3 bg-stone-50 text-stone-600">Nessuna copia salvata.</p>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button type="button" id="backup-export" class="flex-1 text-sm font-extrabold text-white bg-stone-900 rounded-xl px-4 py-3">⬇ Esporta le mie salite</button>
+        <button type="button" id="backup-import" class="flex-1 text-sm font-bold text-stone-900 bg-white border border-stone-300 rounded-xl px-4 py-3">⬆ Importa da un file</button>
+        <input type="file" id="backup-file" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true" />
+      </div>
+      <p class="text-[11px] text-stone-500 mt-3 leading-relaxed">Il file puoi tenerlo nei file del telefono o mandarlo a te stesso (mail, WhatsApp…) e aprirlo su un altro dispositivo con «Importa».</p>
+    </section>
+  </div>
+
+  <dialog id="import-dialog" class="rounded-3xl p-0 w-[min(92vw,420px)] backdrop:bg-stone-900/60 bg-white text-stone-900">
+    <form method="dialog" class="p-5 flex flex-col gap-2">
+      <h2 class="text-lg font-extrabold mb-1">Importa salite</h2>
+      <p data-import-file class="text-xs text-stone-600 font-mono break-all"></p>
+      <p data-import-summary class="text-sm text-stone-700 mb-2"></p>
+      <button value="merge" class="text-left text-sm font-extrabold text-white bg-emerald-700 rounded-xl px-4 py-3">Unisci<span class="block text-xs font-medium opacity-90">Aggiunge le salite nuove, non toglie nulla (consigliato)</span></button>
+      <button value="replace" class="text-left text-sm font-bold text-rose-800 bg-white border border-rose-200 rounded-xl px-4 py-3">Sostituisci<span class="block text-xs font-medium">Tiene solo le salite del file</span></button>
+      <button value="cancel" class="text-sm font-bold text-stone-600 px-4 py-2">Annulla</button>
+    </form>
+  </dialog>
+
+  <script type="application/json" id="climbs-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  import { initClimbsPage } from '../scripts/climbs-page.js';
+  initClimbsPage();
+</script>
