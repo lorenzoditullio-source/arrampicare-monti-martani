@@ -8,6 +8,9 @@ import { validateRoute } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+import { parseYamlFile } from '../lib/content.js';
+import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
+import { RoutePreviewDialog } from './Preview.jsx';
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
 
@@ -87,6 +90,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState('');
   const [gpsOpen, setGpsOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [restored, setRestored] = useState(null);
   const sectorIds = store.settori.map(s => s.id);
   const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds), [draft]);
 
@@ -119,6 +124,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             : s.vie.concat([{ id, path, data, header }]).sort((a, b) => a.data.ordine - b.data.ordine),
         }),
       });
+      setRestored(null);
       if (!entry) navigate(`#/vie/${id}`, { force: true });
     } catch (e) {
       setErrors([e.message || String(e)]);
@@ -160,11 +166,18 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
         </div>
         <div class="flex flex-wrap gap-2">
           {entry && <LinkButton href={`${config.siteUrl}via/${entry.id}/`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
+          <Button onClick={() => setPreview(true)}><Icon d={icons.search} size={16} />Anteprima</Button>
           <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
         </div>
       </div>
 
       {errors.length > 0 && <div class="mb-4"><ErrorList errors={errors} /></div>}
+      {restored && (
+        <div role="status" class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+          <span>Nel modulo c'è la versione «{restored.message}». Controllala e premi <strong>Salva e pubblica</strong> per ripristinarla.</span>
+          <Button onClick={() => { setDraftState(clone(entry.data)); setRestored(null); setDirty(false); }}>Torna alla versione attuale</Button>
+        </div>
+      )}
 
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_620px] min-w-0 flex flex-col gap-4">
@@ -296,6 +309,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </Section>
 
           {entry && (
+            <HistoryPanel
+              gh={gh}
+              path={entry.path}
+              describe={text => changedFields(buildRouteData(parseYamlFile(text).data), buildRouteData(draft), ROUTE_FIELD_LABELS)}
+              onRestore={(text, v) => { setDraftState(clone(parseYamlFile(text).data)); setRestored(v); setDirty(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            />
+          )}
+
+          {entry && (
             <div class="pt-2">
               <Button variant="danger" onClick={doDelete} disabled={!!busy}><Icon d={icons.trash} size={16} />Elimina questa scheda</Button>
             </div>
@@ -332,6 +354,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </div>
         </aside>
       </div>
+
+      {preview && <RoutePreviewDialog gh={gh} data={buildRouteData(draft)} onClose={() => setPreview(false)} />}
 
       <MobileSaveBar onSave={doSave} busy={busy} />
 

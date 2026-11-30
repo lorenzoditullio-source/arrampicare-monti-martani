@@ -1,0 +1,31 @@
+// Dati attuali della guida, letti dai file: i test non dipendono da numeri o nomi fissi
+// e continuano a funzionare quando si aggiungono o modificano contenuti con l'editor.
+import { readdirSync, readFileSync } from 'node:fs';
+import YAML from 'yaml';
+
+const dir = name => new URL(`../../src/content/${name}/`, import.meta.url);
+const load = (name, ext) => readdirSync(dir(name))
+  .filter(f => f.endsWith(ext))
+  .map(f => {
+    const text = readFileSync(new URL(f, dir(name)), 'utf8');
+    const data = ext === '.md' ? YAML.parse(/^---\n([\s\S]*?)\n---/.exec(text)[1]) : YAML.parse(text);
+    return { id: f.replace(ext, ''), data };
+  })
+  .sort((a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id));
+
+export const routes = load('vie', '.yaml');
+export const points = load('punti', '.yaml');
+export const chapters = load('capitoli', '.md');
+export const sectors = load('settori', '.yaml');
+
+export const countBy = (pred) => routes.filter(r => pred(r.data)).length;
+export const multipitch = routes.filter(r => r.data.type === 'multipitch');
+/** Una via con almeno due tiri (per i test dei tiri) */
+export const routeWithPitches = multipitch.find(r => r.data.pitches.length >= 2);
+/** Una foto la cui didascalia contiene un apostrofo (per il test della lightbox) */
+export const apostropheCaption = (() => {
+  for (const r of routes) for (const f of [r.data.photo, ...(r.data.gallery || [])]) {
+    if (f && /'/.test(f.caption || '')) return { route: r, caption: f.caption };
+  }
+  return null;
+})();

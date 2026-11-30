@@ -70,7 +70,7 @@ async function cachedPage(cache, url) {
   const candidates = [u.href];
   if (!u.pathname.endsWith('/') && !/\.[a-z0-9]+$/i.test(u.pathname)) candidates.push(u.href + '/');
   for (const c of candidates) {
-    const hit = await cache.match(c);
+    const hit = await cache.match(c, { ignoreVary: true });
     if (hit) return hit;
   }
   return null;
@@ -96,13 +96,13 @@ async function networkFirstPage(req) {
   try {
     return await network;
   } catch (e) {
-    return (await cache.match(BASE + '404.html')) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return (await cache.match(BASE + '404.html', { ignoreVary: true })) || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 }
 
 async function staleWhileRevalidate(req, cacheName) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(req, { ignoreSearch: true });
+  const cached = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
   const network = fetch(req).then(resp => {
     if (resp.ok) cache.put(req, resp.clone());
     return resp;
@@ -110,9 +110,12 @@ async function staleWhileRevalidate(req, cacheName) {
   return cached || network;
 }
 
+// ignoreVary: alcuni server rispondono "Vary: Origin" e gli script di modulo e i font
+// vengono richiesti con l'intestazione Origin, il precache no: senza ignoreVary la
+// copia salvata non verrebbe trovata e la pagina offline resterebbe senza script e font.
 async function cacheFirst(req, cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(req);
+  const cached = await cache.match(req, { ignoreVary: true });
   if (cached) return cached;
   try {
     const resp = await fetch(req);

@@ -25,6 +25,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
 
+Prima di salvare, **Anteprima** mostra la scheda o il capitolo come appariranno sul sito
+(vista telefono o computer). **Versioni precedenti**, in fondo a ogni scheda e capitolo, elenca
+tutti i salvataggi: «Cosa cambia» indica i campi diversi e «Ripristina nel modulo» ricarica una
+versione vecchia, che diventa definitiva solo premendo Salva.
+
 Ogni salvataggio diventa un commit su GitHub e il sito si aggiorna in circa 2 minuti; in alto
 a destra l'editor mostra lo stato della pubblicazione. Se un file è stato modificato altrove
 dopo averlo aperto, l'editor non lo sovrascrive e chiede di ricaricare.
@@ -145,6 +150,23 @@ npm run preview   # serve dist/ in locale (il service worker funziona su localho
 npm run build:icons   # rigenera le icone da tools/build-icons.mjs
 ```
 
+### Test
+
+```bash
+npm test              # test unitari + test nel browser (richiede una build: npm run build)
+```
+
+- `tests/unit/` (node:test): geometria dello schizzo, lettura/scrittura dei file, controlli
+  dell'editor su tutti i contenuti reali, cifratura dell'accesso.
+- `tests/e2e/` (Playwright): sito pubblico da smartphone (filtri, schede, lightbox, offline) ed
+  editor completo con un **GitHub simulato** (`tests/e2e/github-mock.js`): nessuna chiamata a
+  GitHub, il file di accesso vero non viene usato.
+- I test leggono numeri e nomi dai file di contenuto: aggiungere o modificare vie con l'editor
+  non li rompe.
+- In GitHub Actions girano dopo la build e **prima della pubblicazione**: se uno fallisce il sito
+  non viene aggiornato e il rapporto si scarica dalla pagina dell'esecuzione (*rapporto-test*).
+- Prima esecuzione in locale: `npx playwright install chromium`.
+
 ### Struttura
 
 | Percorso | Contenuto |
@@ -160,6 +182,7 @@ npm run build:icons   # rigenera le icone da tools/build-icons.mjs
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone e manifest dell'app |
 | `tools/` | Generatore di icone, controllo del sito |
+| `tests/`, `playwright.config.js` | Test unitari e nel browser |
 | `.github/workflows/deploy.yml` | Build, controlli e pubblicazione su GitHub Pages |
 
 ### Pubblicazione

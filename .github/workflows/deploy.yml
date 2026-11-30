@@ -1,7 +1,9 @@
 # Build, controllo e pubblicazione della guida su GitHub Pages.
 #
-# - Ogni push su main: build + controlli + pubblicazione.
-# - Ogni pull request: build + controlli (nessuna pubblicazione).
+# - Ogni push su main: build + controlli + test + pubblicazione.
+# - Ogni pull request: build + controlli + test (nessuna pubblicazione).
+#   Se un test fallisce il sito non viene aggiornato; il rapporto dei test
+#   si scarica dalla pagina dell'esecuzione (Artifacts → rapporto-test).
 #   Se un dato è sbagliato (campo mancante, foto inesistente, settore errato)
 #   la build fallisce e il sito resta alla versione precedente.
 #
@@ -51,6 +53,30 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           # Repository in cui l'editor (/admin/) salva le modifiche
           PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Test unitari
+        run: npm run test:unit
+
+      - name: Installa il browser per i test
+        run: npx playwright install --with-deps chromium
+
+      - name: Test nel browser (sito ed editor, GitHub simulato)
+        run: npm run test:e2e
+        env:
+          CI: true
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
+
+      - name: Rapporto dei test (solo se falliscono)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-test
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

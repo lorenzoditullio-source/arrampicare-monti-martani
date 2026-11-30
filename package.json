@@ -10,7 +10,10 @@
     "build": "astro build && node tools/check-site.mjs",
     "preview": "astro preview",
     "check": "astro sync && node tools/check-site.mjs",
-    "build:icons": "node tools/build-icons.mjs"
+    "build:icons": "node tools/build-icons.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/preact": "^4.1.3",
@@ -18,9 +21,11 @@
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
     "astro": "5.18.1",
     "leaflet": "1.9.4",
+    "marked": "^18.3.0",
     "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "sharp": "^0.33.5",

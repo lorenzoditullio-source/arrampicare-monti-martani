@@ -5,6 +5,11 @@ import { PhotoField } from './PhotoPicker.jsx';
 import { validateChapter } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyMarkdown } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
+import { parseMarkdownFile } from '../lib/content.js';
+import { HistoryPanel, changedFields } from './History.jsx';
+import { ChapterPreviewDialog } from './Preview.jsx';
+
+const CHAPTER_LABELS = { title: 'titolo', subtitle: 'sottotitolo', icon: 'icona', ordine: 'posizione', images: 'immagini', body: 'testo' };
 
 export function ChaptersList({ store }) {
   return (
@@ -40,6 +45,8 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
   const [body, setBody] = useState(entry ? entry.body : '');
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [restored, setRestored] = useState(null);
   const live = useMemo(() => validateChapter(data), [data]);
 
   if (!entry && !creating) return <div><p class="mb-4">Questo capitolo non esiste.</p><LinkButton href="#/capitoli">Torna ai capitoli</LinkButton></div>;
@@ -68,6 +75,7 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
             : s.capitoli.concat([{ id: cid, path, data: out, body }]).sort((a, b) => a.data.ordine - b.data.ordine),
         }),
       });
+      setRestored(null);
       if (!entry) navigate(`#/capitoli/${cid}`, { force: true });
     } catch (e) {
       setErrors([e.message || String(e)]);
@@ -92,7 +100,10 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
           <a href="#/capitoli" class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />Capitoli</a>
           <h1 class="text-2xl font-extrabold tracking-tight">{data.title || 'Nuovo capitolo'}</h1>
         </div>
-        <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
+        <div class="flex flex-wrap gap-2">
+          <Button onClick={() => setPreview(true)}><Icon d={icons.search} size={16} />Anteprima</Button>
+          <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
+        </div>
       </div>
       <ErrorList errors={errors.length ? errors : []} />
       <Section title="Intestazione">
@@ -103,6 +114,12 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
           <Field label="Sottotitolo" class="col-span-2 sm:col-span-3"><TextInput value={data.subtitle} onInput={v => set({ subtitle: v })} /></Field>
         </div>
       </Section>
+      {restored && (
+        <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
+          <span>Nel modulo c'è la versione «{restored.message}». Controllala e premi <strong>Salva e pubblica</strong> per ripristinarla.</span>
+          <Button onClick={() => { setData(JSON.parse(JSON.stringify(entry.data))); setBody(entry.body); setRestored(null); setDirty(false); }}>Torna alla versione attuale</Button>
+        </div>
+      )}
       <Section title="Testo">
         <Field label="Contenuto" hint="Paragrafi separati da una riga vuota. **grassetto**, *corsivo*, - elenchi puntati, [testo](indirizzo) per i link.">
           <TextArea rows={14} value={body} onInput={v => { setBody(v); setDirty(true); }} />
@@ -120,6 +137,15 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
         />
       </Section>
       {live.length > 0 && <p class="text-sm text-rose-800">{live.join(' · ')}</p>}
+      {entry && (
+        <HistoryPanel
+          gh={gh}
+          path={entry.path}
+          describe={text => { const o = parseMarkdownFile(text); return changedFields({ ...o.data, body: o.body.trim() }, { ...data, body: body.trim() }, CHAPTER_LABELS); }}
+          onRestore={(text, v) => { const o = parseMarkdownFile(text); setData(o.data); setBody(o.body); setRestored(v); setDirty(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        />
+      )}
+      {preview && <ChapterPreviewDialog gh={gh} data={data} body={body} onClose={() => setPreview(false)} />}
       <MobileSaveBar onSave={doSave} busy={busy} />
       {entry && <div><Button variant="danger" onClick={doDelete} disabled={!!busy}><Icon d={icons.trash} size={16} />Elimina capitolo</Button></div>}
     </div>
