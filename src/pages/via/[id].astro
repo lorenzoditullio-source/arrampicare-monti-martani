@@ -7,7 +7,7 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/da
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide } from '../../lib/data.js';
-import { gradeInfo, cragRouteIndex, bandOf } from '../../lib/crag.js';
+import { gradeInfo, cragRouteIndex, cragRouteBand } from '../../lib/crag.js';
 
 export const getStaticPaths = (async () => {
   const routes = await getRoutes();
@@ -35,9 +35,9 @@ const alerts = activeAlerts(r.alerts);
 const grade = gradeInfo(r);
 const crag = grade.stats;
 const barMax = crag ? Math.max(...crag.bars.map(b => b.count)) : 0;
-// Grado di una via dell'elenco per grafico e filtro ("6b+/6c" conta come 6c)
+// Grado di una via dell'elenco per grafico e filtro ("6b+/6c" conta come 6c, i progetti a parte)
 const cragIndex = cr => cragRouteIndex(cr.grade) ?? '';
-const cragBand = cr => (cragIndex(cr) === '' ? null : bandOf(cragIndex(cr)));
+const cragBand = cr => cragRouteBand(cr.grade);
 const guide = await getGuide();
 
 // Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
@@ -254,11 +254,11 @@ const facts = isCrag
                   <button
                     type="button"
                     data-grade-bar={b.index}
-                    data-grade-label={b.grade}
+                    data-grade-label={b.index === 'progetto' ? 'Progetti' : `Vie di ${b.grade}`}
                     disabled={b.count === 0}
                     aria-pressed="false"
-                    aria-label={`${b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
-                    title={`${b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
+                    aria-label={`${b.label ?? b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
+                    title={`${b.label ?? b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
                     class:list={['grade-bar-btn flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-0.5 sm:px-0.5 transition-opacity', b.count ? 'cursor-pointer' : 'cursor-default', `band-${b.band.key}`]}
                   >
                     <span class="text-[10px] font-bold text-stone-700">{b.count || ''}</span>
@@ -271,7 +271,8 @@ const facts = isCrag
               </div>
               <p class="mt-3 text-[11px] text-stone-500 leading-relaxed">
                 {crag.mode.count > 1 && <>Grado più frequente: <strong class="text-stone-900">{crag.mode.grades.join(', ')}</strong> ({crag.mode.count} vie). </>}
-                {crag.graded < crag.total && <>{crag.total - crag.graded} {crag.total - crag.graded === 1 ? 'via senza grado (es. progetto) non è contata' : 'vie senza grado (es. progetti) non sono contate'}. </>}
+                {crag.projects > 0 && <>I progetti sono nella barra «Prog.». </>}
+                {crag.total - crag.graded - crag.projects > 0 && <>{crag.total - crag.graded - crag.projects} {crag.total - crag.graded - crag.projects === 1 ? 'via senza grado non è contata' : 'vie senza grado non sono contate'}. </>}
                 I gradi doppi (es. 6b+/6c) contano nel più alto.
               </p>
             </section>

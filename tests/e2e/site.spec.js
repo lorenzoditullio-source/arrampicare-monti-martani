@@ -176,6 +176,18 @@ test('falesia: gradi dalla più facile alla più difficile e grafico che filtra 
   await expect(page.locator('[data-crag-clear]')).toBeHidden();
 });
 
+test('falesia: i progetti hanno una barra rossa nel grafico', async ({ page }) => {
+  const r = routes.find(x => x.data.type === 'falesia' && cragStats(x.data.cragRoutes)?.projects);
+  test.skip(!r, 'nessuna falesia con progetti');
+  const n = cragStats(r.data.cragRoutes).projects;
+  await page.goto(`via/${r.id}/`);
+  const bar = page.locator('[data-grade-bar="progetto"]');
+  await expect(bar).toHaveClass(/band-difficile/);
+  await bar.click();
+  await expect(page.locator('[data-crag-row]:visible')).toHaveCount(n);
+  await expect(page.locator('[data-crag-title]')).toHaveText(`Progetti (${n})`);
+});
+
 test('segnalazioni, condivisione e Google', async ({ page, request }) => {
   const r = routeWithPitches;
   await page.goto(`via/${r.id}/`);

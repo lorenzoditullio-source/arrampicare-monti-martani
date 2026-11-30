@@ -73,7 +73,7 @@ export function initGradeChart() {
       bar.style.opacity = selected !== null && !on ? '0.35' : '';
     }
     const label = bars.find(b => b.dataset.gradeBar === selected)?.dataset.gradeLabel;
-    if (title) title.textContent = selected === null ? title.dataset.titleAll : `Vie di ${label} (${shown})`;
+    if (title) title.textContent = selected === null ? title.dataset.titleAll : `${label} (${shown})`;
     if (clear) clear.hidden = selected === null;
   }
 

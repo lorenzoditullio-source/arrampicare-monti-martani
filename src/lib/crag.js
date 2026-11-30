@@ -2,19 +2,25 @@
 // numero di vie per grado e fasce di colore. Usato dal sito e dall'editor.
 import { FRENCH_GRADES, gradeIndex } from './grades.js';
 
-/** Indice usato per grafico e filtro di una via dell'elenco (null se senza grado) */
+/** Indice usato per grafico e filtro di una via dell'elenco: numero, 'progetto' oppure null */
 export function cragRouteIndex(grade) {
+  if (isProject(grade)) return 'progetto';
   const span = gradeSpan(grade);
   return span ? span[1] : null;
 }
 
-// Fasce: verde fino al 5c, giallo 6a–7c+, rosso dall'8a
+// Fasce: verde fino al 5c, giallo 6a–6c+, blu 7a–7c+, rosso dall'8a e progetti
 // (colori verificati anche per chi distingue male i colori, su fondo chiaro e scuro)
 export const BANDS = [
   { key: 'facile', label: 'Facile fino al 5c', short: 'Facile', color: '#15803d', upTo: '5c' },
-  { key: 'medio', label: 'Medio 6a–7c', short: 'Medio', color: '#ca8a04', upTo: '7c+' },
-  { key: 'difficile', label: 'Difficile dall’8a', short: 'Difficile', color: '#dc2626', upTo: '9a' },
+  { key: 'medio', label: 'Medio 6a–6c', short: 'Medio', color: '#ca8a04', upTo: '6c+' },
+  { key: 'impegnativo', label: 'Impegnativo 7a–7c', short: 'Impegnativo', color: '#2563eb', upTo: '7c+' },
+  { key: 'difficile', label: 'Difficile dall’8a e progetti', short: 'Difficile', color: '#dc2626', upTo: '9a' },
 ];
+const HARDEST = BANDS[BANDS.length - 1];
+
+/** Vero per le vie in progetto ("Progetto", "Prog.", "progetto 8b?") */
+export const isProject = grade => /^\s*prog/i.test(String(grade || ''));
 
 /** Fascia di un indice della scala (vedi gradeIndex) */
 export function bandOf(index) {
@@ -45,6 +51,7 @@ export function cragStats(cragRoutes = []) {
     .map(r => ({ ...r, span: gradeSpan(r.grade) }))
     .filter(r => r.span);
   if (!graded.length) return null;
+  const projects = cragRoutes.filter(r => isProject(r.grade)).length;
   // Nel grafico un grado doppio conta nel più alto ("6b+/6c" → 6c), come per il grado massimo
   for (const r of graded) r.index = r.span[1];
   const lo = Math.min(...graded.map(r => r.span[0]));
@@ -57,14 +64,17 @@ export function cragStats(cragRoutes = []) {
   for (let i = lo; i <= hi; i++) bars.push({ grade: FRENCH_GRADES[i], index: i, count: counts.get(i) || 0, band: bandOf(i) });
   const top = Math.max(...counts.values());
   const modes = bars.filter(b => b.count === top).map(b => b.grade);
+  // I progetti hanno una barra rossa in fondo al grafico
+  if (projects) bars.push({ grade: 'Prog.', index: 'progetto', label: 'Progetti', count: projects, band: HARDEST });
   return {
     easiest: { name: easiest.name, grade: easiest.grade, index: lo, band: bandOf(lo) },
     hardest: { name: hardest.name, grade: hardest.grade, index: hi, band: bandOf(hi) },
     total: cragRoutes.length,
     graded: graded.length,
+    projects,
     mode: { grades: modes, count: top },
     bars,
-    bands: BANDS.map(b => ({ ...b, count: graded.filter(r => bandOf(r.index).key === b.key).length })),
+    bands: BANDS.map(b => ({ ...b, count: graded.filter(r => bandOf(r.index).key === b.key).length + (b === HARDEST ? projects : 0) })),
   };
 }
 
@@ -83,4 +93,10 @@ export function gradeInfo(d) {
   if (stats) return { label: rangeLabel(stats), min: stats.easiest.index, max: stats.hardest.index, band: stats.hardest.band, stats };
   const span = gradeSpan(d.gradeMax);
   return { label: d.gradeMax || 'N.D.', min: span ? span[0] : null, max: span ? span[1] : null, band: span ? bandOf(span[1]) : null, stats: null };
+}
+
+/** Fascia di colore di una via dell'elenco (i progetti sono nel rosso) */
+export function cragRouteBand(grade) {
+  const i = cragRouteIndex(grade);
+  return i === 'progetto' ? HARDEST : bandOf(i);
 }
