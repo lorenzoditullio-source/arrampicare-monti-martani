@@ -3,10 +3,10 @@
 ordine: 280
 type: falesia
 sector: monte-eolo
-sectorLabel: 4.4 Monte Eolo — Osservatorio / S. Erasmo
+sectorLabel: Monte Eolo — Osservatorio / S. Erasmo
 name: Falesia Le Due Torri
 openers: Luigi Martino e Federico Nullo
-difficultyLevel: facile
+difficultyLevel: medio
 length: 8 vie
 pitchesCount: 8
 protectionType: Fix acciaio inox
@@ -16,9 +16,12 @@ season: Inverno - Primavera - Autunno
 altitude: 580 m s.l.m.
 gear: Corda singola 60m, 10 rinvii
 gps:
-  lat: 42.6143
-  lng: 12.5914
+  lat: 42.6131
+  lng: 12.585
   note: Osservatorio Astronomico / S. Erasmo
+photo:
+  src: ../../assets/foto/img-0014.jpg
+  caption: Panoramica della falesia
 summary: Piccola falesia ben esposta nei pressi dell'Osservatorio Astronomico sopra Cesi con tiri dal 5b fino all'8a+.
 approach: Da Terni Nord verso Cesi, poi Strada della Pittura, via di Terra Maiura (cartello giallo OSSERVATORIO) e Vocabolo S. Erasmo per 2,7 km fino all'Osservatorio. Scendere a sud lasciando l'osservatorio a destra, seguire gli omini e la freccia sull'albero verso sud-est fino alla bacheca alla base (10 min).
 descent: Calata sportiva dagli anelli di sosta.
@@ -36,7 +39,7 @@ cragRoutes:
     meters: 14 m
     stars: ""
   - name: La forza del muschio
-    grade: 7c+/8a+
+    grade: 7c+
     meters: 20 m
     stars: +++
   - name: I 4 e la liberazione
