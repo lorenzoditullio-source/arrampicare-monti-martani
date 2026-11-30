@@ -3,11 +3,11 @@
 ordine: 40
 type: falesia
 sector: penna-rocca
-sectorLabel: 2.1.4 Penna della Rocca — Falesia
-name: Falesia della Rocca (12 lunghezze)
+sectorLabel: Penna della Rocca — Falesia
+name: Falesia della Rocca
 openers: Valorizzata da Alessandro Quadriglia
 gradeMax: 6b+
-gradeObbl: 5a
+gradeObbl: ""
 difficultyLevel: facile
 length: 11 vie (12 tiri)
 pitchesCount: 12
