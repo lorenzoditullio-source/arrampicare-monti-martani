@@ -315,9 +315,43 @@ function redirectLegacyHash() {
   return true;
 }
 
+// --- Tema chiaro / scuro ----------------------------------------------------------
+// Preferenza: auto (segue il telefono) → scuro → chiaro. Salvata sul dispositivo.
+const THEME_KEY = 'martani_theme';
+const THEME_LABEL = { auto: 'automatico', dark: 'scuro', light: 'chiaro' };
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(pref) {
+  const dark = pref === 'dark' || (pref === 'auto' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.themePref = pref;
+  document.querySelectorAll('[data-theme-icon]').forEach(el => el.classList.toggle('hidden', el.dataset.themeIcon !== pref));
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.title = `Tema ${THEME_LABEL[pref]} (tocca per cambiare)`;
+}
+
+function initTheme() {
+  let pref = document.documentElement.dataset.themePref || 'auto';
+  applyTheme(pref);
+  darkQuery.addEventListener?.('change', () => { if (pref === 'auto') applyTheme(pref); });
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    pref = pref === 'auto' ? 'dark' : pref === 'dark' ? 'light' : 'auto';
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) { /* storage non disponibile */ }
+    applyTheme(pref);
+    showToast(`Tema ${THEME_LABEL[pref]}`);
+  });
+}
+
 // --- Avvio ----------------------------------------------------------------------
 function init() {
   if (redirectLegacyHash()) return;
+  initTheme();
+
+  // Avvisi scaduti dopo l'ultima pubblicazione: nascosti senza aspettare una nuova build
+  const today = new Date().toISOString().slice(0, 10);
+  document.querySelectorAll('[data-alert-until]').forEach(el => {
+    if (el.dataset.alertUntil < today) el.hidden = true;
+  });
 
   updateCompletedCounters();
   refreshCompletedButtons();

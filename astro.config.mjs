@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import preact from '@astrojs/preact';
+import sitemap from '@astrojs/sitemap';
 import serviceWorker from './integrations/service-worker.mjs';
 
 // Indirizzo di pubblicazione. Con GitHub Pages "di progetto" il sito sta in
@@ -19,5 +20,10 @@ export default defineConfig({
     service: { entrypoint: 'astro/assets/services/sharp' },
   },
   // preact: usato solo dall'editor in /admin/
-  integrations: [preact(), serviceWorker()],
+  integrations: [
+    preact(),
+    // sitemap-index.xml per Google: tutte le pagine pubbliche, senza editor e 404
+    sitemap({ filter: page => !/\/(admin|404)\/?$/.test(new URL(page).pathname) && !new URL(page).pathname.includes('/admin/') }),
+    serviceWorker(),
+  ],
 });

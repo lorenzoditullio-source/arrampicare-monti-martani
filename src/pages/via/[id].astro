@@ -5,6 +5,8 @@ import Photo from '../../components/Photo.astro';
 import { getImage } from 'astro:assets';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
+import { getGuide } from '../../lib/data.js';
 
 export const getStaticPaths = (async () => {
   const routes = await getRoutes();
@@ -27,11 +29,39 @@ const sketch = r.type === 'multipitch' ? {
     ? { img: await getImage({ src: r.sketchPhoto.src, width: Math.min(1200, r.sketchPhoto.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(r.sketchPhoto) }
     : null,
 } : null;
+const alerts = activeAlerts(r.alerts);
+const guide = await getGuide();
+
+// Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
+const sharePhoto = r.photo?.src ?? r.sketchPhoto?.src ?? r.gallery[0]?.src;
+const shareImage = sharePhoto
+  ? (await getImage({ src: sharePhoto, width: 1200, height: 630, fit: 'cover', format: 'jpeg', quality: 72 })).src
+  : undefined;
+
+// Dati strutturati per Google (schema.org)
+const pageUrl = new URL(url(`via/${route.id}/`), Astro.site).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristAttraction',
+  name: r.name,
+  description: r.summary || `${r.name} — ${r.sectorLabel}`,
+  url: pageUrl,
+  touristType: 'Arrampicata',
+  isAccessibleForFree: true,
+  ...(shareImage ? { image: new URL(shareImage, Astro.site).href } : {}),
+  ...(hasGps ? { geo: { '@type': 'GeoCoordinates', latitude: r.gps.lat, longitude: r.gps.lng } } : {}),
+  containedInPlace: { '@type': 'Place', name: `${r.sectorLabel}, ${guide.area}` },
+  additionalProperty: [
+    { '@type': 'PropertyValue', name: 'Grado massimo', value: r.gradeMax },
+    { '@type': 'PropertyValue', name: 'Tipo', value: isCrag ? 'Falesia' : 'Via multipitch' },
+    ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: r.length }] : []),
+  ],
+};
 const facts = isCrag
   ? [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
   : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
 ---
-<Base title={`${r.name} (${r.gradeMax})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`}>
+<Base title={`${r.name} (${r.gradeMax})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>
   <div class="fade-in px-4 pt-4 pb-10">
     <div class="flex items-center justify-between gap-2 mb-4">
       <a href={url(`vie/?settore=${r.sector.id}`)} class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs">← Elenco vie</a>
@@ -57,6 +87,20 @@ const facts = isCrag
       </div>
     </div>
 
+    {alerts.length > 0 && (
+      <section aria-label="Avvisi sulle condizioni" class="flex flex-col gap-2 mb-4">
+        {alerts.map(a => (
+          <div role="note" data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start', ALERT_LEVELS[a.level].box]}>
+            <span aria-hidden="true" class="text-base leading-none mt-0.5">{ALERT_LEVELS[a.level].icon}</span>
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wide">{ALERT_LEVELS[a.level].label} · {formatDate(a.date)}{a.until && <> · fino al {formatDate(a.until)}</>}</div>
+              <p class="leading-relaxed">{a.text}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+    )}
+
     <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs mb-5">
       <div class="flex flex-wrap items-center gap-2 mb-2">
         <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{r.sectorLabel}</span>
@@ -81,11 +125,11 @@ const facts = isCrag
       <div class="lg:col-span-5 space-y-4">
         {r.photo && (
           <div class="bg-white rounded-3xl p-3 border border-stone-200 shadow-2xs">
-            <Photo image={r.photo.src} caption={r.photo.caption} alt={r.name} width={800} badge captionClass="text-[11px] text-stone-500 mt-2 px-1" imgClass="w-full h-auto object-cover rounded-2xl" />
+            <Photo image={r.photo.src} caption={r.photo.caption} alt={r.name} width={800} sizes="(min-width: 1024px) 460px, 100vw" badge captionClass="text-[11px] text-stone-500 mt-2 px-1" imgClass="w-full h-auto object-cover rounded-2xl" />
             {r.gallery.length > 0 && (
               <div class="mt-3 pt-3 border-t border-stone-100 grid grid-cols-2 gap-2">
                 {r.gallery.map(g => (
-                  <Photo image={g.src} caption={g.caption} width={480} class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-24 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
+                  <Photo image={g.src} caption={g.caption} width={360} sizes="(min-width: 1024px) 220px, 50vw" class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-24 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
                 ))}
               </div>
             )}
@@ -94,7 +138,7 @@ const facts = isCrag
         {!r.photo && r.gallery.length > 0 && (
           <div class="bg-white rounded-3xl p-3 border border-stone-200 shadow-2xs grid grid-cols-2 gap-2">
             {r.gallery.map(g => (
-              <Photo image={g.src} caption={g.caption} width={480} class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-24 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
+              <Photo image={g.src} caption={g.caption} width={360} sizes="(min-width: 1024px) 220px, 50vw" class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-24 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
             ))}
           </div>
         )}

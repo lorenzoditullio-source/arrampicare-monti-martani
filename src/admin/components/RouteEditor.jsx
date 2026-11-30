@@ -1,6 +1,8 @@
 // Modifica (o creazione) di una via / falesia.
 import { useMemo, useState } from 'preact/hooks';
-import { Button, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
+import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
+import { useRef } from 'preact/hooks';
 import { PhotoField, PhotoThumb } from './PhotoPicker.jsx';
 import { GpsPickerDialog } from './GpsPicker.jsx';
 import { gradeColors } from './RoutesList.jsx';
@@ -49,6 +51,14 @@ export function buildRouteData(d) {
   out.summary = d.summary || '';
   out.approach = d.approach || '';
   out.descent = d.descent || '';
+  const alerts = (d.alerts || []).filter(a => a && (a.text || '').trim());
+  if (alerts.length) {
+    out.alerts = alerts.map(a => {
+      const o = { date: a.date, level: a.level || 'info', text: a.text.trim() };
+      if (a.until) o.until = a.until;
+      return o;
+    });
+  }
   if (multi) {
     if (d.sketchPhoto && d.sketchPhoto.src) out.sketchPhoto = d.sketchPhoto;
     if (d.route && d.route.length >= 2) out.route = d.route;
@@ -92,6 +102,11 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const [gpsOpen, setGpsOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [restored, setRestored] = useState(null);
+  // Bozza automatica sul dispositivo
+  const draftKey = `vie/${entry ? entry.id : 'nuova'}`;
+  const initial = useRef(JSON.stringify(draft));
+  const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, draft));
+  useAutosave(draftKey, draft, !savedDraft && JSON.stringify(draft) !== initial.current);
   const sectorIds = store.settori.map(s => s.id);
   const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds), [draft]);
 
@@ -125,6 +140,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
         }),
       });
       setRestored(null);
+      clearDraft(draftKey);
+      initial.current = JSON.stringify(draft);
       if (!entry) navigate(`#/vie/${id}`, { force: true });
     } catch (e) {
       setErrors([e.message || String(e)]);
@@ -172,6 +189,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
       </div>
 
       {errors.length > 0 && <div class="mb-4"><ErrorList errors={errors} /></div>}
+      {savedDraft && (
+        <div class="mb-4">
+          <DraftBanner
+            draft={savedDraft}
+            onResume={() => { setDraftState(clone(savedDraft.value)); setSavedDraft(null); setDirty(true); }}
+            onDiscard={() => { clearDraft(draftKey); setSavedDraft(null); }}
+          />
+        </div>
+      )}
       {restored && (
         <div role="status" class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
           <span>Nel modulo c'è la versione «{restored.message}». Controllala e premi <strong>Salva e pubblica</strong> per ripristinarla.</span>
@@ -289,6 +315,26 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
               </div>
             </Section>
           )}
+
+          <Section title="Avvisi sulle condizioni">
+            <p class="text-sm text-stone-600 mb-3">Compaiono in evidenza sulla scheda, nell'elenco e nella home: chiodatura rifatta, sentiero franato, divieti per nidificazione… Con una data di fine spariscono da soli.</p>
+            <Repeater
+              items={draft.alerts || []}
+              onChange={v => set({ alerts: v })}
+              itemLabel={i => `avviso ${i + 1}`}
+              addLabel="Aggiungi avviso"
+              empty="Nessun avviso."
+              newItem={() => ({ date: new Date().toISOString().slice(0, 10), level: 'attenzione', text: '' })}
+              renderItem={(a, upd) => (
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+                  <Field label="Data" required><input type="date" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 min-h-[44px] text-[15px]" value={a.date || ''} onInput={e => upd({ ...a, date: e.currentTarget.value })} /></Field>
+                  <Field label="Tipo"><Select value={a.level || 'info'} onChange={v => upd({ ...a, level: v })} options={[{ value: 'info', label: 'ℹ️ Informazione' }, { value: 'attenzione', label: '⚠️ Attenzione' }, { value: 'chiusa', label: '⛔ Via chiusa / divieto' }]} /></Field>
+                  <Field label="Valido fino al" hint="Facoltativo"><input type="date" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 min-h-[44px] text-[15px]" value={a.until || ''} onInput={e => upd({ ...a, until: e.currentTarget.value || undefined })} /></Field>
+                  <Field label="Testo dell'avviso" required class="col-span-2 md:col-span-3"><TextArea rows={2} value={a.text} onInput={v => upd({ ...a, text: v })} /></Field>
+                </div>
+              )}
+            />
+          </Section>
 
           <Section title="Foto">
             <div class="flex flex-col gap-5">

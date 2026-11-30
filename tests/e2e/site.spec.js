@@ -1,6 +1,7 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
-import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption } from './content.js';
+import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide } from './content.js';
+import { gradeIndex } from '../../src/lib/grades.js';
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 test.use({ ...iphone });
@@ -114,4 +115,67 @@ test('offline: pagine mai visitate e foto scaricate', async ({ page, context }) 
   await page.goto(`vie/?settore=${sec}`);
   await expect(page.locator('[data-route-card]:not([data-hidden])')).toHaveCount(countBy(d => d.sector === sec));
   await context.setOffline(false);
+});
+
+test('tema scuro: selettore automatico → scuro → chiaro, ricordato', async ({ page }) => {
+  await page.goto('./');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme-pref', 'auto');
+  await page.click('#theme-toggle');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(12, 10, 9)');
+  await page.goto('vie/');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('[data-route-card]').first()).toHaveCSS('background-color', 'rgb(28, 25, 23)');
+  await page.click('#theme-toggle');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+});
+
+test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ page }) => {
+  const min = gradeIndex('6a'), max = gradeIndex('6c+');
+  const expected = routes.filter(r => { const g = gradeIndex(r.data.gradeMax); return g !== null && g >= min && g <= max; }).length;
+  await page.goto('vie/');
+  await page.locator('#advanced-filters summary').click();
+  await page.selectOption('#grade-min', String(min));
+  await page.selectOption('#grade-max', String(max));
+  const visible = page.locator('[data-route-card]:not([data-hidden])');
+  await expect(visible).toHaveCount(expected);
+  await expect(page).toHaveURL(new RegExp(`gmin=${min}&gmax=${max}`));
+  await page.click('[data-exposure-filter="O"]');
+  const withWest = routes.filter(r => { const g = gradeIndex(r.data.gradeMax); return g !== null && g >= min && g <= max && /ovest/i.test(r.data.exposure); }).length;
+  await expect(visible).toHaveCount(withWest);
+  await page.reload();
+  await expect(visible).toHaveCount(withWest);
+  await expect(page.locator('#advanced-count')).toContainText('attivi');
+  await page.click('#advanced-reset');
+  await expect(visible).toHaveCount(routes.length);
+});
+
+test('segnalazioni, condivisione e Google', async ({ page, request }) => {
+  const r = routeWithPitches;
+  await page.goto(`via/${r.id}/`);
+  const report = page.getByRole('link', { name: 'Segnala un errore' });
+  if (guide.contactEmail) {
+    const href = await report.getAttribute('href');
+    expect(href).toContain(`mailto:${guide.contactEmail}`);
+    expect(decodeURIComponent(href)).toContain(r.data.name);
+  } else {
+    await expect(report).toHaveCount(0);
+  }
+  await expect(page.locator('[data-donate]')).toHaveCount(guide.donationUrl ? 1 : 0);
+  const og = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(og).toMatch(/^https?:\/\//);
+  const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  expect(ld.name).toBe(r.data.name);
+  const sitemap = await request.get('sitemap-0.xml');
+  expect(sitemap.ok()).toBe(true);
+  const xml = await sitemap.text();
+  expect(xml).toContain(`/via/${r.id}/`);
+  expect(xml).not.toContain('/admin/');
+  const withPhoto = routes.find(x => x.data.photo);
+  if (withPhoto) {
+    await page.goto(`via/${withPhoto.id}/`);
+    const srcset = await page.locator('figure[data-lightbox] img').first().getAttribute('srcset');
+    expect(srcset.split(',').length).toBeGreaterThan(1);
+  }
 });

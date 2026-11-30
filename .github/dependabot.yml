@@ -1,0 +1,20 @@
+# Aggiornamenti automatici delle librerie: Dependabot apre una pull request,
+# i test del workflow verificano che nulla si rompa, poi decidi tu se unirla.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      # Aggiornamenti minori raccolti in una sola pull request
+      minori:
+        update-types: [minor, patch]
+    ignore:
+      # La versione dei test è legata al browser installato: si aggiorna a mano
+      - dependency-name: '@playwright/test'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

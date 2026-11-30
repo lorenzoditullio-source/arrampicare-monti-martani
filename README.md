@@ -25,6 +25,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
 
+Le modifiche non ancora salvate restano come **bozza** sul dispositivo: se il browser si chiude,
+alla riapertura l'editor propone di riprenderle. Gli **avvisi sulle condizioni** (con data di
+fine facoltativa) compaiono sulla scheda, nell'elenco e nella home. Trenta giorni prima della
+scadenza della chiave GitHub l'editor mostra un avviso.
+
 Prima di salvare, **Anteprima** mostra la scheda o il capitolo come appariranno sul sito
 (vista telefono o computer). **Versioni precedenti**, in fondo a ogni scheda e capitolo, elenca
 tutti i salvataggi: «Cosa cambia» indica i campi diversi e «Ripristina nel modulo» ricarica una
@@ -55,6 +60,29 @@ dopo averlo aperto, l'editor non lo sovrascrive e chiede di ricaricare.
 - Se pensi che la password sia stata scoperta: **revoca la chiave** su GitHub
   (Settings → Developer settings → Personal access tokens) e ripeti la configurazione.
 - La password si cambia da **Impostazioni** nell'editor.
+
+## Segnalazioni, donazioni, statistiche e Google
+
+Si configurano dall'editor in **Copertina e crediti → Segnalazioni, donazioni, statistiche e Google**.
+Ogni campo vuoto disattiva la funzione corrispondente.
+
+- **Segnala un errore**: il pulsante in fondo a ogni pagina apre l'email dell'utente con
+  oggetto e link alla scheda già compilati. Le segnalazioni arrivano all'indirizzo indicato.
+- **Sostieni la guida**: incolla il tuo link PayPal.me (es. `https://paypal.me/tuonome`),
+  Satispay, Ko-fi o simili; compare un pulsante in fondo alle pagine.
+- **Statistiche anonime** con [GoatCounter](https://www.goatcounter.com) (gratuito per progetti
+  non commerciali, senza cookie, nessun banner necessario):
+  1. registrati su goatcounter.com e scegli un codice, es. `monti-martani`;
+  2. inserisci il codice nell'editor e salva;
+  3. le statistiche sono su `https://<codice>.goatcounter.com` (pagine più viste, paesi,
+     dispositivi, provenienza).
+- **Google**: il sito pubblica `sitemap-index.xml` e dati strutturati per ogni via. Per essere
+  indicizzati più in fretta:
+  1. apri [Google Search Console](https://search.google.com/search-console), aggiungi una
+     proprietà **Prefisso URL** con l'indirizzo del sito;
+  2. scegli la verifica **Tag HTML**, copia solo il valore di `content="…"` nel campo
+     dell'editor e salva; dopo la pubblicazione premi **Verifica**;
+  3. in **Sitemap** invia `sitemap-index.xml`.
 
 ## Aggiornare la guida senza editor
 

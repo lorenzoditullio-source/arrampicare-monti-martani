@@ -69,6 +69,14 @@ const puntoSchizzo = z.object({
   pitchIndex: z.number().int().min(0).optional(),
 });
 
+// Avviso sulle condizioni di una via (chiodatura rifatta, sentiero franato, divieti…)
+const avviso = z.object({
+  date: z.coerce.date(),
+  level: z.enum(['info', 'attenzione', 'chiusa']).default('info'),
+  text: testo,
+  until: z.coerce.date().optional(),
+});
+
 const vie = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/vie' }),
   schema: ({ image }) => {
@@ -97,6 +105,7 @@ const vie = defineCollection({
       summary: z.string().default(''),
       approach: z.string().default(''),
       descent: z.string().default(''),
+      alerts: z.array(avviso).default([]),
     };
     return z.discriminatedUnion('type', [
       z.object({
@@ -152,6 +161,14 @@ const guida = defineCollection({
     tagline: testo,
     mapCenter: z.object({ lat: z.number(), lng: z.number(), zoom: z.number().int().min(1).max(18) }),
     bibliography: z.array(z.string()).default([]),
+    // Indirizzo a cui arrivano le segnalazioni degli utenti (pulsante "Segnala un errore")
+    contactEmail: z.union([z.string().email(), z.literal('')]).default(''),
+    // Link per le donazioni (es. https://paypal.me/nome): vuoto = pulsante nascosto
+    donationUrl: z.union([z.string().url(), z.literal('')]).default(''),
+    // Codice GoatCounter per le statistiche anonime (es. "monti-martani"): vuoto = disattivate
+    goatcounter: z.string().regex(/^[a-z0-9-]*$/, 'solo lettere minuscole, numeri e trattini').default(''),
+    // Codice di verifica di Google Search Console (meta google-site-verification)
+    googleSiteVerification: z.string().default(''),
   }),
 });
 

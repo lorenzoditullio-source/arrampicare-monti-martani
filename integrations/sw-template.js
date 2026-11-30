@@ -49,7 +49,7 @@ self.addEventListener('fetch', event => {
     if (req.mode === 'navigate') {
       event.respondWith(networkFirstPage(req));
     } else if (/\.(webp|avif|jpe?g|png|gif)$/i.test(url.pathname) && !url.pathname.startsWith(BASE + 'icons/')) {
-      event.respondWith(cacheFirst(req, IMAGE_CACHE));
+      event.respondWith(cacheFirstImage(req));
     } else if (url.pathname.startsWith(BASE + '_astro/')) {
       event.respondWith(cacheFirst(req, CORE_CACHE)); // file con hash nel nome: non cambiano mai
     } else {
@@ -126,6 +126,30 @@ async function cacheFirst(req, cacheName, maxEntries) {
     }
     return resp;
   } catch (e) {
+    return new Response('', { status: 504, statusText: 'Offline' });
+  }
+}
+
+// Foto: come cacheFirst, ma se offline manca la misura richiesta (srcset) ne usa
+// un'altra già salvata della stessa foto. In _astro/ le varianti di una foto hanno
+// lo stesso nome fino all'ultimo "_" (es. parete.AbC123_xYz.webp).
+async function cacheFirstImage(req) {
+  const cache = await caches.open(IMAGE_CACHE);
+  const cached = await cache.match(req, { ignoreVary: true });
+  if (cached) return cached;
+  try {
+    const resp = await fetch(req);
+    if (resp.ok) cache.put(req, resp.clone()).catch(() => {});
+    return resp;
+  } catch (e) {
+    const path = new URL(req.url).pathname;
+    const cut = path.lastIndexOf('_');
+    if (cut > path.lastIndexOf('/')) {
+      const prefix = path.slice(0, cut + 1);
+      for (const key of await cache.keys()) {
+        if (new URL(key.url).pathname.startsWith(prefix)) return cache.match(key);
+      }
+    }
     return new Response('', { status: 504, statusText: 'Offline' });
   }
 }

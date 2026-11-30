@@ -1,5 +1,4 @@
 @import '@fontsource-variable/inter/wght.css';
-@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @tailwind base;
 @tailwind components;
@@ -51,3 +50,60 @@ details.pitch[open] .pitch-arrow { transform: rotate(180deg); }
 
 /* Elementi nascosti dai filtri dell'elenco */
 [data-hidden] { display: none !important; }
+
+/* =====================================================================
+   Tema scuro (sito pubblico). Attivo con <html data-theme="dark">,
+   impostato da Base.astro in base alla scelta dell'utente o del sistema.
+   Ridefinisce i colori delle classi usate nel sito, così il markup resta uno.
+   ===================================================================== */
+html[data-theme='dark'] { color-scheme: dark; }
+html[data-theme='dark'] body { background-color: #0c0a09; color: #e7e5e4; }
+html[data-theme='dark'] .bg-white { background-color: #1c1917; }
+html[data-theme='dark'] .bg-white\/95 { background-color: rgb(28 25 23 / 0.95); }
+html[data-theme='dark'] .bg-stone-50 { background-color: #292524; }
+html[data-theme='dark'] .bg-stone-100 { background-color: #292524; }
+html[data-theme='dark'] .hover\:bg-stone-50:hover,
+html[data-theme='dark'] .hover\:bg-stone-100:hover,
+html[data-theme='dark'] .hover\:bg-stone-50\/70:hover { background-color: #292524; }
+html[data-theme='dark'] .text-stone-900 { color: #f5f5f4; }
+html[data-theme='dark'] .text-stone-800 { color: #e7e5e4; }
+html[data-theme='dark'] .text-stone-700 { color: #d6d3d1; }
+html[data-theme='dark'] .text-stone-600 { color: #c4bdb8; }
+html[data-theme='dark'] .text-stone-500 { color: #a8a29e; }
+html[data-theme='dark'] .text-stone-400 { color: #a8a29e; }
+html[data-theme='dark'] .hover\:text-stone-900:hover,
+html[data-theme='dark'] .hover\:text-stone-800:hover { color: #fafaf9; }
+html[data-theme='dark'] .border-stone-100 { border-color: #292524; }
+html[data-theme='dark'] .border-stone-200,
+html[data-theme='dark'] .border-stone-200\/70,
+html[data-theme='dark'] .border-stone-200\/80,
+html[data-theme='dark'] .border-stone-200\/90 { border-color: #3a3532; }
+html[data-theme='dark'] .border-stone-300,
+html[data-theme='dark'] .border-stone-300\/90 { border-color: #44403c; }
+html[data-theme='dark'] .divide-stone-100 > * + * { border-color: #292524; }
+html[data-theme='dark'] .bg-orange-50 { background-color: rgb(154 52 18 / 0.25); }
+html[data-theme='dark'] .bg-orange-100 { background-color: rgb(154 52 18 / 0.35); }
+html[data-theme='dark'] .text-orange-700,
+html[data-theme='dark'] .text-orange-800 { color: #fdba74; }
+html[data-theme='dark'] .border-orange-200 { border-color: rgb(194 65 12 / 0.5); }
+html[data-theme='dark'] .bg-blue-50 { background-color: rgb(30 64 175 / 0.3); }
+html[data-theme='dark'] .text-blue-700 { color: #93c5fd; }
+html[data-theme='dark'] .bg-emerald-50 { background-color: rgb(6 95 70 / 0.35); }
+html[data-theme='dark'] .text-emerald-700 { color: #6ee7b7; }
+html[data-theme='dark'] .border-emerald-200 { border-color: rgb(16 185 129 / 0.4); }
+html[data-theme='dark'] .bg-amber-50 { background-color: rgb(146 64 14 / 0.3); }
+html[data-theme='dark'] .text-amber-800 { color: #fcd34d; }
+html[data-theme='dark'] .border-amber-200 { border-color: rgb(217 119 6 / 0.45); }
+html[data-theme='dark'] .bg-rose-50 { background-color: rgb(159 18 57 / 0.3); }
+html[data-theme='dark'] .text-rose-700 { color: #fda4af; }
+html[data-theme='dark'] .border-rose-200 { border-color: rgb(225 29 72 / 0.4); }
+html[data-theme='dark'] .bg-emerald-50\/20 { background-color: rgb(6 95 70 / 0.18); }
+html[data-theme='dark'] .placeholder\:text-stone-400::placeholder { color: #78716c; }
+html[data-theme='dark'] select,
+html[data-theme='dark'] input { color-scheme: dark; }
+html[data-theme='dark'] .chapter-body strong { color: #f5f5f4; }
+html[data-theme='dark'] .chapter-body a { color: #fdba74; }
+/* Le foto con sfondo bianco (mappe, schemi) restano leggibili */
+html[data-theme='dark'] img.bg-white { background-color: #f5f5f4; }
+/* Pulsanti selezionati (filtri, tipo di mappa): in chiaro su sfondo scuro */
+html[data-theme='dark'] button.bg-stone-900 { background-color: #e7e5e4; color: #1c1917; border-color: #e7e5e4; }

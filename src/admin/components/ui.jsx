@@ -212,3 +212,18 @@ export function MobileSaveBar({ onSave, busy, label = 'Salva e pubblica', disabl
     </div>
   );
 }
+
+/** Avviso di bozza non salvata trovata sul dispositivo. */
+export function DraftBanner({ draft, onResume, onDiscard }) {
+  if (!draft) return null;
+  const when = new Date(draft.savedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div role="status" class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950 flex flex-wrap items-center justify-between gap-3">
+      <span><strong>C'è una bozza non salvata</strong> su questo dispositivo ({when}).</span>
+      <span class="flex gap-2">
+        <Button variant="blue" onClick={onResume}>Riprendi la bozza</Button>
+        <Button onClick={onDiscard}>Elimina</Button>
+      </span>
+    </div>
+  );
+}

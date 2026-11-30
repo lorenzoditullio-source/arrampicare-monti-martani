@@ -35,6 +35,12 @@ export function validateRoute(d, sectorIds) {
     });
   }
   [d.photo, ...(d.gallery || [])].filter(Boolean).forEach(f => { if (empty(f.src)) e.push('Una foto non ha il file'); });
+  (d.alerts || []).forEach((a, i) => {
+    if (empty(a.text)) e.push(`Avviso ${i + 1}: manca il testo`);
+    if (!/^\d{4}-\d{2}-\d{2}/.test(String(a.date || ''))) e.push(`Avviso ${i + 1}: data non valida`);
+    if (a.until && !/^\d{4}-\d{2}-\d{2}/.test(String(a.until))) e.push(`Avviso ${i + 1}: data di fine non valida`);
+    if (!['info', 'attenzione', 'chiusa'].includes(a.level)) e.push(`Avviso ${i + 1}: tipo non valido`);
+  });
   return e;
 }
 
@@ -73,5 +79,8 @@ export function validateGuide(d) {
   const c = d.mapCenter || {};
   if (!isNum(c.lat) || !isNum(c.lng)) e.push('Centro mappa non valido');
   if (!isNum(c.zoom) || c.zoom < 1 || c.zoom > 18) e.push('Zoom della mappa tra 1 e 18');
+  if (d.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contactEmail)) e.push('Email per le segnalazioni non valida');
+  if (d.donationUrl && !/^https?:\/\/\S+$/.test(d.donationUrl)) e.push('Il link per le donazioni deve iniziare con https://');
+  if (d.goatcounter && !/^[a-z0-9-]+$/.test(d.goatcounter)) e.push('Codice GoatCounter: solo lettere minuscole, numeri e trattini');
   return e;
 }
