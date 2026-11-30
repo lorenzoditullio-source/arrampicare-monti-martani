@@ -54,12 +54,17 @@ export function buildRouteData(d) {
   else { out.season = d.season || ''; out.altitude = d.altitude || ''; }
   out.gear = d.gear || '';
   if (Object.keys(gps).length) out.gps = gps;
+  if (d.parking) out.parking = d.parking;
   if (d.photo && d.photo.src) out.photo = { src: d.photo.src, caption: d.photo.caption || '' };
   const gallery = (d.gallery || []).filter(g => g && g.src);
   if (gallery.length) out.gallery = gallery.map(g => ({ src: g.src, caption: g.caption || '' }));
   out.summary = d.summary || '';
   out.approach = d.approach || '';
   out.descent = d.descent || '';
+  // Avvicinamento sulla mappa (vedi ApproachEditor)
+  if (d.approachTime && d.approachTime.trim()) out.approachTime = d.approachTime.trim();
+  if (d.approachGain && d.approachGain.trim()) out.approachGain = d.approachGain.trim();
+  if (d.approachTrack && d.approachTrack.length) out.approachTrack = d.approachTrack.map(([la, ln]) => [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5]);
   const alerts = (d.alerts || []).filter(a => a && (a.text || '').trim());
   if (alerts.length) {
     out.alerts = alerts.map(a => {
@@ -81,6 +86,15 @@ export function buildRouteData(d) {
     });
   }
   return out;
+}
+
+/** Riassunto dell'avvicinamento per il modulo della scheda */
+function approachSummary(d, store) {
+  const park = store.punti.find(p => p.id === d.parking);
+  const n = (d.approachTrack || []).length;
+  const parts = [park ? `Parcheggio ${park.data.code}` : 'Nessun parcheggio scelto', n ? `sentiero di ${n} punti` : 'sentiero non disegnato'];
+  if (d.approachTime) parts.push(d.approachTime);
+  return parts.join(' · ');
 }
 
 export function routePhotoNames(d) {
@@ -336,6 +350,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             </Section>
             </>
           )}
+
+          <Section title="Avvicinamento sulla mappa">
+            <div class="flex flex-wrap gap-4 items-center">
+              <p class="flex-1 min-w-[220px] text-sm text-stone-600">{approachSummary(draft, store)}</p>
+              {entry
+                ? <LinkButton variant="dark" href={`#/vie/${entry.id}/avvicinamento`}><Icon d={icons.route} size={16} />Disegna il sentiero</LinkButton>
+                : <span class="text-xs text-stone-500">Salva la scheda per disegnare il sentiero.</span>}
+            </div>
+          </Section>
 
           {multi && (
             <Section title="Schizzo delle soste">

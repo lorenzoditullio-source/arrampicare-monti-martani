@@ -8,6 +8,7 @@ import { Icon, icons, Spinner, Button } from './components/ui.jsx';
 import { RoutesList } from './components/RoutesList.jsx';
 import { RouteEditor } from './components/RouteEditor.jsx';
 import { SketchEditor } from './components/SketchEditor.jsx';
+import { ApproachEditor } from './components/ApproachEditor.jsx';
 import { MapEditor } from './components/MapEditor.jsx';
 import { ChaptersList, ChapterEditor } from './components/Chapters.jsx';
 import { SectorsEditor } from './components/Sectors.jsx';
@@ -214,6 +215,7 @@ export default function App({ config }) {
   let view;
   if (section === 'vie' && !id) view = <RoutesList {...ctx} />;
   else if (section === 'vie' && sub === 'schizzo') view = <SketchEditor key={`s-${id}`} {...ctx} id={id} />;
+  else if (section === 'vie' && sub === 'avvicinamento') view = <ApproachEditor key={`a-${id}`} {...ctx} id={id} />;
   else if (section === 'vie') view = <RouteEditor key={`r-${id}`} {...ctx} id={id} />;
   else if (section === 'mappa') view = <MapEditor {...ctx} />;
   else if (section === 'capitoli' && !id) view = <ChaptersList {...ctx} />;

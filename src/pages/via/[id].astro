@@ -6,7 +6,8 @@ import { getImage } from 'astro:assets';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
-import { getGuide } from '../../lib/data.js';
+import { getGuide, getApproach } from '../../lib/data.js';
+import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength } from '../../lib/crag.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 
@@ -32,6 +33,19 @@ const sketch = r.type === 'multipitch' ? {
     : null,
 } : null;
 const alerts = activeAlerts(r.alerts);
+// Mappa dell'avvicinamento: parcheggio, sentiero disegnato, attacco
+const approach = await getApproach(route);
+const approachMap = approach.show ? {
+  parking: approach.parking,
+  attacco: approach.attacco,
+  precise: approach.precise,
+  line: approach.line,
+} : null;
+const approachStats = [
+  approach.distance !== null && ['Distanza', formatDistance(approach.distance)],
+  r.approachTime && ['Tempo', r.approachTime],
+  r.approachGain && ['Dislivello', r.approachGain],
+].filter(Boolean);
 // Grado: per le falesie dal più facile al più difficile, calcolato dall'elenco vie
 const grade = gradeInfo(r);
 // Spunte delle singole vie della falesia
@@ -225,6 +239,51 @@ const facts = isCrag
         <div class="bg-white rounded-3xl p-5 border border-stone-200 space-y-3.5 text-xs sm:text-sm">
           <div>
             <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">🥾 Avvicinamento</div>
+            {approachMap && (
+              <div data-approach class="mb-3">
+                <div class="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-stone-200 bg-[#eef2e4]">
+                  <div
+                    data-approach-map={JSON.stringify(approachMap)}
+                    role="img"
+                    aria-label={[
+                      'Mappa dell\'avvicinamento',
+                      approach.parking && `parcheggio ${approach.parking.code}`,
+                      approach.line.length && 'sentiero di accesso',
+                      approach.attacco && (approach.precise ? 'punto di attacco' : 'zona indicativa'),
+                    ].filter(Boolean).join(': ')}
+                    class="absolute inset-0"
+                  ></div>
+                  <div role="group" aria-label="Tipo di mappa" class="absolute right-2 top-2 z-20 flex rounded-lg overflow-hidden border border-stone-300 shadow-xs">
+                    <button type="button" data-approach-layer="topo" aria-pressed="true" class="approach-layer px-2.5 py-1.5 text-[11px] font-bold">Sentieri</button>
+                    <button type="button" data-approach-layer="sat" aria-pressed="false" class="approach-layer px-2.5 py-1.5 text-[11px] font-bold">Satellite</button>
+                  </div>
+                  <button type="button" data-approach-locate aria-pressed="false" class="approach-locate absolute right-2 bottom-6 z-20 px-3 py-2 rounded-xl border border-stone-300 shadow-sm text-xs font-bold">
+                    📍 <span data-locate-label>Dove sono</span>
+                  </button>
+                </div>
+                <p data-locate-status role="status" hidden class="mt-2 text-xs rounded-xl px-3 py-2 bg-blue-50 text-blue-900"></p>
+                {approachStats.length > 0 && (
+                  <dl class:list={['mt-2.5 grid gap-2', approachStats.length === 3 ? 'grid-cols-3' : approachStats.length === 2 ? 'grid-cols-2' : 'grid-cols-1']}>
+                    {approachStats.map(([label, value]) => (
+                      <div class="bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70">
+                        <dt class="text-[10px] font-bold uppercase text-stone-400">{label}</dt>
+                        <dd class="font-extrabold text-stone-900">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-600">
+                  {approach.parking && <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-[3px] bg-blue-700" aria-hidden="true"></span>Parcheggio {approach.parking.code}</li>}
+                  {approach.line.length > 0 && <li class="inline-flex items-center gap-1.5"><span class="w-4 h-1 rounded bg-orange-600" aria-hidden="true"></span>Sentiero di accesso</li>}
+                  {approach.attacco && (approach.precise
+                    ? <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-700" aria-hidden="true"></span>Attacco</li>
+                    : <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-dashed border-stone-500" aria-hidden="true"></span>Zona indicativa</li>)}
+                </ul>
+                {approach.attacco && !approach.precise && (
+                  <p class="mt-1.5 text-[11px] text-stone-500">Il punto esatto dell'attacco non è ancora segnato: il cerchio indica la zona.</p>
+                )}
+              </div>
+            )}
             <p class="text-stone-700 leading-relaxed">{r.approach}</p>
             {(hasGps || r.gps.note) && (
               <div class="mt-2 flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80">
@@ -238,6 +297,22 @@ const facts = isCrag
                     <a href={mapsDirectionsUrl(r.gps.lat, r.gps.lng)} target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-700 hover:underline">Naviga ↗</a>
                   </span>
                 )}
+              </div>
+            )}
+            {(approach.mapyUrl || approach.parking || approach.line.length > 0) && (
+              <div class="mt-3 flex flex-col gap-2">
+                {approach.mapyUrl && (
+                  <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Naviga il sentiero con Mapy.cz</a>
+                )}
+                <div class="grid grid-cols-2 gap-2">
+                  {approach.parking && (
+                    <a href={mapsDirectionsUrl(approach.parking.at[0], approach.parking.at[1])} data-approach-parking target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">🚗 Al parcheggio {approach.parking.code}</a>
+                  )}
+                  {approach.line.length > 0 && (
+                    <a href={url(`gpx/${route.id}.gpx`)} download={`${route.id}-avvicinamento.gpx`} data-approach-gpx class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">⬇ Traccia GPX</a>
+                  )}
+                </div>
+                {approach.mapyUrl && <p class="text-[11px] text-stone-500 leading-relaxed">Mapy.cz apre il percorso a piedi dal parcheggio all'attacco (anche offline, se hai scaricato la zona nell'app).{approach.line.length > 0 && ' La traccia GPX è il sentiero esatto, da aprire in qualsiasi app.'}</p>}
               </div>
             )}
           </div>
@@ -411,6 +486,8 @@ const facts = isCrag
 
 <script>
   import { initRouteDetail, initGradeChart } from '../../scripts/route-detail.js';
+  import { initApproachMap } from '../../scripts/approach-map.js';
   initRouteDetail();
   initGradeChart();
+  initApproachMap();
 </script>

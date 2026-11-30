@@ -3,17 +3,8 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { copyToClipboard, showToast } from './app.js';
+import { LAYERS } from './tiles.js';
 
-const LAYERS = {
-  topo: {
-    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-    options: { maxZoom: 17, attribution: '© OpenStreetMap, SRTM | OpenTopoMap' },
-  },
-  sat: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    options: { maxZoom: 18, attribution: '© Esri, Maxar, Earthstar Geographics' },
-  },
-};
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

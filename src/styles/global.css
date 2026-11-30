@@ -158,3 +158,12 @@ html[data-theme='dark'] .install-tab[aria-selected='true'] { background: #44403c
 html[data-theme='dark'] .install-key { background: #292524; border-color: #44403c; color: #f5f5f4; }
 .help-item[open] .details-arrow { transform: rotate(180deg); }
 .help-item summary::-webkit-details-marker { display: none; }
+
+/* Mappa dell'avvicinamento */
+.approach-layer { background: #fff; color: #44403c; }
+.approach-layer[aria-pressed='true'] { background: #1c1917; color: #fff; }
+.approach-locate { background: #fff; color: #1c1917; }
+.approach-locate[aria-pressed='true'] { background: #2563eb; color: #fff; border-color: #2563eb; }
+html[data-theme='dark'] .approach-layer { background: #292524; color: #d6d3d1; }
+html[data-theme='dark'] .approach-layer[aria-pressed='true'] { background: #f5f5f4; color: #1c1917; }
+html[data-theme='dark'] .approach-locate { background: #292524; color: #f5f5f4; }

@@ -1,7 +1,7 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes } from './content.js';
+import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 
@@ -277,6 +277,40 @@ test('come si usa: istruzioni per installare sulla Home e invito nella Home', as
   await page.click('[data-install-banner-close]');
   await page.reload();
   await expect(page.locator('#install-banner')).toBeHidden();
+});
+
+test('avvicinamento: mappa con parcheggio, attacco, Mapy.cz e «Dove sono»', async ({ page, context }) => {
+  test.skip(!routeWithMapy, 'nessuna scheda con parcheggio e attacco preciso');
+  const r = routeWithMapy;
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: r.data.gps.lat - 0.001, longitude: r.data.gps.lng });
+  await page.goto(`via/${r.id}/`);
+  const map = page.locator('[data-approach-map]');
+  await expect(map).toBeVisible();
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2); // parcheggio e attacco
+  const mapy = page.locator('[data-approach-mapy]');
+  const href = new URL(await mapy.getAttribute('href'));
+  expect(href.hostname).toBe('mapy.com');
+  expect(href.searchParams.get('end')).toBe(`${r.data.gps.lng},${r.data.gps.lat}`);
+  expect(href.searchParams.get('routeType')).toBe('foot_hiking');
+  await expect(page.locator('[data-approach-parking]')).toHaveAttribute('href', /google\.com\/maps\/dir/);
+  // Dove sono: posizione simulata a circa 110 m dall'attacco
+  await page.click('[data-approach-locate]');
+  await expect(page.locator('[data-locate-status]')).toContainText(/Sei a circa \d+ m dall'attacco/);
+  await expect(page.locator('[data-approach-locate]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('[data-approach-locate]');
+  await expect(page.locator('[data-locate-status]')).toBeHidden();
+  // Satellite
+  await page.click('[data-approach-layer="sat"]');
+  await expect(page.locator('[data-approach-layer="sat"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('avvicinamento: coordinate non precise mostrate come zona indicativa', async ({ page }) => {
+  test.skip(!routeWithZone, 'nessuna scheda con coordinate indicative');
+  await page.goto(`via/${routeWithZone.id}/`);
+  await expect(page.locator('[data-approach]')).toContainText('Zona indicativa');
+  await expect(page.locator('[data-approach-mapy]')).toHaveCount(0);
+  await expect(page.locator('[data-approach-parking]')).toBeVisible();
 });
 
 test('segnalazioni, condivisione e Google', async ({ page, request }) => {

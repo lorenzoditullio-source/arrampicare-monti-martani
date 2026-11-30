@@ -8,14 +8,14 @@
 //    manca o è lenta si usa la copia salvata.
 //  - CSS/JS/font/icone: salvati all'installazione.
 //  - Foto: copia salvata se presente, altrimenti rete + salvataggio.
-//  - Tasselli mappa: salvati man mano che si consultano (max MAX_TILES).
+//  - Tasselli mappa: salvati man mano che si consultano (max MAX_TILES, anche quelli delle mappe di avvicinamento).
 // =====================================================================
 const VERSION = '__VERSION__';
 const BASE = __BASE__;
 const CORE_CACHE = `martani-core-${VERSION}`;
 const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con src/scripts/app.js
 const TILE_CACHE = 'martani-tiles-v1';
-const MAX_TILES = 150;
+const MAX_TILES = 400;
 const NETWORK_TIMEOUT_MS = 3500;
 const TILE_HOSTS = ['tile.opentopomap.org', 'server.arcgisonline.com'];
 

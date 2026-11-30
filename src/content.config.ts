@@ -104,6 +104,13 @@ const vie = defineCollection({
       approach: z.string().default(''),
       descent: z.string().default(''),
       alerts: z.array(avviso).default([]),
+      // Avvicinamento sulla mappa: parcheggio di partenza (id di un punto mappa di tipo
+      // parcheggio), sentiero disegnato nell'editor ([lat, lng] dal parcheggio verso
+      // l'attacco, che è il punto gps), tempo e dislivello scritti a mano.
+      parking: z.string().optional(),
+      approachTrack: z.array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])).default([]),
+      approachTime: z.string().default(''),
+      approachGain: z.string().default(''),
     };
     return z.discriminatedUnion('type', [
       z.object({

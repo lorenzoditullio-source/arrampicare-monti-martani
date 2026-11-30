@@ -6,8 +6,12 @@ import { cragStats } from '../../lib/crag.js';
 const empty = v => v === undefined || v === null || String(v).trim() === '';
 const isNum = v => typeof v === 'number' && !isNaN(v);
 
-export function validateRoute(d, sectorIds) {
+export function validateRoute(d, sectorIds, parkingIds = null) {
   const e = [];
+  if (parkingIds && d.parking && !parkingIds.includes(d.parking)) e.push('Il parcheggio scelto non esiste più tra i punti della mappa');
+  (d.approachTrack || []).forEach((p, i) => {
+    if (!Array.isArray(p) || !isNum(p[0]) || !isNum(p[1]) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) e.push(`Sentiero di accesso: il punto ${i + 1} non è valido`);
+  });
   if (empty(d.name)) e.push('Manca il nome della via');
   if (!['multipitch', 'falesia'].includes(d.type)) e.push('Tipo non valido');
   if (empty(d.sector) || !sectorIds.includes(d.sector)) e.push('Scegli un settore valido');
