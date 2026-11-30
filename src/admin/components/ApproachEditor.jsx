@@ -8,7 +8,7 @@ import { buildRouteData } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { stringifyYaml } from '../lib/content.js';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
-import { approachInfo, buildGpx, formatDistance, haversine, mapyRouteUrl, parseGpx, simplifyTrack } from '../../lib/approach.js';
+import { approachInfo, buildGpx, formatDistance, haversine, mapyGpxUrl, mapyRouteUrl, parseGpx, simplifyTrack } from '../../lib/approach.js';
 
 const r5 = n => Math.round(n * 1e5) / 1e5;
 const pt = ll => [r5(ll.lat), r5(ll.lng)];
@@ -39,7 +39,7 @@ function insertPoint(map, s, p, parkingAt) {
   return out;
 }
 
-export function ApproachEditor({ store, save, setDirty, id, setToast }) {
+export function ApproachEditor({ store, save, setDirty, id, setToast, config }) {
   const entry = store.vie.find(r => r.id === id);
   const d0 = entry ? entry.data : {};
   const parkings = store.punti.filter(p => p.data.kind === 'parcheggio');
@@ -213,6 +213,9 @@ export function ApproachEditor({ store, save, setDirty, id, setToast }) {
     : 'Tocca la mappa nel punto esatto dell\'attacco della via, oppure trascina il segnaposto.';
   const distToParking = parkAt && st.attacco ? formatDistance(haversine(parkAt, st.attacco)) : null;
   const mapyUrl = parkAt && st.attacco ? mapyRouteUrl({ start: parkAt, end: st.attacco, track: st.track }) : null;
+  // Traccia esatta: Mapy.cz importa il file GPX pubblicato sul sito (solo se non ci sono modifiche da salvare)
+  const published = st.track.length > 0 && JSON.stringify(st) === initial.current && config?.siteUrl;
+  const mapyTrackUrl = published ? mapyGpxUrl(`${config.siteUrl}gpx/${entry.id}.gpx`) : null;
 
   return (
     <div class="max-w-7xl flex flex-col gap-4 pb-24 lg:pb-0">
@@ -291,12 +294,22 @@ export function ApproachEditor({ store, save, setDirty, id, setToast }) {
 
           <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col gap-2">
             <div class="text-sm font-extrabold text-emerald-900">Prova la navigazione</div>
+            {mapyTrackUrl && (
+              <a href={mapyTrackUrl} target="_blank" rel="noopener noreferrer" data-try-mapy-track class="text-center rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-3 py-2.5 no-underline">🥾 Sentiero esatto in Mapy.cz</a>
+            )}
             <div class="flex gap-2">
               {mapyUrl
-                ? <a href={mapyUrl} target="_blank" rel="noopener noreferrer" data-try-mapy class="flex-1 text-center rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-3 py-2.5 no-underline">🥾 Apri in Mapy.cz</a>
+                ? <a href={mapyUrl} target="_blank" rel="noopener noreferrer" data-try-mapy class={`flex-1 text-center rounded-xl font-bold text-sm px-3 py-2.5 no-underline ${mapyTrackUrl ? 'bg-white border border-emerald-300 text-emerald-900' : 'bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold'}`}>Percorso calcolato da Mapy.cz</a>
                 : <span class="flex-1 text-xs text-emerald-900">Scegli il parcheggio e l'attacco per provare il percorso in Mapy.cz.</span>}
               <Button onClick={downloadGpx} disabled={!st.track.length}>⬇ GPX</Button>
             </div>
+            <p class="text-xs text-emerald-900">
+              {st.track.length === 0
+                ? 'Con il sentiero disegnato, sul sito Mapy.cz apre la traccia esatta.'
+                : mapyTrackUrl
+                  ? 'Il sentiero esatto si apre dal file pubblicato sul sito: se hai appena salvato, aspetta che il sito si aggiorni (indicatore verde in alto). Serve l\'accesso con un account Mapy.cz.'
+                  : 'Salva e pubblica: poi qui e sul sito Mapy.cz aprirà il sentiero esatto. Il «percorso calcolato» invece segue i sentieri di Mapy.cz.'}
+            </p>
           </div>
         </aside>
       </div>
