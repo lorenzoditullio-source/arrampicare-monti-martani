@@ -1,20 +1,31 @@
 # Aggiornamenti automatici delle librerie: Dependabot apre una pull request,
 # i test del workflow verificano che nulla si rompa, poi decidi tu se unirla.
+# Vengono proposti solo aggiornamenti minori e correzioni: i salti di versione
+# principale (es. Astro 5 → 7) richiedono modifiche al codice e si fanno a mano.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
-      # Aggiornamenti minori raccolti in una sola pull request
+      # Tutti gli aggiornamenti raccolti in una sola pull request
       minori:
         update-types: [minor, patch]
     ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
       # La versione dei test è legata al browser installato: si aggiorna a mano
       - dependency-name: '@playwright/test'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      azioni:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
