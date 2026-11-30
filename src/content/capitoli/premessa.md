@@ -1,11 +1,11 @@
 ---
 ordine: 10
 icon: 📖
-title: 1. Premessa, Licenza e Crediti
-subtitle: Appunti di arrampicata v. 2.1 — Pubblico Dominio CC0
+title: Premessa, Licenza e Crediti
+subtitle: Appunti di arrampicata
 images:
   - src: ../../assets/foto/intestazione-guida.png
-    caption: Intestazione originale della guida Arrampicare nei Monti Martani
+    caption: Panoramica dei Monti Martani
 ---
 
 Questo opuscolo nasce dall'esigenza di raccogliere e divulgare le informazioni aggiornate sulle opportunità di arrampicata sportiva e alpinistica offerte dai Monti Martani, a nord di Terni.
