@@ -291,6 +291,32 @@ test('conflitto: una modifica fatta altrove non viene sovrascritta', async () =>
   expect(state.file(path)).not.toContain('Esposizione di prova');
 });
 
+test('settori: nuovo settore, eliminazione solo se non usato', async () => {
+  await page.goto('admin/#/settori');
+  await expect(page.getByRole('heading', { name: 'Settori', exact: true })).toBeVisible();
+  // un settore con vie collegate non si può eliminare
+  await expect(page.locator('section').filter({ hasText: 'schede ·' }).first().getByRole('button', { name: 'Elimina settore' })).toBeDisabled();
+  await page.click('button:has-text("Nuovo settore")');
+  const card = page.locator('section:has(h2:has-text("Nuovo settore"))');
+  await card.locator('label:has-text("Nome breve") input').fill('Rocca di Prova');
+  await card.locator('label:has-text("Nome completo") input').fill('Rocca di Prova (900 m)');
+  await card.locator('label:has-text("Esposizione") input').fill('Sud');
+  await card.locator('label:has-text("Avvicinamento") input').fill('10 min');
+  await card.locator('label:has-text("Parcheggio") input').fill('Piazzale di prova');
+  await saveAndWait(card.getByRole('button', { name: 'Crea settore' }));
+  const y = yamlOf('src/content/settori/rocca-di-prova.yaml');
+  expect(y.shortName).toBe('Rocca di Prova');
+  expect(state.file('src/content/settori/rocca-di-prova.yaml')).toMatch(/^# Settore/);
+  // il nuovo settore compare nel menu delle schede
+  await page.goto(`admin/#/vie/${routes[0].id}`);
+  await expect(page.locator('label:has-text("Settore") select option', { hasText: 'Rocca di Prova' })).toHaveCount(1);
+  // ed essendo vuoto si può eliminare
+  await page.goto('admin/#/settori');
+  const created = page.locator('section').filter({ has: page.locator('h2', { hasText: 'Rocca di Prova' }) });
+  await saveAndWait(created.getByRole('button', { name: 'Elimina settore' }));
+  expect(state.file('src/content/settori/rocca-di-prova.yaml')).toBeNull();
+});
+
 test('cambio password e nuovo accesso', async () => {
   await page.goto('admin/#/impostazioni');
   await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);

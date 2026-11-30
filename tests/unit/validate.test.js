@@ -5,7 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseYamlFile } from '../../src/admin/lib/content.js';
 import { validateRoute, validatePoint } from '../../src/admin/lib/validate.js';
 
-const sectors = ['penna-rocca', 'colle-zannuto', 'monte-eolo'];
+// Settori letti dai file: i test restano validi quando se ne aggiungono con l'editor
+const sectors = readdirSync(new URL('../../src/content/settori/', import.meta.url))
+  .filter(n => n.endsWith('.yaml')).map(n => n.replace('.yaml', ''));
 const vie = new URL('../../src/content/vie/', import.meta.url);
 const punti = new URL('../../src/content/punti/', import.meta.url);
 
@@ -24,7 +26,7 @@ test('tutti i punti della mappa superano i controlli', () => {
 });
 
 test('errori tipici vengono segnalati', () => {
-  const base = { ordine: 10, type: 'multipitch', sector: 'penna-rocca', sectorLabel: 'X', name: 'Via', gradeMax: '6a', difficultyLevel: 'facile', protectionCategory: 'sport', pitches: [{ num: 'L1', grade: '6a' }] };
+  const base = { ordine: 10, type: 'multipitch', sector: sectors[0], sectorLabel: 'X', name: 'Via', gradeMax: '6a', difficultyLevel: 'facile', protectionCategory: 'sport', pitches: [{ num: 'L1', grade: '6a' }] };
   assert.deepEqual(validateRoute(base, sectors), []);
   assert.ok(validateRoute({ ...base, name: '' }, sectors).some(e => /nome/.test(e)));
   assert.ok(validateRoute({ ...base, sector: 'penna-rocka' }, sectors).some(e => /settore/.test(e)));
