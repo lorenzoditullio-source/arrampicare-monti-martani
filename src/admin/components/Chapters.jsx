@@ -1,6 +1,8 @@
 // Capitoli introduttivi (Markdown con intestazione YAML).
 import { useMemo, useState } from 'preact/hooks';
-import { Button, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, TextArea, TextInput } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, TextArea, TextInput } from './ui.jsx';
+import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
+import { useRef } from 'preact/hooks';
 import { PhotoField } from './PhotoPicker.jsx';
 import { validateChapter } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyMarkdown } from '../lib/content.js';
@@ -47,6 +49,10 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(false);
   const [restored, setRestored] = useState(null);
+  const draftKey = `capitoli/${entry ? entry.id : 'nuovo'}`;
+  const initial = useRef(JSON.stringify({ data, body }));
+  const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, { data, body }));
+  useAutosave(draftKey, { data, body }, !savedDraft && JSON.stringify({ data, body }) !== initial.current);
   const live = useMemo(() => validateChapter(data), [data]);
 
   if (!entry && !creating) return <div><p class="mb-4">Questo capitolo non esiste.</p><LinkButton href="#/capitoli">Torna ai capitoli</LinkButton></div>;
@@ -76,6 +82,8 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
         }),
       });
       setRestored(null);
+      clearDraft(draftKey);
+      initial.current = JSON.stringify({ data, body });
       if (!entry) navigate(`#/capitoli/${cid}`, { force: true });
     } catch (e) {
       setErrors([e.message || String(e)]);
@@ -106,6 +114,13 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
         </div>
       </div>
       <ErrorList errors={errors.length ? errors : []} />
+      {savedDraft && (
+        <DraftBanner
+          draft={savedDraft}
+          onResume={() => { setData(savedDraft.value.data); setBody(savedDraft.value.body); setSavedDraft(null); setDirty(true); }}
+          onDiscard={() => { clearDraft(draftKey); setSavedDraft(null); }}
+        />
+      )}
       <Section title="Intestazione">
         <div class="grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[80px_minmax(0,1fr)_140px] gap-4">
           <Field label="Icona" hint="Un emoji"><TextInput value={data.icon} onInput={v => set({ icon: v })} maxLength={4} /></Field>

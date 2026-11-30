@@ -132,7 +132,60 @@ test('pubblicazione sostituita da un salvataggio successivo: non risulta fallita
   await expect(page.locator('h1')).toHaveText(routeWithPitches.data.name, { timeout: 60_000 });
 });
 
+test('avviso sulle condizioni salvato nella scheda', async () => {
+  const r = routeWithPitches;
+  await page.click('button:has-text("Aggiungi avviso")');
+  const box = page.locator('section:has(h2:has-text("Avvisi sulle condizioni"))');
+  await box.locator('label:has-text("Testo dell\'avviso") textarea').fill('Sentiero di avvicinamento franato, seguire la variante.');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.alerts).toHaveLength(1);
+  expect(y.alerts[0].level).toBe('attenzione');
+  expect(y.alerts[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura', async () => {
+  const r = routeWithPitches;
+  await page.locator('label:has-text("Materiale") input').fill('Bozza: 12 rinvii e cordini');
+  await page.waitForTimeout(900);
+  page.removeAllListeners('dialog');
+  page.on('dialog', d => d.accept());
+  await page.goto('about:blank');
+  await page.goto(`admin/#/vie/${r.id}`);
+  await expect(page.getByText("C'è una bozza non salvata")).toBeVisible({ timeout: 30_000 });
+  await page.click('button:has-text("Riprendi la bozza")');
+  await expect(page.locator('label:has-text("Materiale") input')).toHaveValue('Bozza: 12 rinvii e cordini');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(yamlOf(`src/content/vie/${r.id}.yaml`).gear).toBe('Bozza: 12 rinvii e cordini');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText(r.data.name, { timeout: 30_000 });
+  await expect(page.getByText("C'è una bozza non salvata")).toBeHidden();
+});
+
+test('scadenza della chiave: avviso 30 giorni prima', async () => {
+  const soon = new Date(Date.now() + 10 * 24 * 3600 * 1000);
+  state.tokenExpiration = soon.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+  await page.goto('admin/#/guida');
+  await page.reload();
+  await expect(page.getByText('La chiave GitHub scade')).toBeVisible({ timeout: 30_000 });
+  state.tokenExpiration = null;
+});
+
+test('copertina: email per le segnalazioni e link donazioni validati', async () => {
+  await page.goto('admin/#/guida');
+  await page.locator('label:has-text("Link per le donazioni") input').fill('paypal.me/esempio');
+  const before = state.count();
+  await page.locator('button:has-text("Salva e pubblica")').first().click();
+  await expect(page.getByText('deve iniziare con https://')).toBeVisible();
+  expect(state.count()).toBe(before);
+  await page.locator('label:has-text("Link per le donazioni") input').fill('https://paypal.me/esempio');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(yamlOf('src/content/guida/info.yaml').donationUrl).toBe('https://paypal.me/esempio');
+});
+
 test('validazione: senza nome non si salva', async () => {
+  await page.goto(`admin/#/vie/${routeWithPitches.id}`);
+  await expect(page.locator('h1')).toHaveText(routeWithPitches.data.name, { timeout: 30_000 });
   await page.locator('label:has-text("Nome della via") input').fill('');
   const before = state.count();
   await page.locator('button:has-text("Salva e pubblica")').first().click();

@@ -50,6 +50,7 @@ const inline = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
                     image={img.src}
                     caption={img.caption}
                     width={700}
+                    sizes="(min-width: 640px) 420px, 100vw"
                     class="bg-stone-50 rounded-2xl p-2 border border-stone-200"
                     imgClass="w-full h-44 object-contain rounded-xl bg-white"
                   />

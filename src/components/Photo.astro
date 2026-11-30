@@ -8,8 +8,10 @@ interface Props {
   image: ImageMetadata;
   caption?: string;
   alt?: string;
-  /** larghezza della versione mostrata nella pagina */
+  /** larghezza della versione predefinita (si generano anche una più piccola e una più grande) */
   width?: number;
+  /** larghezza con cui la foto appare nella pagina, per scegliere la versione giusta */
+  sizes?: string;
   class?: string;
   imgClass?: string;
   showCaption?: boolean;
@@ -23,6 +25,7 @@ const {
   caption = '',
   alt,
   width = 800,
+  sizes = '(min-width: 1024px) 460px, 100vw',
   class: className = '',
   imgClass = 'w-full h-auto',
   showCaption = true,
@@ -30,13 +33,20 @@ const {
   badge = false,
 } = Astro.props;
 
-const display = await getImage({ src: image, width: Math.min(width, image.width), format: 'webp', quality: 70 });
+// Tre larghezze (60%, 100%, 150%): il browser scarica quella adatta allo schermo.
+// La versione predefinita (src) è quella usata per il download offline; offline il
+// service worker sa servire anche una delle altre già salvate.
+const base = Math.min(width, image.width);
+const widths = [...new Set([Math.round(width * 0.6), width, Math.round(width * 1.5)].map(w => Math.min(w, image.width)))].sort((a, b) => a - b);
+const display = await getImage({ src: image, width: base, widths, sizes, format: 'webp', quality: 70 });
 const large = await getImage({ src: image, width: Math.min(1400, image.width), format: 'webp', quality: 72 });
 ---
 <figure class:list={['cursor-zoom-in group overflow-hidden', className]} data-lightbox={large.src} data-caption={caption} role="button" tabindex="0" aria-label={`Ingrandisci: ${caption || alt || 'foto'}`}>
   <div class="relative overflow-hidden rounded-xl">
     <img
       src={display.src}
+      srcset={display.srcSet.attribute}
+      sizes={sizes}
       width={display.attributes.width}
       height={display.attributes.height}
       alt={alt ?? caption}

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getGuide, getRoutes, getSectors, getChapters, getMapPoints, url, mapsDirectionsUrl } from '../lib/data.js';
+import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../lib/alerts.js';
 
 const guide = await getGuide();
 const routes = await getRoutes();
@@ -9,6 +10,20 @@ const chapters = await getChapters();
 const points = await getMapPoints();
 
 const multipitchCount = routes.filter(r => r.data.type === 'multipitch').length;
+// Avvisi ancora validi su tutte le vie, dal più recente
+const recentAlerts = routes
+  .flatMap(r => activeAlerts(r.data.alerts).map(a => ({ ...a, route: r })))
+  .sort((a, b) => new Date(b.date) - new Date(a.date))
+  .slice(0, 5);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: guide.title,
+  url: new URL(url(''), Astro.site).href,
+  inLanguage: 'it',
+  description: `Guida open source all'arrampicata nei ${guide.area}: ${routes.length} vie multipitch e falesie.`,
+  author: { '@type': 'Person', name: guide.author },
+};
 const cragsCount = routes.filter(r => r.data.type === 'falesia').length;
 
 // Dati per la mappa (letti dallo script lato browser)
@@ -35,7 +50,7 @@ const mapData = {
   }),
 };
 ---
-<Base active="home">
+<Base active="home" jsonLd={jsonLd}>
   <div class="fade-in pb-6">
     <section class="bg-stone-900 text-white px-5 sm:px-8 pt-6 pb-7 rounded-b-3xl md:rounded-3xl md:mt-5 md:mx-4 shadow-md">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
@@ -69,6 +84,23 @@ const mapData = {
         </div>
       </div>
     </section>
+
+    {recentAlerts.length > 0 && (
+      <section aria-labelledby="avvisi-title" class="px-4 pt-6">
+        <h2 id="avvisi-title" class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>
+        <div class="flex flex-col gap-2">
+          {recentAlerts.map(a => (
+            <a href={url(`via/${a.route.id}/`)} data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start no-underline hover:opacity-90', ALERT_LEVELS[a.level].box]}>
+              <span aria-hidden="true" class="text-base leading-none mt-0.5">{ALERT_LEVELS[a.level].icon}</span>
+              <span>
+                <span class="block text-[11px] font-extrabold uppercase tracking-wide">{a.route.data.name} · {formatDate(a.date)}</span>
+                <span class="block leading-relaxed">{a.text}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 px-4 pt-6">
       <div class="lg:col-span-5 space-y-6">

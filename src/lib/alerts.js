@@ -1,0 +1,20 @@
+// Avvisi sulle condizioni delle vie: stile per livello e filtro di quelli ancora validi.
+
+export const ALERT_LEVELS = {
+  info: { label: 'Informazione', icon: 'ℹ️', box: 'bg-blue-50 border-blue-200 text-blue-900', badge: 'bg-blue-50 text-blue-700' },
+  attenzione: { label: 'Attenzione', icon: '⚠️', box: 'bg-amber-50 border-amber-200 text-amber-900', badge: 'bg-amber-50 text-amber-800' },
+  chiusa: { label: 'Via chiusa / divieto', icon: '⛔', box: 'bg-rose-50 border-rose-200 text-rose-900', badge: 'bg-rose-50 text-rose-700' },
+};
+
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/** Avvisi non scaduti, dal più recente. "until" è l'ultimo giorno di validità. */
+export function activeAlerts(alerts = [], now = new Date()) {
+  const today = dayStart(now);
+  return alerts
+    .filter(a => !a.until || dayStart(new Date(a.until)) >= today)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+export const formatDate = d => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+export const isoDay = d => new Date(d).toISOString().slice(0, 10);

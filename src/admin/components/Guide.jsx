@@ -54,6 +54,26 @@ export function GuideEditor({ store, save, setDirty }) {
         </div>
       </Section>
       <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} />
+      <Section title="Segnalazioni, donazioni, statistiche e Google">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Email per le segnalazioni" hint="Riceve i messaggi del pulsante «Segnala un errore». Vuoto = pulsante nascosto.">
+            <TextInput value={data.contactEmail} onInput={v => set({ contactEmail: v.trim() })} type="email" />
+          </Field>
+          <Field label="Link per le donazioni" hint="Es. https://paypal.me/tuonome. Vuoto = pulsante «Sostieni la guida» nascosto.">
+            <TextInput value={data.donationUrl} onInput={v => set({ donationUrl: v.trim() })} type="url" />
+          </Field>
+          <Field label="Codice GoatCounter (statistiche)" hint="Il nome scelto su goatcounter.com, es. monti-martani. Vuoto = statistiche disattivate.">
+            <TextInput value={data.goatcounter} onInput={v => set({ goatcounter: v.trim().toLowerCase() })} />
+          </Field>
+          <Field label="Codice di verifica Google Search Console" hint="Solo il valore content del meta tag google-site-verification.">
+            <TextInput value={data.googleSiteVerification} onInput={v => set({ googleSiteVerification: v.trim() })} />
+          </Field>
+        </div>
+        {data.goatcounter && (
+          <p class="mt-3 text-sm"><a href={`https://${data.goatcounter}.goatcounter.com`} target="_blank" rel="noopener noreferrer" class="font-bold text-orange-800 underline">Apri le statistiche ↗</a></p>
+        )}
+      </Section>
+
       <Section title="Bibliografia e sitografia">
         <Repeater
           items={data.bibliography || []}

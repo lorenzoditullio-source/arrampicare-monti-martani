@@ -41,6 +41,14 @@ jobs:
       - name: Installa le dipendenze
         run: npm ci
 
+      # Le foto già ottimizzate nelle pubblicazioni precedenti non vengono rielaborate
+      - name: Cache delle foto ottimizzate
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: astro-img-${{ hashFiles('src/assets/foto/**', 'src/components/Photo.astro', 'src/pages/**/*.astro', 'package-lock.json') }}
+          restore-keys: astro-img-
+
       - id: pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
@@ -59,8 +67,20 @@ jobs:
       - name: Test unitari
         run: npm run test:unit
 
+      - name: Cache del browser per i test
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
+
       - name: Installa il browser per i test
-        run: npx playwright install --with-deps chromium
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Test nel browser (sito ed editor, GitHub simulato)
         run: npm run test:e2e

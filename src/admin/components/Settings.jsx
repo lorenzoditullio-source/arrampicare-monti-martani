@@ -6,7 +6,7 @@ import { PATHS } from '../lib/content.js';
 
 const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] min-h-[44px] focus:outline-none focus:border-orange-600';
 
-export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLogout, config }) {
+export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLogout, config, keyExpiry }) {
   const [current, setCurrent] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
@@ -56,6 +56,9 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
       </Section>
 
       <Section title="Chiave GitHub">
+        {keyExpiry && (
+          <p class="text-sm mb-3"><strong>Scadenza{keyExpiry.estimated ? ' stimata' : ''}:</strong> {keyExpiry.date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}{keyExpiry.days > 0 ? ` (tra ${keyExpiry.days} giorni)` : ' — scaduta'}. L'editor ti avvisa 30 giorni prima.</p>
+        )}
         <p class="text-sm text-stone-600 mb-3">Se la chiave è scaduta o pensi che la password sia stata scoperta: revoca la chiave su GitHub, creane una nuova e configura di nuovo l'accesso.</p>
         <div class="flex flex-wrap gap-2">
           <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl px-4 min-h-[44px] text-sm font-bold bg-white border border-stone-300 text-stone-700 no-underline">Le tue chiavi su GitHub <Icon d={icons.external} size={14} /></a>

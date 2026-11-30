@@ -17,6 +17,8 @@ const b64FromText = text => {
 
 export function createGitHub({ token, owner, repo, branch = 'main' }) {
   const base = `${API}/repos/${owner}/${repo}`;
+  // Scadenza della chiave, comunicata da GitHub in ogni risposta (se il browser può leggerla)
+  let tokenExpiration = null;
 
   async function request(path, { method = 'GET', body, accept = 'application/vnd.github+json', raw = false } = {}) {
     const res = await fetch(path.startsWith('http') ? path : `${base}${path}`, {
@@ -30,6 +32,11 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
     });
+    const exp = res.headers.get('github-authentication-token-expiration');
+    if (exp) {
+      const t = Date.parse(exp.replace(' UTC', 'Z').replace(' ', 'T'));
+      if (!isNaN(t)) tokenExpiration = new Date(t);
+    }
     if (!res.ok) {
       let msg = `GitHub ha risposto ${res.status}`;
       try { const j = await res.json(); if (j.message) msg += `: ${j.message}`; } catch { /* corpo non JSON */ }
@@ -44,6 +51,7 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
 
   return {
     owner, repo, branch,
+    get tokenExpiration() { return tokenExpiration; },
 
     /** Verifica la chiave e restituisce i permessi sul repository. */
     async checkAccess() {

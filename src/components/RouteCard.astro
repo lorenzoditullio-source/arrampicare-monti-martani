@@ -1,12 +1,16 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { gradeBadgeClass, url } from '../lib/data.js';
+import { ALERT_LEVELS, activeAlerts, isoDay } from '../lib/alerts.js';
+import { gradeIndex, exposureCardinals } from '../lib/grades.js';
 
 interface Props { route: CollectionEntry<'vie'> }
 const { route } = Astro.props;
 const r = route.data;
 const isCrag = r.type === 'falesia';
 const search = [r.name, r.sectorLabel, r.gradeMax, r.openers, r.summary].join(' ').toLowerCase();
+const alert = activeAlerts(r.alerts)[0];
+const grade = gradeIndex(r.gradeMax);
 ---
 <article
   data-route-card
@@ -16,6 +20,9 @@ const search = [r.name, r.sectorLabel, r.gradeMax, r.openers, r.summary].join(' 
   data-difficulty={r.difficultyLevel}
   data-protection={r.protectionCategory}
   data-search={search}
+  data-grade={grade ?? ''}
+  data-exposure={exposureCardinals(r.exposure).join(' ')}
+  data-alert={alert ? alert.level : undefined}
   class="relative bg-white hover:border-orange-400 rounded-2xl p-4 border border-stone-200 shadow-2xs transition flex flex-col justify-between"
 >
   <div>
@@ -27,6 +34,11 @@ const search = [r.name, r.sectorLabel, r.gradeMax, r.openers, r.summary].join(' 
       <!-- Il link copre tutta la scheda (after:absolute) -->
       <a href={url(`via/${route.id}/`)} class="after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:underline">{r.name}</a>
     </h2>
+    {alert && (
+      <p data-alert-until={alert.until ? isoDay(alert.until) : undefined} class:list={['text-[11px] font-bold rounded-lg px-2 py-1 mb-2 line-clamp-1', ALERT_LEVELS[alert.level].badge]}>
+        {ALERT_LEVELS[alert.level].icon} {alert.text}
+      </p>
+    )}
     <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-3">{r.summary}</p>
   </div>
 

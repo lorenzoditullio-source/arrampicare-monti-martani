@@ -29,3 +29,5 @@ export const apostropheCaption = (() => {
   }
   return null;
 })();
+
+export const guide = YAML.parse(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));

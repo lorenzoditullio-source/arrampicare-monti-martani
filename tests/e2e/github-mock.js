@@ -33,6 +33,8 @@ export function createGitHubMock() {
   const state = {
     /** Se true, la pubblicazione del prossimo commit risulterà annullata (sostituita) */
     cancelNextCommit: false,
+    /** Scadenza della chiave comunicata nelle risposte (stringa come quella di GitHub) */
+    tokenExpiration: null,
     get head() { return head; },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
     buffer(path) { return commits.get(head).files.get(path) || null; },
@@ -53,7 +55,11 @@ export function createGitHubMock() {
     const url = new URL(req.url());
     const method = req.method();
     const p = url.pathname.replace(/^\/repos\/[^/]+\/[^/]+/, '');
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const cors = {
+      'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*',
+      'access-control-expose-headers': 'github-authentication-token-expiration',
+      ...(state.tokenExpiration ? { 'github-authentication-token-expiration': state.tokenExpiration } : {}),
+    };
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (req.headers()['authorization'] !== `Bearer ${TEST_TOKEN}`) return json({ message: 'Bad credentials' }, 401);

@@ -209,6 +209,7 @@ export default function App({ config }) {
   }
 
   const ctx = { gh, store, setStore, save, navigate, setDirty, config, setToast };
+  const keyExpiry = tokenExpiryInfo(gh, access);
   const [section, id, sub] = route;
   let view;
   if (section === 'vie' && !id) view = <RoutesList {...ctx} />;
@@ -220,7 +221,7 @@ export default function App({ config }) {
   else if (section === 'settori') view = <SectorsEditor {...ctx} />;
   else if (section === 'guida') view = <GuideEditor {...ctx} />;
   else if (section === 'foto') view = <PhotoLibrary {...ctx} />;
-  else if (section === 'impostazioni') view = <Settings {...ctx} access={access} onAccessChange={setAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
+  else if (section === 'impostazioni') view = <Settings {...ctx} access={access} keyExpiry={keyExpiry} onAccessChange={setAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
   else view = <RoutesList {...ctx} />;
 
   return (
@@ -265,7 +266,20 @@ export default function App({ config }) {
             Ogni salvataggio viene controllato: se un dato è sbagliato il sito resta alla versione precedente.
           </div>
         </nav>
-        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24">{view}</main>
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24">
+          {keyExpiry && keyExpiry.days <= 30 && (
+            <div role="alert" class={`mb-5 rounded-2xl border p-4 text-sm flex flex-wrap items-center justify-between gap-3 ${keyExpiry.days <= 0 ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-amber-50 border-amber-200 text-amber-950'}`}>
+              <span>
+                {keyExpiry.days <= 0
+                  ? <><strong>La chiave GitHub è scaduta</strong>: l'editor non può più salvare.</>
+                  : <><strong>La chiave GitHub scade {keyExpiry.estimated ? 'circa ' : ''}il {keyExpiry.date.toLocaleDateString('it-IT')}</strong> (tra {keyExpiry.days} giorni).</>}
+                {' '}Creane una nuova e configurala da Impostazioni.
+              </span>
+              <a href="#/impostazioni" class="font-bold underline">Vai alle impostazioni</a>
+            </div>
+          )}
+          {view}
+        </main>
       </div>
 
       {toast && (
@@ -273,6 +287,18 @@ export default function App({ config }) {
       )}
     </div>
   );
+}
+
+/** Scadenza della chiave: dichiarata da GitHub o stimata (1 anno dalla configurazione). */
+export function tokenExpiryInfo(gh, access) {
+  let date = gh && gh.tokenExpiration;
+  let estimated = false;
+  if (!date && access && access.createdAt) {
+    date = new Date(new Date(access.createdAt).getTime() + 365 * 24 * 3600 * 1000);
+    estimated = true;
+  }
+  if (!date || isNaN(date)) return null;
+  return { date, estimated, days: Math.ceil((date - Date.now()) / (24 * 3600 * 1000)) };
 }
 
 function PublishBadge({ publish }) {

@@ -1,6 +1,7 @@
 // Editor dello schizzo di una via: tracciato a mano libera, soste, foto di sfondo.
 import { useRef, useState } from 'preact/hooks';
-import { Button, ErrorList, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
+import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { PhotoLibraryDialog, PhotoThumb } from './PhotoPicker.jsx';
 import { buildRouteData, routePhotoNames } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
@@ -30,6 +31,11 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [library, setLibrary] = useState(false);
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
+  const draftKey = `schizzo/${id}`;
+  const sketchState = { route, stations, photo };
+  const initial = useRef(JSON.stringify(sketchState));
+  const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, sketchState));
+  useAutosave(draftKey, sketchState, !savedDraft && JSON.stringify(sketchState) !== initial.current);
   const area = useRef(null);
 
   if (!entry || entry.data.type !== 'multipitch') {
@@ -161,6 +167,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
         photoNames: names,
         apply: s => ({ ...s, vie: s.vie.map(r => (r.id === entry.id ? { ...r, data } : r)) }),
       });
+      clearDraft(draftKey);
+      initial.current = JSON.stringify(sketchState);
     } catch (e) {
       setErrors([e.message || String(e)]);
     }
@@ -188,6 +196,13 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
         <Button variant="primary" onClick={doSave} disabled={busy}>{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
       </div>
       <ErrorList errors={errors} />
+      {savedDraft && (
+        <DraftBanner
+          draft={savedDraft}
+          onResume={() => { const v = savedDraft.value; setRoute(v.route || []); setStations(v.stations || []); setPhoto(v.photo || null); setSavedDraft(null); changed(); }}
+          onDiscard={() => { clearDraft(draftKey); setSavedDraft(null); }}
+        />
+      )}
 
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_520px] min-w-0 flex flex-col gap-3">
