@@ -3,7 +3,8 @@
 import { test, expect, devices } from '@playwright/test';
 import YAML from 'yaml';
 import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.js';
-import { routes, chapters, points, multipitch, routeWithPitches } from './content.js';
+import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes } from './content.js';
+import { cragStats } from '../../src/lib/crag.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -221,6 +222,27 @@ test('nuova via', async () => {
   expect(y.name).toBe('Spigolo di Prova E2E');
   expect(y.type).toBe('multipitch');
   await expect(page.getByText('/via/spigolo-di-prova-e2e/')).toBeVisible();
+});
+
+test('falesia: gradi calcolati dall\'elenco, senza grado massimo nel file', async () => {
+  const r = cragWithRoutes;
+  test.skip(!r, 'nessuna falesia con elenco vie');
+  const stats = cragStats(r.data.cragRoutes);
+  await page.goto(`admin/#/vie/${r.id}`);
+  await expect(page.locator('label:has-text("Grado max")')).toHaveCount(0);
+  await expect(page.locator('[data-grade-range]').first()).toContainText(stats.hardest.grade);
+  await expect(page.getByRole('heading', { name: 'Vie per grado' })).toBeVisible();
+  // Una nuova via più difficile allarga l'intervallo
+  await page.click('button:has-text("Aggiungi via")');
+  const last = page.locator('section:has(h2:has-text("Vie della falesia")) label:has-text("Nome") input').last();
+  await last.fill('Via di prova 9a');
+  await page.locator('section:has(h2:has-text("Vie della falesia")) label:has-text("Grado") input').last().fill('9a');
+  await expect(page.locator('[data-grade-range]').first()).toContainText('9a');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.gradeMax).toBeUndefined();
+  expect(y.gradeObbl).toBeUndefined();
+  expect(y.cragRoutes.at(-1)).toMatchObject({ name: 'Via di prova 9a', grade: '9a' });
 });
 
 test('schizzo: tracciato a mano libera, sosta e foto di sfondo', async () => {

@@ -2,13 +2,14 @@
 import Base from '../../layouts/Base.astro';
 import RouteCard from '../../components/RouteCard.astro';
 import { getRoutes, getSectors } from '../../lib/data.js';
-import { FRENCH_GRADES, gradeIndex } from '../../lib/grades.js';
+import { FRENCH_GRADES } from '../../lib/grades.js';
+import { gradeInfo } from '../../lib/crag.js';
 
 const routes = await getRoutes();
 const sectors = await getSectors();
 
 // Gradi presenti nella guida (per non proporre valori inutili)
-const present = routes.map(r => gradeIndex(r.data.gradeMax)).filter(g => g !== null);
+const present = routes.flatMap(r => { const g = gradeInfo(r.data); return [g.min, g.max]; }).filter(g => g !== null);
 const gradeOptions = FRENCH_GRADES.map((label, i) => ({ label, i })).filter(o => o.i >= Math.min(...present) && o.i <= Math.max(...present));
 const exposures = [['N', 'Nord'], ['E', 'Est — sole al mattino'], ['S', 'Sud — sole tutto il giorno'], ['O', 'Ovest — sole al pomeriggio']];
 

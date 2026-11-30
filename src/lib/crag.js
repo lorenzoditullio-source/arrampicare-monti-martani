@@ -1,0 +1,86 @@
+// Statistiche dell'elenco vie di una falesia: grado minimo e massimo,
+// numero di vie per grado e fasce di colore. Usato dal sito e dall'editor.
+import { FRENCH_GRADES, gradeIndex } from './grades.js';
+
+/** Indice usato per grafico e filtro di una via dell'elenco (null se senza grado) */
+export function cragRouteIndex(grade) {
+  const span = gradeSpan(grade);
+  return span ? span[1] : null;
+}
+
+// Fasce: verde fino al 5c, giallo 6a–7c+, rosso dall'8a
+// (colori verificati anche per chi distingue male i colori, su fondo chiaro e scuro)
+export const BANDS = [
+  { key: 'facile', label: 'Facile fino al 5c', short: 'Facile', color: '#15803d', upTo: '5c' },
+  { key: 'medio', label: 'Medio 6a–7c', short: 'Medio', color: '#ca8a04', upTo: '7c+' },
+  { key: 'difficile', label: 'Difficile dall’8a', short: 'Difficile', color: '#dc2626', upTo: '9a' },
+];
+
+/** Fascia di un indice della scala (vedi gradeIndex) */
+export function bandOf(index) {
+  if (index === null || index === undefined) return null;
+  return BANDS.find(b => index <= FRENCH_GRADES.indexOf(b.upTo)) || BANDS[BANDS.length - 1];
+}
+
+/**
+ * Indici minimo e massimo di un grado; "6b+/6c" → [6b+, 6c].
+ * Restituisce null se il grado non è leggibile (es. "Progetto").
+ */
+export function gradeSpan(grade) {
+  const parts = String(grade || '').split('/').map(gradeIndex).filter(i => i !== null);
+  if (!parts.length) return null;
+  return [Math.min(...parts), Math.max(...parts)];
+}
+
+/**
+ * @param {{name:string, grade:string, meters?:string, sectorTag?:string}[]} cragRoutes
+ * @returns {null | {
+ *   easiest, hardest, total, graded, mode,
+ *   bars: {grade:string, index:number, count:number, band}[],
+ *   bands: {key, label, color, count}[]
+ * }}
+ */
+export function cragStats(cragRoutes = []) {
+  const graded = cragRoutes
+    .map(r => ({ ...r, span: gradeSpan(r.grade) }))
+    .filter(r => r.span);
+  if (!graded.length) return null;
+  // Nel grafico un grado doppio conta nel più alto ("6b+/6c" → 6c), come per il grado massimo
+  for (const r of graded) r.index = r.span[1];
+  const lo = Math.min(...graded.map(r => r.span[0]));
+  const hi = Math.max(...graded.map(r => r.span[1]));
+  const easiest = graded.find(r => r.span[0] === lo);
+  const hardest = graded.find(r => r.span[1] === hi);
+  const counts = new Map();
+  for (const r of graded) counts.set(r.index, (counts.get(r.index) || 0) + 1);
+  const bars = [];
+  for (let i = lo; i <= hi; i++) bars.push({ grade: FRENCH_GRADES[i], index: i, count: counts.get(i) || 0, band: bandOf(i) });
+  const top = Math.max(...counts.values());
+  const modes = bars.filter(b => b.count === top).map(b => b.grade);
+  return {
+    easiest: { name: easiest.name, grade: easiest.grade, index: lo, band: bandOf(lo) },
+    hardest: { name: hardest.name, grade: hardest.grade, index: hi, band: bandOf(hi) },
+    total: cragRoutes.length,
+    graded: graded.length,
+    mode: { grades: modes, count: top },
+    bars,
+    bands: BANDS.map(b => ({ ...b, count: graded.filter(r => bandOf(r.index).key === b.key).length })),
+  };
+}
+
+/** Testo del grado di una falesia, es. "5a – 8a+" */
+export function rangeLabel(stats) {
+  if (!stats) return '';
+  return stats.easiest.grade === stats.hardest.grade ? stats.hardest.grade : `${stats.easiest.grade} – ${stats.hardest.grade}`;
+}
+
+/**
+ * Grado da mostrare per una scheda (via o falesia) e indici per i filtri.
+ * Falesia con elenco vie: dal più facile al più difficile. Altrimenti il grado massimo scritto.
+ */
+export function gradeInfo(d) {
+  const stats = d.type === 'falesia' ? cragStats(d.cragRoutes) : null;
+  if (stats) return { label: rangeLabel(stats), min: stats.easiest.index, max: stats.hardest.index, band: stats.hardest.band, stats };
+  const span = gradeSpan(d.gradeMax);
+  return { label: d.gradeMax || 'N.D.', min: span ? span[0] : null, max: span ? span[1] : null, band: span ? bandOf(span[1]) : null, stats: null };
+}

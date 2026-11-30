@@ -1,6 +1,7 @@
 // Elenco di vie e falesie con ricerca e filtri.
 import { useState } from 'preact/hooks';
 import { Icon, icons, LinkButton } from './ui.jsx';
+import { gradeInfo } from '../../lib/crag.js';
 
 export function gradeColors(grade) {
   const g = (grade || '').toLowerCase();
@@ -18,7 +19,7 @@ export function RoutesList({ store }) {
   const rows = store.vie.filter(r =>
     (type === 'all' || r.data.type === type) &&
     (sector === 'all' || r.data.sector === sector) &&
-    (!q.trim() || `${r.data.name} ${r.data.sectorLabel} ${r.data.gradeMax}`.toLowerCase().includes(q.trim().toLowerCase())),
+    (!q.trim() || `${r.data.name} ${r.data.sectorLabel} ${gradeInfo(r.data).label}`.toLowerCase().includes(q.trim().toLowerCase())),
   );
 
   return (
@@ -63,7 +64,7 @@ export function RoutesList({ store }) {
               <span class="hidden md:block font-mono text-xs text-stone-500">{d.ordine}</span>
               <span class="font-bold truncate">{d.name}</span>
               <span class="hidden md:block text-sm text-stone-600 truncate">{sectorName[d.sector] || d.sector}</span>
-              <span><span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border ${gradeColors(d.gradeMax)}`}>{d.gradeMax}</span></span>
+              <span><span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border whitespace-nowrap ${crag ? 'bg-stone-50 text-stone-800 border-stone-200' : gradeColors(d.gradeMax)}`}>{gradeInfo(d).label}</span></span>
               <span class="hidden md:block"><span class={`text-xs font-bold px-2 py-0.5 rounded-lg ${crag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-800'}`}>{crag ? 'Falesia' : 'Multipitch'}</span></span>
               <span class="hidden md:block text-sm text-stone-600">{crag ? `${(d.cragRoutes || []).length} vie` : (d.pitches || []).length}</span>
               <span class="hidden md:block text-stone-400"><Icon d={icons.chevron} size={16} /></span>

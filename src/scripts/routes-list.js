@@ -42,9 +42,11 @@ export function initRoutesList() {
   if (advanced && advancedActive()) advanced.open = true;
 
   const matchesAdvanced = card => {
+    // Una falesia va bene se ha almeno una via nell'intervallo scelto
     const g = num(card.dataset.grade);
+    const gLow = num(card.dataset.gradeMin) ?? g;
     if (state.gmin !== null && (g === null || g < state.gmin)) return false;
-    if (state.gmax !== null && (g === null || g > state.gmax)) return false;
+    if (state.gmax !== null && (gLow === null || gLow > state.gmax)) return false;
     if (state.exp.length) {
       const cardExp = (card.dataset.exposure || '').split(' ');
       if (!state.exp.some(e => cardExp.includes(e))) return false;

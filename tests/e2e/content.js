@@ -2,6 +2,7 @@
 // e continuano a funzionare quando si aggiungono o modificano contenuti con l'editor.
 import { readdirSync, readFileSync } from 'node:fs';
 import YAML from 'yaml';
+import { cragStats } from '../../src/lib/crag.js';
 
 const dir = name => new URL(`../../src/content/${name}/`, import.meta.url);
 const load = (name, ext) => readdirSync(dir(name))
@@ -29,5 +30,8 @@ export const apostropheCaption = (() => {
   }
   return null;
 })();
+
+/** Una falesia con l'elenco vie e gradi leggibili (per il grafico "Vie per grado") */
+export const cragWithRoutes = routes.find(r => r.data.type === 'falesia' && cragStats(r.data.cragRoutes));
 
 export const guide = YAML.parse(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));

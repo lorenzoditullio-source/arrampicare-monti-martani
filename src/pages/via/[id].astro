@@ -7,6 +7,7 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/da
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide } from '../../lib/data.js';
+import { gradeInfo, cragRouteIndex, bandOf } from '../../lib/crag.js';
 
 export const getStaticPaths = (async () => {
   const routes = await getRoutes();
@@ -30,6 +31,13 @@ const sketch = r.type === 'multipitch' ? {
     : null,
 } : null;
 const alerts = activeAlerts(r.alerts);
+// Grado: per le falesie dal più facile al più difficile, calcolato dall'elenco vie
+const grade = gradeInfo(r);
+const crag = grade.stats;
+const barMax = crag ? Math.max(...crag.bars.map(b => b.count)) : 0;
+// Grado di una via dell'elenco per grafico e filtro ("6b+/6c" conta come 6c)
+const cragIndex = cr => cragRouteIndex(cr.grade) ?? '';
+const cragBand = cr => (cragIndex(cr) === '' ? null : bandOf(cragIndex(cr)));
 const guide = await getGuide();
 
 // Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
@@ -52,21 +60,23 @@ const jsonLd = {
   ...(hasGps ? { geo: { '@type': 'GeoCoordinates', latitude: r.gps.lat, longitude: r.gps.lng } } : {}),
   containedInPlace: { '@type': 'Place', name: `${r.sectorLabel}, ${guide.area}` },
   additionalProperty: [
-    { '@type': 'PropertyValue', name: 'Grado massimo', value: r.gradeMax },
+    crag
+      ? { '@type': 'PropertyValue', name: 'Gradi', value: grade.label }
+      : { '@type': 'PropertyValue', name: 'Grado massimo', value: grade.label },
     { '@type': 'PropertyValue', name: 'Tipo', value: isCrag ? 'Falesia' : 'Via multipitch' },
     ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: r.length }] : []),
   ],
 };
 const facts = isCrag
-  ? [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
+  ? [[crag ? 'Vie' : 'Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
   : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
 ---
-<Base title={`${r.name} (${r.gradeMax})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>
+<Base title={`${r.name} (${grade.label})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>
   <div class="fade-in px-4 pt-4 pb-10">
     <div class="flex items-center justify-between gap-2 mb-4">
       <a href={url(`vie/?settore=${r.sector.id}`)} class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs">← Elenco vie</a>
       <div class="flex items-center gap-2">
-        <button type="button" data-share data-share-title={r.name} data-share-text={`${r.name} (${r.gradeMax}) — Monti Martani`} title="Condividi il link a questa scheda" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs">
+        <button type="button" data-share data-share-title={r.name} data-share-text={`${r.name} (${grade.label}) — Monti Martani`} title="Condividi il link a questa scheda" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
@@ -104,11 +114,32 @@ const facts = isCrag
     <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs mb-5">
       <div class="flex flex-wrap items-center gap-2 mb-2">
         <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{r.sectorLabel}</span>
-        <span class:list={['font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border', gradeBadgeClass(r.gradeMax)]}>
-          Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}
-        </span>
+        {r.type === 'multipitch' ? (
+          <span class:list={['font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border', gradeBadgeClass(r.gradeMax)]}>
+            Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}
+          </span>
+        ) : !crag && (
+          <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border bg-stone-50 text-stone-700 border-stone-200">{grade.label}</span>
+        )}
       </div>
       <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight mb-1">{r.name}</h1>
+      {crag && (
+        <div data-crag-range class="mb-3">
+          <div class="flex flex-wrap items-center gap-2 my-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Gradi</span>
+            <span class:list={['inline-flex items-center gap-1.5 font-mono text-sm font-extrabold px-2.5 py-0.5 rounded-lg band-badge', `band-${crag.easiest.band.key}`]}>
+              <span class="w-2 h-2 rounded-full band-dot" aria-hidden="true"></span>{crag.easiest.grade}
+            </span>
+            {crag.easiest.index !== crag.hardest.index && (<>
+              <span class="text-stone-400 font-bold" aria-label="fino a">→</span>
+              <span class:list={['inline-flex items-center gap-1.5 font-mono text-sm font-extrabold px-2.5 py-0.5 rounded-lg band-badge', `band-${crag.hardest.band.key}`]}>
+                <span class="w-2 h-2 rounded-full band-dot" aria-hidden="true"></span>{crag.hardest.grade}
+              </span>
+            </>)}
+          </div>
+          <p class="text-xs text-stone-600">Dalla più facile, <strong class="text-stone-900">{crag.easiest.name}</strong>, alla più difficile, <strong class="text-stone-900">{crag.hardest.name}</strong>.</p>
+        </div>
+      )}
       {r.openers && <p class="text-xs text-stone-500 mb-3">Apritori / Attrezzatori: <strong class="text-stone-700">{r.openers}</strong></p>}
       {r.summary && <p class="text-xs sm:text-sm text-stone-700 leading-relaxed mb-4">{r.summary}</p>}
       <dl class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
@@ -206,8 +237,50 @@ const facts = isCrag
 
       <div class="lg:col-span-7">
         {r.type === 'falesia' ? (
+          <div class="space-y-4">
+          {crag && (
+            <section data-grade-chart aria-labelledby="grade-chart-title" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <h2 id="grade-chart-title" class="text-base font-extrabold text-stone-900">Vie per grado</h2>
+                <span class="text-[11px] text-stone-500">Tocca una barra per filtrare l'elenco</span>
+              </div>
+              <ul class="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-xs text-stone-700">
+                {crag.bands.map(b => (
+                  <li class:list={['inline-flex items-center gap-1.5', `band-${b.key}`]}><span class="w-2.5 h-2.5 rounded-sm band-dot" aria-hidden="true"></span>{b.label} <strong class="text-stone-900">{b.count}</strong></li>
+                ))}
+              </ul>
+              <div role="group" aria-label="Numero di vie per grado" class="flex items-end gap-0.5 h-44 border-b border-stone-300 pt-2">
+                {crag.bars.map(b => (
+                  <button
+                    type="button"
+                    data-grade-bar={b.index}
+                    data-grade-label={b.grade}
+                    disabled={b.count === 0}
+                    aria-pressed="false"
+                    aria-label={`${b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
+                    title={`${b.grade}: ${b.count} ${b.count === 1 ? 'via' : 'vie'}`}
+                    class:list={['grade-bar-btn flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-0.5 sm:px-0.5 transition-opacity', b.count ? 'cursor-pointer' : 'cursor-default', `band-${b.band.key}`]}
+                  >
+                    <span class="text-[10px] font-bold text-stone-700">{b.count || ''}</span>
+                    <span class:list={['w-full rounded-t', b.count ? 'grade-bar' : 'grade-bar-empty']} style={`height:${b.count ? Math.max(6, Math.round((b.count / barMax) * 128)) : 2}px`}></span>
+                  </button>
+                ))}
+              </div>
+              <div class="flex gap-0.5 mt-1" aria-hidden="true">
+                {crag.bars.map(b => <span class="flex-1 min-w-0 text-center font-mono text-[9px] sm:text-[11px] font-semibold text-stone-600 whitespace-nowrap">{b.grade}</span>)}
+              </div>
+              <p class="mt-3 text-[11px] text-stone-500 leading-relaxed">
+                {crag.mode.count > 1 && <>Grado più frequente: <strong class="text-stone-900">{crag.mode.grades.join(', ')}</strong> ({crag.mode.count} vie). </>}
+                {crag.graded < crag.total && <>{crag.total - crag.graded} {crag.total - crag.graded === 1 ? 'via senza grado (es. progetto) non è contata' : 'vie senza grado (es. progetti) non sono contate'}. </>}
+                I gradi doppi (es. 6b+/6c) contano nel più alto.
+              </p>
+            </section>
+          )}
           <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
-            <h2 class="text-base font-extrabold text-stone-900 mb-3">Elenco Vie della Falesia ({r.cragRoutes.length})</h2>
+            <div class="flex items-center justify-between gap-2 mb-3 min-h-9">
+              <h2 class="text-base font-extrabold text-stone-900"><span data-crag-title data-title-all={`Elenco Vie della Falesia (${r.cragRoutes.length})`}>Elenco Vie della Falesia ({r.cragRoutes.length})</span></h2>
+              <button type="button" data-crag-clear hidden class="text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2">✕ Tutte le vie</button>
+            </div>
             {r.cragRoutes.length === 0 ? (
               <p class="text-xs text-stone-500">Nessun singolo tiro tabellato per questa area.</p>
             ) : (
@@ -220,12 +293,14 @@ const facts = isCrag
                   </thead>
                   <tbody class="divide-y divide-stone-100">
                     {r.cragRoutes.map(cr => (
-                      <tr class="hover:bg-stone-50">
+                      <tr class="hover:bg-stone-50" data-crag-row={cragIndex(cr)}>
                         <td class="py-2.5 pr-2">
                           <div class="font-bold text-stone-900">{cr.name}</div>
                           {cr.sectorTag && <div class="text-[10px] text-stone-400">{cr.sectorTag}</div>}
                         </td>
-                        <td class="py-2.5 px-2"><span class:list={['font-mono font-bold px-2 py-0.5 rounded border', gradeBadgeClass(cr.grade)]}>{cr.grade}</span></td>
+                        <td class="py-2.5 px-2">{cragBand(cr)
+                          ? <span class:list={['inline-flex items-center gap-1 font-mono font-bold px-2 py-0.5 rounded-md band-badge whitespace-nowrap', `band-${cragBand(cr).key}`]}><span class="w-1.5 h-1.5 rounded-full band-dot" aria-hidden="true"></span>{cr.grade}</span>
+                          : <span class="font-mono font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">{cr.grade}</span>}</td>
                         <td class="py-2.5 px-2 text-stone-500">{cr.meters || '-'}</td>
                         <td class="py-2.5 pl-2 text-right font-mono text-amber-600 font-bold">{cr.stars}</td>
                       </tr>
@@ -234,6 +309,7 @@ const facts = isCrag
                 </table>
               </div>
             )}
+          </div>
           </div>
         ) : (
           <div class="space-y-2.5">
@@ -287,6 +363,7 @@ const facts = isCrag
 </Base>
 
 <script>
-  import { initRouteDetail } from '../../scripts/route-detail.js';
+  import { initRouteDetail, initGradeChart } from '../../scripts/route-detail.js';
   initRouteDetail();
+  initGradeChart();
 </script>

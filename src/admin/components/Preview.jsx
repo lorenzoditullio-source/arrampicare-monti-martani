@@ -8,6 +8,8 @@ import { PhotoThumb } from './PhotoPicker.jsx';
 import { SketchPreview } from './RouteEditor.jsx';
 import { gradeColors } from './RoutesList.jsx';
 import { photoName } from '../lib/content.js';
+import { cragStats } from '../../lib/crag.js';
+import { GradeChart, GradeRange } from './GradeChart.jsx';
 
 function PreviewDialog({ title, onClose, children }) {
   const [width, setWidth] = useState('phone');
@@ -45,7 +47,7 @@ const Badge = ({ grade, children }) => (
 export function RoutePreviewDialog({ gh, data: r, onClose }) {
   const crag = r.type === 'falesia';
   const facts = crag
-    ? [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
+    ? [[cragStats(r.cragRoutes) ? 'Vie' : 'Sviluppo', r.length], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
     : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
   const hasGps = typeof r.gps?.lat === 'number' && typeof r.gps?.lng === 'number';
   const [openPitch, setOpenPitch] = useState(0);
@@ -59,9 +61,12 @@ export function RoutePreviewDialog({ gh, data: r, onClose }) {
             <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 mb-5">
               <div class="flex flex-wrap items-center gap-2 mb-2">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{r.sectorLabel}</span>
-                <Badge grade={r.gradeMax}>Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}</Badge>
+                {crag
+                  ? !cragStats(r.cragRoutes) && <Badge grade="">{r.gradeMax || 'N.D.'}</Badge>
+                  : <Badge grade={r.gradeMax}>Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}</Badge>}
               </div>
               <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mb-1">{r.name}</h1>
+              {crag && cragStats(r.cragRoutes) && <div class="my-2"><GradeRange stats={cragStats(r.cragRoutes)} /></div>}
               {r.openers && <p class="text-xs text-stone-500 mb-3">Apritori / Attrezzatori: <strong class="text-stone-700">{r.openers}</strong></p>}
               {r.summary && <p class="text-sm text-stone-700 leading-relaxed mb-4">{r.summary}</p>}
               <dl class={`grid gap-2.5 text-xs ${wide ? 'grid-cols-4' : 'grid-cols-2'}`}>
@@ -129,6 +134,12 @@ export function RoutePreviewDialog({ gh, data: r, onClose }) {
               <div class={wide ? 'col-span-7' : ''}>
                 {crag ? (
                   <div class="bg-white rounded-3xl p-5 border border-stone-200">
+                    {cragStats(r.cragRoutes) && (
+                      <div class="mb-5 pb-4 border-b border-stone-100">
+                        <h2 class="text-base font-extrabold mb-2">Vie per grado</h2>
+                        <GradeChart cragRoutes={r.cragRoutes} />
+                      </div>
+                    )}
                     <h2 class="text-base font-extrabold mb-3">Elenco Vie della Falesia ({(r.cragRoutes || []).length})</h2>
                     <table class="w-full text-left text-xs">
                       <thead><tr class="border-b border-stone-200 text-[10px] font-bold uppercase text-stone-400"><th class="py-2 pr-2">Via</th><th class="py-2 px-2">Grado</th><th class="py-2 px-2">Metri</th><th class="py-2 pl-2 text-right">Bellezza</th></tr></thead>

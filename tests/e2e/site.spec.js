@@ -1,7 +1,11 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
-import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide } from './content.js';
+import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
+import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
+
+// Una scheda è nell'intervallo se ha almeno un grado tra min e max (le falesie hanno un intervallo)
+const inRange = (d, min, max) => { const g = gradeInfo(d); return g.max !== null && g.max >= min && g.min <= max; };
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 test.use({ ...iphone });
@@ -133,7 +137,7 @@ test('tema scuro: selettore automatico → scuro → chiaro, ricordato', async (
 
 test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ page }) => {
   const min = gradeIndex('6a'), max = gradeIndex('6c+');
-  const expected = routes.filter(r => { const g = gradeIndex(r.data.gradeMax); return g !== null && g >= min && g <= max; }).length;
+  const expected = routes.filter(r => inRange(r.data, min, max)).length;
   await page.goto('vie/');
   await page.locator('#advanced-filters summary').click();
   await page.selectOption('#grade-min', String(min));
@@ -142,13 +146,34 @@ test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ pag
   await expect(visible).toHaveCount(expected);
   await expect(page).toHaveURL(new RegExp(`gmin=${min}&gmax=${max}`));
   await page.click('[data-exposure-filter="O"]');
-  const withWest = routes.filter(r => { const g = gradeIndex(r.data.gradeMax); return g !== null && g >= min && g <= max && /ovest/i.test(r.data.exposure); }).length;
+  const withWest = routes.filter(r => inRange(r.data, min, max) && /ovest/i.test(r.data.exposure)).length;
   await expect(visible).toHaveCount(withWest);
   await page.reload();
   await expect(visible).toHaveCount(withWest);
   await expect(page.locator('#advanced-count')).toContainText('attivi');
   await page.click('#advanced-reset');
   await expect(visible).toHaveCount(routes.length);
+});
+
+test('falesia: gradi dalla più facile alla più difficile e grafico che filtra l\'elenco', async ({ page }) => {
+  test.skip(!cragWithRoutes, 'nessuna falesia con elenco vie');
+  const r = cragWithRoutes;
+  const stats = cragStats(r.data.cragRoutes);
+  await page.goto(`via/${r.id}/`);
+  await expect(page).toHaveTitle(`${r.data.name} (${rangeLabel(stats)}) — Monti Martani`);
+  await expect(page.locator('[data-crag-range]')).toContainText(stats.easiest.name);
+  await expect(page.locator('[data-crag-range]')).toContainText(stats.hardest.name);
+  await expect(page.locator('[data-grade-bar]')).toHaveCount(stats.bars.length);
+  const rows = page.locator('[data-crag-row]:visible');
+  await expect(rows).toHaveCount(r.data.cragRoutes.length);
+  const bar = stats.bars.find(b => b.count > 0);
+  await page.locator(`[data-grade-bar="${bar.index}"]`).click();
+  await expect(page.locator(`[data-grade-bar="${bar.index}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(bar.count);
+  await expect(page.locator('[data-crag-title]')).toHaveText(`Vie di ${bar.grade} (${bar.count})`);
+  await page.click('[data-crag-clear]');
+  await expect(rows).toHaveCount(r.data.cragRoutes.length);
+  await expect(page.locator('[data-crag-clear]')).toBeHidden();
 });
 
 test('segnalazioni, condivisione e Google', async ({ page, request }) => {
