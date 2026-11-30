@@ -1,7 +1,7 @@
 ---
 ordine: 40
 icon: 🦅
-title: 1.3 Curiosità, Aneddoti e Tutela
+title: Curiosità, Aneddoti e Tutela
 subtitle: Lo scoiattolo di Monte Eolo, il falchetto e il chiodo fantasma
 images:
   - src: ../../assets/foto/anello-di-ferro-anni-80.jpg
