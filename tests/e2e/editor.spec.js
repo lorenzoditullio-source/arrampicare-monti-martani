@@ -269,6 +269,8 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   await page.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.3);
   await expect(page.locator('[data-try-mapy]')).toHaveAttribute('href', /^https:\/\/mapy\.com\/fnc\/v1\/route\?/);
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  // Dopo il salvataggio: il sentiero esatto si apre in Mapy.cz dal file GPX pubblicato
+  await expect(page.locator('[data-try-mapy-track]')).toHaveAttribute('href', new RegExp(`^https://mapy\\.com/fnc/v1/gpx\\?url=https%3A%2F%2F.+gpx%2F${r.id}\\.gpx$`));
   let y = yamlOf(`src/content/vie/${r.id}.yaml`);
   expect(y.approachTrack).toHaveLength(3);
   expect(y.approachTime).toBe('15 min');

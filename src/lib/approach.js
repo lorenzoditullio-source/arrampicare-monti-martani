@@ -107,15 +107,25 @@ export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = []
 }
 
 /**
- * Link a Mapy.com: percorso a piedi dal parcheggio all'attacco passando per i punti del sentiero.
- * Mapy.com accetta al massimo 15 punti intermedi: se sono di più se ne prende uno ogni tanto.
+ * Link a Mapy.com che importa e mostra un file GPX pubblicato (la traccia esatta, punto per punto).
+ * Documentazione: developer.mapy.com → Mapy.cz URL → /gpx. Serve l'accesso con un account Mapy.com.
  */
-export function mapyRouteUrl({ start, end, track = [] }) {
+export function mapyGpxUrl(gpxUrl) {
+  return `https://mapy.com/fnc/v1/gpx?url=${encodeURIComponent(gpxUrl)}`;
+}
+
+/**
+ * Link a Mapy.com: percorso a piedi calcolato da Mapy.com dal parcheggio all'attacco, passando
+ * per i punti del sentiero (max 15). Segue i sentieri di Mapy.com, non la linea disegnata.
+ * Con navigate=true l'app avvia subito la navigazione (app dal 2024 in poi).
+ */
+export function mapyRouteUrl({ start, end, track = [], navigate = false }) {
   const ll = p => `${round5(p[1])},${round5(p[0])}`; // Mapy.com vuole longitudine,latitudine
   const step = Math.ceil(track.length / 15) || 1;
   const waypoints = track.filter((_, i) => i % step === 0).slice(0, 15);
   const q = new URLSearchParams({ mapset: 'outdoor', routeType: 'foot_hiking', start: ll(start), end: ll(end) });
   if (waypoints.length) q.set('waypoints', waypoints.map(ll).join(';'));
+  if (navigate) q.set('navigate', 'true');
   return `https://mapy.com/fnc/v1/route?${q.toString().replace(/%2C/g, ',').replace(/%3B/g, ';')}`;
 }
 
@@ -142,7 +152,7 @@ export function approachInfo({ gps = {}, parking = null, track = [], points = []
     track,
     line,
     distance: hasTrack ? pathLength(line) : null,
-    // Mapy.com: serve sapere da dove partire e dove arrivare davvero
-    mapyUrl: park && precise ? mapyRouteUrl({ start: park, end: attacco, track }) : null,
+    // Mapy.com, percorso calcolato: serve sapere da dove partire e dove arrivare davvero
+    mapyUrl: park && precise ? mapyRouteUrl({ start: park, end: attacco, track, navigate: true }) : null,
   };
 }

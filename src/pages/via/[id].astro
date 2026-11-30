@@ -7,7 +7,7 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/da
 import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
-import { formatDistance } from '../../lib/approach.js';
+import { formatDistance, mapyGpxUrl } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength } from '../../lib/crag.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 
@@ -41,6 +41,9 @@ const approachMap = approach.show ? {
   precise: approach.precise,
   line: approach.line,
 } : null;
+// Con il sentiero disegnato Mapy.cz importa il file GPX pubblicato: segue la traccia esatta
+const gpxHref = url(`gpx/${route.id}.gpx`);
+const mapyTrackUrl = approach.line.length > 1 ? mapyGpxUrl(new URL(gpxHref, Astro.site).href) : null;
 const approachStats = [
   approach.distance !== null && ['Distanza', formatDistance(approach.distance)],
   r.approachTime && ['Tempo', r.approachTime],
@@ -299,20 +302,29 @@ const facts = isCrag
                 )}
               </div>
             )}
-            {(approach.mapyUrl || approach.parking || approach.line.length > 0) && (
+            {(mapyTrackUrl || approach.mapyUrl || approach.parking || approach.line.length > 0) && (
               <div class="mt-3 flex flex-col gap-2">
-                {approach.mapyUrl && (
-                  <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Naviga il sentiero con Mapy.cz</a>
+                {mapyTrackUrl ? (
+                  <a href={mapyTrackUrl} data-approach-mapy-track target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Apri il sentiero in Mapy.cz</a>
+                ) : approach.mapyUrl && (
+                  <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Naviga fino all'attacco con Mapy.cz</a>
                 )}
                 <div class="grid grid-cols-2 gap-2">
                   {approach.parking && (
                     <a href={mapsDirectionsUrl(approach.parking.at[0], approach.parking.at[1])} data-approach-parking target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">🚗 Al parcheggio {approach.parking.code}</a>
                   )}
                   {approach.line.length > 0 && (
-                    <a href={url(`gpx/${route.id}.gpx`)} download={`${route.id}-avvicinamento.gpx`} data-approach-gpx class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">⬇ Traccia GPX</a>
+                    <a href={gpxHref} download={`${route.id}-avvicinamento.gpx`} data-approach-gpx class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">⬇ Traccia GPX</a>
                   )}
                 </div>
-                {approach.mapyUrl && <p class="text-[11px] text-stone-500 leading-relaxed">Mapy.cz apre il percorso a piedi dal parcheggio all'attacco (anche offline, se hai scaricato la zona nell'app).{approach.line.length > 0 && ' La traccia GPX è il sentiero esatto, da aprire in qualsiasi app.'}</p>}
+                {mapyTrackUrl ? (
+                  <p class="text-[11px] text-stone-500 leading-relaxed">
+                    Mapy.cz importa il sentiero esatto disegnato qui (serve l'accesso con un account Mapy.cz, gratuito).
+                    {approach.mapyUrl && <> Senza account: <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-800 underline">percorso calcolato da Mapy.cz</a>, che segue i suoi sentieri.</>}
+                  </p>
+                ) : approach.mapyUrl && (
+                  <p class="text-[11px] text-stone-500 leading-relaxed">Mapy.cz calcola il percorso a piedi dal parcheggio all'attacco sui suoi sentieri (anche offline, se hai scaricato la zona nell'app).</p>
+                )}
               </div>
             )}
           </div>

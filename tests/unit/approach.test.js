@@ -1,7 +1,7 @@
 // Avvicinamento: distanza, semplificazione, GPX, link Mapy.com, cosa mostrare
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { haversine, pathLength, formatDistance, simplifyTrack, parseGpx, buildGpx, mapyRouteUrl, approachInfo } from '../../src/lib/approach.js';
+import { haversine, pathLength, formatDistance, simplifyTrack, parseGpx, buildGpx, mapyRouteUrl, mapyGpxUrl, approachInfo } from '../../src/lib/approach.js';
 
 test('distanze', () => {
   const d = haversine([42.6, 12.6221], [42.6016, 12.6241]);
@@ -40,6 +40,15 @@ test('link Mapy.com: longitudine,latitudine e al massimo 15 punti intermedi', ()
   assert.equal(u.searchParams.get('routeType'), 'foot_hiking');
   assert.ok(u.searchParams.get('waypoints').split(';').length <= 15);
   assert.ok(!new URL(mapyRouteUrl({ start: [42.6, 12.6], end: [42.61, 12.61] })).searchParams.has('waypoints'));
+  assert.equal(new URL(mapyRouteUrl({ start: [42.6, 12.6], end: [42.61, 12.61], navigate: true })).searchParams.get('navigate'), 'true');
+});
+
+test('link Mapy.com per importare la traccia GPX esatta', () => {
+  const gpx = 'https://esempio.github.io/guida/gpx/assalto-rocca.gpx';
+  const u = new URL(mapyGpxUrl(gpx));
+  assert.equal(u.origin + u.pathname, 'https://mapy.com/fnc/v1/gpx');
+  assert.equal(u.searchParams.get('url'), gpx);
+  assert.match(mapyGpxUrl(gpx), /url=https%3A%2F%2Fesempio/);
 });
 
 test('attacco preciso solo se non coincide con un punto della mappa generale', () => {
