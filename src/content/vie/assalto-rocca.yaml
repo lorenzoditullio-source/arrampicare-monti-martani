@@ -48,44 +48,54 @@ approachTrack:
     - 12.62579
 sketchParts:
   - photo:
-      src: ../../assets/foto/la-rocca-panoramica-vie.jpg
-      zoom: 1
-      ox: 0
-      oy: 0
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 2.11
+      ox: 55.5
+      oy: -27.14
     route:
-      - - 97
-        - 137
-      - - 102
-        - 133
-      - - 103
-        - 117
-      - - 110
-        - 114
-      - - 107
-        - 96
-      - - 101
-        - 90
-      - - 97
-        - 76
-      - - 102
-        - 64
-      - - 101
-        - 60
+      - - 57.6
+        - 169.6
+      - - 62.4
+        - 139.2
+      - - 68.4
+        - 132.4
+      - - 69.6
+        - 126
+      - - 64
+        - 119.2
+      - - 63.6
+        - 106
+      - - 65.6
+        - 99.6
+      - - 59.6
+        - 88.4
+      - - 57.6
+        - 70.4
+      - - 52.4
+        - 63.2
+      - - 54.8
+        - 45.2
     stations:
-      - x: 97
-        y: 137
+      - x: 53.2
+        y: 171.7
         label: Attacco
         kind: attacco
-      - x: 109
-        y: 114
+      - x: 64.4
+        y: 116
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 99
-        y: 84
+      - x: 58.8
+        y: 75.4
         label: S2
         kind: sosta
         pitchIndex: 1
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
 pitches:
   - num: L1
     grade: III
@@ -99,6 +109,6 @@ pitches:
     desc: Superare la paretina che si trova di fronte leggermente a destra e proseguire per ampi terrazzi fino alla Rocca (variante diretta con passi di V).
   - num: L3
     grade: II
-    length: 30 m
+    length: 20 m
     bolts: Alpinistica
     desc: Per paretine si raggiunge facilmente la torre
