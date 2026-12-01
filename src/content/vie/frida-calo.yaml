@@ -24,22 +24,27 @@ gps:
 summary: Itinerario recente aperto nell'ottobre 2024 immediatamente a sinistra di Rock n' Roll con un bellissimo terzo tiro su placca.
 approach: Come per Rock n' Roll, l'attacco è situato subito alla sua sinistra.
 descent: Dalla sosta finale è possibile proseguire a piedi lungo il sentiero fino alla strada principale oppure effettuare 3 calate in doppia.
-svgPath:
-  - x: 65
-    y: 205
-    label: Attacco
-  - x: 60
-    y: 145
-    label: S1
-    pitchIndex: 0
-  - x: 65
-    y: 90
-    label: S2
-    pitchIndex: 1
-  - x: 75
-    y: 35
-    label: S3
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 65
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 60
+        y: 145
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 65
+        y: 90
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 75
+        y: 35
+        label: S3
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: 6b

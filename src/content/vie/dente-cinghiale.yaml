@@ -28,30 +28,37 @@ parking: park-1
 summary: Itinerario d'ambiente lungo lo sperone est fino alla vetta della Penna della Rocca. Consigliati tiri da 30 m per evitare attriti.
 approach: Raggiunta la base della Parete Austeri (20 min), proseguire sotto la parete aggirando lo spigolo destro e salire per tracce fino allo spiazzo con bollo rosso (25-30 min).
 descent: Percorrere la cresta sommitale fino alla sella con la cima della Penna della Rocca, scendere a destra nel boschetto verso il versante ovest e aggirare lo spigolone fino alla base.
-svgPath:
-  - x: 185
-    y: 205
-    label: Attacco (Bollo)
-  - x: 180
-    y: 165
-    label: S1
-    pitchIndex: 0
-  - x: 175
-    y: 130
-    label: S2 Selletta
-    pitchIndex: 1
-  - x: 170
-    y: 95
-    label: S3
-    pitchIndex: 2
-  - x: 165
-    y: 60
-    label: S4 Tetto
-    pitchIndex: 3
-  - x: 155
-    y: 22
-    label: Vetta
-    pitchIndex: 4
+sketchParts:
+  - stations:
+      - x: 185
+        y: 205
+        label: Attacco (Bollo)
+        kind: attacco
+      - x: 180
+        y: 165
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 175
+        y: 130
+        label: S2 Selletta
+        kind: sosta
+        pitchIndex: 1
+      - x: 170
+        y: 95
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 165
+        y: 60
+        label: S4 Tetto
+        kind: sosta
+        pitchIndex: 3
+      - x: 155
+        y: 22
+        label: Vetta
+        kind: sosta
+        pitchIndex: 4
 pitches:
   - num: L1
     grade: III

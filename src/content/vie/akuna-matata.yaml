@@ -32,30 +32,37 @@ gallery:
 summary: Ripercorre in parte la storica "Via dell'Anello" (Lepri-Nobili 1981) salendo direttamente il placcone monolitico superiore.
 approach: A monte di Die Gartenroute (raggiungibile salendo Die Gartenroute oppure dal sentiero principale tramite la cengia con corda fissa).
 descent: In doppia sulla via (corde da 60 m saltando L5) fino alla corda fissa, oppure a piedi verso la falesia Le Due Torri e il sentiero CAI 674/c Andrea Sabatini (20 min).
-svgPath:
-  - x: 115
-    y: 205
-    label: Attacco
-  - x: 115
-    y: 170
-    label: S1
-    pitchIndex: 0
-  - x: 105
-    y: 135
-    label: S2
-    pitchIndex: 1
-  - x: 100
-    y: 95
-    label: S3
-    pitchIndex: 2
-  - x: 115
-    y: 55
-    label: S4 (Anello)
-    pitchIndex: 3
-  - x: 125
-    y: 22
-    label: Cima
-    pitchIndex: 4
+sketchParts:
+  - stations:
+      - x: 115
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 115
+        y: 170
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 105
+        y: 135
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 100
+        y: 95
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 115
+        y: 55
+        label: S4 (Anello)
+        kind: sosta
+        pitchIndex: 3
+      - x: 125
+        y: 22
+        label: Cima
+        kind: sosta
+        pitchIndex: 4
 pitches:
   - num: L1
     grade: 4a

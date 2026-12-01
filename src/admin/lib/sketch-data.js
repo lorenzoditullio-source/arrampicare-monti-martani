@@ -1,0 +1,110 @@
+// Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
+// operazioni che tengono insieme soste dello schizzo e tiri della relazione.
+import { DEFAULT_STYLE, sketchParts } from '../../lib/sketch.js';
+
+const r1 = n => Math.round(n * 10) / 10;
+const r2 = n => Math.round(n * 100) / 100;
+// Stessi limiti dello schema (src/content.config.ts): fino a tre volte la cornice
+const clampX = x => Math.max(-480, Math.min(720, r1(x)));
+const clampY = y => Math.max(-460, Math.min(690, r1(y)));
+const pt = p => [clampX(p[0]), clampY(p[1])];
+
+/** Una parte dello schizzo come si scrive nel file (solo le chiavi usate) */
+export function serializePart(p) {
+  const o = {};
+  if (p.label && p.label.trim()) o.label = p.label.trim();
+  if (p.photo && p.photo.src) {
+    const ph = { src: p.photo.src, zoom: r2(p.photo.zoom ?? 1) };
+    if (p.photo.ox !== undefined || p.photo.oy !== undefined) { ph.ox = r2(p.photo.ox || 0); ph.oy = r2(p.photo.oy || 0); }
+    else { if (p.photo.x !== undefined) ph.x = p.photo.x; if (p.photo.y !== undefined) ph.y = p.photo.y; }
+    o.photo = ph;
+  }
+  if (p.route && p.route.length >= 2) o.route = p.route.map(pt);
+  const lines = (p.lines || []).filter(l => l.points && l.points.length >= 2);
+  if (lines.length) o.lines = lines.map(l => ({ kind: l.kind, points: l.points.map(pt) }));
+  if (p.stations && p.stations.length) {
+    o.stations = p.stations.map(s => {
+      const st = { x: clampX(s.x), y: clampY(s.y), label: s.label || '', kind: s.kind || 'sosta' };
+      if (st.kind === 'sosta' && Number.isInteger(s.pitchIndex)) st.pitchIndex = s.pitchIndex;
+      if (st.kind === 'calata') {
+        if (s.rappel && String(s.rappel).trim()) st.rappel = String(s.rappel).trim();
+        if (s.anchor && String(s.anchor).trim()) st.anchor = String(s.anchor).trim();
+      }
+      return st;
+    });
+  }
+  if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type }));
+  if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
+  return o;
+}
+
+/** Parti da salvare: quelle vuote (senza foto né disegno) si scartano */
+export function serializeParts(parts) {
+  return (parts || []).map(serializePart).filter(o => Object.keys(o).some(k => k !== 'label'));
+}
+
+/** Aspetto da salvare: niente se è quello di partenza */
+export function serializeStyle(style) {
+  if (!style) return undefined;
+  const s = { ...DEFAULT_STYLE, ...style };
+  const out = { width: Math.min(5, Math.max(1, Math.round(s.width))), dashed: !!s.dashed, color: s.color, byGrade: !!s.byGrade, labels: !!s.labels };
+  return Object.keys(DEFAULT_STYLE).every(k => out[k] === DEFAULT_STYLE[k]) ? undefined : out;
+}
+
+/** Parti dello schizzo di una scheda, pronte per il file (anche dalle schede del vecchio formato) */
+export const routeSketchParts = d => serializeParts(sketchParts(d));
+
+/** Etichetta automatica "S3" che segue il tiro quando cambia numero */
+function relabel(s, from, to) {
+  return s.label === `S${from + 1}` ? `S${to + 1}` : s.label;
+}
+
+/**
+ * Soste ricollegate dopo una modifica all'elenco dei tiri (eliminati, spostati):
+ * mapping[i] = nuovo indice del tiro i, oppure undefined se il tiro non c'è più.
+ * Le soste di un tiro eliminato restano sullo schizzo, senza tiro.
+ */
+export function remapStations(parts, mapping) {
+  return parts.map(p => ({
+    ...p,
+    stations: (p.stations || []).map(s => {
+      if (s.kind !== 'sosta' || !Number.isInteger(s.pitchIndex)) return s;
+      const to = mapping[s.pitchIndex];
+      if (to === s.pitchIndex) return s;
+      const n = { ...s, label: to === undefined ? s.label : relabel(s, s.pitchIndex, to) };
+      if (to === undefined) delete n.pitchIndex; else n.pitchIndex = to;
+      return n;
+    }),
+  }));
+}
+
+/**
+ * Corrispondenza tra due elenchi di tiri (prima e dopo una modifica con l'elenco a schede
+ * dell'editor): i tiri non toccati sono gli stessi oggetti; un tiro modificato resta al suo posto.
+ */
+export function pitchMapping(before, after) {
+  const map = {};
+  before.forEach((p, i) => {
+    const j = after.indexOf(p);
+    if (j !== -1) map[i] = j;
+    else if (after.length === before.length && !before.includes(after[i])) map[i] = i;
+  });
+  return map;
+}
+
+/** Numero in metri da una lunghezza scritta a mano ("30 m", "35-40m", "25") */
+export function meters(text) {
+  const m = /(\d+(?:[.,]\d+)?)(?:\s*[-–/]\s*(\d+(?:[.,]\d+)?))?/.exec(String(text || ''));
+  if (!m) return null;
+  return Number((m[2] || m[1]).replace(',', '.'));
+}
+
+/** Somma delle lunghezze dei tiri; missing = tiri senza una lunghezza leggibile */
+export function pitchesTotal(pitches) {
+  let total = 0, missing = 0;
+  for (const p of pitches || []) {
+    const m = meters(p.length);
+    if (m === null) missing++; else total += m;
+  }
+  return { total: Math.round(total), missing };
+}

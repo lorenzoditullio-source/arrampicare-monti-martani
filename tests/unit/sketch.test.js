@@ -1,7 +1,8 @@
 // Geometria dello schizzo (condivisa tra guida ed editor)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle } from '../../src/lib/sketch.js';
+import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf } from '../../src/lib/sketch.js';
+import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
   const d = smoothPath([[10, 200], [50, 120], [90, 30]]);
@@ -37,9 +38,96 @@ test('sketchLine usa il tracciato o, se manca, le soste', () => {
   assert.deepEqual(sketchLine([], [{ x: 9, y: 9 }, { x: 5, y: 5 }]), [[9, 9], [5, 5]]);
 });
 
-test('sketchPhotoStyle produce lo stesso CSS per guida ed editor', () => {
+test('inquadratura: il vecchio "punto fermo" diventa zoom + spostamento senza cambiare la foto', () => {
+  // scalare 2,5 attorno al punto (40 %, 30 %) = scalare al centro e spostare di (1 − z)(x − 50)
+  assert.deepEqual(photoFrame({ zoom: 2.5, x: 40, y: 30 }), { z: 2.5, ox: 15, oy: 30 });
+  assert.deepEqual(photoFrame({ zoom: 1, x: 50, y: 50 }), { z: 1, ox: 0, oy: 0 });
+  assert.deepEqual(photoFrame({ zoom: 2, ox: -10, oy: 5 }), { z: 2, ox: -10, oy: 5 });
+  // stesso punto dello schermo nei due modi (in % della cornice)
+  const old = (P, F, z) => F + z * (P - F), now = (P, o, z) => 50 + o + z * (P - 50);
+  for (const P of [0, 25, 50, 90]) assert.equal(old(P, 40, 2.5), now(P, 15, 2.5));
   assert.equal(
     sketchPhotoStyle({ zoom: 2.5, x: 40, y: 30 }),
-    'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:40% 30%;transform:scale(2.5);',
+    'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;transform:translate(15%,30%) scale(2.5);',
   );
+});
+
+test('inquadratura: lo spostamento non lascia bordi vuoti', () => {
+  assert.deepEqual(clampFrame({ z: 1, ox: 20, oy: -20 }), { z: 1, ox: 0, oy: 0 });
+  assert.deepEqual(clampFrame({ z: 2, ox: 80, oy: -10 }), { z: 2, ox: 50, oy: -10 });
+  assert.equal(clampFrame({ z: 9, ox: 0, oy: 0 }).z, 6);
+});
+
+test('il disegno segue la foto quando cambia l\'inquadratura', () => {
+  const a = { zoom: 1 }, b = { zoom: 2, ox: 10, oy: -5 };
+  const p = reframePoint([100, 100], a, b);
+  assert.deepEqual(p, [104, 73.5]);
+  assert.deepEqual(reframePoint(p, b, a), [100, 100]);
+  const part = normalizePart({ route: [[100, 100], [120, 80]], stations: [{ x: 100, y: 100, pitchIndex: 0 }], marks: [{ x: 120, y: 80, type: 'fix' }], crux: [{ x: 110, y: 90, grade: 'V' }], lines: [{ kind: 'discesa', points: [[100, 100], [120, 80]] }] });
+  const moved = reframePart(part, a, b);
+  assert.deepEqual(moved.route[0], [104, 73.5]);
+  assert.deepEqual([moved.stations[0].x, moved.stations[0].y], [104, 73.5]);
+  assert.deepEqual(moved.lines[0].points[0], [104, 73.5]);
+});
+
+test('parti: le schede vecchie (route, svgPath, sketchPhoto) diventano una parte uguale', () => {
+  const parts = sketchParts({ sketchPhoto: { src: 'x.jpg', zoom: 1, x: 50, y: 50 }, route: [[1, 2], [3, 4]], svgPath: [{ x: 1, y: 2, label: 'Attacco (Targa)' }, { x: 3, y: 4, label: 'S1', pitchIndex: 0 }, { x: 5, y: 6, label: 'Uscita' }] });
+  assert.equal(parts.length, 1);
+  assert.deepEqual(parts[0].stations.map(s => s.kind), ['attacco', 'sosta', 'sosta']);
+  assert.equal(parts[0].stations[0].label, 'Attacco (Targa)');
+  assert.equal(parts[0].stations[2].pitchIndex, undefined);
+  assert.equal(parts[0].photo.src, 'x.jpg');
+  assert.deepEqual(sketchParts({}), []);
+  // formato nuovo: passa così com'è (con i valori di partenza)
+  const p2 = sketchParts({ sketchParts: [{ label: 'Parte alta', stations: [{ x: 1, y: 1, kind: 'calata', rappel: '30 m' }] }] });
+  assert.deepEqual(p2[0].stations[0], { x: 1, y: 1, label: '', kind: 'calata', rappel: '30 m', anchor: '' });
+  assert.equal(stationLabel(p2[0].stations[0], p2[0]), 'D1');
+  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false });
+});
+
+test('tiri sulla linea: ogni sosta collegata chiude il suo tratto', () => {
+  const part = normalizePart({
+    route: [[100, 200], [100, 150], [100, 100], [100, 50], [100, 20]],
+    stations: [{ x: 100, y: 200, label: 'Attacco' }, { x: 102, y: 150, pitchIndex: 0 }, { x: 100, y: 50, pitchIndex: 1 }],
+  });
+  const { segments, rest } = pitchSegments(part);
+  assert.deepEqual(segments.map(s => s.pitchIndex), [0, 1]);
+  assert.deepEqual(segments[0].points[0], [100, 200]);
+  assert.deepEqual(segments[0].points.at(-1), [100, 150]);
+  assert.deepEqual(segments[1].points.at(-1), [100, 50]);
+  assert.equal(rest.length, 1); // oltre l'ultima sosta, fino alla cima
+  assert.deepEqual(rest[0].at(-1), [100, 20]);
+  assert.deepEqual(midpoint([[0, 0], [0, 10]]), [0, 5]);
+});
+
+test('tiri senza tracciato disegnato: la linea unisce le soste', () => {
+  const part = normalizePart({ stations: [{ x: 50, y: 200, label: 'Attacco' }, { x: 60, y: 150, pitchIndex: 0 }, { x: 55, y: 90, pitchIndex: 1 }, { x: 80, y: 120, kind: 'calata' }] });
+  const { segments, rest } = pitchSegments(part);
+  assert.deepEqual(segments.map(s => s.pitchIndex), [0, 1]);
+  assert.equal(rest.length, 0);
+  // nessuna sosta collegata: tutta la linea senza tiri
+  assert.equal(pitchSegments(normalizePart({ route: [[0, 0], [10, 10]] })).rest.length, 1);
+});
+
+test('disegno SVG: tiri colorati, scritte, nomi sicuri, simboli', () => {
+  const part = normalizePart({
+    route: [[100, 200], [100, 150], [100, 100]],
+    stations: [{ x: 100, y: 200, label: 'Attacco' }, { x: 100, y: 150, pitchIndex: 0, label: 'S1 <b>' }, { x: 100, y: 100, pitchIndex: 1 }, { x: 140, y: 120, kind: 'calata', rappel: '30 m' }],
+    marks: [{ x: 90, y: 170, type: 'fix' }], crux: [{ x: 95, y: 125, grade: 'V+' }], lines: [{ kind: 'fuga', points: [[100, 150], [130, 160]] }],
+  });
+  const pitches = [{ num: 'L1', grade: 'III', length: '40 m' }, { num: 'L2', grade: '6b', length: '30 m' }];
+  const svg = renderSketchSvg({ part, pitches, style: { ...sketchStyleOf({}), byGrade: true, labels: true }, hasPhoto: true });
+  assert.equal((svg.match(/data-seg="/g) || []).length, 2);
+  assert.match(svg, /data-seg="0" data-color="#15803d"/);
+  assert.match(svg, /data-seg="1" data-color="#ca8a04"/);
+  assert.match(svg, /L2 · 6b · 30 m/);
+  assert.match(svg, /S1 &lt;b&gt;/);
+  assert.doesNotMatch(svg, /<b>/);
+  assert.match(svg, /D1 · 30 m/);
+  assert.match(svg, /data-line="fuga"/);
+  assert.doesNotMatch(svg, /<polygon/); // con la foto niente parete stilizzata
+  assert.match(renderSketchSvg({ part, style: sketchStyleOf({}) }), /<polygon/);
+  for (const t of ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero']) assert.ok(markSvg(t, 0, 0).length > 20, t);
+  assert.equal(pitchColor('Progetto'), '#a8a29e');
+  assert.deepEqual(legendItems([part], sketchStyleOf({})).map(i => i.key), ['via', 'fuga', 'attacco', 'sosta', 'calata', 'crux', 'fix']);
 });

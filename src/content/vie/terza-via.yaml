@@ -27,26 +27,32 @@ photo:
 summary: Quattro lunghezze di ottima arrampicata che culminano sulla cresta sommitale con rientro sulle calate di Akuna Matata.
 approach: Come per Akuna Matata, sul lato destro del pilastro superiore.
 descent: Seguire la facile cresta fino a raggiungere le doppie di Akuna Matata (corde da 60 m) fino alla corda fissa e al sentiero principale.
-svgPath:
-  - x: 175
-    y: 205
-    label: Attacco
-  - x: 180
-    y: 160
-    label: S1
-    pitchIndex: 0
-  - x: 185
-    y: 115
-    label: S2
-    pitchIndex: 1
-  - x: 180
-    y: 70
-    label: S3
-    pitchIndex: 2
-  - x: 165
-    y: 30
-    label: Cresta
-    pitchIndex: 3
+sketchParts:
+  - stations:
+      - x: 175
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 180
+        y: 160
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 185
+        y: 115
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 180
+        y: 70
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 165
+        y: 30
+        label: Cresta
+        kind: sosta
+        pitchIndex: 3
 pitches:
   - num: L1
     grade: 5c

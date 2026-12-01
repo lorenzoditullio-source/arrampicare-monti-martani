@@ -66,7 +66,233 @@ export function sketchLine(route, stations) {
   return (stations || []).map(s => [s.x, s.y]);
 }
 
-/** Stile CSS della foto di sfondo (stesso risultato nella guida e nell'editor). */
-export function sketchPhotoStyle({ zoom = 1, x = 50, y = 50 } = {}) {
-  return `position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:${x}% ${y}%;transform:scale(${zoom});`;
+// ---------------------------------------------------------------------------
+// Foto di sfondo: inquadratura (zoom + spostamento)
+// ---------------------------------------------------------------------------
+
+/**
+ * Inquadratura della foto: zoom z (≥ 1) e spostamento ox, oy in % della cornice.
+ * Le schede salvate prima dello spostamento usano un "punto fermo" x, y (in %):
+ * scalare attorno a un punto equivale a scalare al centro e spostare di (1 − z)(x − 50).
+ */
+export function photoFrame(photo) {
+  const z = Math.max(1, Number(photo?.zoom) || 1);
+  if (photo && (photo.ox !== undefined || photo.oy !== undefined)) return { z, ox: Number(photo.ox) || 0, oy: Number(photo.oy) || 0 };
+  const x = photo?.x ?? 50;
+  const y = photo?.y ?? 50;
+  const r = n => Math.round(n * 100) / 100;
+  return { z, ox: r((1 - z) * (x - 50)) || 0, oy: r((1 - z) * (y - 50)) || 0 };
 }
+
+/** Spostamento massimo senza lasciare bordi vuoti: la foto ingrandita sborda di (z − 1)·50 %. */
+export function clampFrame({ z, ox, oy }) {
+  const zz = Math.min(6, Math.max(1, z));
+  const m = (zz - 1) * 50;
+  const r = n => Math.round(n * 100) / 100;
+  return { z: r(zz), ox: r(Math.max(-m, Math.min(m, ox))) || 0, oy: r(Math.max(-m, Math.min(m, oy))) || 0 };
+}
+
+/** Stile CSS della foto di sfondo (stesso risultato nella guida e nell'editor). */
+export function sketchPhotoStyle(photo) {
+  const { z, ox, oy } = photoFrame(photo);
+  return `position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;transform:translate(${ox}%,${oy}%) scale(${z});`;
+}
+
+/**
+ * Riporta un punto dello schizzo da un'inquadratura a un'altra, così il disegno resta
+ * agganciato alla parete quando la foto viene spostata o ingrandita.
+ */
+export function reframePoint([x, y], from, to) {
+  const a = photoFrame(from), b = photoFrame(to);
+  const cx = SKETCH_W / 2, cy = SKETCH_H / 2;
+  const px = cx + (x - cx - (a.ox * SKETCH_W) / 100) / a.z;
+  const py = cy + (y - cy - (a.oy * SKETCH_H) / 100) / a.z;
+  const r = n => Math.round(n * 10) / 10;
+  return [r(cx + (b.ox * SKETCH_W) / 100 + b.z * (px - cx)), r(cy + (b.oy * SKETCH_H) / 100 + b.z * (py - cy))];
+}
+
+/** Tutto il disegno di una parte riportato nella nuova inquadratura. */
+export function reframePart(part, from, to) {
+  const P = p => reframePoint(p, from, to);
+  const XY = o => { const [x, y] = P([o.x, o.y]); return { ...o, x, y }; };
+  return {
+    ...part,
+    route: part.route.map(P),
+    lines: part.lines.map(l => ({ ...l, points: l.points.map(P) })),
+    stations: part.stations.map(XY),
+    marks: part.marks.map(XY),
+    crux: part.crux.map(XY),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Formato dello schizzo: parti e aspetto
+// ---------------------------------------------------------------------------
+
+export const LINE_KINDS = {
+  via: { label: 'Via', color: null },
+  variante: { label: 'Variante', color: '#facc15' },
+  discesa: { label: 'Discesa', color: '#60a5fa' },
+  fuga: { label: 'Via di fuga', color: '#ef4444' },
+};
+
+export const MARK_TYPES = {
+  fix: 'Fix / spit',
+  chiodo: 'Chiodo',
+  staz: 'Sosta attrezzata',
+  albsosta: 'Sosta su albero',
+  clessidra: 'Clessidra',
+  friend: 'Friend / nut',
+  tetto: 'Tetto',
+  diedro: 'Diedro',
+  fessura: 'Fessura',
+  camino: 'Camino',
+  cengia: 'Cengia',
+  albero: 'Albero',
+};
+
+export const LINE_COLORS = [['Arancione', '#f97316'], ['Giallo', '#facc15'], ['Rosso', '#ef4444'], ['Bianco', '#ffffff']];
+export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false };
+const WIDTHS = [1.3, 1.9, 2.6, 3.5, 4.6];
+
+/** Aspetto dello schizzo con i valori di partenza */
+export function sketchStyleOf(d) {
+  return { ...DEFAULT_STYLE, ...(d?.sketchStyle || {}) };
+}
+
+/** Spessore della linea della via (unità dello schizzo) */
+export const lineWidth = style => WIDTHS[Math.min(5, Math.max(1, style.width || 3)) - 1];
+
+function normalizeStation(s) {
+  const kind = s.kind || (s.pitchIndex === undefined && /^attacco/i.test(s.label || '') ? 'attacco' : 'sosta');
+  const o = { x: s.x, y: s.y, label: s.label ?? '', kind };
+  if (kind === 'sosta' && Number.isInteger(s.pitchIndex)) o.pitchIndex = s.pitchIndex;
+  if (kind === 'calata') { o.rappel = s.rappel || ''; o.anchor = s.anchor || ''; }
+  return o;
+}
+
+export function normalizePart(p = {}) {
+  return {
+    label: p.label || '',
+    photo: p.photo && p.photo.src ? p.photo : undefined,
+    route: (p.route || []).map(q => [q[0], q[1]]),
+    lines: (p.lines || []).filter(l => l && l.points && l.points.length >= 2).map(l => ({ kind: l.kind, points: l.points.map(q => [q[0], q[1]]) })),
+    stations: (p.stations || []).map(normalizeStation),
+    marks: (p.marks || []).map(m => ({ x: m.x, y: m.y, type: m.type })),
+    crux: (p.crux || []).map(c => ({ x: c.x, y: c.y, grade: String(c.grade ?? '') })),
+  };
+}
+
+/**
+ * Parti dello schizzo di una via. Le schede salvate prima delle parti (route, svgPath,
+ * sketchPhoto) diventano una parte sola, con le stesse soste e lo stesso tracciato.
+ */
+export function sketchParts(d) {
+  if (Array.isArray(d?.sketchParts) && d.sketchParts.length) return d.sketchParts.map(normalizePart);
+  const legacy = { photo: d?.sketchPhoto, route: d?.route || [], stations: d?.svgPath || [] };
+  if (!legacy.photo?.src && legacy.route.length === 0 && legacy.stations.length === 0) return [];
+  return [normalizePart(legacy)];
+}
+
+export const partHasDrawing = p => p.route.length >= 2 || p.stations.length > 0 || p.lines.length > 0 || p.marks.length > 0 || p.crux.length > 0;
+
+/**
+ * Nome da mostrare per una sosta. Le calate si numerano D1, D2… di seguito in tutte le
+ * parti: calataStart = calate delle parti precedenti.
+ */
+export function stationLabel(s, part, calataStart = 0) {
+  if (s.label) return s.label;
+  if (s.kind === 'attacco') return 'Attacco';
+  if (s.kind === 'calata') return `D${calataStart + part.stations.filter(q => q.kind === 'calata').indexOf(s) + 1}`;
+  return Number.isInteger(s.pitchIndex) ? `S${s.pitchIndex + 1}` : 'S';
+}
+
+// ---------------------------------------------------------------------------
+// Tiri sulla linea della via
+// ---------------------------------------------------------------------------
+
+/** Linea di salita: il tracciato disegnato, altrimenti le soste unite (senza le calate) */
+export function climbingLine(part) {
+  if (part.route.length >= 2) return part.route;
+  return part.stations.filter(s => s.kind !== 'calata').map(s => [s.x, s.y]);
+}
+
+function cumulative(line) {
+  const cum = [0];
+  for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  return cum;
+}
+
+/** Distanza lungo la linea del punto della linea più vicino a p */
+function project(line, cum, [x, y]) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[i + 1];
+    const vx = bx - ax, vy = by - ay, len2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / len2));
+    const d = Math.hypot(ax + t * vx - x, ay + t * vy - y);
+    if (d < bd) { bd = d; best = cum[i] + t * (cum[i + 1] - cum[i]); }
+  }
+  return best;
+}
+
+function pointAt(line, cum, s) {
+  for (let i = 0; i < line.length - 1; i++) {
+    if (s <= cum[i + 1] || i === line.length - 2) {
+      const t = cum[i + 1] === cum[i] ? 0 : Math.max(0, Math.min(1, (s - cum[i]) / (cum[i + 1] - cum[i])));
+      return [line[i][0] + t * (line[i + 1][0] - line[i][0]), line[i][1] + t * (line[i + 1][1] - line[i][1])];
+    }
+  }
+  return line[line.length - 1];
+}
+
+/** Pezzo della linea tra due distanze */
+function subpath(line, cum, s0, s1) {
+  const out = [pointAt(line, cum, s0)];
+  for (let i = 1; i < line.length - 1; i++) if (cum[i] > s0 && cum[i] < s1) out.push(line[i]);
+  out.push(pointAt(line, cum, s1));
+  return out.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+}
+
+/**
+ * La linea della via divisa per tiro: ogni sosta collegata a un tiro chiude il suo tratto.
+ * `rest` sono i pezzi non assegnati a nessun tiro (prima della prima sosta collegata
+ * quando non c'è l'attacco, oltre l'ultima sosta…).
+ */
+export function pitchSegments(part) {
+  const line = climbingLine(part);
+  if (line.length < 2) return { segments: [], rest: [] };
+  const cum = cumulative(line);
+  const total = cum[cum.length - 1];
+  const att = part.stations.find(s => s.kind === 'attacco');
+  const start0 = att ? project(line, cum, [att.x, att.y]) : 0;
+  const soste = part.stations
+    .filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex))
+    .map(s => ({ p: s.pitchIndex, s: project(line, cum, [s.x, s.y]) }))
+    .sort((a, b) => a.p - b.p);
+  const segments = [];
+  let prev = start0;
+  for (const st of soste) {
+    if (st.s - prev > 0.5) segments.push({ pitchIndex: st.p, points: subpath(line, cum, prev, st.s) });
+    if (st.s > prev) prev = st.s;
+  }
+  const rest = [];
+  if (segments.length === 0) rest.push(line.map(p => [p[0], p[1]]));
+  else {
+    if (start0 > 0.5) rest.push(subpath(line, cum, 0, start0));
+    if (total - prev > 0.5) rest.push(subpath(line, cum, prev, total));
+  }
+  return { segments, rest };
+}
+
+/** Punto a metà di una linea (per le scritte dei tiri) */
+export function midpoint(points) {
+  const cum = cumulative(points);
+  return pointAt(points, cum, cum[cum.length - 1] / 2);
+}
+
+/** Calate delle parti precedenti alla parte k (per numerarle di seguito) */
+export const calataStartOf = (parts, k) => parts.slice(0, k).reduce((n, p) => n + p.stations.filter(s => s.kind === 'calata').length, 0);
+
+/** Tiri che finiscono in questa parte (indici, in ordine) */
+export const partPitches = part => [...new Set(part.stations.filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).map(s => s.pitchIndex))].sort((a, b) => a - b);

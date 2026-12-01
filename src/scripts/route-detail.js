@@ -1,10 +1,20 @@
 // Scheda via: tiri spuntati e collegamento schizzo <-> relazione dei tiri
 import { progress } from './app.js';
+import { initSketchView } from './sketch-view.js';
 
 export function initRouteDetail() {
   const routeId = document.querySelector('[data-toggle-completed]')?.dataset.toggleCompleted;
   if (!routeId) return;
   const pitches = [...document.querySelectorAll('details[data-pitch]')];
+
+  // Sosta toccata nello schizzo → apre il tiro nella relazione
+  const openPitch = i => {
+    const d = pitches[i];
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  const sketch = initSketchView({ routeId, pitchCount: pitches.length, isOpen: i => !!pitches[i]?.open, openPitch });
 
   function refresh() {
     document.querySelectorAll('[data-pitch-toggle]').forEach(btn => {
@@ -18,11 +28,8 @@ export function initRouteDetail() {
       details?.classList.toggle('bg-emerald-50/20', done);
       details?.classList.toggle('border-stone-200', !done);
     });
-    // Sosta evidenziata nello schizzo = tiro aperto
-    document.querySelectorAll('[data-sketch-dot]').forEach(dot => {
-      const d = pitches[Number(dot.dataset.sketchDot)];
-      dot.setAttribute('fill', d && d.open ? '#ea580c' : '#1c1917');
-    });
+    // Schizzo: tiri saliti, "sei qui", tiro aperto
+    sketch.refresh();
   }
 
   // Il pulsante ✓ è dentro <summary>: evita che apra/chiuda il tiro
@@ -31,21 +38,12 @@ export function initRouteDetail() {
       e.preventDefault();
       e.stopPropagation();
       progress.togglePitch(routeId, Number(btn.dataset.pitchToggle));
-      refresh();
     });
   });
 
   pitches.forEach(d => d.addEventListener('toggle', refresh));
-
-  document.querySelectorAll('[data-sketch-pitch]').forEach(g => {
-    if (g.dataset.sketchPitch === undefined) return;
-    g.addEventListener('click', () => {
-      const d = pitches[Number(g.dataset.sketchPitch)];
-      if (!d) return;
-      d.open = true;
-      d.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  });
+  // Spunte cambiate qui, dallo schizzo a tutto schermo o da un'importazione
+  document.addEventListener('progress-changed', refresh);
 
   refresh();
 }

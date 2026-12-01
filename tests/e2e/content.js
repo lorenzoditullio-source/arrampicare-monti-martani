@@ -24,6 +24,8 @@ export const countBy = (pred) => routes.filter(r => pred(r.data)).length;
 export const multipitch = routes.filter(r => r.data.type === 'multipitch');
 /** Una via con almeno due tiri (per i test dei tiri) */
 export const routeWithPitches = multipitch.find(r => r.data.pitches.length >= 2);
+/** Una via lunga con lo schizzo e almeno due soste collegate ai tiri (per i test dello schizzo) */
+export const routeWithSketch = multipitch.find(r => (r.data.sketchParts?.[0]?.stations || []).filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).length >= 2);
 /** Una foto la cui didascalia contiene un apostrofo (per il test della lightbox) */
 export const apostropheCaption = (() => {
   for (const r of routes) for (const f of [r.data.photo, ...(r.data.gallery || [])]) {

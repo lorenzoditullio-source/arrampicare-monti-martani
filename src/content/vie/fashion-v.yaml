@@ -28,22 +28,27 @@ parking: park-1
 summary: Ripercorre la prima parte del "Naso dell'Indiano" (Lepri-Nobili 1978) per poi deviare a sinistra su una placca verticale tecnica.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco presso una clessidra con cordino poco a destra della targa Austeri.
 descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto e discesa per tracce di sentiero.
-svgPath:
-  - x: 145
-    y: 205
-    label: Attacco
-  - x: 155
-    y: 140
-    label: S1
-    pitchIndex: 0
-  - x: 165
-    y: 80
-    label: S2
-    pitchIndex: 1
-  - x: 140
-    y: 25
-    label: S3 Terrazzo
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 145
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 155
+        y: 140
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 165
+        y: 80
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 140
+        y: 25
+        label: S3 Terrazzo
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: IV

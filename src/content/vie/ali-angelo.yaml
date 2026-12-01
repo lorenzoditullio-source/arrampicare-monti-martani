@@ -31,22 +31,27 @@ parking: park-1
 summary: "Sale il netto diedro obliquo che incide lo scudo della parete sud-ovest. ATTENZIONE: non seguire i fix color oro a destra di L1 (roccia friabile)."
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, salire il ghiaione verso sinistra, costeggiare il bosco e deviare a destra verso le pareti (15 min).
 descent: In doppia lungo la via (con una doppia da 60 m dalla terza sosta si arriva direttamente a terra).
-svgPath:
-  - x: 75
-    y: 205
-    label: Attacco (Chiodo)
-  - x: 95
-    y: 150
-    label: S1
-    pitchIndex: 0
-  - x: 115
-    y: 95
-    label: S2
-    pitchIndex: 1
-  - x: 130
-    y: 40
-    label: S3
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 75
+        y: 205
+        label: Attacco (Chiodo)
+        kind: attacco
+      - x: 95
+        y: 150
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 115
+        y: 95
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 130
+        y: 40
+        label: S3
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: 5c

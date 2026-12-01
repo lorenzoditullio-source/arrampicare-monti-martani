@@ -69,6 +69,50 @@ const puntoSchizzo = z.object({
   pitchIndex: z.number().int().min(0).optional(),
 });
 
+// --- Schizzo della via (formato a parti) --------------------------------------
+// Coordinate nello schizzo: x 0–240, y 0–230. Con la foto spostata o ingrandita
+// il disegno può uscire dalla cornice (resta agganciato alla parete): lo si accetta
+// entro tre volte la cornice e la parte fuori non si vede.
+const cx = z.number().min(-480).max(720);
+const cy = z.number().min(-460).max(690);
+const punto = z.tuple([cx, cy]);
+const fotoSchizzo = (image: () => z.ZodTypeAny) => z.object({
+  src: image(),
+  zoom: z.number().min(1).max(6).default(1),
+  // spostamento in % della cornice (nuovo) oppure "punto fermo" in % (schede precedenti)
+  ox: z.number().min(-250).max(250).optional(),
+  oy: z.number().min(-250).max(250).optional(),
+  x: z.number().min(0).max(100).optional(),
+  y: z.number().min(0).max(100).optional(),
+});
+const MARCHE = ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero'] as const;
+const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
+  label: z.string().default(''),
+  photo: fotoSchizzo(image).optional(),
+  // linea della via, dal basso verso l'alto
+  route: z.array(punto).default([]),
+  // varianti, discesa, via di fuga
+  lines: z.array(z.object({ kind: z.enum(['variante', 'discesa', 'fuga']), points: z.array(punto).min(2) })).default([]),
+  // attacco, soste (ognuna chiude il tiro pitchIndex, contando da 0) e calate in doppia
+  stations: z.array(z.object({
+    x: cx, y: cy,
+    label: z.string().default(''),
+    kind: z.enum(['attacco', 'sosta', 'calata']).default('sosta'),
+    pitchIndex: z.number().int().min(0).optional(),
+    rappel: z.string().optional(),
+    anchor: z.string().optional(),
+  })).default([]),
+  marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE) })).default([]),
+  crux: z.array(z.object({ x: cx, y: cy, grade: z.string().default('') })).default([]),
+});
+const aspettoSchizzo = z.object({
+  width: z.number().int().min(1).max(5).default(3),
+  dashed: z.boolean().default(true),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido').default('#f97316'),
+  byGrade: z.boolean().default(false),
+  labels: z.boolean().default(false),
+});
+
 // Avviso sulle condizioni di una via (chiodatura rifatta, sentiero franato, divieti…)
 const avviso = z.object({
   date: z.coerce.date(),
@@ -120,17 +164,14 @@ const vie = defineCollection({
         gradeObbl: z.string().default(''),
         climbTime: z.string().default(''),
         descentTime: z.string().default(''),
+        // Schizzo: una o più parti (per le vie lunghe) e il suo aspetto.
+        // Se una parte non ha la linea disegnata, lo schizzo unisce le soste.
+        sketchParts: z.array(parteSchizzo(image)).default([]),
+        sketchStyle: aspettoSchizzo.optional(),
+        // Formato precedente (una sola parte): ancora letto, l'editor salva sketchParts
         svgPath: z.array(puntoSchizzo).default([]),
-        // Tracciato disegnato a mano nell'editor (punti x 0–240, y 0–230).
-        // Se manca, lo schizzo unisce le soste con segmenti.
         route: z.array(z.tuple([z.number().min(0).max(240), z.number().min(0).max(230)])).default([]),
-        // Foto della parete come sfondo dello schizzo (zoom e punto fermo in %)
-        sketchPhoto: z.object({
-          src: image(),
-          zoom: z.number().min(1).max(6).default(1),
-          x: z.number().min(0).max(100).default(50),
-          y: z.number().min(0).max(100).default(50),
-        }).optional(),
+        sketchPhoto: fotoSchizzo(image).optional(),
         pitches: z.array(tiro).min(1, 'Una via multipitch deve avere almeno un tiro'),
       }),
       z.object({

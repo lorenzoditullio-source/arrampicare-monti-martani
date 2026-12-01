@@ -36,22 +36,27 @@ gallery:
 summary: Itinerario selvaggio e d'avventura riservato a cordate esperte. Avvicinamento intricato nel sottobosco e roccia da verificare.
 approach: Da Cesi percorrere via della Lince poi a sinistra in strada di Lione fino al primo tornante. Seguire il sentiero verso ovest e tagliare a destra verso la parete (usare GPS). Attacco sulla cima di un piccolo gendarme.
 descent: Proseguire per rocce facili verso nord fino alla cima di Colle Zannuto, poi sentiero a destra fino a Fonte Regne e discesa nel fosso "Valle di Licino" fino alla strada (40 min).
-svgPath:
-  - x: 95
-    y: 205
-    label: Attacco (Gendarme)
-  - x: 125
-    y: 145
-    label: S1 Albero
-    pitchIndex: 0
-  - x: 115
-    y: 85
-    label: S2 Albero
-    pitchIndex: 1
-  - x: 135
-    y: 30
-    label: S3 Cima
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 95
+        y: 205
+        label: Attacco (Gendarme)
+        kind: attacco
+      - x: 125
+        y: 145
+        label: S1 Albero
+        kind: sosta
+        pitchIndex: 0
+      - x: 115
+        y: 85
+        label: S2 Albero
+        kind: sosta
+        pitchIndex: 1
+      - x: 135
+        y: 30
+        label: S3 Cima
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: V

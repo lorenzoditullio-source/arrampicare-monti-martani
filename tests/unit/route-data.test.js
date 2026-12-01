@@ -1,0 +1,77 @@
+// Il salvataggio dall'editor riscrive le schede senza cambiare nulla di ciò che non è stato toccato
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { parseYamlFile, stringifyYaml } from '../../src/admin/lib/content.js';
+import { buildRouteData } from '../../src/admin/lib/route-data.js';
+import { serializeParts, serializeStyle, remapStations, pitchMapping, meters, pitchesTotal } from '../../src/admin/lib/sketch-data.js';
+import { sketchParts } from '../../src/lib/sketch.js';
+
+const vie = new URL('../../src/content/vie/', import.meta.url);
+const files = readdirSync(vie).filter(n => n.endsWith('.yaml'));
+
+test('ogni scheda salvata così com\'è conserva tutti i dati (schizzo compreso)', () => {
+  for (const f of files) {
+    const { data } = parseYamlFile(readFileSync(new URL(f, vie), 'utf8'));
+    // deepEqual non guarda l'ordine dei campi
+    assert.deepEqual(parseYamlFile(stringifyYaml(buildRouteData(data))).data, data, f);
+  }
+});
+
+test('lo schizzo di ogni scheda si riscrive identico, byte per byte', () => {
+  for (const f of files) {
+    const { data } = parseYamlFile(readFileSync(new URL(f, vie), 'utf8'));
+    if (!data.sketchParts) continue;
+    assert.equal(stringifyYaml({ sketchParts: serializeParts(sketchParts(data)) }), stringifyYaml({ sketchParts: data.sketchParts }), f);
+  }
+});
+
+test('schede del formato precedente: route, svgPath e sketchPhoto diventano una parte', () => {
+  const old = {
+    type: 'multipitch', name: 'X', pitches: [{ num: 'L1', grade: 'IV' }],
+    route: [[10, 200], [20, 100]], svgPath: [{ x: 10, y: 200, label: 'Attacco' }, { x: 20, y: 100, label: 'S1', pitchIndex: 0 }],
+    sketchPhoto: { src: '../../assets/foto/a.jpg', zoom: 2, x: 30, y: 60 },
+  };
+  const out = buildRouteData(old);
+  assert.equal(out.route, undefined);
+  assert.equal(out.svgPath, undefined);
+  assert.equal(out.sketchPhoto, undefined);
+  assert.deepEqual(out.sketchParts, [{
+    photo: { src: '../../assets/foto/a.jpg', zoom: 2, x: 30, y: 60 },
+    route: [[10, 200], [20, 100]],
+    stations: [{ x: 10, y: 200, label: 'Attacco', kind: 'attacco' }, { x: 20, y: 100, label: 'S1', kind: 'sosta', pitchIndex: 0 }],
+  }]);
+});
+
+test('parti vuote scartate, aspetto di partenza non scritto, coordinate nei limiti', () => {
+  assert.deepEqual(serializeParts([{ label: 'Vuota', route: [], lines: [], stations: [], marks: [], crux: [] }]), []);
+  assert.equal(serializeStyle({ width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false }), undefined);
+  assert.deepEqual(serializeStyle({ width: 5, byGrade: true }), { width: 5, dashed: true, color: '#f97316', byGrade: true, labels: false });
+  const [p] = serializeParts([{ route: [[-900, 1000], [10.04, 20.06]], lines: [{ kind: 'variante', points: [[1, 1]] }], stations: [{ x: 1, y: 2, kind: 'calata', rappel: ' 30 m ', anchor: '' }], marks: [], crux: [] }]);
+  assert.deepEqual(p.route, [[-480, 690], [10, 20.1]]);
+  assert.equal(p.lines, undefined);
+  assert.deepEqual(p.stations, [{ x: 1, y: 2, label: '', kind: 'calata', rappel: '30 m' }]);
+});
+
+test('tiri eliminati o spostati: le soste seguono il loro tiro', () => {
+  const a = { num: 'L1' }, b = { num: 'L2' }, c = { num: 'L3' };
+  const parts = [{ stations: [{ x: 0, y: 0, kind: 'sosta', pitchIndex: 0, label: 'S1' }, { x: 0, y: 0, kind: 'sosta', pitchIndex: 1, label: 'S2' }, { x: 0, y: 0, kind: 'sosta', pitchIndex: 2, label: 'S3 terrazzo' }] }];
+  // elimina L2
+  const m = pitchMapping([a, b, c], [a, c]);
+  assert.deepEqual(m, { 0: 0, 2: 1 });
+  const st = remapStations(parts, m)[0].stations;
+  assert.deepEqual(st.map(s => [s.pitchIndex, s.label]), [[0, 'S1'], [undefined, 'S2'], [1, 'S3 terrazzo']]);
+  // scambia L1 e L2
+  assert.deepEqual(pitchMapping([a, b, c], [b, a, c]), { 0: 1, 1: 0, 2: 2 });
+  // modifica il testo di L2 (nuovo oggetto, stesso posto)
+  assert.deepEqual(pitchMapping([a, b, c], [a, { num: 'L2 bis' }, c]), { 0: 0, 1: 1, 2: 2 });
+});
+
+test('lunghezza dei tiri in metri e sviluppo', () => {
+  assert.equal(meters('30 m'), 30);
+  assert.equal(meters('35-40m'), 40);
+  assert.equal(meters('25,5 m'), 25.5);
+  assert.equal(meters(''), null);
+  assert.deepEqual(pitchesTotal([{ length: '40 m' }, { length: '30 m' }, { length: '30 m' }]), { total: 100, missing: 0 });
+  assert.deepEqual(pitchesTotal([{ length: '40 m' }, { length: '' }]), { total: 40, missing: 1 });
+});

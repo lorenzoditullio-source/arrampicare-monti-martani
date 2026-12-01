@@ -25,22 +25,27 @@ parking: park-1
 summary: Recente itinerario sportivo aperto nel 2025 immediatamente a destra della Tommaso Flavio, caratterizzato da un lungo traverso e una pancia tecnica.
 approach: Stesso avvicinamento della parete sud-ovest (15 min dal Santuario Madonna dell'Ulivo), attacco subito a destra di Tommaso Flavio.
 descent: In corda doppia lungo la via.
-svgPath:
-  - x: 120
-    y: 205
-    label: Attacco
-  - x: 165
-    y: 165
-    label: S1
-    pitchIndex: 0
-  - x: 175
-    y: 105
-    label: S2
-    pitchIndex: 1
-  - x: 170
-    y: 45
-    label: S3
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 120
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 165
+        y: 165
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 175
+        y: 105
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 170
+        y: 45
+        label: S3
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: 5c+

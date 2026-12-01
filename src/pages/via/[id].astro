@@ -4,7 +4,8 @@ import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import { getImage } from 'astro:assets';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
-import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches } from '../../lib/sketch.js';
+import { renderSketchSvg, legendItems } from '../../lib/sketch-render.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
 import { formatDistance, mapyGpxUrl } from '../../lib/approach.js';
@@ -24,14 +25,45 @@ const r = route.data;
 const isCrag = r.type === 'falesia';
 const hasGps = r.gps.lat !== undefined && r.gps.lng !== undefined;
 const gpsText = hasGps ? `${r.gps.lat.toFixed(4)}, ${r.gps.lng.toFixed(4)}` : '';
-// Schizzo: tracciato disegnato (o segmenti tra le soste) e foto di sfondo facoltativa
-const sketch = r.type === 'multipitch' ? {
-  stations: r.svgPath,
-  path: smoothPath(sketchLine(r.route, r.svgPath)),
-  photo: r.sketchPhoto
-    ? { img: await getImage({ src: r.sketchPhoto.src, width: Math.min(1200, r.sketchPhoto.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(r.sketchPhoto) }
-    : null,
-} : null;
+// Schizzo: una o più parti (vie lunghe), ognuna con foto di sfondo facoltativa e disegno
+// (stesso codice SVG dell'editor). Le spunte dei tiri lo colorano nel browser.
+const allParts = r.type === 'multipitch' ? sketchParts(r) : [];
+const sketchStyle = sketchStyleOf(r);
+const drawnParts = allParts.filter(partHasDrawing);
+const manyParts = drawnParts.length > 1;
+const pitchName = (i: number) => r.pitches[i]?.num || `L${i + 1}`;
+const sketch = await Promise.all(drawnParts.map(async (part, k) => {
+  const own = partPitches(part).filter(i => i < r.pitches.length);
+  const range = own.length ? (own.length === 1 ? pitchName(own[0]) : `${pitchName(own[0])}–${pitchName(own[own.length - 1])}`) : '';
+  const name = part.label || `Parte ${k + 1}`;
+  return {
+    tab: part.label || (range ? `${name} · ${range}` : name),
+    title: manyParts ? `${r.name} · ${name} di ${drawnParts.length}` : r.name,
+    pitches: own,
+    photo: part.photo
+      ? { img: await getImage({ src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo) }
+      : null,
+    svg: renderSketchSvg({
+      part,
+      pitches: r.pitches,
+      style: sketchStyle,
+      hasPhoto: !!part.photo,
+      calataStart: calataStartOf(drawnParts, k),
+      ariaLabel: `Schizzo di ${r.name}${manyParts ? `, ${name}` : ''}`,
+      className: 'absolute inset-0 w-full h-full',
+    }),
+  };
+}));
+const sketchLegend = legendItems(drawnParts, sketchStyle);
+const hasPitchSegments = drawnParts.some(p => partPitches(p).length > 0);
+// Calate in doppia segnate nello schizzo, elencate nella discesa
+const calate = drawnParts.flatMap((part, k) => part.stations.filter(s => s.kind === 'calata').map(s => ({
+  name: stationLabel(s, part, calataStartOf(drawnParts, k)),
+  rappel: s.rappel,
+  anchor: s.anchor,
+})));
+// Dati dei tiri per lo schizzo a tutto schermo
+const sketchPitchData = r.type === 'multipitch' ? r.pitches.map(p => ({ num: p.num, grade: p.grade, length: p.length, bolts: p.bolts, desc: p.desc })) : [];
 const alerts = activeAlerts(r.alerts);
 // Mappa dell'avvicinamento: parcheggio, sentiero disegnato, attacco
 const approach = await getApproach(route);
@@ -63,7 +95,7 @@ const cragBand = cr => cragRouteBand(cr.grade);
 const guide = await getGuide();
 
 // Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
-const sharePhoto = r.photo?.src ?? r.sketchPhoto?.src ?? r.gallery[0]?.src;
+const sharePhoto = r.photo?.src ?? allParts.find(p => p.photo)?.photo?.src ?? r.gallery[0]?.src;
 const shareImage = sharePhoto
   ? (await getImage({ src: sharePhoto, width: 1200, height: 630, fit: 'cover', format: 'jpeg', quality: 72 })).src
   : undefined;
@@ -208,35 +240,50 @@ const facts = isCrag
           </div>
         )}
 
-        {sketch && (sketch.stations.length > 0 || r.route.length >= 2) && (
-          <div class="bg-stone-900 text-white rounded-3xl p-4 shadow-xs">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-orange-400">Schizzo Soste Interattivo</span>
-              <span class="text-[10px] text-stone-400">Tocca una sosta per aprire il tiro</span>
+        {sketch.length > 0 && (
+          <section data-sketch data-route-pitches={JSON.stringify(sketchPitchData)} aria-label="Schizzo della via" class="bg-stone-900 text-white rounded-3xl p-3 sm:p-4 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              {manyParts ? (
+                <div role="tablist" aria-label="Parti dello schizzo" class="flex flex-wrap gap-1 min-w-0">
+                  {sketch.map((s, k) => (
+                    <button type="button" role="tab" id={`sketch-tab-${k}`} aria-controls={`sketch-part-${k}`} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1} data-sketch-tab={k} class="sketch-tab">{s.tab}</button>
+                  ))}
+                </div>
+              ) : <span class="text-xs font-bold text-orange-400">Schizzo della via</span>}
+              <button type="button" data-sketch-full-open aria-haspopup="dialog" class="sketch-open-btn shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold rounded-lg px-2.5 py-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                Tutto schermo
+              </button>
             </div>
-            <div class="relative w-full overflow-hidden rounded-2xl border border-stone-700 bg-stone-800/80" style="aspect-ratio: 240 / 230">
-              {sketch.photo && (
-                <img src={sketch.photo.img.src} alt="" loading="lazy" decoding="async" style={sketch.photo.style} />
-              )}
-              <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" role="img" aria-label={`Schizzo delle soste di ${r.name}`}>
-                {!sketch.photo && <polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5" />}
-                {sketch.photo && <path d={sketch.path} fill="none" stroke="#000" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />}
-                <path d={sketch.path} fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round" />
-                {sketch.stations.map(pt => {
-                  // Etichette a sinistra del punto quando sarebbero tagliate a destra
-                  const right = pt.x > 165;
-                  return (
-                    <g data-sketch-pitch={pt.pitchIndex} class={pt.pitchIndex !== undefined ? 'cursor-pointer' : ''}>
-                      <circle cx={pt.x} cy={pt.y} r="6" fill="#1c1917" stroke="#fb923c" stroke-width="2" data-sketch-dot={pt.pitchIndex} />
-                      {pt.label && (
-                        <text x={right ? pt.x - 10 : pt.x + 10} y={pt.y + 3} text-anchor={right ? 'end' : 'start'} fill="#fafaf9" font-size="9" font-weight="700" paint-order="stroke" stroke="#1c1917" stroke-width={sketch.photo ? 2.5 : 0}>{pt.label}</text>
-                      )}
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-          </div>
+            {sketch.map((s, k) => (
+              <div
+                id={`sketch-part-${k}`}
+                role={manyParts ? 'tabpanel' : undefined}
+                aria-labelledby={manyParts ? `sketch-tab-${k}` : undefined}
+                data-sketch-part={k}
+                data-sketch-title={s.title}
+                data-sketch-pitches={s.pitches.join(' ')}
+                hidden={k > 0}
+                class="sketch-figure relative w-full overflow-hidden rounded-2xl border border-stone-700 bg-stone-800/80"
+                style="aspect-ratio: 240 / 230"
+              >
+                {s.photo && <img src={s.photo.img.src} alt="" loading="lazy" decoding="async" style={s.photo.style} />}
+                <Fragment set:html={s.svg} />
+              </div>
+            ))}
+            <p data-sketch-here role="status" hidden class="mt-2 text-xs font-bold text-yellow-300"></p>
+            {hasPitchSegments && <p class="mt-1.5 text-[10px] text-stone-400">Tocca una sosta per aprire il tiro</p>}
+            {sketchLegend.length > 0 && (
+              <ul aria-label="Legenda dello schizzo" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-stone-300">
+                {sketchLegend.map(it => (
+                  <li class="inline-flex items-center gap-1.5" data-legend={it.key}><span class="inline-flex" set:html={it.svg} />{it.label}</li>
+                ))}
+                {hasPitchSegments && (
+                  <li class="inline-flex items-center gap-1.5" data-legend="saliti" hidden><span class="inline-flex"><svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><path d="M1 5 H21" stroke="#d6d3d1" stroke-width="2.2" stroke-linecap="round" /></svg></span>Tiri saliti</li>
+                )}
+              </ul>
+            )}
+          </section>
         )}
 
         <div class="bg-white rounded-3xl p-5 border border-stone-200 space-y-3.5 text-xs sm:text-sm">
@@ -335,6 +382,16 @@ const facts = isCrag
           <div class="pt-3 border-t border-stone-100">
             <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">⬇️ Discesa / Calata</div>
             <p class="text-stone-700 leading-relaxed">{r.descent}</p>
+            {calate.length > 0 && (
+              <ul data-calate class="mt-2 flex flex-col gap-1.5">
+                {calate.map(c => (
+                  <li class="calata-item flex items-center gap-2 rounded-xl px-3 py-2 text-xs">
+                    <span class="calata-dot" aria-hidden="true">↓</span>
+                    <span><strong>{c.name}</strong>{c.rappel && <> · doppia {c.rappel}</>}{c.anchor && <> · {c.anchor}</>}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>
@@ -478,6 +535,29 @@ const facts = isCrag
         )}
       </div>
     </div>
+
+    {sketch.length > 0 && (
+      <dialog data-sketch-full class="sketch-full" aria-labelledby="sketch-full-title">
+        <div data-sketch-full-stage class="sketch-full-stage">
+          <div data-sketch-full-canvas class="sketch-full-canvas"></div>
+        </div>
+        <div class="sketch-full-top">
+          <button type="button" data-sketch-full-close class="sketch-full-btn">✕ Chiudi</button>
+          <span id="sketch-full-title" data-sketch-full-title class="sketch-full-chip truncate"></span>
+        </div>
+        <div class="sketch-full-zoom" role="group" aria-label="Ingrandimento">
+          <button type="button" data-sketch-zoom="in" aria-label="Ingrandisci">+</button>
+          <button type="button" data-sketch-zoom="out" aria-label="Rimpicciolisci">−</button>
+        </div>
+        <div class="sketch-full-bottom">
+          <div data-sketch-full-info hidden class="sketch-full-info"></div>
+          <div class="flex items-end gap-2">
+            <div data-sketch-full-chips class="sketch-full-chips" aria-label="Tiri di questa parte"></div>
+            <span class="sketch-full-hint">🤏 Due dita per ingrandire · trascina per spostare</span>
+          </div>
+        </div>
+      </dialog>
+    )}
 
     <nav class="mt-8 grid grid-cols-2 gap-3 text-xs" aria-label="Schede vicine">
       {prev ? (

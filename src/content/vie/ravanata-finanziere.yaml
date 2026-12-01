@@ -31,42 +31,52 @@ parking: park-1
 summary: "La via più lunga della parete: primi due tiri sportivi a fix e parte alta d'avventura fino in vetta alla Penna della Rocca."
 approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima dello sperone che divide dalla parete Austeri.
 descent: Possibile calata di 50 m da S2, doppia da S5 fino al terrazzo delle doppie di Austeri, oppure proseguire fino in cima scendendo per la cresta verso la forcella con la Rocca.
-svgPath:
-  - x: 140
-    y: 210
-    label: Attacco
-  - x: 155
-    y: 185
-    label: S1
-    pitchIndex: 0
-  - x: 165
-    y: 160
-    label: S2
-    pitchIndex: 1
-  - x: 160
-    y: 135
-    label: S3
-    pitchIndex: 2
-  - x: 155
-    y: 110
-    label: S4
-    pitchIndex: 3
-  - x: 165
-    y: 85
-    label: S5
-    pitchIndex: 4
-  - x: 155
-    y: 60
-    label: S6
-    pitchIndex: 5
-  - x: 145
-    y: 38
-    label: S7
-    pitchIndex: 6
-  - x: 140
-    y: 18
-    label: Cima
-    pitchIndex: 7
+sketchParts:
+  - stations:
+      - x: 140
+        y: 210
+        label: Attacco
+        kind: attacco
+      - x: 155
+        y: 185
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 165
+        y: 160
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 160
+        y: 135
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 155
+        y: 110
+        label: S4
+        kind: sosta
+        pitchIndex: 3
+      - x: 165
+        y: 85
+        label: S5
+        kind: sosta
+        pitchIndex: 4
+      - x: 155
+        y: 60
+        label: S6
+        kind: sosta
+        pitchIndex: 5
+      - x: 145
+        y: 38
+        label: S7
+        kind: sosta
+        pitchIndex: 6
+      - x: 140
+        y: 18
+        label: Cima
+        kind: sosta
+        pitchIndex: 7
 pitches:
   - num: L1
     grade: 6a+

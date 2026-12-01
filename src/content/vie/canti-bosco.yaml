@@ -24,22 +24,27 @@ gps:
 summary: Via plaisir di tre lunghezze situata immediatamente sulla destra di Akuna Matata.
 approach: Come per Akuna Matata, attaccando sulla destra della stessa.
 descent: In corda doppia lungo la via.
-svgPath:
-  - x: 135
-    y: 205
-    label: Attacco
-  - x: 140
-    y: 150
-    label: S1
-    pitchIndex: 0
-  - x: 145
-    y: 95
-    label: S2
-    pitchIndex: 1
-  - x: 145
-    y: 40
-    label: S3
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 135
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 140
+        y: 150
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 145
+        y: 95
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 145
+        y: 40
+        label: S3
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: 5b

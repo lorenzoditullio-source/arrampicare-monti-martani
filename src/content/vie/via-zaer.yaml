@@ -24,18 +24,22 @@ gps:
 summary: Sfrutta la bellissima parete di placca alla sinistra di Akuna Matata, partendo dai primi 3 spit del secondo tiro di quest'ultima.
 approach: Come per Akuna Matata (raggiungere S1 di Akuna Matata).
 descent: Vedere discesa di Akuna Matata (doppie o sentiero CAI 674/c).
-svgPath:
-  - x: 110
-    y: 205
-    label: Attacco (S1 Akuna)
-  - x: 80
-    y: 135
-    label: S1 Terrazzino
-    pitchIndex: 0
-  - x: 75
-    y: 60
-    label: S2
-    pitchIndex: 1
+sketchParts:
+  - stations:
+      - x: 110
+        y: 205
+        label: Attacco (S1 Akuna)
+        kind: attacco
+      - x: 80
+        y: 135
+        label: S1 Terrazzino
+        kind: sosta
+        pitchIndex: 0
+      - x: 75
+        y: 60
+        label: S2
+        kind: sosta
+        pitchIndex: 1
 pitches:
   - num: L1
     grade: 5b
