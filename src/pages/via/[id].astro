@@ -5,7 +5,7 @@ import Photo from '../../components/Photo.astro';
 import SketchBox from '../../components/SketchBox.astro';
 import ApproachBlock from '../../components/ApproachBlock.astro';
 import { getImage } from 'astro:assets';
-import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
+import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from '../../lib/data.js';
 import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems } from '../../lib/sketch-render.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
@@ -125,13 +125,13 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'TouristAttraction',
   name: r.name,
-  description: r.summary || `${r.name} — ${r.sectorLabel}`,
+  description: r.summary || `${r.name} — ${sectorTitle(r.sectorLabel)}`,
   url: pageUrl,
   touristType: 'Arrampicata',
   isAccessibleForFree: true,
   ...(shareImage ? { image: new URL(shareImage, Astro.site).href } : {}),
   ...(hasGps ? { geo: { '@type': 'GeoCoordinates', latitude: r.gps.lat, longitude: r.gps.lng } } : {}),
-  containedInPlace: { '@type': 'Place', name: `${r.sectorLabel}, ${guide.area}` },
+  containedInPlace: { '@type': 'Place', name: `${sectorTitle(r.sectorLabel)}, ${guide.area}` },
   additionalProperty: [
     crag
       ? { '@type': 'PropertyValue', name: 'Gradi', value: grade.label }
@@ -142,7 +142,7 @@ const jsonLd = {
 };
 const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]];
 ---
-<Base title={`${r.name} (${grade.label})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>
+<Base title={`${r.name} (${grade.label})`} active="routes" description={`${r.name} — ${sectorTitle(r.sectorLabel)}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${sectorTitle(r.sectorLabel)})`}>
   <div class="fade-in px-4 pt-4 pb-10">
   {isCrag && (<>
     <div class="flex items-center justify-between gap-2 mb-4">
@@ -173,7 +173,7 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
 
     <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs mb-5">
       <div class="flex flex-wrap items-center gap-2 mb-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{r.sectorLabel}</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{sectorTitle(r.sectorLabel)}</span>
         {!crag && (
           <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border bg-stone-50 text-stone-700 border-stone-200">{grade.label}</span>
         )}
@@ -370,7 +370,7 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <a href={url(`vie/?settore=${r.sector.id}`)} class="font-bold text-stone-700 hover:text-stone-900">← Elenco vie</a>
           <span class="text-stone-400" aria-hidden="true">/</span>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700">{r.sectorLabel}</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700">{sectorTitle(r.sectorLabel)}</span>
         </div>
         <h1 class="text-2xl sm:text-4xl font-extrabold text-stone-900 tracking-tight mt-2">{r.name}</h1>
         <div class="flex flex-wrap items-center gap-2 mt-3">
