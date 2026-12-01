@@ -4,7 +4,7 @@ ordine: 10
 type: multipitch
 sector: penna-rocca
 sectorLabel: Penna della Rocca — La Rocca
-name: Cresta di Rocca Persichetti (Via Normale)
+name: Cresta di Rocca Persichetti
 openers: Itinerario classico di cresta ovest
 gradeMax: II
 gradeObbl: F+
@@ -23,11 +23,8 @@ gps:
   note: Santuario Madonna dell’Ulivo
 parking: park-1
 photo:
-  src: ../../assets/foto/penna-rocca-profilo.jpg
-  caption: Profilo della Penna della Rocca (707 m) vista dalla pianura
-gallery:
-  - src: ../../assets/foto/mappa-accesso-penna-rocca.jpg
-    caption: Mappa di accesso alla Penna della Rocca dal Santuario Madonna dell'Ulivo
+  src: ../../assets/foto/la-rocca-panoramica-vie.jpg
+  caption: Panoramica delle vie della Rocca
 summary: Risale integralmente la cresta ovest della Rocca fino alla vetta. Presenta brevi tratti di arrampicata e alcuni passaggi esposti.
 approach: Dalla strada pedonale che conduce al Santuario della Madonna dell'Ulivo si devia a sinistra seguendo una traccia segnalata con bolli rossi, superando un muretto a secco fino al filo di cresta.
 descent: Dalla vetta attraversare la Rocca e scendere nel canalone di destra seguendo tracce di sentiero fino alla base della falesia e poi al Santuario.
