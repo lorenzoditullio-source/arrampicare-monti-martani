@@ -350,6 +350,11 @@ test('come si usa: istruzioni per installare sulla Home e invito nella Home', as
   // Le sezioni si aprono anche da link diretto
   await page.goto('aiuto/#salite');
   await expect(page.locator('details#salite')).toHaveAttribute('open', '');
+  // La scheda della via rimanda alla sezione su stampa e PDF, che si apre
+  await page.locator('details#via summary').click();
+  await page.locator('details#via a[href="#stampa"]').click();
+  await expect(page.locator('details#stampa')).toHaveAttribute('open', '');
+  await expect(page.locator('details#stampa')).toContainText('Salva, stampa o condividi');
   // Il pulsante "Installa" in alto porta alle istruzioni
   await page.goto('vie/');
   await page.click('#install-app-btn');
