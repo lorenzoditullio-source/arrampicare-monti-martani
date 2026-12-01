@@ -21,37 +21,80 @@ gps:
   lat: 42.6008
   lng: 12.6273
   note: Parete Sud-Ovest
+parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
   caption: Penna della Rocca parete sud-ovest (it. 4) e secondo tiro delle Ali dell’Angelo — foto di Pino Calandrella
 gallery:
   - src: ../../assets/foto/ali-angelo-secondo-tiro.jpg
     caption: Secondo tiro de Le Ali dell'Angelo — foto di Pino Calandrella
-parking: park-1
 summary: "Sale il netto diedro obliquo che incide lo scudo della parete sud-ovest. ATTENZIONE: non seguire i fix color oro a destra di L1 (roccia friabile)."
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, salire il ghiaione verso sinistra, costeggiare il bosco e deviare a destra verso le pareti (15 min).
 descent: In doppia lungo la via (con una doppia da 60 m dalla terza sosta si arriva direttamente a terra).
 sketchParts:
-  - stations:
-      - x: 75
-        y: 205
+  - photo:
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 2.44
+      ox: -26.68
+      oy: -36.21
+    route:
+      - - 108.4
+        - 189.5
+      - - 103.2
+        - 175.8
+      - - 117
+        - 153.5
+      - - 116.7
+        - 146
+      - - 119.2
+        - 130
+      - - 125
+        - 122
+      - - 126.1
+        - 98.2
+      - - 127.6
+        - 80.7
+      - - 125.4
+        - 64.7
+      - - 133
+        - 53.5
+      - - 133.9
+        - 48.2
+      - - 136.1
+        - 45.9
+    stations:
+      - x: 108.4
+        y: 189.5
         label: Attacco (Chiodo)
         kind: attacco
-      - x: 95
-        y: 150
-        label: S1
+      - x: 116.7
+        y: 146
+        label: ""
         kind: sosta
         pitchIndex: 0
-      - x: 115
-        y: 95
-        label: S2
+      - x: 126.1
+        y: 98.2
+        label: ""
         kind: sosta
         pitchIndex: 1
-      - x: 130
-        y: 40
-        label: S3
+      - x: 136.1
+        y: 45.9
+        label: ""
         kind: sosta
         pitchIndex: 2
+      - x: 140.5
+        y: 52.7
+        label: ""
+        kind: calata
+        rappel: 60 m
+        anchor: 2 fix con anello
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  dotSize: 1
 pitches:
   - num: L1
     grade: 5c
