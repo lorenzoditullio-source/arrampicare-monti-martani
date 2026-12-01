@@ -2,13 +2,15 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
+import SketchBox from '../../components/SketchBox.astro';
+import ApproachBlock from '../../components/ApproachBlock.astro';
 import { getImage } from 'astro:assets';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl } from '../../lib/data.js';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches } from '../../lib/sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems } from '../../lib/sketch-render.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
-import { formatDistance, mapyGpxUrl } from '../../lib/approach.js';
+import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength } from '../../lib/crag.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 
@@ -33,7 +35,9 @@ const drawnParts = allParts.filter(partHasDrawing);
 const manyParts = drawnParts.length > 1;
 const pitchName = (i: number) => r.pitches[i]?.num || `L${i + 1}`;
 const sketch = await Promise.all(drawnParts.map(async (part, k) => {
-  const own = partPitches(part).filter(i => i < r.pitches.length);
+  // Tiri di questa parte: quelli che finiscono qui e l'ultimo tiro senza sosta (tratto finale)
+  const own = [...new Set([...partPitches(part), ...pitchSegments(part, r.pitches.length).segments.map(s => s.pitchIndex)])]
+    .filter(i => i < r.pitches.length).sort((a, b) => a - b);
   const range = own.length ? (own.length === 1 ? pitchName(own[0]) : `${pitchName(own[0])}–${pitchName(own[own.length - 1])}`) : '';
   const name = part.label || `Parte ${k + 1}`;
   return {
@@ -65,22 +69,37 @@ const calate = drawnParts.flatMap((part, k) => part.stations.filter(s => s.kind 
 // Dati dei tiri per lo schizzo a tutto schermo
 const sketchPitchData = r.type === 'multipitch' ? r.pitches.map(p => ({ num: p.num, grade: p.grade, length: p.length, bolts: p.bolts, desc: p.desc })) : [];
 const alerts = activeAlerts(r.alerts);
-// Mappa dell'avvicinamento: parcheggio, sentiero disegnato, attacco
+// Mappa dell'avvicinamento (e della discesa): vedi src/components/ApproachBlock.astro
 const approach = await getApproach(route);
-const approachMap = approach.show ? {
-  parking: approach.parking,
-  attacco: approach.attacco,
-  precise: approach.precise,
-  line: approach.line,
-} : null;
-// Con il sentiero disegnato Mapy.cz importa il file GPX pubblicato: segue la traccia esatta
-const gpxHref = url(`gpx/${route.id}.gpx`);
-const mapyTrackUrl = approach.line.length > 1 ? mapyGpxUrl(new URL(gpxHref, Astro.site).href) : null;
-const approachStats = [
-  approach.distance !== null && ['Distanza', formatDistance(approach.distance)],
-  r.approachTime && ['Tempo', r.approachTime],
-  r.approachGain && ['Dislivello', r.approachGain],
-].filter(Boolean);
+const hasDescentTrack = approach.descent.length > 1;
+const hasArrivare = approach.show || !!r.approach || hasGps || !!r.gps.note;
+const arrivareTitle = hasDescentTrack ? 'Come arrivare e scendere' : 'Come arrivare';
+// Vie lunghe: nome della sosta alla fine di ogni tiro (dallo schizzo, se c'è) e frase dell'attacco
+const pitchEnd = (i: number) => {
+  for (const part of drawnParts) {
+    const st = part.stations.find(q => q.kind === 'sosta' && q.pitchIndex === i);
+    if (st) return stationLabel(st, part);
+  }
+  return `S${i + 1}`;
+};
+const hasSketchDescent = drawnParts.some(p => p.lines.some(l => l.kind === 'discesa'));
+const attaccoText = approach.parking
+  ? `Dal parcheggio ${approach.parking.code}${approach.distance !== null ? `: ${formatDistance(approach.distance)} di sentiero` : ''}${r.approachTime ? `, ${r.approachTime}` : ''}.`
+  : r.approachTime ? `Avvicinamento: ${r.approachTime}.` : '';
+const PROTECTION: Record<string, string> = { sport: 'Sportiva', trad: 'Trad' };
+const LEVEL: Record<string, string> = { facile: 'facile', medio: 'media', difficile: 'difficile' };
+const FACT_ICONS: Record<string, string> = {
+  len: 'M4 20 20 4M7 17l2 2M10 14l2 2M13 11l2 2M16 8l2 2',
+  layers: 'M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5',
+  compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5 5-2z',
+  walk: 'M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M9 12l1-4 4 1 2 3M7 10l3-2',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  down: 'M12 4v14M6 12l6 6 6-6',
+};
+const routeFacts = r.type === 'multipitch' ? ([
+  ['Sviluppo', r.length, 'len'], ['Tiri', String(r.pitches.length), 'layers'], ['Esposizione', r.exposure, 'compass'],
+  ['Accesso', r.approachTime, 'walk'], ['Salita', r.climbTime, 'clock'], ['Discesa', r.descentTime, 'down'],
+] as [string, string, string][]).filter(f => f[1]) : [];
 // Grado: per le falesie dal più facile al più difficile, calcolato dall'elenco vie
 const grade = gradeInfo(r);
 // Spunte delle singole vie della falesia
@@ -121,12 +140,11 @@ const jsonLd = {
     ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: lengthText }] : []),
   ],
 };
-const facts = isCrag
-  ? [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]]
-  : [['Sviluppo', r.length], ['Esposizione', r.exposure], ['Tempo Salita', r.climbTime], ['Discesa', r.descentTime]];
+const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude]];
 ---
 <Base title={`${r.name} (${grade.label})`} active="routes" description={`${r.name} — ${r.sectorLabel}. ${r.summary}`} image={shareImage} jsonLd={jsonLd} reportSubject={`${r.name} (${r.sectorLabel})`}>
   <div class="fade-in px-4 pt-4 pb-10">
+  {isCrag && (<>
     <div class="flex items-center justify-between gap-2 mb-4">
       <a href={url(`vie/?settore=${r.sector.id}`)} class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs">← Elenco vie</a>
       <div class="flex items-center gap-2">
@@ -136,20 +154,6 @@ const facts = isCrag
           </svg>
           <span class="hidden sm:inline">Condividi</span>
         </button>
-        {!isCrag && (
-        <button
-          type="button"
-          data-toggle-completed={route.id}
-          data-label-on="✓ Via salita"
-          data-label-off="Segna come salita"
-          data-class-on="bg-emerald-600 text-white border-emerald-600"
-          data-class-off="bg-white text-stone-700 border-stone-200 hover:border-emerald-400"
-          aria-pressed="false"
-          class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl border transition bg-white text-stone-700 border-stone-200 hover:border-emerald-400"
-        >
-          <span data-label>Segna come salita</span>
-        </button>
-        )}
       </div>
     </div>
 
@@ -170,11 +174,7 @@ const facts = isCrag
     <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xs mb-5">
       <div class="flex flex-wrap items-center gap-2 mb-2">
         <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-lg">{r.sectorLabel}</span>
-        {r.type === 'multipitch' ? (
-          <span class:list={['font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border', gradeBadgeClass(r.gradeMax)]}>
-            Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}
-          </span>
-        ) : !crag && (
+        {!crag && (
           <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border bg-stone-50 text-stone-700 border-stone-200">{grade.label}</span>
         )}
       </div>
@@ -240,140 +240,10 @@ const facts = isCrag
           </div>
         )}
 
-        {sketch.length > 0 && (
-          <section data-sketch data-route-pitches={JSON.stringify(sketchPitchData)} aria-label="Schizzo della via" class="bg-stone-900 text-white rounded-3xl p-3 sm:p-4 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              {manyParts ? (
-                <div role="tablist" aria-label="Parti dello schizzo" class="flex flex-wrap gap-1 min-w-0">
-                  {sketch.map((s, k) => (
-                    <button type="button" role="tab" id={`sketch-tab-${k}`} aria-controls={`sketch-part-${k}`} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1} data-sketch-tab={k} class="sketch-tab">{s.tab}</button>
-                  ))}
-                </div>
-              ) : <span class="text-xs font-bold text-orange-400">Schizzo della via</span>}
-              <button type="button" data-sketch-full-open aria-haspopup="dialog" class="sketch-open-btn shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold rounded-lg px-2.5 py-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-                Tutto schermo
-              </button>
-            </div>
-            {sketch.map((s, k) => (
-              <div
-                id={`sketch-part-${k}`}
-                role={manyParts ? 'tabpanel' : undefined}
-                aria-labelledby={manyParts ? `sketch-tab-${k}` : undefined}
-                data-sketch-part={k}
-                data-sketch-title={s.title}
-                data-sketch-pitches={s.pitches.join(' ')}
-                hidden={k > 0}
-                class="sketch-figure relative w-full overflow-hidden rounded-2xl border border-stone-700 bg-stone-800/80"
-                style="aspect-ratio: 240 / 230"
-              >
-                {s.photo && <img src={s.photo.img.src} alt="" loading="lazy" decoding="async" style={s.photo.style} />}
-                <Fragment set:html={s.svg} />
-              </div>
-            ))}
-            <p data-sketch-here role="status" hidden class="mt-2 text-xs font-bold text-yellow-300"></p>
-            {hasPitchSegments && <p class="mt-1.5 text-[10px] text-stone-400">Tocca una sosta per aprire il tiro</p>}
-            {sketchLegend.length > 0 && (
-              <ul aria-label="Legenda dello schizzo" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-stone-300">
-                {sketchLegend.map(it => (
-                  <li class="inline-flex items-center gap-1.5" data-legend={it.key}><span class="inline-flex" set:html={it.svg} />{it.label}</li>
-                ))}
-                {hasPitchSegments && (
-                  <li class="inline-flex items-center gap-1.5" data-legend="saliti" hidden><span class="inline-flex"><svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><path d="M1 5 H21" stroke="#d6d3d1" stroke-width="2.2" stroke-linecap="round" /></svg></span>Tiri saliti</li>
-                )}
-              </ul>
-            )}
-          </section>
-        )}
-
         <div class="bg-white rounded-3xl p-5 border border-stone-200 space-y-3.5 text-xs sm:text-sm">
           <div>
             <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">🥾 Avvicinamento</div>
-            {approachMap && (
-              <div data-approach class="mb-3">
-                <div class="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-stone-200 bg-[#eef2e4]">
-                  <div
-                    data-approach-map={JSON.stringify(approachMap)}
-                    role="img"
-                    aria-label={[
-                      'Mappa dell\'avvicinamento',
-                      approach.parking && `parcheggio ${approach.parking.code}`,
-                      approach.line.length && 'sentiero di accesso',
-                      approach.attacco && (approach.precise ? 'punto di attacco' : 'zona indicativa'),
-                    ].filter(Boolean).join(': ')}
-                    class="absolute inset-0"
-                  ></div>
-                  <div role="group" aria-label="Tipo di mappa" class="absolute right-2 top-2 z-20 flex rounded-lg overflow-hidden border border-stone-300 shadow-xs">
-                    <button type="button" data-approach-layer="topo" aria-pressed="true" class="approach-layer px-2.5 py-1.5 text-[11px] font-bold">Sentieri</button>
-                    <button type="button" data-approach-layer="sat" aria-pressed="false" class="approach-layer px-2.5 py-1.5 text-[11px] font-bold">Satellite</button>
-                  </div>
-                  <button type="button" data-approach-locate aria-pressed="false" class="approach-locate absolute right-2 bottom-6 z-20 px-3 py-2 rounded-xl border border-stone-300 shadow-sm text-xs font-bold">
-                    📍 <span data-locate-label>Dove sono</span>
-                  </button>
-                </div>
-                <p data-locate-status role="status" hidden class="mt-2 text-xs rounded-xl px-3 py-2 bg-blue-50 text-blue-900"></p>
-                {approachStats.length > 0 && (
-                  <dl class:list={['mt-2.5 grid gap-2', approachStats.length === 3 ? 'grid-cols-3' : approachStats.length === 2 ? 'grid-cols-2' : 'grid-cols-1']}>
-                    {approachStats.map(([label, value]) => (
-                      <div class="bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70">
-                        <dt class="text-[10px] font-bold uppercase text-stone-400">{label}</dt>
-                        <dd class="font-extrabold text-stone-900">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-stone-600">
-                  {approach.parking && <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-[3px] bg-blue-700" aria-hidden="true"></span>Parcheggio {approach.parking.code}</li>}
-                  {approach.line.length > 0 && <li class="inline-flex items-center gap-1.5"><span class="w-4 h-1 rounded bg-orange-600" aria-hidden="true"></span>Sentiero di accesso</li>}
-                  {approach.attacco && (approach.precise
-                    ? <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-700" aria-hidden="true"></span>Attacco</li>
-                    : <li class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-dashed border-stone-500" aria-hidden="true"></span>Zona indicativa</li>)}
-                </ul>
-                {approach.attacco && !approach.precise && (
-                  <p class="mt-1.5 text-[11px] text-stone-500">Il punto esatto dell'attacco non è ancora segnato: il cerchio indica la zona.</p>
-                )}
-              </div>
-            )}
-            <p class="text-stone-700 leading-relaxed">{r.approach}</p>
-            {(hasGps || r.gps.note) && (
-              <div class="mt-2 flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/80">
-                <span class="font-mono text-[11px] text-stone-700 min-w-0">
-                  {hasGps && <span class="font-bold">{gpsText}</span>}
-                  {r.gps.note && <span class="block font-sans text-stone-500 truncate">{r.gps.note}</span>}
-                </span>
-                {hasGps && (
-                  <span class="shrink-0 flex items-center gap-3">
-                    <button type="button" data-copy={gpsText} data-copy-message="Coordinate GPS copiate!" class="text-[11px] font-bold text-orange-700 hover:underline">Copia</button>
-                    <a href={mapsDirectionsUrl(r.gps.lat, r.gps.lng)} target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-700 hover:underline">Naviga ↗</a>
-                  </span>
-                )}
-              </div>
-            )}
-            {(mapyTrackUrl || approach.mapyUrl || approach.parking || approach.line.length > 0) && (
-              <div class="mt-3 flex flex-col gap-2">
-                {mapyTrackUrl ? (
-                  <a href={mapyTrackUrl} data-approach-mapy-track target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Apri il sentiero in Mapy.cz</a>
-                ) : approach.mapyUrl && (
-                  <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm px-4 py-3 no-underline">🥾 Naviga fino all'attacco con Mapy.cz</a>
-                )}
-                <div class="grid grid-cols-2 gap-2">
-                  {approach.parking && (
-                    <a href={mapsDirectionsUrl(approach.parking.at[0], approach.parking.at[1])} data-approach-parking target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">🚗 Al parcheggio {approach.parking.code}</a>
-                  )}
-                  {approach.line.length > 0 && (
-                    <a href={gpxHref} download={`${route.id}-avvicinamento.gpx`} data-approach-gpx class="flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold text-xs px-3 py-2.5 no-underline hover:border-stone-500">⬇ Traccia GPX</a>
-                  )}
-                </div>
-                {mapyTrackUrl ? (
-                  <p class="text-[11px] text-stone-500 leading-relaxed">
-                    Mapy.cz importa il sentiero esatto disegnato qui (serve l'accesso con un account Mapy.cz, gratuito).
-                    {approach.mapyUrl && <> Senza account: <a href={approach.mapyUrl} data-approach-mapy target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-800 underline">percorso calcolato da Mapy.cz</a>, che segue i suoi sentieri.</>}
-                  </p>
-                ) : approach.mapyUrl && (
-                  <p class="text-[11px] text-stone-500 leading-relaxed">Mapy.cz calcola il percorso a piedi dal parcheggio all'attacco sui suoi sentieri (anche offline, se hai scaricato la zona nell'app).</p>
-                )}
-              </div>
-            )}
+            <ApproachBlock route={route} approach={approach} />
           </div>
           <div class="pt-3 border-t border-stone-100">
             <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">🧗 Chiodatura e Materiale</div>
@@ -382,22 +252,11 @@ const facts = isCrag
           <div class="pt-3 border-t border-stone-100">
             <div class="text-[11px] font-bold uppercase text-stone-400 mb-1">⬇️ Discesa / Calata</div>
             <p class="text-stone-700 leading-relaxed">{r.descent}</p>
-            {calate.length > 0 && (
-              <ul data-calate class="mt-2 flex flex-col gap-1.5">
-                {calate.map(c => (
-                  <li class="calata-item flex items-center gap-2 rounded-xl px-3 py-2 text-xs">
-                    <span class="calata-dot" aria-hidden="true">↓</span>
-                    <span><strong>{c.name}</strong>{c.rappel && <> · doppia {c.rappel}</>}{c.anchor && <> · {c.anchor}</>}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </div>
       </div>
 
       <div class="lg:col-span-7">
-        {r.type === 'falesia' ? (
           <div class="space-y-4">
           {crag && (
             <section data-grade-chart aria-labelledby="grade-chart-title" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
@@ -502,39 +361,192 @@ const facts = isCrag
             )}
           </div>
           </div>
-        ) : (
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between mb-1">
-              <h2 class="text-base font-extrabold text-stone-900">Relazione Tiro per Tiro ({r.pitches.length})</h2>
-              <span class="text-[11px] text-stone-500">Spunta i tiri saliti</span>
+      </div>
+    </div>
+  </>)}
+  {!isCrag && (<>
+    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-4">
+      <div class="min-w-0 flex-[1_1_520px]">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <a href={url(`vie/?settore=${r.sector.id}`)} class="font-bold text-stone-700 hover:text-stone-900">← Elenco vie</a>
+          <span class="text-stone-400" aria-hidden="true">/</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700">{r.sectorLabel}</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-stone-900 tracking-tight mt-2">{r.name}</h1>
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <span class:list={['font-mono text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg border', gradeBadgeClass(r.gradeMax)]}>Max {r.gradeMax}</span>
+          {r.gradeObbl && <span class="route-chip">{r.gradeObbl} obbligatorio</span>}
+          <span class="route-chip">{PROTECTION[r.protectionCategory] || r.protectionCategory} · difficoltà {LEVEL[r.difficultyLevel] || r.difficultyLevel}</span>
+        </div>
+        {r.summary && <p class="mt-3 text-sm sm:text-base text-stone-700 leading-relaxed max-w-3xl">{r.summary}</p>}
+      </div>
+      <div class="flex gap-2 w-full sm:w-auto">
+        <button type="button" data-share data-share-title={r.name} data-share-text={`${r.name} (${grade.label}) — Monti Martani`} title="Condividi il link a questa scheda" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-sm font-bold text-stone-700 hover:text-stone-900 bg-white px-4 min-h-[44px] rounded-xl border border-stone-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          Condividi
+        </button>
+        <button
+          type="button"
+          data-toggle-completed={route.id}
+          data-label-on="✓ Via salita"
+          data-label-off="Segna come salita"
+          data-class-on="bg-emerald-600 text-white border-emerald-600"
+          data-class-off="bg-white text-stone-700 border-stone-200 hover:border-emerald-400"
+          aria-pressed="false"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-sm font-bold px-4 min-h-[44px] rounded-xl border transition bg-white text-stone-700 border-stone-200 hover:border-emerald-400"
+        >
+          <span data-label>Segna come salita</span>
+        </button>
+      </div>
+    </header>
+
+    {alerts.length > 0 && (
+      <section aria-label="Avvisi sulle condizioni" class="flex flex-col gap-2 mb-4">
+        {alerts.map(a => (
+          <div role="note" data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start', ALERT_LEVELS[a.level].box]}>
+            <span aria-hidden="true" class="text-base leading-none mt-0.5">{ALERT_LEVELS[a.level].icon}</span>
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wide">{ALERT_LEVELS[a.level].label} · {formatDate(a.date)}{a.until && <> · fino al {formatDate(a.until)}</>}</div>
+              <p class="leading-relaxed">{a.text}</p>
             </div>
-            {r.pitches.map((p, idx) => (
-              <details class="pitch bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-2xs" data-pitch={idx} open={idx === 0}>
-                <summary class="p-3.5 sm:p-4 flex items-center justify-between gap-2 cursor-pointer hover:bg-stone-50/70 transition">
-                  <span class="flex items-center gap-2.5">
+          </div>
+        ))}
+      </section>
+    )}
+
+
+    {routeFacts.length > 0 && (
+      <dl class="route-facts mb-4" aria-label="Dati della via">
+        {routeFacts.map(([label, value, ic]) => (
+          <div class="bg-white px-3.5 py-3 min-w-0">
+            <dt class="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-stone-500">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d={FACT_ICONS[ic]} /></svg>{label}
+            </dt>
+            <dd class="mt-1 text-sm sm:text-base font-extrabold text-stone-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+
+    <nav aria-label="Vai a" class="route-jump lg:hidden -mx-4 px-4 py-2 mb-4 flex gap-1.5 overflow-x-auto">
+      {(sketch.length > 0 || r.photo) && <a href="#schizzo">{sketch.length > 0 ? 'Schizzo' : 'Foto'}</a>}
+      <a href="#tiri">Tiri</a>
+      <a href="#discesa">Discesa</a>
+      {hasArrivare && <a href="#arrivare">{hasDescentTrack ? 'Mappa' : 'Come arrivare'}</a>}
+      <a href="#materiale">Materiale</a>
+    </nav>
+
+    <div class="flex flex-wrap gap-6 items-start">
+      {(sketch.length > 0 || r.photo) && (
+        <div id="schizzo" class="route-side flex-[1_1_400px] min-w-0 lg:sticky lg:top-20 scroll-mt-32">
+          {sketch.length > 0
+            ? <SketchBox sketch={sketch} legend={sketchLegend} pitchData={sketchPitchData} hasPitchSegments={hasPitchSegments} />
+            : r.photo && (
+              <div class="bg-white rounded-3xl p-3 border border-stone-200 shadow-2xs">
+                <Photo image={r.photo.src} caption={r.photo.caption} alt={r.name} width={800} sizes="(min-width: 1024px) 460px, 100vw" badge captionClass="text-[11px] text-stone-500 mt-2 px-1" imgClass="w-full h-auto object-cover rounded-2xl" />
+              </div>
+            )}
+        </div>
+      )}
+
+      <section id="tiri" aria-labelledby="tiri-title" class="flex-[1_1_480px] min-w-0 scroll-mt-32">
+        <div class="flex items-baseline justify-between gap-2 mb-3">
+          <h2 id="tiri-title" class="text-lg sm:text-xl font-extrabold text-stone-900">La salita, tiro per tiro</h2>
+          <span class="text-xs text-stone-500">Tiri saliti: <strong class="text-stone-900" data-pitch-progress data-pitch-total={r.pitches.length}>0 di {r.pitches.length}</strong></span>
+        </div>
+        <ol class="route-timeline" aria-label="Dall'attacco alla discesa">
+          <li class="tl-item">
+            <span class="tl-rail" aria-hidden="true"><span class="tl-dot tl-dot-start"></span></span>
+            <div class="tl-body pb-4">
+              <div class="text-sm font-extrabold text-stone-900">Attacco</div>
+              {(attaccoText || hasArrivare) && (
+                <p class="text-xs sm:text-sm text-stone-600 mt-0.5">{attaccoText} {hasArrivare && <a href="#arrivare" class="font-bold text-orange-700 hover:underline whitespace-nowrap">{arrivareTitle} ↓</a>}</p>
+              )}
+            </div>
+          </li>
+          {r.pitches.map((p, idx) => (
+            <li class="tl-item tl-pitch">
+              <span class="tl-rail" aria-hidden="true"><span class="tl-dot" data-pitch-dot={idx}></span></span>
+              <div class="tl-body pb-4">
+                <article data-pitch={idx} class="pitch-card bg-white rounded-2xl border-2 border-stone-200 p-3 sm:p-3.5 shadow-2xs">
+                  <div class="flex items-center gap-2.5">
                     <button
                       type="button"
                       data-pitch-toggle={idx}
                       aria-pressed="false"
                       aria-label={`Segna il tiro ${p.num} come salito`}
-                      class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold transition bg-white border-stone-300 text-transparent hover:border-emerald-500"
+                      class="w-8 h-8 shrink-0 rounded-lg border flex items-center justify-center text-sm font-bold transition bg-white border-stone-300 text-transparent hover:border-emerald-500"
                     >✓</button>
-                    <span class="font-extrabold text-sm text-stone-900">{p.num}</span>
-                    <span class:list={['font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(p.grade)]}>{p.grade}</span>
-                    <span class="text-xs font-semibold text-stone-500">{p.length}</span>
-                  </span>
-                  <span class="pitch-arrow text-xs text-stone-400 font-bold transition-transform" aria-hidden="true">▼</span>
-                </summary>
-                <div class="px-4 pb-4 pt-1 border-t border-stone-100 text-xs sm:text-sm text-stone-700 leading-relaxed">
-                  {p.bolts && <div class="text-[11px] font-semibold text-stone-400 mb-1">Protezioni: {p.bolts}</div>}
-                  <p>{p.desc}</p>
-                </div>
-              </details>
-            ))}
-          </div>
-        )}
-      </div>
+                    <button type="button" data-pitch-select={idx} aria-pressed="false" aria-label={`${p.num}: mostra sullo schizzo`} class="pitch-select flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-left py-1 rounded-lg">
+                      <span class="font-extrabold text-base text-stone-900">{p.num}</span>
+                      <span class:list={['font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(p.grade)]}>{p.grade}</span>
+                      {p.length && <span class="text-sm font-semibold text-stone-500">{p.length}</span>}
+                      {p.bolts && <span class="text-xs text-stone-500">· {p.bolts}</span>}
+                    </button>
+                  </div>
+                  {p.desc && <p class="mt-2 sm:ml-[42px] text-sm text-stone-700 leading-relaxed">{p.desc}</p>}
+                </article>
+                {idx < r.pitches.length - 1 && <div class="mt-2 text-xs font-bold text-stone-500">Sosta {pitchEnd(idx)}</div>}
+              </div>
+            </li>
+          ))}
+          <li class="tl-item">
+            <span class="tl-rail tl-rail-end" aria-hidden="true"><span class="tl-dot tl-dot-descent"></span></span>
+            <div class="tl-body">
+              <section id="discesa" aria-labelledby="discesa-title" data-descent class="descent-card rounded-2xl border px-4 py-3 scroll-mt-32">
+                <h3 id="discesa-title" class="text-sm sm:text-base font-extrabold">Discesa{r.descentTime && ` · ${r.descentTime}`}</h3>
+                {r.descent && <p class="mt-1 text-sm leading-relaxed">{r.descent}</p>}
+                {calate.length > 0 && (
+                  <ul data-calate class="mt-2 flex flex-col gap-1.5">
+                    {calate.map(c => (
+                      <li class="calata-item flex items-center gap-2 rounded-xl px-3 py-2 text-xs">
+                        <span class="calata-dot" aria-hidden="true">↓</span>
+                        <span><strong>{c.name}</strong>{c.rappel && <> · doppia {c.rappel}</>}{c.anchor && <> · {c.anchor}</>}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {hasDescentTrack && <p data-descent-track class="mt-2 text-xs"><strong>Sentiero di discesa: {formatDistance(approach.descentDistance)}</strong>, in azzurro sulla <a href="#arrivare" class="font-bold underline">mappa ↓</a></p>}
+                {hasSketchDescent && <p class="mt-1 text-xs opacity-90">Sullo schizzo è la linea azzurra tratteggiata.</p>}
+              </section>
+            </div>
+          </li>
+        </ol>
+      </section>
     </div>
+
+    {hasArrivare && (
+      <section id="arrivare" aria-labelledby="arrivare-title" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs mt-6 text-xs sm:text-sm scroll-mt-32">
+        <h2 id="arrivare-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">{arrivareTitle}</h2>
+        <ApproachBlock route={route} approach={approach} wide />
+      </section>
+    )}
+
+    <section id="materiale" aria-labelledby="materiale-title" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs mt-5 scroll-mt-32">
+      <h2 id="materiale-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">Materiale e chiodatura</h2>
+      <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div><dt class="text-[11px] font-bold uppercase text-stone-500">Chiodatura</dt><dd class="mt-1 text-stone-800">{r.protectionType || '—'}</dd></div>
+        <div><dt class="text-[11px] font-bold uppercase text-stone-500">Materiale</dt><dd class="mt-1 text-stone-800">{r.gear || '—'}</dd></div>
+        {r.openers && <div><dt class="text-[11px] font-bold uppercase text-stone-500">Apritori / attrezzatori</dt><dd class="mt-1 text-stone-800">{r.openers}</dd></div>}
+      </dl>
+    </section>
+
+    {((sketch.length > 0 && r.photo) || r.gallery.length > 0) && (
+      <section aria-labelledby="foto-title" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs mt-5">
+        <h2 id="foto-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">Foto</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {sketch.length > 0 && r.photo && (
+            <Photo image={r.photo.src} caption={r.photo.caption} alt={r.name} width={480} sizes="(min-width: 640px) 360px, 50vw" class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-36 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
+          )}
+          {r.gallery.map(g => (
+            <Photo image={g.src} caption={g.caption} width={480} sizes="(min-width: 640px) 360px, 50vw" class="bg-stone-50 rounded-xl p-1.5 border border-stone-200" imgClass="w-full h-36 object-cover rounded-lg" captionClass="text-[10px] text-stone-500 mt-1 line-clamp-2 leading-tight" />
+          ))}
+        </div>
+      </section>
+    )}
+  </>)}
 
     {sketch.length > 0 && (
       <dialog data-sketch-full class="sketch-full" aria-labelledby="sketch-full-title">

@@ -1,0 +1,55 @@
+---
+// Schizzo di una via lunga: parti (schede), foto di sfondo, disegno SVG, legenda.
+// Le spunte dei tiri, il tiro scelto e il tutto schermo li gestisce src/scripts/sketch-view.js.
+interface Props {
+  sketch: { tab: string; title: string; pitches: number[]; photo: { img: { src: string }; style: string } | null; svg: string }[];
+  legend: { key: string; label: string; svg: string }[];
+  pitchData: { num: string; grade: string; length: string; bolts: string; desc: string }[];
+  hasPitchSegments: boolean;
+}
+const { sketch, legend, pitchData, hasPitchSegments } = Astro.props;
+const manyParts = sketch.length > 1;
+---
+<section data-sketch data-route-pitches={JSON.stringify(pitchData)} aria-label="Schizzo della via" class="bg-stone-900 text-white rounded-3xl p-3 sm:p-4 shadow-xs">
+  <div class="flex items-center justify-between gap-2 mb-2">
+    {manyParts ? (
+      <div role="tablist" aria-label="Parti dello schizzo" class="flex flex-wrap gap-1 min-w-0">
+        {sketch.map((s, k) => (
+          <button type="button" role="tab" id={`sketch-tab-${k}`} aria-controls={`sketch-part-${k}`} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1} data-sketch-tab={k} class="sketch-tab">{s.tab}</button>
+        ))}
+      </div>
+    ) : <span class="text-xs font-bold text-orange-400">Schizzo della via</span>}
+    <button type="button" data-sketch-full-open aria-haspopup="dialog" class="sketch-open-btn shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold rounded-lg px-2.5 py-1.5">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+      Tutto schermo
+    </button>
+  </div>
+  {sketch.map((s, k) => (
+    <div
+      id={`sketch-part-${k}`}
+      role={manyParts ? 'tabpanel' : undefined}
+      aria-labelledby={manyParts ? `sketch-tab-${k}` : undefined}
+      data-sketch-part={k}
+      data-sketch-title={s.title}
+      data-sketch-pitches={s.pitches.join(' ')}
+      hidden={k > 0}
+      class="sketch-figure relative w-full overflow-hidden rounded-2xl border border-stone-700 bg-stone-800/80"
+      style="aspect-ratio: 240 / 230"
+    >
+      {s.photo && <img src={s.photo.img.src} alt="" loading="lazy" decoding="async" style={s.photo.style} />}
+      <Fragment set:html={s.svg} />
+    </div>
+  ))}
+  <p data-sketch-here role="status" hidden class="mt-2 text-xs font-bold text-yellow-300"></p>
+  {hasPitchSegments && <p data-sketch-hint class="mt-1.5 text-[11px] text-stone-400">Tocca una sosta o un tiro della relazione per vederlo sullo schizzo</p>}
+  {legend.length > 0 && (
+    <ul aria-label="Legenda dello schizzo" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-stone-300">
+      {legend.map(it => (
+        <li class="inline-flex items-center gap-1.5" data-legend={it.key}><span class="inline-flex" set:html={it.svg} />{it.label}</li>
+      ))}
+      {hasPitchSegments && (
+        <li class="inline-flex items-center gap-1.5" data-legend="saliti" hidden><span class="inline-flex"><svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><path d="M1 5 H21" stroke="#d6d3d1" stroke-width="2.2" stroke-linecap="round" /></svg></span>Tiri saliti</li>
+      )}
+    </ul>
+  )}
+</section>

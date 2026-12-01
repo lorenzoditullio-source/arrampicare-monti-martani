@@ -3,6 +3,7 @@
 import { progress } from './app.js';
 
 const DONE_COLOR = '#d6d3d1';
+const SELECTED_COLOR = '#facc15';
 const MAX_ZOOM = 5;
 
 const scaleDash = (dash, k) => dash.split(/[\s,]+/).filter(Boolean).map(n => Math.round(Number(n) * k * 100) / 100).join(' ');
@@ -26,10 +27,11 @@ export function paintSketch(root, st, open = new Set(), k = 1) {
     const w = Number(p.dataset.w) || 2.6;
     const done = st.done.has(i);
     const cur = i === st.next;
-    const f = done ? 0.8 : cur ? 1.35 : 1;
-    p.style.stroke = done ? DONE_COLOR : '';
+    const sel = open.has(i); // tiro scelto nella relazione: giallo e più spesso
+    const f = sel ? 1.8 : done ? 0.8 : cur ? 1.35 : 1;
+    p.style.stroke = sel ? SELECTED_COLOR : done ? DONE_COLOR : '';
     p.style.strokeWidth = String(Math.round(w * f * k * 100) / 100);
-    p.style.strokeDasharray = !done && p.dataset.dash ? scaleDash(p.dataset.dash, f * k) : 'none';
+    p.style.strokeDasharray = !sel && !done && p.dataset.dash ? scaleDash(p.dataset.dash, f * k) : 'none';
   });
   root.querySelectorAll('[data-seg-label]').forEach(g => g.classList.toggle('is-done', st.done.has(Number(g.dataset.segLabel))));
   root.querySelectorAll('.sketch-station[data-sketch-pitch]').forEach(g => {

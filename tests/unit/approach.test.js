@@ -65,3 +65,24 @@ test('attacco preciso solo se non coincide con un punto della mappa generale', (
   assert.ok(ok.distance > 200);
   assert.equal(approachInfo({}).show, false);
 });
+
+test('sentiero di discesa: distanza, mappa e seconda traccia nel GPX', () => {
+  const descent = [[42.6012, 12.6262], [42.6006, 12.6268], [42.5999, 12.6262]];
+  const parking = { lat: 42.6, lng: 12.6221, code: 'P1', title: 'Parcheggio' };
+  const a = approachInfo({ gps: { lat: 42.6016, lng: 12.6241 }, parking, track: [[42.6008, 12.6229]], points: [], descent });
+  assert.deepEqual(a.descent, descent);
+  assert.ok(a.descentDistance > 150 && a.descentDistance < 200, String(a.descentDistance));
+  // Un punto solo non è un sentiero
+  assert.deepEqual(approachInfo({ parking, descent: [[42.6, 12.62]] }).descent, []);
+  // Solo la discesa: la mappa si mostra lo stesso
+  assert.equal(approachInfo({ descent }).show, true);
+  const both = buildGpx({ name: 'Via', parking: [42.6, 12.6221], track: [[42.6008, 12.6229]], attacco: [42.6016, 12.6241], descent });
+  assert.equal((both.match(/<trk>/g) || []).length, 2);
+  assert.match(both, /<trk><name>Discesa — Via<\/name>/);
+  assert.equal((both.match(/<trkpt /g) || []).length, 3 + 3);
+  // Solo la discesa: niente traccia di accesso inventata tra parcheggio e attacco
+  const only = buildGpx({ name: 'Via', parking: [42.6, 12.6221], attacco: [42.6016, 12.6241], descent });
+  assert.equal((only.match(/<trk>/g) || []).length, 1);
+  assert.match(only, /<metadata><name>Discesa — Via/);
+  assert.match(only, /<wpt lat="42.6" lon="12.6221">/);
+});

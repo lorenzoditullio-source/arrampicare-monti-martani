@@ -1,7 +1,7 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone } from './content.js';
+import { routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 
@@ -65,11 +65,22 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await page.locator(`[data-route-card][data-route-id="${r.id}"] h2 a`).click();
   await expect(page).toHaveURL(new RegExp(`via/${r.id}/$`));
   await expect(page).toHaveTitle(`${r.data.name} (${r.data.gradeMax}) — Monti Martani`);
-  await expect(page.locator('details[data-pitch="0"]')).toHaveAttribute('open', '');
-  await page.locator('details[data-pitch="1"] summary').click();
+  // Relazione a percorso: attacco, tutti i tiri con la descrizione, discesa
+  await expect(page.locator('[data-pitch]')).toHaveCount(r.data.pitches.length);
+  await expect(page.locator('[data-descent]')).toBeVisible();
+  await expect(page.locator('[data-pitch-progress]')).toHaveText(`0 di ${r.data.pitches.length}`);
+  // Tocco sul titolo: il tiro si evidenzia (di nuovo: si toglie)
+  await page.click('[data-pitch-select="1"]');
+  await expect(page.locator('[data-pitch="1"]')).toHaveClass(/is-selected/);
+  await expect(page.locator('[data-pitch-select="1"]')).toHaveAttribute('aria-pressed', 'true');
   await page.click('[data-pitch-toggle="1"]');
   await expect(page.locator('[data-pitch-toggle="1"]')).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.$eval('details[data-pitch="1"]', d => d.open)).toBe(true);
+  await expect(page.locator('[data-pitch="1"]')).toHaveClass(/is-done/);
+  await expect(page.locator('[data-pitch-progress]')).toHaveText(`1 di ${r.data.pitches.length}`);
+  await page.click('[data-pitch-select="1"]');
+  await expect(page.locator('[data-pitch="1"]')).not.toHaveClass(/is-selected/);
+  // Materiale e (se c'è) come arrivare in fondo
+  await expect(page.locator('#materiale')).toBeVisible();
   await page.reload();
   await expect(page.locator('[data-pitch-toggle="1"]')).toHaveAttribute('aria-pressed', 'true');
   await page.goBack();
@@ -97,8 +108,12 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
   await expect(sketch.locator('[data-legend="sosta"]')).toBeVisible();
   // Tocco su una sosta: si apre il tiro che finisce lì
   await sketch.locator(`.sketch-station[data-sketch-pitch="${second}"] .sketch-dot`).click();
-  await expect(page.locator(`details[data-pitch="${second}"]`)).toHaveAttribute('open', '');
+  await expect(page.locator(`[data-pitch="${second}"]`)).toHaveClass(/is-selected/);
   await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-open/);
+  // Il tiro scelto si vede sullo schizzo: tratto giallo
+  const selSeg = sketch.locator(`path[data-seg="${second}"]`);
+  if (await selSeg.count()) expect(await selSeg.evaluate(p => getComputedStyle(p).stroke)).toBe('rgb(250, 204, 21)');
+  await page.click(`[data-pitch-select="${second}"]`);
   // Primo tiro spuntato: tratto grigio, spunta sulla sosta, "sei qui" che pulsa
   await page.click(`[data-pitch-toggle="${first}"]`);
   const st = sketch.locator(`.sketch-station[data-sketch-pitch="${first}"]`);
@@ -368,6 +383,15 @@ test('avvicinamento: mappa con parcheggio, attacco, Mapy.cz e «Dove sono»', as
   // Satellite
   await page.click('[data-approach-layer="sat"]');
   await expect(page.locator('[data-approach-layer="sat"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('discesa: sentiero di discesa sulla mappa e nella relazione', async ({ page }) => {
+  test.skip(!routeWithDescent, 'nessuna via con il sentiero di discesa disegnato');
+  await page.goto(`via/${routeWithDescent.id}/`);
+  await expect(page.locator('[data-descent-track]')).toContainText('Sentiero di discesa');
+  await expect(page.locator('[data-legend-descent]')).toBeVisible();
+  await expect(page.locator('[data-approach-map] path.approach-descent')).toHaveCount(1);
+  await expect(page.locator('[data-approach-gpx]')).toBeVisible();
 });
 
 test('avvicinamento: coordinate non precise mostrate come zona indicativa', async ({ page }) => {

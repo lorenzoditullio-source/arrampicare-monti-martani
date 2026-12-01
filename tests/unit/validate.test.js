@@ -41,3 +41,10 @@ test('errori tipici vengono segnalati', () => {
   assert.deepEqual(validateRoute({ ...base, sketchParts: [{ stations: [{ x: 1, y: 1, kind: 'sosta', pitchIndex: 0 }] }, { stations: [{ x: 5, y: 5, kind: 'sosta', pitchIndex: 0 }] }] }, sectors), []);
   assert.deepEqual(validateRoute(part({ route: [[1, 1], [2, 2]], stations: [{ x: 2, y: 2, kind: 'sosta', pitchIndex: 0 }, { x: 1, y: 3, kind: 'calata', rappel: '30 m' }] }), sectors), []);
 });
+
+test('sentiero di discesa: punti validi e almeno due', () => {
+  const base = { ordine: 10, type: 'multipitch', sector: sectors[0], sectorLabel: 'X', name: 'Via', gradeMax: '6a', difficultyLevel: 'facile', protectionCategory: 'sport', pitches: [{ num: 'L1', grade: '6a' }] };
+  assert.deepEqual(validateRoute({ ...base, descentTrack: [[42.6, 12.6], [42.61, 12.61]] }, sectors), []);
+  assert.ok(validateRoute({ ...base, descentTrack: [[42.6, 12.6]] }, sectors).some(e => /almeno due punti/.test(e)));
+  assert.ok(validateRoute({ ...base, descentTrack: [[142.6, 12.6], [42.6, 12.6]] }, sectors).some(e => /discesa: il punto 1/.test(e)));
+});

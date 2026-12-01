@@ -13,6 +13,10 @@ export function validateRoute(d, sectorIds, parkingIds = null) {
   (d.approachTrack || []).forEach((p, i) => {
     if (!Array.isArray(p) || !isNum(p[0]) || !isNum(p[1]) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) e.push(`Sentiero di accesso: il punto ${i + 1} non è valido`);
   });
+  (d.descentTrack || []).forEach((p, i) => {
+    if (!Array.isArray(p) || !isNum(p[0]) || !isNum(p[1]) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) e.push(`Sentiero di discesa: il punto ${i + 1} non è valido`);
+  });
+  if ((d.descentTrack || []).length === 1) e.push('Sentiero di discesa: servono almeno due punti');
   if (empty(d.name)) e.push('Manca il nome della via');
   if (!['multipitch', 'falesia'].includes(d.type)) e.push('Tipo non valido');
   if (empty(d.sector) || !sectorIds.includes(d.sector)) e.push('Scegli un settore valido');

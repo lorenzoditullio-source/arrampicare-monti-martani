@@ -41,6 +41,7 @@ function approachSummary(d, store) {
   const park = store.punti.find(p => p.id === d.parking);
   const n = (d.approachTrack || []).length;
   const parts = [park ? `Parcheggio ${park.data.code}` : 'Nessun parcheggio scelto', n ? `sentiero di ${n} punti` : 'sentiero non disegnato'];
+  if (d.type === 'multipitch' && (d.descentTrack || []).length > 1) parts.push('discesa disegnata');
   if (d.approachTime) parts.push(d.approachTime);
   return parts.join(' · ');
 }
@@ -315,11 +316,11 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             </>
           )}
 
-          <Section title="Avvicinamento sulla mappa">
+          <Section title={multi ? 'Avvicinamento e discesa sulla mappa' : 'Avvicinamento sulla mappa'}>
             <div class="flex flex-wrap gap-4 items-center">
               <p class="flex-1 min-w-[220px] text-sm text-stone-600">{approachSummary(draft, store)}</p>
               {entry
-                ? <LinkButton variant="dark" href={`#/vie/${entry.id}/avvicinamento`}><Icon d={icons.route} size={16} />Disegna il sentiero</LinkButton>
+                ? <LinkButton variant="dark" href={`#/vie/${entry.id}/avvicinamento`}><Icon d={icons.route} size={16} />{multi ? 'Disegna accesso e discesa' : 'Disegna il sentiero'}</LinkButton>
                 : <span class="text-xs text-stone-500">Salva la scheda per disegnare il sentiero.</span>}
             </div>
           </Section>

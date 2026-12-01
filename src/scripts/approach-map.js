@@ -47,6 +47,13 @@ export function initApproachMap() {
     L.polyline(data.line, { color: '#ea580c', weight: 4.5, lineCap: 'round', lineJoin: 'round' }).addTo(map);
     bounds.push(...data.line);
   }
+  // Sentiero di discesa (vie lunghe): azzurro tratteggiato, come la discesa sullo schizzo
+  const descent = data.descent || [];
+  if (descent.length > 1) {
+    L.polyline(descent, { color: '#ffffff', weight: 8, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+    L.polyline(descent, { color: '#2563eb', weight: 4.5, dashArray: '9 8', lineCap: 'round', lineJoin: 'round', className: 'approach-descent' }).addTo(map);
+    bounds.push(...descent);
+  }
   if (data.parking) {
     L.marker(data.parking.at, { icon: parkingIcon(data.parking.code), title: `Parcheggio ${data.parking.code}: ${data.parking.title}`, keyboard: false }).addTo(map);
     bounds.push(data.parking.at);

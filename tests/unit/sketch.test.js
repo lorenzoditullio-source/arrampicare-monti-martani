@@ -194,3 +194,17 @@ test('dimensione dei simboli', async () => {
   assert.match(renderSketchSvg({ part, style: DEFAULT_STYLE }), /translate\(50 60\) scale\(1\)/);
   assert.match(renderSketchSvg({ part, style: { ...DEFAULT_STYLE, markSize: 1 } }), /translate\(50 60\) scale\(0\.55\)/);
 });
+
+test('il tratto oltre l\'ultima sosta è l\'ultimo tiro se non ha una sua sosta', () => {
+  const part = normalizePart({ route: [[100, 200], [100, 150], [100, 100], [100, 50]], stations: [{ x: 100, y: 200, kind: 'attacco' }, { x: 100, y: 150, kind: 'sosta', pitchIndex: 0 }, { x: 100, y: 100, kind: 'sosta', pitchIndex: 1 }] });
+  // Senza sapere quanti tiri: il pezzo finale resta senza tiro
+  assert.deepEqual(pitchSegments(part).segments.map(s => s.pitchIndex), [0, 1]);
+  assert.equal(pitchSegments(part).rest.length, 1);
+  // Tre tiri: il pezzo finale è L3
+  const three = pitchSegments(part, 3);
+  assert.deepEqual(three.segments.map(s => s.pitchIndex), [0, 1, 2]);
+  assert.deepEqual(three.segments[2].points.at(-1), [100, 50]);
+  assert.equal(three.rest.length, 0);
+  // Due tiri soltanto: il pezzo finale resta fuori
+  assert.equal(pitchSegments(part, 2).rest.length, 1);
+});
