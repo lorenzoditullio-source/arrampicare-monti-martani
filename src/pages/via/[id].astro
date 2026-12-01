@@ -5,9 +5,8 @@ import Photo from '../../components/Photo.astro';
 import SketchBox from '../../components/SketchBox.astro';
 import ApproachBlock from '../../components/ApproachBlock.astro';
 import { getImage } from 'astro:assets';
+import { buildRouteSketch } from '../../lib/route-sketch.js';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from '../../lib/data.js';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments } from '../../lib/sketch.js';
-import { renderSketchSvg, legendItems } from '../../lib/sketch-render.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
 import { formatDistance } from '../../lib/approach.js';
@@ -29,60 +28,14 @@ const hasGps = r.gps.lat !== undefined && r.gps.lng !== undefined;
 const gpsText = hasGps ? `${r.gps.lat.toFixed(4)}, ${r.gps.lng.toFixed(4)}` : '';
 // Schizzo: una o più parti (vie lunghe), ognuna con foto di sfondo facoltativa e disegno
 // (stesso codice SVG dell'editor). Le spunte dei tiri lo colorano nel browser.
-const allParts = r.type === 'multipitch' ? sketchParts(r) : [];
-const sketchStyle = sketchStyleOf(r);
-const drawnParts = allParts.filter(partHasDrawing);
-const manyParts = drawnParts.length > 1;
-const pitchName = (i: number) => r.pitches[i]?.num || `L${i + 1}`;
-const sketch = await Promise.all(drawnParts.map(async (part, k) => {
-  // Tiri di questa parte: quelli che finiscono qui e l'ultimo tiro senza sosta (tratto finale)
-  const own = [...new Set([...partPitches(part), ...pitchSegments(part, r.pitches.length).segments.map(s => s.pitchIndex)])]
-    .filter(i => i < r.pitches.length).sort((a, b) => a - b);
-  const range = own.length ? (own.length === 1 ? pitchName(own[0]) : `${pitchName(own[0])}–${pitchName(own[own.length - 1])}`) : '';
-  const name = part.label || `Parte ${k + 1}`;
-  return {
-    tab: part.label || (range ? `${name} · ${range}` : name),
-    title: manyParts ? `${r.name} · ${name} di ${drawnParts.length}` : r.name,
-    pitches: own,
-    photo: part.photo
-      ? { img: await getImage({ src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo) }
-      : null,
-    svg: renderSketchSvg({
-      part,
-      pitches: r.pitches,
-      style: sketchStyle,
-      hasPhoto: !!part.photo,
-      calataStart: calataStartOf(drawnParts, k),
-      ariaLabel: `Schizzo di ${r.name}${manyParts ? `, ${name}` : ''}`,
-      className: 'absolute inset-0 w-full h-full',
-    }),
-  };
-}));
-const sketchLegend = legendItems(drawnParts, sketchStyle);
-const hasPitchSegments = drawnParts.some(p => partPitches(p).length > 0);
-// Calate in doppia segnate nello schizzo, elencate nella discesa
-const calate = drawnParts.flatMap((part, k) => part.stations.filter(s => s.kind === 'calata').map(s => ({
-  name: stationLabel(s, part, calataStartOf(drawnParts, k)),
-  rappel: s.rappel,
-  anchor: s.anchor,
-})));
-// Dati dei tiri per lo schizzo a tutto schermo
-const sketchPitchData = r.type === 'multipitch' ? r.pitches.map(p => ({ num: p.num, grade: p.grade, length: p.length, bolts: p.bolts, desc: p.desc })) : [];
+const { allParts, sketch, legend: sketchLegend, hasPitchSegments, hasSketchDescent, calate, pitchData: sketchPitchData, pitchEnd } = await buildRouteSketch(r);
 const alerts = activeAlerts(r.alerts);
 // Mappa dell'avvicinamento (e della discesa): vedi src/components/ApproachBlock.astro
 const approach = await getApproach(route);
 const hasDescentTrack = approach.descent.length > 1;
 const hasArrivare = approach.show || !!r.approach || hasGps || !!r.gps.note;
 const arrivareTitle = hasDescentTrack ? 'Come arrivare e scendere' : 'Come arrivare';
-// Vie lunghe: nome della sosta alla fine di ogni tiro (dallo schizzo, se c'è) e frase dell'attacco
-const pitchEnd = (i: number) => {
-  for (const part of drawnParts) {
-    const st = part.stations.find(q => q.kind === 'sosta' && q.pitchIndex === i);
-    if (st) return stationLabel(st, part);
-  }
-  return `S${i + 1}`;
-};
-const hasSketchDescent = drawnParts.some(p => p.lines.some(l => l.kind === 'discesa'));
+// Vie lunghe: frase dell'attacco
 const attaccoText = approach.parking
   ? `Dal parcheggio ${approach.parking.code}${approach.distance !== null ? `: ${formatDistance(approach.distance)} di sentiero` : ''}${r.approachTime ? `, ${r.approachTime}` : ''}.`
   : r.approachTime ? `Avvicinamento: ${r.approachTime}.` : '';
@@ -154,6 +107,9 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
           </svg>
           <span class="hidden sm:inline">Condividi</span>
         </button>
+        <a href={url(`via/${route.id}/stampa/`)} data-print-link title="Scheda da stampare o salvare in PDF" aria-label="Scheda da stampare (PDF)" class="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-stone-900 bg-white px-3 py-2 rounded-xl border border-stone-200 shadow-2xs no-underline">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" /></svg><span class="hidden sm:inline">Stampa</span>
+        </a>
       </div>
     </div>
 
@@ -387,6 +343,9 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
           </svg>
           Condividi
         </button>
+        <a href={url(`via/${route.id}/stampa/`)} data-print-link title="Scheda da stampare o salvare in PDF" aria-label="Scheda da stampare (PDF)" class="shrink-0 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-stone-700 hover:text-stone-900 bg-white px-3.5 min-h-[44px] rounded-xl border border-stone-200 no-underline">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z" /></svg><span class="hidden sm:inline">Stampa</span>
+        </a>
         <button
           type="button"
           data-toggle-completed={route.id}

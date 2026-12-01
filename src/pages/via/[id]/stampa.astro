@@ -1,0 +1,217 @@
+---
+// Scheda da stampare (A4) di una via o di una falesia: si stampa o si salva in PDF dal
+// menu di stampa del browser. Stessi dati e stesso schizzo della scheda online.
+import type { GetStaticPaths } from 'astro';
+import '../../../styles/global.css';
+import QRCode from 'qrcode';
+import { getImage } from 'astro:assets';
+import { getRoutes, getGuide, getApproach, url, sectorTitle } from '../../../lib/data.js';
+import { buildRouteSketch } from '../../../lib/route-sketch.js';
+import { gradeInfo, cragLength } from '../../../lib/crag.js';
+import { activeAlerts, ALERT_LEVELS, formatDate } from '../../../lib/alerts.js';
+import { formatDistance } from '../../../lib/approach.js';
+
+export const getStaticPaths = (async () => {
+  const routes = await getRoutes();
+  return routes.map(route => ({ params: { id: route.id }, props: { route } }));
+}) satisfies GetStaticPaths;
+
+const { route } = Astro.props;
+const r = route.data;
+const isCrag = r.type === 'falesia';
+const guide = await getGuide();
+const grade = gradeInfo(r);
+const pageHref = url(`via/${route.id}/`);
+const pageUrl = new URL(pageHref, Astro.site).href;
+// Codice QR della scheda online (disegnato qui, nessun servizio esterno)
+const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1c1917', light: '#ffffff' } });
+const rs = await buildRouteSketch(r);
+const approach = await getApproach(route);
+const approachMap = approach.show ? {
+  parking: approach.parking,
+  attacco: approach.attacco,
+  precise: approach.precise,
+  line: approach.line,
+  descent: approach.descent,
+} : null;
+const alerts = activeAlerts(r.alerts);
+// Foto principale: per le falesie, o per le vie senza schizzo. Stessa versione della
+// scheda online (componente Photo), così il download per l'offline non cresce.
+const photo = r.photo && (isCrag || rs.sketch.length === 0)
+  ? await getImage({ src: r.photo.src, width: Math.min(800, r.photo.src.width), format: 'webp', quality: 70 })
+  : null;
+const lengthText = isCrag ? cragLength(r.cragRoutes, r.length) : r.length;
+const facts = (isCrag
+  ? [grade.label, lengthText, r.exposure, r.season]
+  : [`Max ${r.gradeMax}${r.gradeObbl ? ` (${r.gradeObbl} obbl.)` : ''}`, `${r.pitches.length} ${r.pitches.length === 1 ? 'tiro' : 'tiri'}`, r.length, r.exposure, r.climbTime && `salita ${r.climbTime}`]
+).filter(Boolean);
+const coord = (p: [number, number] | null) => (p ? `${p[0].toFixed(5)}, ${p[1].toFixed(5)}` : '');
+const approachLine = [
+  approach.distance !== null && `${formatDistance(approach.distance)} di sentiero`,
+  r.approachTime,
+  r.approachGain && `dislivello ${r.approachGain}`,
+].filter(Boolean).join(' · ');
+const buildDate = new Date().toLocaleDateString('it-IT');
+// Falesie con molte vie: l'elenco va su due colonne affiancate
+const cragList = isCrag ? r.cragRoutes : [];
+const cragHalves = cragList.length > 12 ? [cragList.slice(0, Math.ceil(cragList.length / 2)), cragList.slice(Math.ceil(cragList.length / 2))] : [cragList];
+// Didascalia della mappa: solo ciò che c'è davvero
+const mapCaption = [
+  approach.line.length > 1 && 'arancione: sentiero di accesso',
+  approach.descent.length > 1 && 'blu tratteggiato: discesa',
+  approach.attacco && !approach.precise && 'cerchio tratteggiato: zona dell\'attacco',
+].filter(Boolean).join(' · ');
+---
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{r.name} — scheda da stampare — {guide.shortTitle}</title>
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href={pageUrl} />
+  <link rel="icon" href={url('icons/favicon.svg')} type="image/svg+xml" />
+</head>
+<body class="print-body">
+  <div class="print-toolbar no-print" role="region" aria-label="Stampa">
+    <a href={pageHref} class="print-back">← Torna alla scheda</a>
+    <button type="button" data-print-now disabled class="print-now">Preparo la mappa…</button>
+    <p class="print-hint">Nel menu di stampa scegli <strong>«Salva come PDF»</strong> per avere il file, oppure la stampante. Formato A4, verticale.</p>
+  </div>
+
+  <article class="print-sheet" data-print-sheet>
+    <header class="ps-head">
+      <div class="min-w-0">
+        <div class="ps-sector">{sectorTitle(r.sectorLabel)}</div>
+        <h1 class="ps-title">{r.name}</h1>
+        <div class="ps-facts">{facts.join(' · ')}</div>
+        {r.openers && <div class="ps-small">Apritori / attrezzatori: {r.openers}</div>}
+      </div>
+      <div class="ps-qr">
+        <span class="ps-qr-code" set:html={qr} role="img" aria-label="Codice QR della scheda online" />
+        <span>Scheda online<br />e aggiornamenti</span>
+      </div>
+    </header>
+
+    {alerts.length > 0 && (
+      <section class="ps-alerts avoid-break" aria-label="Avvisi">
+        {alerts.map(a => <p><strong>{ALERT_LEVELS[a.level].label} ({formatDate(a.date)}):</strong> {a.text}</p>)}
+      </section>
+    )}
+
+    {r.summary && <p class="ps-summary">{r.summary}</p>}
+
+    <div class="ps-grid">
+      <div class="ps-side">
+        {rs.sketch.map(s => (
+          <figure class="ps-sketch avoid-break">
+            {rs.sketch.length > 1 && <figcaption class="ps-small ps-strong">{s.name}</figcaption>}
+            <div class="ps-sketch-frame">
+              {s.photo && <img src={s.photo.img.src} alt="" style={s.photo.style} />}
+              <Fragment set:html={s.svg} />
+            </div>
+          </figure>
+        ))}
+        {rs.legend.length > 0 && (
+          <ul class="ps-legend" aria-label="Legenda dello schizzo">
+            {rs.legend.map(it => <li><span set:html={it.svg} />{it.label}</li>)}
+          </ul>
+        )}
+        {photo && (
+          <figure class="ps-photo avoid-break">
+            <img src={photo.src} alt={r.photo.caption || r.name} />
+            {r.photo.caption && <figcaption class="ps-small">{r.photo.caption}</figcaption>}
+          </figure>
+        )}
+      </div>
+
+      <div class="ps-main">
+        {!isCrag && (
+          <section aria-labelledby="ps-relazione">
+            <h2 id="ps-relazione" class="ps-h2">Relazione</h2>
+            <ol class="ps-pitches">
+              {r.pitches.map((p, i) => (
+                <li class="avoid-break">
+                  <span class="ps-box" aria-hidden="true"></span>
+                  <div>
+                    <strong>{p.num}</strong> · <strong>{p.grade}</strong>{p.length && <> · {p.length}</>}{p.bolts && <> · {p.bolts}</>}
+                    {p.desc && <div class="ps-desc">{p.desc}</div>}
+                    {i < r.pitches.length - 1 && <div class="ps-small">Sosta {rs.pitchEnd(i)}</div>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <section aria-labelledby="ps-discesa" class="avoid-break">
+          <h2 id="ps-discesa" class="ps-h2">Discesa{!isCrag && r.descentTime && ` · ${r.descentTime}`}</h2>
+          {r.descent && <p class="ps-text">{r.descent}</p>}
+          {rs.calate.length > 0 && (
+            <ul class="ps-text">
+              {rs.calate.map(c => <li><strong>{c.name}</strong>{c.rappel && <> · doppia {c.rappel}</>}{c.anchor && <> · {c.anchor}</>}</li>)}
+            </ul>
+          )}
+          {approach.descent.length > 1 && <p class="ps-small">Sentiero di discesa: {formatDistance(approach.descentDistance)} (in blu tratteggiato sulla mappa).</p>}
+        </section>
+        {(r.protectionType || r.gear) && (
+          <section aria-labelledby="ps-materiale" class="avoid-break">
+            <h2 id="ps-materiale" class="ps-h2">Materiale e chiodatura</h2>
+            <p class="ps-text">{[r.protectionType, r.gear].filter(Boolean).join(' — ')}</p>
+          </section>
+        )}
+      </div>
+    </div>
+
+    {isCrag && r.cragRoutes.length > 0 && (
+      <section aria-labelledby="ps-vie">
+        <h2 id="ps-vie" class="ps-h2">Vie ({r.cragRoutes.length})</h2>
+        <div class:list={['ps-tables', cragHalves.length > 1 && 'ps-tables-2']}>
+          {cragHalves.map(half => (
+            <table class="ps-table">
+              <thead><tr><th aria-label="Salita"></th><th>Via</th><th>Grado</th><th>m</th><th>Bellezza</th></tr></thead>
+              <tbody>
+                {half.map(c => (
+                  <tr>
+                    <td><span class="ps-box" aria-hidden="true"></span></td>
+                    <td>{c.name}{c.sectorTag && <span class="ps-small"> · {c.sectorTag}</span>}</td>
+                    <td class="ps-mono">{c.grade}</td>
+                    <td>{c.meters && c.meters !== '-' ? String(c.meters).replace(/\s*m$/, '') : ''}</td>
+                    <td class="ps-mono">{c.stars}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="ps-approach avoid-break" aria-labelledby="ps-avv">
+      <div>
+        <h2 id="ps-avv" class="ps-h2">Avvicinamento{approachLine && <span class="ps-small"> · {approachLine}</span>}</h2>
+        {r.approach && <p class="ps-text">{r.approach}</p>}
+        <p class="ps-text ps-coords">
+          {approach.attacco && <><strong>{approach.precise ? 'Attacco' : 'Zona'}:</strong> {coord(approach.attacco)}{r.gps.note && <> ({r.gps.note})</>}<br /></>}
+          {approach.parking && <><strong>Parcheggio {approach.parking.code}:</strong> {coord(approach.parking.at)}</>}
+        </p>
+      </div>
+      {approachMap && (
+        <div class="ps-map-wrap">
+          <div class="ps-map" data-print-map={JSON.stringify(approachMap)} role="img" aria-label="Mappa dell'avvicinamento"></div>
+          {mapCaption && <div class="ps-small">{mapCaption.charAt(0).toUpperCase() + mapCaption.slice(1)}</div>}
+        </div>
+      )}
+    </section>
+
+    <footer class="ps-foot">
+      <span>{guide.title} · {guide.edition} · {guide.license} · L'arrampicata è un'attività pericolosa: verifica sempre le condizioni sul posto.</span>
+      <span>Stampata il <span data-print-date>{buildDate}</span></span>
+    </footer>
+  </article>
+
+  <script>
+    import { initPrintPage } from '../../../scripts/print-page.js';
+    initPrintPage();
+  </script>
+</body>
+</html>
