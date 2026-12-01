@@ -96,14 +96,14 @@ sketchStyle:
   color: "#f97316"
   byGrade: false
   labels: false
-  textSize: 2
+  textSize: 1
   dotSize: 1
 pitches:
   - num: L1
-    grade: III
+    grade: III/IV
     length: 40 m
-    bolts: Fix
-    desc: Salire dritti per placche su roccia molto buona fino a un terrazzino. Deviare leggermente a destra su rocce più appoggiate e poi verso sinistra, superando dei gradoni fino a un ampio terrazzo erboso. Sosta su alberello.
+    bolts: Fix nella prima parte
+    desc: Salire dritti per placche su roccia molto buona fino a un terrazzino (possibile sosta). Deviare leggermente a destra su rocce più appoggiate e poi verso sinistra, superando dei gradoni fino a un ampio terrazzo erboso. Sosta su alberello.
   - num: L2
     grade: IV+
     length: 30 m
