@@ -206,6 +206,10 @@ npm test              # test unitari + test nel browser (richiede una build: npm
   non li rompe.
 - In GitHub Actions girano dopo la build e **prima della pubblicazione**: se uno fallisce il sito
   non viene aggiornato e il rapporto si scarica dalla pagina dell'esecuzione (*rapporto-test*).
+- I salvataggi dell'editor che cambiano solo dati (`src/content/`, `src/assets/foto/`) saltano i
+  test nel browser per pubblicare in circa un minuto: restano la build con lo schema dei dati, il
+  controllo dei link e i test unitari che verificano tutte le schede. Le pull request e una corsa
+  ogni notte fanno sempre tutti i test.
 - Prima esecuzione in locale: `npx playwright install chromium`.
 
 ### Struttura
