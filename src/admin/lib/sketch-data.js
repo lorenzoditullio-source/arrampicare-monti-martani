@@ -47,8 +47,12 @@ export function serializeParts(parts) {
 export function serializeStyle(style) {
   if (!style) return undefined;
   const s = { ...DEFAULT_STYLE, ...style };
-  const out = { width: Math.min(5, Math.max(1, Math.round(s.width))), dashed: !!s.dashed, color: s.color, byGrade: !!s.byGrade, labels: !!s.labels };
-  return Object.keys(DEFAULT_STYLE).every(k => out[k] === DEFAULT_STYLE[k]) ? undefined : out;
+  const size = v => Math.min(5, Math.max(1, Math.round(v || 3)));
+  const out = { width: size(s.width), dashed: !!s.dashed, color: s.color, byGrade: !!s.byGrade, labels: !!s.labels };
+  // Dimensioni di testo e soste: scritte solo se diverse dal normale (3)
+  if (size(s.textSize) !== 3) out.textSize = size(s.textSize);
+  if (size(s.dotSize) !== 3) out.dotSize = size(s.dotSize);
+  return Object.keys(DEFAULT_STYLE).every(k => (out[k] ?? DEFAULT_STYLE[k]) === DEFAULT_STYLE[k]) ? undefined : out;
 }
 
 /** Parti dello schizzo di una scheda, pronte per il file (anche dalle schede del vecchio formato) */

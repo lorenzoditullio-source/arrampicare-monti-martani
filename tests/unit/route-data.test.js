@@ -47,6 +47,10 @@ test('parti vuote scartate, aspetto di partenza non scritto, coordinate nei limi
   assert.deepEqual(serializeParts([{ label: 'Vuota', route: [], lines: [], stations: [], marks: [], crux: [] }]), []);
   assert.equal(serializeStyle({ width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false }), undefined);
   assert.deepEqual(serializeStyle({ width: 5, byGrade: true }), { width: 5, dashed: true, color: '#f97316', byGrade: true, labels: false });
+  // Testo e pallini: scritti solo se diversi dal normale
+  assert.deepEqual(serializeStyle({ width: 1, dashed: true, color: '#f97316', byGrade: false, labels: false }), { width: 1, dashed: true, color: '#f97316', byGrade: false, labels: false });
+  assert.deepEqual(serializeStyle({ textSize: 4, dotSize: 2 }), { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 4, dotSize: 2 });
+  assert.equal(serializeStyle({ textSize: 3, dotSize: 3 }), undefined);
   const [p] = serializeParts([{ route: [[-900, 1000], [10.04, 20.06]], lines: [{ kind: 'variante', points: [[1, 1]] }], stations: [{ x: 1, y: 2, kind: 'calata', rappel: ' 30 m ', anchor: '' }], marks: [], crux: [] }]);
   assert.deepEqual(p.route, [[-480, 690], [10, 20.1]]);
   assert.equal(p.lines, undefined);

@@ -13,7 +13,7 @@ import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, reframePart, nearestOnLine,
-  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart,
+  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale,
 } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
@@ -34,6 +34,9 @@ const TOOLS = [
   { key: 'frame', label: 'Sposta foto', glyph: '✋' },
 ];
 const WIDTH_PX = [2, 3, 5, 7, 10];
+const TEXT_PX = [11, 13, 15, 18, 22];
+const DOT_PX = [8, 11, 14, 18, 22];
+const SIZE_NAMES = ['molto piccolo', 'piccolo', 'normale', 'grande', 'molto grande'];
 const swatch = (color, dash, w = 3) => `<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path d="M2 5 H24" stroke="${color}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/></svg>`;
 const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '') : swatch(LINE_KINDS[k].color, { variante: '1.5 3', discesa: '5 4', fuga: '3 3' }[k], 2.6));
 
@@ -690,7 +693,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
               {selLinePts && selLinePts.length >= 2 && <path d={smoothPath(selLinePts)} fill="none" stroke="#fde047" stroke-opacity=".55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />}
               {draft && <path d={'M' + draft.map(p => `${p[0]} ${p[1]}`).join(' L')} fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
-              {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 10 : 8} fill="none" stroke="#fde047" stroke-width="2.4" />}
+              {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 6 * dotScale(style) + 4 : 8} fill="none" stroke="#fde047" stroke-width="2.4" />}
             </svg>
 
             <div
@@ -778,9 +781,10 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
         </div>
 
         <aside class="flex-[1_1_340px] max-w-md w-full flex flex-col gap-4">
-          {/* Aspetto della linea */}
+          {/* Aspetto dello schizzo */}
           <section class="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col gap-3">
-            <h2 class="text-base font-extrabold">Aspetto della linea</h2>
+            <h2 class="text-base font-extrabold">Aspetto dello schizzo</h2>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Linea: spessore, tratto e colore</h3>
             <div role="group" aria-label="Spessore della linea" class="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(n => (
                 <button type="button" aria-pressed={style.width === n} aria-label={`Spessore ${n}`} onClick={() => setStyle({ width: n })}
@@ -800,6 +804,24 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                     class={`w-9 h-9 rounded-full border-[3px] shadow-sm ${style.color === hex && !style.byGrade ? 'border-stone-900' : 'border-white ring-1 ring-stone-300'} ${style.byGrade ? 'opacity-40' : ''}`} style={`background:${hex}`} />
                 ))}
               </div>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Dimensione del testo</h3>
+            <div role="group" aria-label="Dimensione del testo" class="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button type="button" aria-pressed={(style.textSize || 3) === n} aria-label={`Testo ${SIZE_NAMES[n - 1]}`} title={`Testo ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ textSize: n })}
+                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center font-extrabold text-stone-800 leading-none ${(style.textSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`} style={`font-size:${TEXT_PX[n - 1]}px`}>
+                  S1
+                </button>
+              ))}
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Pallini delle soste</h3>
+            <div role="group" aria-label="Dimensione dei pallini delle soste" class="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button type="button" aria-pressed={(style.dotSize || 3) === n} aria-label={`Pallini ${SIZE_NAMES[n - 1]}`} title={`Pallini ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ dotSize: n })}
+                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${(style.dotSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
+                  <span class="rounded-full bg-stone-900 border-orange-400" style={`width:${DOT_PX[n - 1]}px;height:${DOT_PX[n - 1]}px;border-width:${Math.max(2, Math.round(DOT_PX[n - 1] / 6))}px`} />
+                </button>
+              ))}
             </div>
             <button type="button" role="switch" aria-checked={style.byGrade} onClick={() => setStyle({ byGrade: !style.byGrade })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
               <span>Colora ogni tiro per difficoltà<span class="block text-xs font-normal text-stone-500">verde fino al 5c · giallo 6a–6c · blu 7a–7c · rosso dall'8a</span></span>

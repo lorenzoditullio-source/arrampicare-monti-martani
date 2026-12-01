@@ -152,8 +152,11 @@ export const MARK_TYPES = {
 };
 
 export const LINE_COLORS = [['Arancione', '#f97316'], ['Giallo', '#facc15'], ['Rosso', '#ef4444'], ['Bianco', '#ffffff']];
-export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false };
+export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3 };
 const WIDTHS = [1.3, 1.9, 2.6, 3.5, 4.6];
+const TEXT_SCALES = [0.7, 0.85, 1, 1.2, 1.45];
+const DOT_SCALES = [0.6, 0.8, 1, 1.25, 1.55];
+const step = v => Math.min(5, Math.max(1, Math.round(v || 3))) - 1;
 
 /** Aspetto dello schizzo con i valori di partenza */
 export function sketchStyleOf(d) {
@@ -161,7 +164,13 @@ export function sketchStyleOf(d) {
 }
 
 /** Spessore della linea della via (unità dello schizzo) */
-export const lineWidth = style => WIDTHS[Math.min(5, Math.max(1, style.width || 3)) - 1];
+export const lineWidth = style => WIDTHS[step(style.width)];
+
+/** Fattore per le scritte (nomi delle soste, tiri, passi chiave): 1 = normale */
+export const textScale = style => TEXT_SCALES[step(style.textSize)];
+
+/** Fattore per i pallini delle soste (attacco, soste, calate): 1 = normale */
+export const dotScale = style => DOT_SCALES[step(style.dotSize)];
 
 function normalizeStation(s) {
   const kind = s.kind || (s.pitchIndex === undefined && /^attacco/i.test(s.label || '') ? 'attacco' : 'sosta');
