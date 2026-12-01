@@ -140,9 +140,10 @@ test('avviso sulle condizioni salvato nella scheda', async () => {
   await box.locator('label:has-text("Testo dell\'avviso") textarea').fill('Sentiero di avvicinamento franato, seguire la variante.');
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   const y = yamlOf(`src/content/vie/${r.id}.yaml`);
-  expect(y.alerts).toHaveLength(1);
-  expect(y.alerts[0].level).toBe('attenzione');
-  expect(y.alerts[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  // La scheda può avere già degli avvisi: conta quello aggiunto (l'ultimo)
+  expect(y.alerts).toHaveLength((r.data.alerts || []).length + 1);
+  expect(y.alerts.at(-1)).toMatchObject({ level: 'attenzione', text: 'Sentiero di avvicinamento franato, seguire la variante.' });
+  expect(y.alerts.at(-1).date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura', async () => {
@@ -322,6 +323,12 @@ test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () =
 test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, aspetto', async () => {
   const r = multipitch[0];
   const pitches0 = r.data.pitches.length;
+  // Quello che c'è già nello schizzo (lo si può cambiare con l'editor): il test controlla solo le aggiunte
+  const before = r.data.sketchParts?.[0] || {};
+  const kinds0 = (before.lines || []).map(l => l.kind);
+  const calate0 = (before.stations || []).filter(s => s.kind === 'calata').length;
+  const marks0 = (before.marks || []).length;
+  const crux0 = (before.crux || []).length;
   // Tiri che non hanno ancora la sosta sullo schizzo: le prime soste si collegano a quelli
   const linked = new Set((r.data.sketchParts || []).flatMap(p => p.stations).filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).map(s => s.pitchIndex));
   const free = r.data.pitches.filter((_, i) => !linked.has(i)).length;
@@ -389,17 +396,21 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   const [part] = y.sketchParts;
   expect(part.route.length).toBeGreaterThanOrEqual(3);
   expect(part.route[0][1]).toBeGreaterThan(part.route.at(-1)[1]);
-  expect(part.lines.map(l => l.kind)).toEqual(['variante']);
+  expect(part.lines.map(l => l.kind)).toEqual([...kinds0, 'variante']);
   expect(part.photo.zoom).toBeCloseTo(1.56, 2);
   expect(Math.abs(part.photo.ox) + Math.abs(part.photo.oy)).toBeGreaterThan(0);
-  expect(part.stations.filter(s => s.kind === 'calata')).toEqual([expect.objectContaining({ rappel: '30 m' })]);
-  expect(part.marks).toEqual([expect.objectContaining({ type: 'clessidra' })]);
-  expect(part.crux).toEqual([expect.objectContaining({ grade: 'VI' })]);
+  const calate = part.stations.filter(s => s.kind === 'calata');
+  expect(calate).toHaveLength(calate0 + 1);
+  expect(calate.at(-1)).toMatchObject({ rappel: '30 m' });
+  expect(part.marks || []).toHaveLength(marks0 + 1);
+  expect(part.marks.at(-1)).toMatchObject({ type: 'clessidra' });
+  expect(part.crux || []).toHaveLength(crux0 + 1);
+  expect(part.crux.at(-1)).toMatchObject({ grade: 'VI' });
   expect(y.pitches.length).toBe(pitches0 + 1);
   expect(y.pitchesCount).toBe(pitches0 + 1);
   expect(y.pitches.at(-1)).toMatchObject({ num: `L${pitches0 + 1}`, grade: 'V+', length: '25 m' });
   expect(part.stations.some(s => s.kind === 'sosta' && s.pitchIndex === pitches0)).toBe(true);
-  expect(y.sketchStyle).toEqual({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, textSize: 4, dotSize: 2 });
+  expect(y.sketchStyle).toMatchObject({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, textSize: 4, dotSize: 2 });
   expect(state.messages().at(-1)).toMatch(/^Schizzo e tiri aggiornati/);
 });
 
@@ -482,8 +493,19 @@ test('mappa: spostamento di un pin e nuovo punto in un solo commit', async () =>
   await page.goto('admin/#/mappa');
   await expect(page.getByRole('heading', { name: 'Punti della mappa' })).toBeVisible();
   await page.locator('nav[aria-label="Elenco dei punti"] button', { hasText: p.data.title.slice(0, 20) }).click();
+  // La mappa scorre verso il punto scelto: si aspetta che sia ferma, poi si tocca un punto
+  // libero (non sopra un altro segnaposto, che verrebbe selezionato invece di spostare il pin)
+  await page.waitForTimeout(600);
   const map = await page.locator('.leaflet-container').boundingBox();
-  await page.mouse.click(map.x + map.width * 0.3, map.y + map.height * 0.4);
+  const spot = await page.evaluate(({ x, y, w, h }) => {
+    for (const [fx, fy] of [[0.3, 0.4], [0.7, 0.3], [0.25, 0.75], [0.75, 0.7], [0.5, 0.2], [0.15, 0.2], [0.85, 0.85]]) {
+      const px = x + w * fx, py = y + h * fy;
+      const el = document.elementFromPoint(px, py);
+      if (el && !el.closest('.leaflet-marker-icon, .leaflet-control, .leaflet-popup, button')) return [px, py];
+    }
+    return [x + w * 0.3, y + h * 0.4];
+  }, { x: map.x, y: map.y, w: map.width, h: map.height });
+  await page.mouse.click(...spot);
   await expect(page.getByText('Spostato da')).toBeVisible();
   await page.click('button:has-text("Nuovo punto")');
   await page.locator('aside label:has-text("Titolo") input').fill('Parcheggio di prova');
