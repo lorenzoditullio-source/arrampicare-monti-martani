@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 100
+kind: parcheggio
+code: P6
+title: Parcheggio Falesia di Colle Zannuto
+subtitle: Accesso alla falesia di colle Zannuto
+lat: 42.6085
+lng: 12.5945

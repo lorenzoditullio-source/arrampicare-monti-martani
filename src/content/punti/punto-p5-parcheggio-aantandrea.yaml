@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 90
+kind: parcheggio
+code: P5
+title: Parcheggio Aant'Andrea
+subtitle: Accesso alle vie del settore Sant'Andrea
+lat: 42.6118
+lng: 12.5844

@@ -1,10 +1,9 @@
 # Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
 ordine: 40
 kind: settore
-code: "4.3"
+code: "2"
 title: Penne di Sant’Andrea (Cesi)
 subtitle: Falesia, Rock n’ Roll, Frida Calo, Akuna Matata, ZAER, La Terza Via
-lat: 42.6124
-lng: 12.5854
+lat: 42.6126
+lng: 12.5856
 sector: monte-eolo
-filterQuery: Sant’Andrea

@@ -1,0 +1,8 @@
+# Pin sulla mappa della home. Coordinate in gradi decimali (WGS84).
+ordine: 80
+kind: parcheggio
+code: P4
+title: Parcheggio osservatorio
+subtitle: Accesso Falesia le due Torri
+lat: 42.616
+lng: 12.584
