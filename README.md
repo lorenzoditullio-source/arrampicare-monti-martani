@@ -152,8 +152,9 @@ girano anche lì, senza pubblicare nulla.
 - `/introduzione/` (ancore `#premessa`, `#storia`, …)
 - `/vie/` — elenco, filtrabile con `?settore=<id>` e `?q=<testo>`
 - `/via/<id>/` — scheda di una via
-- `/via/<id>/stampa/` — scheda da stampare (A4, si salva in PDF dal menu di stampa del browser;
-  non indicizzata da Google)
+- `/via/<id>/stampa/` — scheda da stampare (A4; non indicizzata da Google)
+- `/via/<id>/scheda-<id>.pdf` — la stessa scheda in PDF, creata dopo la build da
+  `tools/make-pdfs.mjs` (vedi «Per sviluppatori»)
 - I vecchi link della versione 2.2 (`#/via/<id>`) vengono reindirizzati automaticamente.
 - Lo strumento per spostare i pin della mappa si attiva con `?calibra` sulla home: trascina i pin,
   copia le coordinate e incollale nei file in `src/content/punti/`.
@@ -182,8 +183,14 @@ npm run dev       # server di sviluppo su http://localhost:4321/arrampicare-mont
 ```
 
 ```bash
-npm run build     # genera dist/ e controlla link e file della PWA
+npm run build     # genera dist/, le schede in PDF e controlla link e file della PWA
 ```
+
+Le **schede in PDF** (`dist/via/<id>/scheda-<id>.pdf`) le crea `tools/make-pdfs.mjs`: apre ogni
+scheda da stampare in un browser senza finestra (quello dei test, oppure Google Chrome, già
+presente su GitHub Actions) e la salva in A4. I PDF già fatti si riusano finché la scheda non
+cambia (`node_modules/.cache/schede-pdf`, conservata anche tra le pubblicazioni): di solito se
+ne rifà solo uno. `SKIP_PDF=1 npm run build` salta i PDF (build più veloce in locale).
 
 ```bash
 npm run preview   # serve dist/ in locale (il service worker funziona su localhost)

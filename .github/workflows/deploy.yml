@@ -47,6 +47,15 @@ jobs:
       - name: Installa le dipendenze
         run: npm ci
 
+      # Le schede in PDF già fatte (e i riquadri della mappa) si riusano: di solito si
+      # rifà solo il PDF della scheda cambiata. Si creano con Google Chrome del runner.
+      - name: Cache delle schede in PDF
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/schede-pdf
+          key: schede-pdf-${{ hashFiles('src/**', 'tools/make-pdfs.mjs', 'package-lock.json') }}
+          restore-keys: schede-pdf-
+
       # Le foto già ottimizzate nelle pubblicazioni precedenti non vengono rielaborate
       - name: Cache delle foto ottimizzate
         uses: actions/cache@v4
@@ -59,7 +68,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
-      - name: Build e controllo del sito
+      - name: Build, schede in PDF e controllo del sito
         run: npm run build
         env:
           # Ricava indirizzo e percorso dalla configurazione di Pages
