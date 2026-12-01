@@ -19,8 +19,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
 
 - **Vie e falesie**: tutti i campi della scheda, tiri, vie della falesia, foto (anche scattate
   dal telefono), coordinate GPS scelte sulla mappa; controlli in tempo reale prima del salvataggio.
-- **Schizzo della via**: tracciato disegnato a mano libera, ritocco dei punti, soste agganciate
-  al tracciato e collegate ai tiri, foto della parete come sfondo con zoom.
+- **Schizzo della via**: linea della via, varianti, discesa e via di fuga disegnate a mano libera;
+  soste collegate ai tiri (una sosta nuova crea il tiro nella relazione), calate in corda doppia,
+  simboli (fix, clessidre, tetti, cengie…), passi chiave; foto della parete spostabile e
+  ingrandibile; spessore, tratteggio e colore della linea, tiri colorati per difficoltà; più
+  parti per le vie lunghe; legenda e sviluppo calcolati da soli.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
@@ -109,9 +112,12 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
    - `protectionCategory`: `sport` oppure `trad`
    - `ordine`: posizione nell'elenco (le vie esistenti usano 10, 20, 30…)
    - `gps`: `lat` e `lng` in gradi decimali, `note` facoltativa
-   - per le multipitch: `pitches` (tiri), `svgPath` (soste dello schizzo, `x` 0–240 e `y` 0–230),
-     facoltativi `route` (tracciato disegnato, lista di punti `[x, y]`) e `sketchPhoto`
-     (foto di sfondo dello schizzo con `zoom` e punto fermo `x`/`y` in %): conviene usare l'editor
+   - per le multipitch: `pitches` (tiri) e lo schizzo in `sketchParts`, una o più parti con
+     coordinate `x` 0–240 e `y` 0–230: `photo` (foto di sfondo con `zoom` e spostamento `ox`/`oy`
+     in %), `route` (linea della via, punti `[x, y]` dal basso), `lines` (varianti, discesa, via di
+     fuga), `stations` (attacco, soste con `pitchIndex` = tiro che chiudono, calate con `rappel`),
+     `marks` (simboli) e `crux` (passi chiave); `sketchStyle` per l'aspetto della linea.
+     Conviene usare l'editor
    - per le falesie: `season`, `altitude` e `cragRoutes`
 3. Per una foto: caricala in `src/assets/foto/` e scrivi
    `photo: { src: ../../assets/foto/nome-file.jpg, caption: Didascalia }`.
@@ -205,7 +211,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/layouts/`, `src/components/` | Layout comune, scheda nell'elenco, foto ottimizzata |
 | `src/scripts/` | JavaScript lato browser: progressi, filtri, mappa, PWA |
 | `src/admin/`, `src/pages/admin/` | Editor (Preact): accesso cifrato, client GitHub, moduli, mappa, schizzo |
-| `src/lib/sketch.js` | Geometria dello schizzo, condivisa tra guida ed editor |
+| `src/lib/sketch.js`, `src/lib/sketch-render.js` | Geometria e disegno SVG dello schizzo, gli stessi per guida ed editor |
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone e manifest dell'app |

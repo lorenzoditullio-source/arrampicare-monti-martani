@@ -25,26 +25,32 @@ parking: park-1
 summary: Dedicata a Giulio, Elia e Anita. Condivide L1 con la Austeri per poi salire autonomamente a destra su un secondo tiro di roccia fantastica.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco sopra la targa Austeri o poco a destra.
 descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto (5 m sotto l'ultima sosta) e rientro per sentiero.
-svgPath:
-  - x: 115
-    y: 205
-    label: Attacco
-  - x: 120
-    y: 155
-    label: S1
-    pitchIndex: 0
-  - x: 140
-    y: 100
-    label: S2
-    pitchIndex: 1
-  - x: 145
-    y: 60
-    label: S3
-    pitchIndex: 2
-  - x: 130
-    y: 25
-    label: S4 Terrazzo
-    pitchIndex: 3
+sketchParts:
+  - stations:
+      - x: 115
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 120
+        y: 155
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 140
+        y: 100
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 145
+        y: 60
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 130
+        y: 25
+        label: S4 Terrazzo
+        kind: sosta
+        pitchIndex: 3
 pitches:
   - num: L1
     grade: III+

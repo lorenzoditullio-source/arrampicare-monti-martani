@@ -10,6 +10,8 @@ import { gradeColors } from './RoutesList.jsx';
 import { photoName } from '../lib/content.js';
 import { cragStats, cragLength } from '../../lib/crag.js';
 import { GradeChart, GradeRange } from './GradeChart.jsx';
+import { sketchParts, sketchStyleOf, partHasDrawing } from '../../lib/sketch.js';
+import { legendItems } from '../../lib/sketch-render.js';
 
 function PreviewDialog({ title, onClose, children }) {
   const [width, setWidth] = useState('phone');
@@ -97,13 +99,23 @@ export function RoutePreviewDialog({ gh, data: r, onClose }) {
                     )}
                   </div>
                 )}
-                {!crag && ((r.svgPath || []).length > 0 || (r.route || []).length >= 2) && (
+                {!crag && sketchParts(r).some(partHasDrawing) && (
                   <div class="bg-stone-900 text-white rounded-3xl p-4">
                     <div class="flex items-center justify-between mb-2">
-                      <span class="text-xs font-bold text-orange-400">Schizzo Soste Interattivo</span>
+                      <span class="text-xs font-bold text-orange-400">Schizzo della via</span>
                       <span class="text-[10px] text-stone-400">Tocca una sosta per aprire il tiro</span>
                     </div>
-                    <SketchPreview gh={gh} data={r} class="rounded-2xl border border-stone-700" />
+                    <div class="flex flex-col gap-3">
+                      {sketchParts(r).map((p, k) => partHasDrawing(p) && (
+                        <div>
+                          {sketchParts(r).length > 1 && <div class="text-[11px] font-bold text-stone-300 mb-1">{p.label || `Parte ${k + 1}`}</div>}
+                          <SketchPreview gh={gh} data={r} part={k} class="rounded-2xl border border-stone-700" />
+                        </div>
+                      ))}
+                    </div>
+                    <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-stone-300">
+                      {legendItems(sketchParts(r), sketchStyleOf(r)).map(it => <li class="inline-flex items-center gap-1.5"><span class="inline-flex" dangerouslySetInnerHTML={{ __html: it.svg }} />{it.label}</li>)}
+                    </ul>
                   </div>
                 )}
                 <div class="bg-white rounded-3xl p-5 border border-stone-200 space-y-3.5 text-sm">

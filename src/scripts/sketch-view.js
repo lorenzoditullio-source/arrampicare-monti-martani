@@ -1,0 +1,361 @@
+// Schizzo nella scheda di una via lunga: parti, tiri saliti colorati, "sei qui" e
+// schizzo a tutto schermo (due dita per ingrandire, trascina per spostare).
+import { progress } from './app.js';
+
+const DONE_COLOR = '#d6d3d1';
+const MAX_ZOOM = 5;
+
+const scaleDash = (dash, k) => dash.split(/[\s,]+/).filter(Boolean).map(n => Math.round(Number(n) * k * 100) / 100).join(' ');
+
+/** Tiri saliti, prossimo tiro (−1 = via finita) e tiro appena finito ("sei qui") */
+export function pitchState(done, count) {
+  let next = 0;
+  while (next < count && done.has(next)) next++;
+  const finished = count > 0 && next >= count;
+  return { done, next: finished ? -1 : next, here: finished ? -1 : next - 1, finished };
+}
+
+/**
+ * Colora lo schizzo dentro root: tiri saliti grigi e pieni, prossimo tiro più spesso,
+ * soste salite con la spunta, "sei qui" che pulsa, tiro aperto in arancione.
+ * k = fattore per linee e simboli (a tutto schermo restano leggibili quando si ingrandisce).
+ */
+export function paintSketch(root, st, open = new Set(), k = 1) {
+  root.querySelectorAll('path[data-seg]').forEach(p => {
+    const i = Number(p.dataset.seg);
+    const w = Number(p.dataset.w) || 2.6;
+    const done = st.done.has(i);
+    const cur = i === st.next;
+    const f = done ? 0.8 : cur ? 1.35 : 1;
+    p.style.stroke = done ? DONE_COLOR : '';
+    p.style.strokeWidth = String(Math.round(w * f * k * 100) / 100);
+    p.style.strokeDasharray = !done && p.dataset.dash ? scaleDash(p.dataset.dash, f * k) : 'none';
+  });
+  root.querySelectorAll('[data-seg-label]').forEach(g => g.classList.toggle('is-done', st.done.has(Number(g.dataset.segLabel))));
+  root.querySelectorAll('.sketch-station[data-sketch-pitch]').forEach(g => {
+    const i = Number(g.dataset.sketchPitch);
+    g.classList.toggle('is-done', st.done.has(i));
+    g.classList.toggle('is-here', i === st.here);
+    g.classList.toggle('is-open', open.has(i));
+  });
+}
+
+/**
+ * Linee e simboli più sottili/piccoli quando si ingrandisce (k = 1/√zoom): a 4× appaiono
+ * grandi il doppio, non quattro volte. I valori di partenza restano negli attributi.
+ */
+function scaleDrawing(root, k) {
+  const svg = root.querySelector('svg');
+  if (!svg) return;
+  for (const el of svg.children) {
+    if (el.tagName === 'path' && !el.hasAttribute('data-seg')) {
+      const w = Number(el.getAttribute('stroke-width'));
+      if (w) el.style.strokeWidth = String(w * k);
+      const d = el.getAttribute('stroke-dasharray');
+      if (d) el.style.strokeDasharray = scaleDash(d, k);
+      continue;
+    }
+    if (el.tagName !== 'g') continue;
+    let x = null, y = null, s0 = 1;
+    if (el.classList.contains('sketch-station')) {
+      const dot = el.querySelector('.sketch-dot');
+      x = Number(dot?.getAttribute('cx')); y = Number(dot?.getAttribute('cy'));
+    } else if (el.classList.contains('sketch-mark') || el.classList.contains('sketch-crux')) {
+      if (!el.dataset.t0) el.dataset.t0 = el.getAttribute('transform') || '';
+      const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?/.exec(el.dataset.t0);
+      if (m) { el.setAttribute('transform', `translate(${m[1]} ${m[2]}) scale(${(Number(m[3]) || 1) * k})`); }
+      continue;
+    } else if (el.hasAttribute('data-seg-label')) {
+      const t = el.querySelector('text');
+      x = Number(t?.getAttribute('x')); y = Number(t?.getAttribute('y'));
+    }
+    if (x !== null && Number.isFinite(x) && Number.isFinite(y)) el.setAttribute('transform', `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`);
+  }
+}
+
+export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
+  const section = document.querySelector('[data-sketch]');
+  if (!section) return { refresh() {} };
+  const pitchData = JSON.parse(section.dataset.routePitches || '[]');
+  const parts = [...section.querySelectorAll('[data-sketch-part]')];
+  const tabs = [...section.querySelectorAll('[data-sketch-tab]')];
+  const hereText = section.querySelector('[data-sketch-here]');
+  const legendDone = section.querySelector('[data-legend="saliti"]');
+  let active = 0;
+
+  const state = () => {
+    const done = new Set();
+    for (let i = 0; i < pitchCount; i++) if (progress.isPitchDone(routeId, i)) done.add(i);
+    return pitchState(done, pitchCount);
+  };
+  const openSet = () => new Set([...Array(pitchCount).keys()].filter(isOpen));
+  const pitchText = i => [pitchData[i]?.num, pitchData[i]?.grade, pitchData[i]?.length].filter(Boolean).join(' · ');
+  const partOf = i => parts.findIndex(p => (p.dataset.sketchPitches || '').split(' ').includes(String(i)));
+  const stationName = i => section.querySelector(`.sketch-station[data-sketch-pitch="${i}"] text`)?.textContent?.trim();
+
+  // --- Parti dello schizzo (schede) ----------------------------------------
+  function select(k, focus = false) {
+    active = k;
+    parts.forEach((p, i) => { p.hidden = i !== k; });
+    tabs.forEach((t, i) => {
+      t.setAttribute('aria-selected', String(i === k));
+      t.tabIndex = i === k ? 0 : -1;
+      if (i === k && focus) t.focus();
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(i));
+    t.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: tabs.length - 1 - i }[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      select((i + step + tabs.length) % tabs.length, true);
+    });
+  });
+
+  // Sosta toccata nello schizzo → apre il tiro nella relazione
+  section.addEventListener('click', e => {
+    const g = e.target.closest?.('[data-sketch-pitch]');
+    if (g) openPitch(Number(g.dataset.sketchPitch));
+  });
+
+  function refresh() {
+    const st = state();
+    paintSketch(section, st, openSet());
+    if (legendDone) legendDone.hidden = st.done.size === 0;
+    if (hereText) {
+      let text = '';
+      if (st.finished) text = '✓ Via salita: tutti i tiri spuntati';
+      else if (st.here >= 0) {
+        const name = stationName(st.here);
+        text = `${name ? `📍 Sei alla sosta ${name}` : `📍 Hai salito ${pitchData[st.here]?.num || `il tiro ${st.here + 1}`}`}: prossimo tiro ${pitchText(st.next)}`;
+      }
+      hereText.textContent = text;
+      hereText.hidden = !text;
+    }
+    full.refresh(st);
+  }
+
+  // All'apertura mostra la parte con il prossimo tiro da salire
+  const st0 = state();
+  if (parts.length > 1 && st0.done.size) {
+    const k = partOf(st0.next >= 0 ? st0.next : st0.here);
+    if (k > 0) select(k);
+  }
+
+  const full = initFullscreen({ section, parts: () => parts[active], pitchData, pitchText, routeId, state, openPitch });
+  return { refresh };
+}
+
+// ---------------------------------------------------------------------------
+// Tutto schermo
+// ---------------------------------------------------------------------------
+function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, openPitch }) {
+  const dialog = document.querySelector('[data-sketch-full]');
+  const openBtn = section.querySelector('[data-sketch-full-open]');
+  if (!dialog || !openBtn) return { refresh() {} };
+  const stage = dialog.querySelector('[data-sketch-full-stage]');
+  const canvas = dialog.querySelector('[data-sketch-full-canvas]');
+  const title = dialog.querySelector('[data-sketch-full-title]');
+  const chips = dialog.querySelector('[data-sketch-full-chips]');
+  const info = dialog.querySelector('[data-sketch-full-info]');
+  const zoomIn = dialog.querySelector('[data-sketch-zoom="in"]');
+  const zoomOut = dialog.querySelector('[data-sketch-zoom="out"]');
+
+  const view = { s: 1, tx: 0, ty: 0, w: 0, h: 0, W: 0, H: 0 };
+  let selected = -1, ownPitches = [], frame = 0, lastK = 0;
+
+  // Dimensione dello schizzo adattata allo schermo; mantiene il punto al centro
+  function layout(keep) {
+    const c = keep && view.w ? [(view.W / 2 - view.tx) / (view.w * view.s), (view.H / 2 - view.ty) / (view.h * view.s)] : [0.5, 0.5];
+    view.W = stage.clientWidth; view.H = stage.clientHeight;
+    view.w = Math.min(view.W, (view.H * 240) / 230);
+    view.h = (view.w * 230) / 240;
+    canvas.style.width = `${view.w}px`;
+    canvas.style.height = `${view.h}px`;
+    if (!keep) view.s = 1;
+    view.tx = view.W / 2 - c[0] * view.w * view.s;
+    view.ty = view.H / 2 - c[1] * view.h * view.s;
+    clamp(); render();
+  }
+  function clamp() {
+    view.s = Math.min(MAX_ZOOM, Math.max(1, view.s));
+    const fit = (t, size, space) => (size <= space ? (space - size) / 2 : Math.min(0, Math.max(space - size, t)));
+    view.tx = fit(view.tx, view.w * view.s, view.W);
+    view.ty = fit(view.ty, view.h * view.s, view.H);
+  }
+  function zoomAt([px, py], s) {
+    const ns = Math.min(MAX_ZOOM, Math.max(1, s));
+    view.tx = px - ((px - view.tx) * ns) / view.s;
+    view.ty = py - ((py - view.ty) * ns) / view.s;
+    view.s = ns;
+    clamp();
+  }
+  function render() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      canvas.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+      const k = Math.round((1 / Math.sqrt(view.s)) * 100) / 100;
+      if (k !== lastK) { lastK = k; scaleDrawing(canvas, k); paint(); }
+      zoomIn.disabled = view.s >= MAX_ZOOM - 0.01;
+      zoomOut.disabled = view.s <= 1.01;
+    });
+  }
+  const paint = (st = state()) => paintSketch(canvas, st, new Set(selected >= 0 ? [selected] : []), lastK || 1);
+
+  // Tiri della parte: pulsanti in basso; un tocco mostra la relazione del tiro
+  function renderChips(st) {
+    chips.replaceChildren(...ownPitches.map(i => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.fullPitch = i;
+      b.dataset.state = st.done.has(i) ? 'done' : i === st.next ? 'next' : '';
+      b.setAttribute('aria-pressed', String(i === selected));
+      b.textContent = `${st.done.has(i) ? '✓ ' : i === st.next ? '▶ ' : ''}${pitchText(i)}`;
+      b.addEventListener('click', () => choose(i === selected ? -1 : i));
+      return b;
+    }));
+  }
+  function renderInfo(st) {
+    const p = pitchData[selected];
+    info.hidden = !p;
+    if (!p) { info.replaceChildren(); return; }
+    const head = document.createElement('div');
+    head.className = 'flex items-start justify-between gap-2';
+    const name = document.createElement('strong');
+    name.textContent = [pitchText(selected), p.bolts].filter(Boolean).join(' · ');
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'shrink-0 -mt-1 -mr-1 w-8 h-8 rounded-lg text-stone-300 hover:text-white';
+    x.setAttribute('aria-label', 'Chiudi la relazione del tiro');
+    x.textContent = '✕';
+    x.addEventListener('click', () => choose(-1));
+    head.append(name, x);
+    const desc = document.createElement('p');
+    desc.className = 'mt-1 text-stone-200';
+    desc.textContent = p.desc || '';
+    const row = document.createElement('div');
+    row.className = 'mt-2 flex flex-wrap gap-2';
+    const done = st.done.has(selected);
+    const tick = document.createElement('button');
+    tick.type = 'button';
+    tick.dataset.fullTick = selected;
+    tick.setAttribute('aria-pressed', String(done));
+    tick.className = `text-xs font-extrabold rounded-lg px-3 py-2 ${done ? 'bg-emerald-600 text-white' : 'bg-white text-stone-900'}`;
+    tick.textContent = done ? '✓ Tiro salito' : 'Segna il tiro come salito';
+    tick.addEventListener('click', () => progress.togglePitch(routeId, selected));
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'text-xs font-bold rounded-lg px-3 py-2 border border-stone-600 text-white';
+    go.textContent = 'Apri nella relazione';
+    go.addEventListener('click', () => { const i = selected; dialog.close(); openPitch(i); });
+    row.append(tick, go);
+    info.replaceChildren(head, ...(p.desc ? [desc] : []), row);
+  }
+  function choose(i) {
+    selected = i;
+    refresh();
+  }
+  function refresh(st = state()) {
+    if (!dialog.open) return;
+    paint(st);
+    renderChips(st);
+    renderInfo(st);
+  }
+
+  openBtn.addEventListener('click', () => {
+    const fig = parts();
+    if (!fig) return;
+    canvas.replaceChildren(...[...fig.children].map(n => n.cloneNode(true)));
+    canvas.querySelectorAll('img').forEach(img => { img.loading = 'eager'; });
+    canvas.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    title.textContent = fig.dataset.sketchTitle || '';
+    ownPitches = (fig.dataset.sketchPitches || '').split(' ').filter(Boolean).map(Number).filter(i => pitchData[i]);
+    selected = -1; lastK = 0;
+    dialog.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    layout(false);
+    refresh();
+  });
+  dialog.addEventListener('close', () => {
+    document.documentElement.style.overflow = '';
+    canvas.replaceChildren();
+    openBtn.focus({ preventScroll: true });
+  });
+  dialog.querySelector('[data-sketch-full-close]').addEventListener('click', () => dialog.close());
+  const center = () => [view.W / 2, view.H / 2];
+  zoomIn.addEventListener('click', () => { zoomAt(center(), view.s * 1.5); render(); });
+  zoomOut.addEventListener('click', () => { zoomAt(center(), view.s / 1.5); render(); });
+  window.addEventListener('resize', () => { if (dialog.open) layout(true); });
+  dialog.addEventListener('keydown', e => {
+    if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+    const pan = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
+    if (pan) { view.tx += pan[0]; view.ty += pan[1]; }
+    else if (e.key === '+' || e.key === '=') zoomAt(center(), view.s * 1.5);
+    else if (e.key === '-') zoomAt(center(), view.s / 1.5);
+    else if (e.key === '0') { view.s = 1; }
+    else return;
+    e.preventDefault();
+    clamp(); render();
+  });
+
+  // --- Dita e mouse ----------------------------------------------------------
+  const pts = new Map();
+  let prev = null, gesture = null, lastTap = null;
+  const local = (x, y) => { const r = stage.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+  const measure = () => {
+    const list = [...pts.values()].slice(0, 2);
+    const mid = [list.reduce((a, p) => a + p[0], 0) / list.length, list.reduce((a, p) => a + p[1], 0) / list.length];
+    return { n: list.length, mid, dist: list.length === 2 ? Math.hypot(list[0][0] - list[1][0], list[0][1] - list[1][1]) : 0 };
+  };
+  stage.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stage.setPointerCapture?.(e.pointerId);
+    pts.set(e.pointerId, local(e.clientX, e.clientY));
+    if (pts.size === 1) gesture = { moved: 0, tap: true };
+    else if (gesture) gesture.tap = false;
+    stage.classList.add('is-dragging');
+    prev = measure();
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, local(e.clientX, e.clientY));
+    const cur = measure();
+    if (prev && cur.n === prev.n) {
+      const dx = cur.mid[0] - prev.mid[0], dy = cur.mid[1] - prev.mid[1];
+      view.tx += dx; view.ty += dy;
+      if (cur.n === 2 && prev.dist > 0) zoomAt(cur.mid, (view.s * cur.dist) / prev.dist);
+      if (gesture) { gesture.moved += Math.hypot(dx, dy); if (gesture.moved > 8) gesture.tap = false; }
+      clamp(); render();
+    }
+    prev = cur;
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (e.type === 'pointerup' && gesture?.tap && pts.size === 0) tap(e.clientX, e.clientY);
+    prev = pts.size ? measure() : null;
+    if (!pts.size) { gesture = null; stage.classList.remove('is-dragging'); }
+  };
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(local(e.clientX, e.clientY), view.s * Math.exp(-e.deltaY * 0.0015));
+    render();
+  }, { passive: false });
+
+  // Tocco: su una sosta mostra il tiro; doppio tocco ingrandisce (o torna all'inizio)
+  function tap(x, y) {
+    const g = document.elementFromPoint(x, y)?.closest?.('[data-sketch-pitch]');
+    if (g && canvas.contains(g)) { choose(Number(g.dataset.sketchPitch)); lastTap = null; return; }
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
+      if (view.s > 1.2) view.s = 1; else zoomAt(local(x, y), 2.5);
+      clamp(); render();
+      lastTap = null;
+    } else lastTap = { t: now, x, y };
+  }
+
+  return { refresh };
+}

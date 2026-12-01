@@ -1,7 +1,7 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone } from './content.js';
+import { routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 
@@ -84,6 +84,46 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#photo-lightbox')).toBeHidden();
   await expect(page.locator('text=Naviga ↗')).toBeVisible();
+});
+
+test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({ page }) => {
+  const r = routeWithSketch;
+  test.skip(!r, 'nessuna via con lo schizzo');
+  const soste = r.data.sketchParts[0].stations.filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex));
+  const [first, second] = soste.map(s => s.pitchIndex).sort((a, b) => a - b);
+  await page.goto(`via/${r.id}/`);
+  const sketch = page.locator('[data-sketch]');
+  await expect(sketch.getByRole('img', { name: `Schizzo di ${r.data.name}` })).toBeVisible();
+  await expect(sketch.locator('[data-legend="sosta"]')).toBeVisible();
+  // Tocco su una sosta: si apre il tiro che finisce lì
+  await sketch.locator(`.sketch-station[data-sketch-pitch="${second}"] .sketch-dot`).click();
+  await expect(page.locator(`details[data-pitch="${second}"]`)).toHaveAttribute('open', '');
+  await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-open/);
+  // Primo tiro spuntato: tratto grigio, spunta sulla sosta, "sei qui" che pulsa
+  await page.click(`[data-pitch-toggle="${first}"]`);
+  const st = sketch.locator(`.sketch-station[data-sketch-pitch="${first}"]`);
+  await expect(st).toHaveClass(/is-done/);
+  await expect(st).toHaveClass(/is-here/);
+  await expect(st.locator('.sketch-here')).toBeVisible();
+  await expect(sketch.locator('[data-sketch-here]')).toContainText('Sei alla sosta');
+  await expect(sketch.locator('[data-legend="saliti"]')).toBeVisible();
+  const seg = sketch.locator(`path[data-seg="${first}"]`);
+  if (await seg.count()) expect(await seg.evaluate(p => getComputedStyle(p).stroke)).toBe('rgb(214, 211, 209)');
+  // Tutto schermo: zoom, tocco su una sosta, spunta da lì, chiusura con Esc
+  await page.click('[data-sketch-full-open]');
+  const full = page.locator('dialog[data-sketch-full]');
+  await expect(full).toBeVisible();
+  await expect(full.locator('[data-sketch-full-title]')).toContainText(r.data.name);
+  await expect(full.locator('[data-full-pitch]').first()).toBeVisible();
+  await full.locator('[data-sketch-zoom="in"]').click();
+  await expect.poll(() => full.locator('[data-sketch-full-canvas]').evaluate(c => new DOMMatrix(getComputedStyle(c).transform).a)).toBeGreaterThan(1.2);
+  await full.locator(`[data-full-pitch="${second}"]`).click();
+  await expect(full.locator('[data-sketch-full-info]')).toContainText(r.data.pitches[second].num);
+  await full.locator(`[data-full-tick="${second}"]`).click();
+  await expect(page.locator(`[data-pitch-toggle="${second}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(full).toBeHidden();
+  await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-done/);
 });
 
 test('vecchi link, introduzione e pagina 404', async ({ page }) => {

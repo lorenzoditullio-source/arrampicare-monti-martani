@@ -179,3 +179,51 @@ html[data-theme='dark'] .offline-dialog .bg-stone-900 { background-color: #e7e5e
 .offline-status dd[data-offline-usage] { color: #1c1917; }
 html[data-theme='dark'] .offline-status dd[data-offline-usage] { color: #f5f5f4; }
 html[data-theme='dark'] .text-amber-900 { color: #fde68a; }
+
+/* Schizzo della via: parti, spunte dei tiri, "sei qui" */
+.sketch-tab { font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: #292524; color: #d6d3d1; white-space: nowrap; }
+.sketch-tab[aria-selected='true'] { background: #fff; color: #1c1917; }
+.sketch-open-btn { background: #fff; color: #1c1917; }
+.sketch-open-btn:hover { background: #e7e5e4; }
+[data-seg-label].is-done text { fill: #a8a29e; }
+.sketch-station[data-sketch-pitch] { cursor: pointer; }
+.sketch-station.is-done .sketch-dot { fill: #15803d; }
+.sketch-station.is-done .sketch-check { display: inline; }
+.sketch-station.is-open .sketch-dot { fill: #ea580c; }
+.sketch-station.is-here .sketch-here { display: inline; animation: sketch-pulse 1.6s ease-out infinite; }
+@keyframes sketch-pulse {
+  0% { stroke-opacity: 1; stroke-width: 2.4px; }
+  80%, 100% { stroke-opacity: 0; stroke-width: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sketch-station.is-here .sketch-here { animation: none; }
+}
+.calata-item { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+.calata-dot { width: 20px; height: 20px; border-radius: 99px; background: #1e3a8a; border: 2px solid #60a5fa; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+html[data-theme='dark'] .calata-item { background: #172554; color: #dbeafe; border-color: #1e3a8a; }
+
+/* Schizzo a tutto schermo: zoom con due dita, trascina per spostare */
+html dialog.sketch-full { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0a09; color: #fff; overflow: hidden; }
+dialog.sketch-full::backdrop { background: #0c0a09; }
+.sketch-full-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sketch-full-stage.is-dragging { cursor: grabbing; }
+.sketch-full-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 6px; }
+.sketch-full-top { position: absolute; left: 12px; right: 68px; top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.sketch-full-top > * { pointer-events: auto; }
+.sketch-full-btn { font-size: 13px; font-weight: 800; color: #fff; background: rgb(28 25 23 / .88); border: 1px solid #44403c; border-radius: 12px; padding: 8px 12px; white-space: nowrap; }
+.sketch-full-chip { font-size: 13px; font-weight: 800; background: rgb(28 25 23 / .85); border-radius: 10px; padding: 7px 10px; min-width: 0; }
+.sketch-full-zoom { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 1px solid #44403c; }
+.sketch-full-zoom button { width: 44px; height: 44px; background: rgb(28 25 23 / .9); color: #fff; font-size: 20px; font-weight: 800; }
+.sketch-full-zoom button + button { border-top: 1px solid #44403c; }
+.sketch-full-zoom button:disabled { color: #57534e; }
+.sketch-full-bottom { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.sketch-full-bottom > * { pointer-events: auto; }
+.sketch-full-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.sketch-full-chips:empty { visibility: hidden; }
+.sketch-full-chips button { font-size: 12px; font-weight: 800; background: rgb(28 25 23 / .88); color: #fff; border: 1px solid #44403c; border-radius: 10px; padding: 6px 10px; white-space: nowrap; flex-shrink: 0; }
+.sketch-full-chips button[data-state='done'] { background: #e7e5e4; color: #1c1917; border-color: #e7e5e4; }
+.sketch-full-chips button[data-state='next'] { background: #ea580c; border-color: #ea580c; }
+.sketch-full-chips button[aria-pressed='true'] { outline: 2px solid #fde047; outline-offset: 1px; }
+.sketch-full-hint { font-size: 11px; color: #d6d3d1; background: rgb(28 25 23 / .8); border-radius: 8px; padding: 5px 8px; white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 520px) { .sketch-full-hint { display: none; } }
+.sketch-full-info { background: rgb(28 25 23 / .94); border: 1px solid #44403c; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45; max-height: 38vh; overflow-y: auto; max-width: 560px; }

@@ -1,5 +1,9 @@
-// Editor dello schizzo di una via: tracciato a mano libera, soste, foto di sfondo.
-import { useRef, useState } from 'preact/hooks';
+// Editor dello schizzo di una via: parti (vie lunghe), linee (via, variante, discesa, via di
+// fuga), soste collegate ai tiri della relazione, calate in corda doppia, simboli, passi
+// chiave, foto di sfondo da spostare e ingrandire, aspetto della linea.
+// Il disegno è lo stesso SVG della guida (src/lib/sketch-render.js): quello che si vede qui
+// è esattamente quello che compare nella scheda.
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, DraftBanner, ErrorList, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { PhotoLibraryDialog, PhotoThumb } from './PhotoPicker.jsx';
@@ -7,184 +11,540 @@ import { buildRouteData, routePhotoNames } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
-import { SKETCH_H, SKETCH_W, nearestOnLine, simplify, sketchLine, sketchPhotoStyle, smoothPath } from '../../lib/sketch.js';
+import {
+  SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, reframePart, nearestOnLine,
+  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart,
+} from '../../lib/sketch.js';
+import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../lib/sketch-render.js';
+import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
+
+const clone = v => JSON.parse(JSON.stringify(v ?? null));
+const r1 = n => Math.round(n * 10) / 10;
+const pct = (v, max) => `${(v / max) * 100}%`;
+const emptyPart = () => normalizePart({});
+const newPitch = n => ({ num: `L${n + 1}`, grade: '', length: '', bolts: '', desc: '' });
 
 const TOOLS = [
-  { key: 'draw', label: 'Disegna tracciato', icon: icons.pencil },
-  { key: 'line', label: 'Ritocca tracciato', icon: 'M4 18c4-8 8 2 16-10M4 18h.01M12 13h.01M20 8h.01' },
-  { key: 'move', label: 'Sposta sosta', icon: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4' },
-  { key: 'add', label: 'Aggiungi sosta', icon: icons.plus },
+  { key: 'select', label: 'Seleziona', glyph: '☝' },
+  { key: 'draw', label: 'Linee', glyph: '✏' },
+  { key: 'station', label: 'Sosta + tiro', glyph: '●' },
+  { key: 'rappel', label: 'Calata', glyph: '⬇' },
+  { key: 'mark', label: 'Simboli', glyph: '◎' },
+  { key: 'crux', label: 'Passo chiave', glyph: '⚡' },
+  { key: 'frame', label: 'Sposta foto', glyph: '✋' },
 ];
+const WIDTH_PX = [2, 3, 5, 7, 10];
+const swatch = (color, dash, w = 3) => `<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path d="M2 5 H24" stroke="${color}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/></svg>`;
+const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '') : swatch(LINE_KINDS[k].color, { variante: '1.5 3', discesa: '5 4', fuga: '3 3' }[k], 2.6));
+
+/** Soste "sosta" collegate a ogni tiro, in tutte le parti */
+function sosteOf(parts, i) {
+  const out = [];
+  parts.forEach((p, k) => p.stations.forEach((s, j) => { if (s.kind === 'sosta' && s.pitchIndex === i) out.push({ k, j, s }); }));
+  return out;
+}
 
 export function SketchEditor({ gh, store, save, setDirty, id }) {
   const entry = store.vie.find(r => r.id === id);
   const d0 = entry ? entry.data : {};
-  const [route, setRoute] = useState(() => (d0.route || []).map(p => [p[0], p[1]]));
-  const [stations, setStations] = useState(() => (d0.svgPath || []).map(s => ({ ...s })));
-  const [photo, setPhoto] = useState(() => (d0.sketchPhoto ? { zoom: 1, x: 50, y: 50, ...d0.sketchPhoto } : null));
-  const [mode, setMode] = useState(() => ((d0.route || []).length >= 2 ? 'move' : 'draw'));
-  const [selStation, setSelStation] = useState(stations.length ? 0 : null);
-  const [selVertex, setSelVertex] = useState(null);
+  const [sk, setSk] = useState(() => {
+    const parts = sketchParts(d0);
+    return { parts: parts.length ? parts : [emptyPart()], style: sketchStyleOf(d0), pitches: clone(d0.pitches || []), length: d0.length || '' };
+  });
+  const [pi, setPi] = useState(0);
+  const [tool, setTool] = useState(() => (sketchParts(d0).length ? 'select' : 'draw'));
+  const [lineKind, setLineKind] = useState('via');
+  const [stationKind, setStationKind] = useState('sosta');
+  const [markType, setMarkType] = useState('fix');
+  const [cruxGrade, setCruxGrade] = useState('');
+  const [follow, setFollow] = useState(true);
+  const [snap, setSnap] = useState(true);
+  const [sel, setSel] = useState(null);
+  const [confirmDel, setConfirmDel] = useState(null);
+  const [openPitch, setOpenPitch] = useState(null);
+  const [addMenu, setAddMenu] = useState(false);
+  const [library, setLibrary] = useState(null);
   const [draft, setDraft] = useState(null);
   const [history, setHistory] = useState([]);
-  const [snap, setSnap] = useState(true);
-  const [library, setLibrary] = useState(false);
+  const [status, setStatus] = useState('');
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
-  const draftKey = `schizzo/${id}`;
-  const sketchState = { route, stations, photo };
-  const initial = useRef(JSON.stringify(sketchState));
-  const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, sketchState));
-  useAutosave(draftKey, sketchState, !savedDraft && JSON.stringify(sketchState) !== initial.current);
   const area = useRef(null);
+  const gesture = useRef(null);
+
+  // Bozza automatica sul dispositivo (le bozze del formato precedente si scartano)
+  const draftKey = `schizzo/${id}`;
+  const initial = useRef(JSON.stringify(sk));
+  const [savedDraft, setSavedDraft] = useState(() => {
+    const d = pendingDraft(draftKey, sk);
+    if (d && !Array.isArray(d.value?.parts)) { clearDraft(draftKey); return null; }
+    return d;
+  });
+  useAutosave(draftKey, sk, !savedDraft && JSON.stringify(sk) !== initial.current);
+
+  const sliderStart = useRef(null);
+  const wheelStart = useRef(null);
+  const editSnap = useRef(null);
+  const suppressClick = useRef(false);
+
+  // Tastiera: Canc elimina, frecce spostano, Ctrl+Z annulla, Esc deseleziona (vedi più sotto)
+  const keyRef = useRef(null);
+  useEffect(() => {
+    const h = e => keyRef.current?.(e);
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, []);
 
   if (!entry || entry.data.type !== 'multipitch') {
     return <div><p class="mb-4">Lo schizzo è disponibile solo per le vie multipitch.</p><LinkButton href="#/vie">Torna all'elenco</LinkButton></div>;
   }
 
-  const pitches = entry.data.pitches || [];
-  const remember = () => setHistory(h => h.concat([{ route, stations, photo }]).slice(-30));
-  const changed = () => setDirty(true);
+  const part = sk.parts[pi] || sk.parts[0];
+  const pitches = sk.pitches;
+  const style = sk.style;
+  const many = sk.parts.length > 1;
+  const partName = k => sk.parts[k].label || `Parte ${k + 1}`;
 
-  const toSketch = e => {
-    const r = area.current.getBoundingClientRect();
-    return [
-      Math.round(Math.min(SKETCH_W, Math.max(0, ((e.clientX - r.left) / r.width) * SKETCH_W))),
-      Math.round(Math.min(SKETCH_H, Math.max(0, ((e.clientY - r.top) / r.height) * SKETCH_H))),
-    ];
-  };
-
-  // --- Disegno a mano libera ------------------------------------------------------
-  const onPointerDown = e => {
-    if (mode !== 'draw') return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    setDraft([toSketch(e)]);
-  };
-  const onPointerMove = e => {
-    if (mode !== 'draw' || !draft) return;
-    const p = toSketch(e);
-    const last = draft[draft.length - 1];
-    if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2) setDraft(draft.concat([p]));
-  };
-  const onPointerUp = () => {
-    if (mode !== 'draw' || !draft) return;
-    let pts = simplify(draft, 1.6);
-    setDraft(null);
-    if (pts.length < 2) return;
-    if (pts[0][1] < pts[pts.length - 1][1]) pts = pts.slice().reverse(); // sempre dal basso verso l'alto
-    remember();
-    setRoute(pts);
-    changed();
-  };
-
-  // --- Tocchi sullo schizzo ---------------------------------------------------------
-  const onClick = e => {
-    if (mode === 'draw') return;
-    const [x, y] = toSketch(e);
-    if (mode === 'frame' && photo) {
-      remember();
-      setPhoto({ ...photo, x: Math.round((x / SKETCH_W) * 100), y: Math.round((y / SKETCH_H) * 100) });
-      changed();
-      return;
-    }
-    if (mode === 'line') {
-      if (selVertex === null) return;
-      remember();
-      setRoute(route.map((p, i) => (i === selVertex ? [x, y] : p)));
-      changed();
-      return;
-    }
-    const [sx, sy] = (snap && nearestOnLine(route, x, y)) || [x, y];
-    remember();
-    if (mode === 'add' || selStation === null) {
-      const label = `S${stations.length}`;
-      const next = stations.concat([{ x: sx, y: sy, label }]).sort((a, b) => b.y - a.y);
-      setStations(next);
-      setSelStation(next.findIndex(s => s.x === sx && s.y === sy && s.label === label));
-      setMode('move');
-    } else {
-      setStations(stations.map((s, i) => (i === selStation ? { ...s, x: sx, y: sy } : s)));
-    }
-    changed();
-  };
-
-  const undo = () => {
+  // --- Stato e cronologia ------------------------------------------------------------
+  function commit(next, message) {
+    setHistory(h => h.concat([sk]).slice(-60));
+    setSk(next);
+    setDirty(true);
+    if (message) setStatus(message);
+  }
+  function undo() {
     const last = history[history.length - 1];
     if (!last) return;
-    setRoute(last.route);
-    setStations(last.stations);
-    setPhoto(last.photo);
+    setSk(last);
     setHistory(history.slice(0, -1));
-    changed();
-  };
+    setSel(null);
+    setConfirmDel(null);
+    if (pi >= last.parts.length) setPi(last.parts.length - 1);
+    setDirty(true);
+    setStatus('Ultima modifica annullata');
+  }
+  const withPart = (s, k, p) => ({ ...s, parts: s.parts.map((x, i) => (i === k ? p : x)) });
+  const setStyle = patch => commit({ ...sk, style: { ...style, ...patch } });
 
-  const updateStation = (i, patch) => {
-    remember();
-    setStations(stations.map((s, k) => {
-      if (k !== i) return s;
-      const n = { ...s, ...patch };
-      if (n.pitchIndex === undefined || n.pitchIndex === '' || n.pitchIndex === null) delete n.pitchIndex;
-      return n;
-    }));
-    changed();
+  // --- Coordinate ----------------------------------------------------------------------
+  const toSketch = (e, clamp = true) => {
+    const r = area.current.getBoundingClientRect();
+    let x = ((e.clientX - r.left) / r.width) * SKETCH_W;
+    let y = ((e.clientY - r.top) / r.height) * SKETCH_H;
+    if (clamp) { x = Math.min(SKETCH_W, Math.max(0, x)); y = Math.min(SKETCH_H, Math.max(0, y)); }
+    return [r1(x), r1(y)];
   };
-  const removeStation = i => {
-    remember();
-    const next = stations.filter((_, k) => k !== i);
-    setStations(next);
-    setSelStation(next.length ? Math.max(0, i - 1) : null);
-    changed();
-  };
-  const moveStationOrder = (i, dir) => {
-    const j = i + dir;
-    if (j < 0 || j >= stations.length) return;
-    remember();
-    const next = stations.slice();
-    [next[i], next[j]] = [next[j], next[i]];
-    setStations(next);
-    setSelStation(j);
-    changed();
-  };
+  const snapToRoute = (p, kind) => (snap && kind !== 'calata' && part.route.length >= 2 && nearestOnLine(part.route, p[0], p[1], 12)) || p;
 
+  // Punto selezionato (sosta, simbolo, passo chiave, punto di una linea)
+  function pointOf(p, s) {
+    if (s.t === 'station') return p.stations[s.i] && [p.stations[s.i].x, p.stations[s.i].y];
+    if (s.t === 'mark') return p.marks[s.i] && [p.marks[s.i].x, p.marks[s.i].y];
+    if (s.t === 'crux') return p.crux[s.i] && [p.crux[s.i].x, p.crux[s.i].y];
+    if (s.t === 'vertex') return (s.line === 'route' ? p.route : p.lines[s.line]?.points)?.[s.i];
+    return null;
+  }
+  function movePoint(p, s, [x, y], snapIt = true) {
+    const xy = { x: r1(x), y: r1(y) };
+    if (s.t === 'station') {
+      const st = p.stations[s.i];
+      const [sx, sy] = snapIt ? snapToRoute([x, y], st.kind) : [x, y];
+      return { ...p, stations: p.stations.map((q, i) => (i === s.i ? { ...q, x: r1(sx), y: r1(sy) } : q)) };
+    }
+    if (s.t === 'mark') return { ...p, marks: p.marks.map((q, i) => (i === s.i ? { ...q, ...xy } : q)) };
+    if (s.t === 'crux') return { ...p, crux: p.crux.map((q, i) => (i === s.i ? { ...q, ...xy } : q)) };
+    if (s.t === 'vertex') {
+      const mv = pts => pts.map((q, i) => (i === s.i ? [xy.x, xy.y] : q));
+      if (s.line === 'route') return { ...p, route: mv(p.route) };
+      return { ...p, lines: p.lines.map((l, k) => (k === s.line ? { ...l, points: mv(l.points) } : l)) };
+    }
+    return p;
+  }
+
+  // --- Tiri e soste --------------------------------------------------------------------
+  /** Primo tiro senza sosta sullo schizzo (in nessuna parte); altrimenti un tiro nuovo */
+  const freePitch = (parts = sk.parts, list = pitches) => {
+    for (let i = 0; i < list.length; i++) if (!sosteOf(parts, i).length) return i;
+    return list.length;
+  };
+  function addStation([x, y]) {
+    if (stationKind === 'attacco') {
+      const [sx, sy] = snapToRoute([x, y], 'attacco');
+      const rest = part.stations.filter(s => s.kind !== 'attacco');
+      const stations = [{ x: sx, y: sy, label: '', kind: 'attacco' }, ...rest];
+      commit(withPart(sk, pi, { ...part, stations }), 'Attacco segnato');
+      setSel({ t: 'station', i: 0 });
+      return;
+    }
+    const i = freePitch();
+    const list = i < pitches.length ? pitches : pitches.concat([newPitch(i)]);
+    const [sx, sy] = snapToRoute([x, y], 'sosta');
+    const stations = part.stations.concat([{ x: sx, y: sy, label: '', kind: 'sosta', pitchIndex: i }]);
+    commit({ ...withPart(sk, pi, { ...part, stations }), pitches: list },
+      i < pitches.length ? `Sosta S${i + 1} collegata al tiro ${pitches[i].num || `L${i + 1}`}` : `Aggiunti la sosta S${i + 1} e il tiro L${i + 1} nella relazione: scrivi grado e lunghezza qui a destra`);
+    setSel({ t: 'station', i: stations.length - 1 });
+    setOpenPitch(i);
+  }
+  function addRappel([x, y]) {
+    const stations = part.stations.concat([{ x, y, label: '', kind: 'calata', rappel: '', anchor: '' }]);
+    const n = calataStartOf(sk.parts, pi) + stations.filter(s => s.kind === 'calata').length;
+    commit(withPart(sk, pi, { ...part, stations }), `Aggiunta la calata D${n}: scrivi la lunghezza della doppia qui a destra`);
+    setSel({ t: 'station', i: stations.length - 1 });
+  }
+  function linkStation(k, j, to) {
+    const p = sk.parts[k];
+    const s = p.stations[j];
+    const n = { ...s };
+    if (s.label === `S${(s.pitchIndex ?? -9) + 1}`) n.label = '';
+    if (to === null) delete n.pitchIndex; else n.pitchIndex = to;
+    commit(withPart(sk, k, { ...p, stations: p.stations.map((q, i) => (i === j ? n : q)) }));
+  }
+  function convertStation(k, j, kind) {
+    const p = sk.parts[k];
+    const s = p.stations[j];
+    let list = pitches;
+    let n;
+    if (kind === 'calata') n = { x: s.x, y: s.y, label: '', kind: 'calata', rappel: '', anchor: '' };
+    else {
+      const i = freePitch(sk.parts, pitches);
+      if (i >= pitches.length) list = pitches.concat([newPitch(i)]);
+      n = { x: s.x, y: s.y, label: '', kind: 'sosta', pitchIndex: i };
+      setOpenPitch(i);
+    }
+    commit({ ...withPart(sk, k, { ...p, stations: p.stations.map((q, i) => (i === j ? n : q)) }), pitches: list },
+      kind === 'calata' ? 'La sosta ora è una calata in doppia' : 'La calata ora è una sosta di salita');
+  }
+  /** Elimina un tiro dalla relazione; le soste degli altri tiri seguono il nuovo numero */
+  function withoutPitch(state, i) {
+    const mapping = {};
+    state.pitches.forEach((_, k) => { if (k < i) mapping[k] = k; else if (k > i) mapping[k] = k - 1; });
+    return { ...state, pitches: state.pitches.filter((_, k) => k !== i), parts: remapStations(state.parts, mapping) };
+  }
+  function removePitch(i) {
+    const p = pitches[i];
+    const linked = sosteOf(sk.parts, i).length;
+    if (!confirm(`Eliminare il tiro ${p.num || i + 1}${p.grade ? ` (${p.grade})` : ''} dalla relazione?${linked ? ' La sua sosta resta sullo schizzo, senza tiro.' : ''}`)) return;
+    commit(withoutPitch(sk, i), `Tiro ${p.num || i + 1} eliminato`);
+    setOpenPitch(null);
+  }
+
+  // --- Eliminazione ------------------------------------------------------------------------
+  function requestDelete(s) {
+    if (!s) return;
+    if (s.t === 'station') {
+      const st = part.stations[s.i];
+      // Sosta che chiude un tiro: chiedi se eliminare anche il tiro (se non ha altre soste)
+      if (st && st.kind === 'sosta' && Number.isInteger(st.pitchIndex) && pitches[st.pitchIndex] && sosteOf(sk.parts, st.pitchIndex).length === 1) {
+        setConfirmDel({ i: s.i, pitch: st.pitchIndex });
+        return;
+      }
+    }
+    doDelete(s, false);
+  }
+  function doDelete(s, alsoPitch) {
+    let next = sk;
+    let message = '';
+    if (s.t === 'station') {
+      const st = part.stations[s.i];
+      next = withPart(sk, pi, { ...part, stations: part.stations.filter((_, i) => i !== s.i) });
+      message = `${stationLabel(st, part, calataStartOf(sk.parts, pi))} eliminata`;
+      if (alsoPitch) { next = withoutPitch(next, st.pitchIndex); message = `Sosta e tiro ${pitches[st.pitchIndex]?.num || ''} eliminati`; }
+    } else if (s.t === 'mark') { next = withPart(sk, pi, { ...part, marks: part.marks.filter((_, i) => i !== s.i) }); message = 'Simbolo eliminato'; }
+    else if (s.t === 'crux') { next = withPart(sk, pi, { ...part, crux: part.crux.filter((_, i) => i !== s.i) }); message = 'Passo chiave eliminato'; }
+    else if (s.t === 'line') {
+      next = withPart(sk, pi, s.line === 'route' ? { ...part, route: [] } : { ...part, lines: part.lines.filter((_, k) => k !== s.line) });
+      message = s.line === 'route' ? 'Linea della via eliminata' : `${LINE_KINDS[part.lines[s.line].kind].label} eliminata`;
+    } else if (s.t === 'vertex') {
+      const pts = s.line === 'route' ? part.route : part.lines[s.line].points;
+      const left = pts.filter((_, i) => i !== s.i);
+      if (left.length < 2) return doDelete({ t: 'line', line: s.line }, false);
+      next = withPart(sk, pi, s.line === 'route' ? { ...part, route: left } : { ...part, lines: part.lines.map((l, k) => (k === s.line ? { ...l, points: left } : l)) });
+      message = 'Punto della linea eliminato';
+    }
+    commit(next, message);
+    setSel(null);
+    setConfirmDel(null);
+  }
+
+  // --- Foto: spostamento e zoom --------------------------------------------------------------
+  const frame = part.photo ? photoFrame(part.photo) : null;
+  /** Nuova inquadratura; con «il disegno segue la foto» il disegno resta agganciato alla parete */
+  function framed(start, f) {
+    const c = clampFrame(f);
+    const photo = { src: start.photo.src, zoom: c.z, ox: c.ox, oy: c.oy };
+    const p = follow ? reframePart(start, start.photo, photo) : start;
+    return { ...p, photo };
+  }
+  function zoomTo(z) {
+    if (!frame) return;
+    const nz = Math.min(6, Math.max(1, z));
+    commit(withPart(sk, pi, framed(part, { z: nz, ox: (frame.ox * nz) / frame.z, oy: (frame.oy * nz) / frame.z })));
+  }
+  // Rotella del mouse: zoom continuo, una sola voce in «Annulla»
+  function wheelZoom(e) {
+    e.preventDefault();
+    if (!wheelStart.current) wheelStart.current = { state: sk };
+    const w = wheelStart.current;
+    clearTimeout(w.timer);
+    w.timer = setTimeout(() => { setHistory(h => h.concat([w.state]).slice(-60)); setDirty(true); wheelStart.current = null; }, 500);
+    const f = photoFrame(part.photo);
+    const z = Math.min(6, Math.max(1, f.z * Math.exp(-e.deltaY * 0.0015)));
+    setSk(withPart(sk, pi, framed(part, { z, ox: (f.ox * z) / f.z, oy: (f.oy * z) / f.z })));
+  }
+
+  // Campi di testo: si scrive senza riempire «Annulla», che torna al testo di prima in un colpo
+  const field = (value, apply) => ({
+    value: value ?? '',
+    onFocus: () => { editSnap.current = sk; },
+    onInput: e => { setSk(apply(e.currentTarget.value)); setDirty(true); },
+    onBlur: () => { const s0 = editSnap.current; editSnap.current = null; if (s0 && s0 !== sk) setHistory(h => h.concat([s0]).slice(-60)); },
+  });
+  const patchPitch = (i, patch) => ({ ...sk, pitches: pitches.map((p, k) => (k === i ? { ...p, ...patch } : p)) });
+  const patchStation = (k, j, patch) => withPart(sk, k, { ...sk.parts[k], stations: sk.parts[k].stations.map((q, i) => (i === j ? { ...q, ...patch } : q)) });
+
+  // --- Gesti sull'area di disegno ------------------------------------------------------------
+  function onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = toSketch(e);
+    gesture.current = { start: p, moved: false, state: sk };
+    if (tool === 'draw' || (tool === 'frame' && part.photo)) {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      if (tool === 'draw') setDraft([p]);
+    }
+  }
+  function onMove(e) {
+    const g = gesture.current;
+    if (!g) return;
+    const p = toSketch(e, tool !== 'frame');
+    if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) > 2) g.moved = true;
+    if (tool === 'draw' && draft) {
+      const last = draft[draft.length - 1];
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 1.5) setDraft(draft.concat([p]));
+    } else if (tool === 'frame' && part.photo && g.moved) {
+      const f0 = photoFrame(g.state.parts[pi].photo);
+      const dx = ((p[0] - g.start[0]) / SKETCH_W) * 100, dy = ((p[1] - g.start[1]) / SKETCH_H) * 100;
+      setSk(withPart(g.state, pi, framed(g.state.parts[pi], { z: f0.z, ox: f0.ox + dx, oy: f0.oy + dy })));
+    }
+  }
+  function onUp(e) {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g) return;
+    if (tool === 'draw') return finishDraft();
+    if (tool === 'frame') {
+      if (g.moved) { setHistory(h => h.concat([g.state]).slice(-60)); setDirty(true); }
+      return;
+    }
+    if (g.moved) return;
+    const p = toSketch(e);
+    if (tool === 'station') addStation(p);
+    else if (tool === 'rappel') addRappel(p);
+    else if (tool === 'mark') {
+      commit(withPart(sk, pi, { ...part, marks: part.marks.concat([{ x: p[0], y: p[1], type: markType }]) }), `${MARK_TYPES[markType]} aggiunto`);
+      setSel({ t: 'mark', i: part.marks.length });
+    } else if (tool === 'crux') {
+      commit(withPart(sk, pi, { ...part, crux: part.crux.concat([{ x: p[0], y: p[1], grade: cruxGrade.trim() }]) }), `Passo chiave${cruxGrade.trim() ? ` ${cruxGrade.trim()}` : ''} segnato`);
+      setSel({ t: 'crux', i: part.crux.length });
+    } else if (tool === 'select') {
+      const line = hitLine(p);
+      setSel(line === null ? null : { t: 'line', line });
+      setConfirmDel(null);
+    }
+  }
+  function finishDraft() {
+    if (!draft) return;
+    let pts = simplify(draft, 1.4).map(q => [r1(q[0]), r1(q[1])]);
+    setDraft(null);
+    if (pts.length < 2 || Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 4) return;
+    // Via e varianti si leggono dal basso verso l'alto
+    if ((lineKind === 'via' || lineKind === 'variante') && pts[0][1] < pts[pts.length - 1][1]) pts = pts.slice().reverse();
+    if (lineKind === 'via') {
+      commit(withPart(sk, pi, { ...part, route: pts }), part.route.length ? 'Linea della via ridisegnata' : 'Linea della via disegnata');
+      setSel({ t: 'line', line: 'route' });
+    } else {
+      commit(withPart(sk, pi, { ...part, lines: part.lines.concat([{ kind: lineKind, points: pts }]) }), `${LINE_KINDS[lineKind].label} disegnata`);
+      setSel({ t: 'line', line: part.lines.length });
+    }
+  }
+  function hitLine([x, y]) {
+    let best = null, bd = 8;
+    const test = (pts, key) => {
+      const q = nearestOnLine(pts, x, y, 8);
+      if (!q) return;
+      const d = Math.hypot(q[0] - x, q[1] - y);
+      if (d <= bd) { bd = d; best = key; }
+    };
+    part.lines.forEach((l, k) => test(l.points, k));
+    if (part.route.length >= 2) test(part.route, 'route');
+    return best;
+  }
+
+  // Trascinamento di soste, simboli, passi chiave e punti delle linee (tieni premuto = elimina)
+  function handleDown(e, target) {
+    if (tool !== 'select' && tool !== 'frame') return;
+    if (tool === 'frame') return;
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setSel(target);
+    setConfirmDel(null);
+    const g = { target, start: toSketch(e), moved: false, state: sk, part: pi };
+    g.timer = setTimeout(() => { if (!g.moved) { g.done = true; suppressClick.current = true; navigator.vibrate?.(25); requestDelete(target); } }, 650);
+    gesture.current = g;
+  }
+  function handleMove(e) {
+    const g = gesture.current;
+    if (!g || !g.target || g.done) return;
+    const p = toSketch(e);
+    if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) < 1.5) return;
+    g.moved = true;
+    clearTimeout(g.timer);
+    setSk(withPart(g.state, g.part, movePoint(g.state.parts[g.part], g.target, p)));
+  }
+  function handleUp() {
+    const g = gesture.current;
+    gesture.current = null;
+    if (!g || !g.target) return;
+    clearTimeout(g.timer);
+    if (g.moved) { setHistory(h => h.concat([g.state]).slice(-60)); setDirty(true); }
+  }
+  const handleProps = target => ({
+    onPointerDown: e => handleDown(e, target),
+    onPointerMove: handleMove,
+    onPointerUp: handleUp,
+    onPointerCancel: handleUp,
+    onContextMenu: e => e.preventDefault(),
+    onClick: () => { if (suppressClick.current) { suppressClick.current = false; return; } if (tool === 'select') setSel(target); },
+  });
+
+  // --- Parti -------------------------------------------------------------------------------
+  function addPart(mode) {
+    setAddMenu(false);
+    if (mode === 'photo') { setLibrary({ mode: 'newPart' }); return; }
+    const p = mode === 'copy' ? { ...clone(part), label: '' } : emptyPart();
+    commit({ ...sk, parts: sk.parts.concat([p]) }, mode === 'copy' ? 'Nuova parte con la stessa foto e lo stesso disegno: spostala con «Sposta foto» e togli quello che non serve' : 'Nuova parte vuota');
+    setPi(sk.parts.length);
+    setSel(null);
+    setTool(mode === 'copy' && p.photo ? 'frame' : 'draw');
+  }
+  function removePart() {
+    if (!many || !confirm(`Eliminare «${partName(pi)}» con tutto il suo disegno? I tiri della relazione restano.`)) return;
+    commit({ ...sk, parts: sk.parts.filter((_, k) => k !== pi) }, `${partName(pi)} eliminata`);
+    setPi(Math.max(0, pi - 1));
+    setSel(null);
+  }
+  function movePart(dir) {
+    const j = pi + dir;
+    if (j < 0 || j >= sk.parts.length) return;
+    const parts = sk.parts.slice();
+    [parts[pi], parts[j]] = [parts[j], parts[pi]];
+    commit({ ...sk, parts });
+    setPi(j);
+  }
+  function pickPhoto(n) {
+    const photo = { src: photoSrc(n), zoom: 1, ox: 0, oy: 0 };
+    if (library?.mode === 'newPart') {
+      commit({ ...sk, parts: sk.parts.concat([{ ...emptyPart(), photo }]) }, 'Nuova parte con un\'altra foto');
+      setPi(sk.parts.length);
+      setTool('draw');
+    } else {
+      commit(withPart(sk, pi, { ...part, photo }), 'Foto di sfondo scelta: inquadrala con «Sposta foto»');
+      setTool('frame');
+    }
+    setLibrary(null);
+    setSel(null);
+  }
+
+  // --- Salvataggio ---------------------------------------------------------------------------
   async function doSave() {
-    const svgPath = stations.map(s => {
-      const o = { x: s.x, y: s.y, label: s.label || '' };
-      if (typeof s.pitchIndex === 'number') o.pitchIndex = s.pitchIndex;
-      return o;
+    const data = buildRouteData({
+      ...entry.data, pitches, length: sk.length, sketchParts: sk.parts, sketchStyle: style,
+      route: undefined, svgPath: undefined, sketchPhoto: undefined,
     });
-    const sketchPhoto = photo ? { src: photo.src, zoom: Math.round(photo.zoom * 100) / 100, x: photo.x, y: photo.y } : undefined;
-    const data = buildRouteData({ ...entry.data, svgPath, route, sketchPhoto });
     const problems = validateRoute(data, store.settori.map(s => s.id));
     setErrors(problems);
-    if (problems.length) return;
+    if (problems.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const names = routePhotoNames(data);
+    const pitchesChanged = JSON.stringify(data.pitches) !== JSON.stringify(buildRouteData(entry.data).pitches);
     setBusy(true);
     try {
       await save({
         changes: [{ path: entry.path, text: stringifyYaml(data, entry.header) }, ...photoChangesFor(names)],
-        message: `Schizzo aggiornato: ${data.name}`,
+        message: `${pitchesChanged ? 'Schizzo e tiri aggiornati' : 'Schizzo aggiornato'}: ${data.name}`,
         photoNames: names,
         apply: s => ({ ...s, vie: s.vie.map(r => (r.id === entry.id ? { ...r, data } : r)) }),
       });
       clearDraft(draftKey);
-      initial.current = JSON.stringify(sketchState);
+      initial.current = JSON.stringify(sk);
+      setStatus('Pubblicato: schizzo e relazione dei tiri aggiornati insieme');
     } catch (e) {
       setErrors([e.message || String(e)]);
     }
     setBusy(false);
   }
 
-  const line = sketchLine(route, stations);
-  const tools = photo ? TOOLS.concat([{ key: 'frame', label: 'Inquadra foto', icon: icons.search }]) : TOOLS;
-  const hints = {
-    draw: "Trascina con il dito o il mouse dall'attacco verso l'alto: la linea viene ammorbidita da sola. Un nuovo disegno sostituisce il precedente.",
-    line: selVertex === null ? 'Tocca un quadratino del tracciato, poi tocca il punto dove spostarlo.' : 'Ora tocca lo schizzo nel punto dove spostare il quadratino selezionato.',
-    move: selStation !== null && stations[selStation] ? `Tocca lo schizzo per spostare «${stations[selStation].label || 'sosta'}».` : "Scegli una sosta dall'elenco.",
-    add: 'Tocca lo schizzo per aggiungere una sosta.',
-    frame: 'Tocca il punto della foto da tenere fermo e regola lo zoom con il cursore.',
+  keyRef.current = e => {
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') || library) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (e.key === 'Escape') { setSel(null); setConfirmDel(null); setDraft(null); setAddMenu(false); return; }
+    if (!sel) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); requestDelete(sel); return; }
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (d && sel.t !== 'line') {
+      e.preventDefault();
+      const p = pointOf(part, sel);
+      if (p) commit(withPart(sk, pi, movePoint(part, sel, [p[0] + d[0], p[1] + d[1]], false)));
+    }
   };
-  const pct = (v, max) => `${(v / max) * 100}%`;
+
+  // --- Vista ---------------------------------------------------------------------------------
+  const calataStart = calataStartOf(sk.parts, pi);
+  const svg = renderSketchSvg({ part, pitches, style, hasPhoto: !!part.photo, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '' });
+  const legend = legendItems(sk.parts, style);
+  const nextFree = freePitch();
+  const nextD = calataStart + part.stations.filter(s => s.kind === 'calata').length + 1;
+  const hints = {
+    select: 'Tocca una sosta, un simbolo o una linea per selezionarli; trascinali per spostarli. Tieni premuto per eliminare.',
+    draw: lineKind === 'via'
+      ? "Trascina dall'attacco verso l'alto: la linea si ammorbidisce da sola. Un nuovo disegno sostituisce la linea della via."
+      : `Trascina per disegnare: ${LINE_KINDS[lineKind].label.toLowerCase()}. Puoi disegnarne più d'una.`,
+    station: stationKind === 'attacco'
+      ? "Tocca il punto dell'attacco della via."
+      : nextFree < pitches.length
+        ? `Tocca dove finisce il tiro: la sosta S${nextFree + 1} si collega al tiro ${pitches[nextFree].num || `L${nextFree + 1}`}.`
+        : `Tocca dove finisce il tiro: nascono la sosta S${nextFree + 1} e il tiro L${nextFree + 1} nella relazione.`,
+    rappel: `Tocca il punto della sosta di calata D${nextD} (anche fuori dalla linea di salita).`,
+    mark: `Tocca lo schizzo per mettere il simbolo «${MARK_TYPES[markType]}».`,
+    crux: 'Scrivi il grado (facoltativo) e tocca il punto del passo chiave.',
+    frame: 'Trascina la foto per spostarla; + e − per lo zoom.',
+  };
+  const selPoint = sel ? pointOf(part, sel) : null;
+  const selLinePts = sel && (sel.t === 'line' || sel.t === 'vertex') ? (sel.line === 'route' ? part.route : part.lines[sel.line]?.points) : null;
+  const total = pitchesTotal(pitches);
+  const declared = meters(sk.length);
+  const fixCount = sk.parts.reduce((n, p) => n + p.marks.filter(m => m.type === 'fix').length, 0);
+  const capCursor = tool === 'frame' ? (part.photo ? 'grab' : 'not-allowed') : tool === 'select' ? 'default' : 'crosshair';
+  const grades = [...new Set(pitches.map(p => p.grade).filter(Boolean))];
+  const allCalate = sk.parts.flatMap((p, k) => p.stations.map((s, j) => ({ s, k, j })).filter(o => o.s.kind === 'calata'));
+  const attacchi = sk.parts.flatMap((p, k) => p.stations.map((s, j) => ({ s, k, j })).filter(o => o.s.kind === 'attacco'));
+  const unlinked = sk.parts.flatMap((p, k) => p.stations.map((s, j) => ({ s, k, j })).filter(o => o.s.kind === 'sosta' && !(Number.isInteger(o.s.pitchIndex) && o.s.pitchIndex < pitches.length)));
+  const goTo = (k, j) => { setPi(k); setTool('select'); setSel({ t: 'station', i: j }); };
+
+  const selInfo = (() => {
+    if (!sel) return '';
+    if (sel.t === 'station') { const s = part.stations[sel.i]; if (!s) return ''; const name = stationLabel(s, part, calataStart); return s.kind === 'sosta' && Number.isInteger(s.pitchIndex) ? `Sosta ${name} · fine del tiro ${pitches[s.pitchIndex]?.num || '?'}` : s.kind === 'calata' ? `Calata ${name}` : name; }
+    if (sel.t === 'mark') return `Simbolo: ${MARK_TYPES[part.marks[sel.i]?.type] || ''}`;
+    if (sel.t === 'crux') return 'Passo chiave';
+    if (sel.t === 'line') return sel.line === 'route' ? 'Linea della via: trascina i quadratini per correggerla' : `${LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'Linea'}: trascina i quadratini per correggerla`;
+    if (sel.t === 'vertex') return `Punto ${sel.i + 1} della ${sel.line === 'route' ? 'via' : (LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'linea').toLowerCase()}`;
+    return '';
+  })();
+
+  const chip = on => `min-h-[40px] px-3 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 ${on ? 'border-stone-900 bg-stone-100 text-stone-900' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`;
+  const sw = on => `w-10 h-6 rounded-full relative shrink-0 transition ${on ? 'bg-emerald-600' : 'bg-stone-300'}`;
+  const knob = on => `absolute top-[3px] w-[18px] h-[18px] rounded-full bg-white shadow transition-all ${on ? 'left-[19px]' : 'left-[3px]'}`;
 
   return (
     <div class="max-w-7xl flex flex-col gap-4">
@@ -193,139 +553,367 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
           <a href={`#/vie/${entry.id}`} class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />{entry.data.name}</a>
           <h1 class="text-2xl font-extrabold tracking-tight">Schizzo della via</h1>
         </div>
-        <Button variant="primary" onClick={doSave} disabled={busy}>{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
+        <div class="flex flex-wrap gap-2">
+          <Button onClick={undo} disabled={!history.length}>↶ Annulla</Button>
+          <Button variant="primary" onClick={doSave} disabled={busy}>{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
+        </div>
       </div>
       <ErrorList errors={errors} />
       {savedDraft && (
         <DraftBanner
           draft={savedDraft}
-          onResume={() => { const v = savedDraft.value; setRoute(v.route || []); setStations(v.stations || []); setPhoto(v.photo || null); setSavedDraft(null); changed(); }}
+          onResume={() => { setSk(savedDraft.value); setPi(0); setSavedDraft(null); setDirty(true); }}
           onDiscard={() => { clearDraft(draftKey); setSavedDraft(null); }}
         />
       )}
 
       <div class="flex flex-wrap gap-6 items-start">
-        <div class="flex-[999_1_520px] min-w-0 flex flex-col gap-3">
-          <div class="flex flex-wrap gap-2 items-center justify-between">
-            <div role="group" aria-label="Strumento" class="flex flex-wrap rounded-xl border border-stone-300 overflow-hidden bg-white">
-              {tools.map(t => (
-                <button type="button" aria-pressed={mode === t.key} onClick={() => { setMode(t.key); setSelVertex(null); }}
-                  class={`min-h-[44px] px-3 text-sm font-bold border-r border-stone-200 last:border-r-0 inline-flex items-center gap-1.5 ${mode === t.key ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100'}`}>
-                  <Icon d={t.icon} size={15} />{t.label}
+        <div class="flex-[999_1_560px] min-w-0 max-w-[600px] flex flex-col gap-3">
+          {/* Strumenti */}
+          <div role="group" aria-label="Strumento" class="grid grid-cols-4 sm:grid-cols-7 gap-1">
+            {TOOLS.map(t => {
+              const disabled = t.key === 'frame' && !part.photo;
+              return (
+                <button type="button" aria-pressed={tool === t.key} disabled={disabled} title={disabled ? 'Scegli prima una foto di sfondo' : t.label}
+                  onClick={() => { setTool(t.key); setDraft(null); if (t.key !== 'select') setConfirmDel(null); }}
+                  class={`min-h-[54px] px-1 rounded-xl border text-[11.5px] leading-tight font-bold flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 ${tool === t.key ? 'bg-stone-900 border-stone-900 text-white' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}`}>
+                  <span aria-hidden="true" class="text-base leading-none">{t.glyph}</span>{t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Opzioni dello strumento */}
+          <div class="rounded-2xl border border-stone-200 bg-white px-3 py-2.5 flex flex-col gap-2 sm:min-h-[118px]">
+            {tool === 'draw' && (
+              <div role="group" aria-label="Tipo di linea" class="flex flex-wrap gap-1.5">
+                {Object.keys(LINE_KINDS).map(k => (
+                  <button type="button" aria-pressed={lineKind === k} onClick={() => setLineKind(k)} class={chip(lineKind === k)}>
+                    <span dangerouslySetInnerHTML={{ __html: kindSwatch(k, style) }} />{LINE_KINDS[k].label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tool === 'station' && (
+              <div role="group" aria-label="Tipo di punto" class="flex flex-wrap gap-1.5">
+                <button type="button" aria-pressed={stationKind === 'sosta'} onClick={() => setStationKind('sosta')} class={chip(stationKind === 'sosta')}>● Sosta + tiro</button>
+                <button type="button" aria-pressed={stationKind === 'attacco'} onClick={() => setStationKind('attacco')} class={chip(stationKind === 'attacco')}><span class="w-3 h-3 rounded-full bg-green-700 border-2 border-white ring-1 ring-stone-400" aria-hidden="true" />Attacco</button>
+              </div>
+            )}
+            {tool === 'mark' && (
+              <div role="group" aria-label="Simbolo" class="grid grid-cols-3 sm:grid-cols-6 gap-1">
+                {Object.entries(MARK_TYPES).map(([k, label]) => (
+                  <button type="button" aria-pressed={markType === k} onClick={() => setMarkType(k)} title={label} class={`min-h-[34px] px-1.5 rounded-lg border text-[11px] leading-tight font-bold inline-flex items-center gap-1 text-left ${markType === k ? 'border-stone-900 bg-stone-100 text-stone-900' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`}>
+                    <svg viewBox="-8 -8 16 16" width="18" height="18" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg(k, 0, 0, 1.1) }} />{label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tool === 'crux' && (
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="inline-flex items-center gap-2 text-sm font-bold text-stone-700">Grado
+                  <input type="text" value={cruxGrade} onInput={e => setCruxGrade(e.currentTarget.value)} placeholder="es. V+" class="w-24 rounded-lg border border-stone-300 px-2.5 py-2 min-h-[40px] font-mono text-sm" />
+                </label>
+                {grades.map(g => <button type="button" aria-pressed={cruxGrade === g} onClick={() => setCruxGrade(g)} class={`${chip(cruxGrade === g)} font-mono`}>{g}</button>)}
+              </div>
+            )}
+            {tool === 'frame' && frame && (
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1 text-sm font-bold text-stone-700">Zoom
+                  <button type="button" aria-label="Rimpicciolisci la foto" onClick={() => zoomTo(frame.z / 1.25)} disabled={frame.z <= 1} class="w-10 h-10 rounded-lg border border-stone-300 bg-white text-lg font-extrabold disabled:opacity-40">−</button>
+                  <input type="range" min="1" max="6" step="0.05" value={frame.z} aria-label="Zoom della foto"
+                    onPointerDown={() => { sliderStart.current = sk; }}
+                    onInput={e => { const base = sliderStart.current || sk; const bp = base.parts[pi]; const bf = photoFrame(bp.photo); const z = Number(e.currentTarget.value); setSk(withPart(base, pi, framed(bp, { z, ox: (bf.ox * z) / bf.z, oy: (bf.oy * z) / bf.z }))); }}
+                    onChange={() => { if (sliderStart.current) { const s0 = sliderStart.current; setHistory(h => h.concat([s0]).slice(-60)); setDirty(true); sliderStart.current = null; } }}
+                    class="w-28 accent-orange-700" />
+                  <button type="button" aria-label="Ingrandisci la foto" onClick={() => zoomTo(frame.z * 1.25)} disabled={frame.z >= 6} class="w-10 h-10 rounded-lg border border-stone-300 bg-white text-lg font-extrabold disabled:opacity-40">+</button>
+                  <span class="font-mono text-xs w-12">{frame.z.toFixed(2)}×</span>
+                </span>
+                <button type="button" aria-pressed={follow} onClick={() => setFollow(!follow)}
+                  class={`min-h-[40px] px-3 rounded-xl border text-sm font-bold ${follow ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-amber-600 bg-amber-50 text-amber-900'}`}>
+                  {follow ? '🔗 Il disegno segue la foto' : '📌 Allinea la foto sotto il disegno'}
+                </button>
+                <Button onClick={() => commit(withPart(sk, pi, framed(part, { z: 1, ox: 0, oy: 0 })), 'Foto intera nella cornice')}>Adatta</Button>
+              </div>
+            )}
+            <p class="text-[13px] text-stone-600">{hints[tool]}</p>
+          </div>
+
+          {/* Parti dello schizzo */}
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div role="tablist" aria-label="Parti dello schizzo" class="flex flex-wrap gap-1.5">
+              {sk.parts.map((p, k) => (
+                <button type="button" role="tab" aria-selected={k === pi} onClick={() => { setPi(k); setSel(null); setConfirmDel(null); }}
+                  class={`min-h-[40px] px-3 rounded-xl text-sm font-bold border-b-[3px] ${k === pi ? 'bg-white border-orange-600 text-stone-900 shadow-sm' : 'bg-stone-100 border-transparent text-stone-600'}`}>
+                  {partName(k)}
                 </button>
               ))}
             </div>
-            <div class="flex flex-wrap gap-2">
-              <Button onClick={() => setLibrary(true)}><Icon d={icons.photo} size={16} />{photo ? 'Cambia foto' : 'Usa una foto come sfondo'}</Button>
-              {photo && <Button onClick={() => { remember(); setPhoto(null); setMode(m => (m === 'frame' ? 'move' : m)); changed(); }}>Parete stilizzata</Button>}
+            <div class="relative">
+              <button type="button" aria-expanded={addMenu} onClick={() => setAddMenu(!addMenu)} class="min-h-[40px] px-3 rounded-xl text-sm font-bold border border-dashed border-stone-400 text-stone-700 bg-white hover:bg-stone-50">＋ Aggiungi parte</button>
+              {addMenu && (
+                <div class="absolute z-20 left-0 top-full mt-1 w-72 rounded-xl border border-stone-200 bg-white shadow-lg p-1.5 flex flex-col">
+                  <button type="button" onClick={() => addPart('copy')} class="text-left px-3 py-2.5 rounded-lg hover:bg-stone-100 text-sm"><strong>Stessa foto</strong><br /><span class="text-xs text-stone-500">copia foto e disegno di questa parte, poi inquadra il pezzo successivo</span></button>
+                  <button type="button" onClick={() => addPart('photo')} class="text-left px-3 py-2.5 rounded-lg hover:bg-stone-100 text-sm"><strong>Un'altra foto…</strong><br /><span class="text-xs text-stone-500">per la parte alta della via fotografata a parte</span></button>
+                  <button type="button" onClick={() => addPart('empty')} class="text-left px-3 py-2.5 rounded-lg hover:bg-stone-100 text-sm"><strong>Parte vuota</strong><br /><span class="text-xs text-stone-500">sulla parete stilizzata</span></button>
+                </div>
+              )}
             </div>
+            <span class="text-xs text-stone-500">Per le vie lunghe: ogni parte ha la sua inquadratura (anche un'altra foto).</span>
           </div>
 
-          <div class="flex flex-wrap gap-2 items-center justify-between">
-            <p class="text-sm text-stone-700 flex-1 min-w-[260px]">{hints[mode]}</p>
-            <div class="flex gap-2">
-              <Button onClick={undo} disabled={!history.length}>Annulla</Button>
-              <Button variant="danger" onClick={() => { remember(); setRoute([]); setMode('draw'); changed(); }} disabled={!route.length}>Cancella tracciato</Button>
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
+            {many && (
+              <label class="inline-flex items-center gap-2 text-sm font-bold text-stone-700">Nome
+                <input type="text" {...field(part.label, v => withPart(sk, pi, { ...part, label: v }))} placeholder={`Parte ${pi + 1}`} class="w-44 rounded-lg border border-stone-300 px-2.5 py-2 min-h-[40px] text-sm" />
+              </label>
+            )}
+            <Button onClick={() => setLibrary({ mode: 'part' })}><Icon d={icons.photo} size={16} />{part.photo ? 'Cambia foto' : 'Usa una foto come sfondo'}</Button>
+            {part.photo && <Button onClick={() => { commit(withPart(sk, pi, { ...part, photo: undefined }), 'Parete stilizzata'); if (tool === 'frame') setTool('select'); }}>Parete stilizzata</Button>}
+            {many && (
+              <>
+                <button type="button" aria-label="Sposta la parte a sinistra" disabled={pi === 0} onClick={() => movePart(-1)} class="w-10 h-10 rounded-lg border border-stone-300 bg-white disabled:opacity-30">←</button>
+                <button type="button" aria-label="Sposta la parte a destra" disabled={pi === sk.parts.length - 1} onClick={() => movePart(1)} class="w-10 h-10 rounded-lg border border-stone-300 bg-white disabled:opacity-30">→</button>
+                <Button variant="danger" onClick={removePart}><Icon d={icons.trash} size={16} />Elimina parte</Button>
+              </>
+            )}
           </div>
 
-          {mode === 'frame' && photo && (
-            <label class="flex items-center gap-3 text-sm font-bold text-stone-700">
-              Zoom
-              <input type="range" min="1" max="5" step="0.05" value={photo.zoom} onInput={e => { setPhoto({ ...photo, zoom: Number(e.currentTarget.value) }); changed(); }} class="flex-1 accent-orange-700" />
-              <span class="font-mono w-12 text-right">{photo.zoom.toFixed(1)}×</span>
+          {/* Area di disegno */}
+          <div ref={area} data-sketch-canvas class="relative w-full rounded-2xl overflow-hidden border border-stone-700 bg-stone-800 select-none" style="aspect-ratio: 240 / 230">
+            {part.photo && (
+              <span class="absolute inset-0 overflow-hidden pointer-events-none">
+                <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo)} />
+              </span>
+            )}
+            <div class="absolute inset-0 pointer-events-none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+            <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              {selLinePts && selLinePts.length >= 2 && <path d={smoothPath(selLinePts)} fill="none" stroke="#fde047" stroke-opacity=".55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />}
+              {draft && <path d={'M' + draft.map(p => `${p[0]} ${p[1]}`).join(' L')} fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
+              {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 10 : 8} fill="none" stroke="#fde047" stroke-width="2.4" />}
+            </svg>
+
+            <div
+              data-sketch-area
+              role="application"
+              aria-label={`Area dello schizzo. ${hints[tool]}`}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={() => { gesture.current = null; setDraft(null); }}
+              onWheel={tool === 'frame' && frame ? wheelZoom : undefined}
+              class="absolute inset-0"
+              style={`cursor: ${capCursor}; touch-action: ${tool === 'draw' || tool === 'frame' ? 'none' : 'manipulation'}`}
+            />
+
+            {tool === 'select' && selLinePts && selLinePts.map((p, i) => (
+              <button type="button" data-vertex={i} aria-label={`Punto ${i + 1} della linea`} {...handleProps({ t: 'vertex', line: sel.line, i })}
+                class="absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(p[0], SKETCH_W)};top:${pct(p[1], SKETCH_H)};touch-action:none`}>
+                <span class={`rounded-sm border-2 border-white shadow ${sel.t === 'vertex' && sel.i === i ? 'w-3.5 h-3.5 bg-yellow-300' : 'w-2.5 h-2.5 bg-orange-500'}`} />
+              </button>
+            ))}
+            {tool === 'select' && part.marks.map((m, i) => (
+              <button type="button" data-mark-handle={i} aria-label={`Simbolo: ${MARK_TYPES[m.type]}`} {...handleProps({ t: 'mark', i })}
+                class="absolute w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full" style={`left:${pct(m.x, SKETCH_W)};top:${pct(m.y, SKETCH_H)};touch-action:none`} />
+            ))}
+            {tool === 'select' && part.crux.map((c, i) => (
+              <button type="button" data-crux-handle={i} aria-label={`Passo chiave ${c.grade}`} {...handleProps({ t: 'crux', i })}
+                class="absolute w-9 h-7 -translate-x-1/2 -translate-y-1/2 rounded-lg" style={`left:${pct(c.x, SKETCH_W)};top:${pct(c.y, SKETCH_H)};touch-action:none`} />
+            ))}
+            {(tool === 'select' || tool === 'station' || tool === 'rappel') && part.stations.map((s, i) => (
+              <button type="button" data-station-handle={i} aria-label={`Seleziona ${stationLabel(s, part, calataStart)}`}
+                {...handleProps({ t: 'station', i })}
+                onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } setTool('select'); setSel({ t: 'station', i }); if (s.kind === 'sosta' && Number.isInteger(s.pitchIndex)) setOpenPitch(s.pitchIndex); }}
+                class="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 rounded-full" style={`left:${pct(s.x, SKETCH_W)};top:${pct(s.y, SKETCH_H)};touch-action:none`} />
+            ))}
+
+            {confirmDel && (
+              <div role="alertdialog" aria-label="Eliminare anche il tiro?" class="absolute inset-x-2 bottom-2 z-10 rounded-2xl border border-rose-200 bg-white/95 shadow-lg p-3 flex flex-wrap items-center gap-2 text-sm">
+                <span class="w-full text-stone-900">La sosta chiude il tiro <strong>{pitches[confirmDel.pitch]?.num}</strong>{pitches[confirmDel.pitch]?.grade && ` (${pitches[confirmDel.pitch].grade})`}. Eliminare anche il tiro dalla relazione?</span>
+                <Button onClick={() => doDelete({ t: 'station', i: confirmDel.i }, false)}>Solo la sosta</Button>
+                <Button variant="danger" onClick={() => doDelete({ t: 'station', i: confirmDel.i }, true)}>Sosta e tiro {pitches[confirmDel.pitch]?.num}</Button>
+                <Button onClick={() => setConfirmDel(null)}>Annulla</Button>
+              </div>
+            )}
+          </div>
+
+          {/* Selezione */}
+          <div class="min-h-[52px] flex flex-wrap items-center gap-2">
+            {sel && selInfo && !confirmDel ? (
+              <>
+                <span class="text-sm font-bold text-stone-800">{selInfo}</span>
+                {sel.t === 'mark' && (
+                  <label class="text-sm"><span class="sr-only">Tipo di simbolo</span>
+                    <select value={part.marks[sel.i]?.type} onChange={e => commit(withPart(sk, pi, { ...part, marks: part.marks.map((m, i) => (i === sel.i ? { ...m, type: e.currentTarget.value } : m)) }))} class="rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] bg-white">
+                      {Object.entries(MARK_TYPES).map(([k, l]) => <option value={k}>{l}</option>)}
+                    </select>
+                  </label>
+                )}
+                {sel.t === 'crux' && (
+                  <label class="inline-flex items-center gap-2 text-sm">Grado
+                    <input type="text" {...field(part.crux[sel.i]?.grade, v => withPart(sk, pi, { ...part, crux: part.crux.map((c, i) => (i === sel.i ? { ...c, grade: v } : c)) }))} class="w-20 rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] font-mono" />
+                  </label>
+                )}
+                {sel.t === 'vertex' && <Button variant="danger" onClick={() => doDelete({ t: 'line', line: sel.line }, false)}>Elimina tutta la linea</Button>}
+                <Button variant="danger" onClick={() => requestDelete(sel)}><Icon d={icons.trash} size={15} />{sel.t === 'vertex' ? 'Elimina punto' : 'Elimina'}</Button>
+              </>
+            ) : <span class="text-xs text-stone-500">{tool === 'select' ? 'Niente selezionato.' : ''}</span>}
+            <p role="status" aria-live="polite" class="w-full text-[13px] font-semibold text-emerald-800 empty:hidden">{status}</p>
+          </div>
+
+          {(tool === 'station' || tool === 'select') && part.route.length >= 2 && (
+            <label class="inline-flex items-center gap-2.5 text-sm text-stone-700 min-h-[40px]">
+              <input type="checkbox" checked={snap} onChange={() => setSnap(!snap)} class="w-5 h-5 accent-orange-700" />
+              Aggancia soste e attacco alla linea della via
             </label>
           )}
 
-          <div class="relative w-full max-w-[760px] rounded-2xl overflow-hidden border border-stone-700 bg-stone-800 select-none" style="aspect-ratio: 240 / 230">
-            {photo && (
-              <span class="absolute inset-0 overflow-hidden">
-                <PhotoThumb gh={gh} name={photoName(photo.src)} size="large" style={sketchPhotoStyle(photo)} />
-                <span class="absolute inset-0 bg-stone-900/20" />
-              </span>
-            )}
-            <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-              {!photo && <polygon points="15,220 45,35 195,20 225,220" fill="#3a3532" stroke="#57534e" stroke-width="1" />}
-              <path d={smoothPath(line)} fill="none" stroke="#000" stroke-opacity=".45" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path d={smoothPath(line)} fill="none" stroke="#f97316" stroke-width="2.4" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" />
-              {draft && <path d={'M' + draft.map(p => `${p[0]} ${p[1]}`).join(' L')} fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
-              {mode === 'frame' && photo && <circle cx={(photo.x / 100) * 240} cy={(photo.y / 100) * 230} r="6" fill="none" stroke="#fde047" stroke-width="2" />}
-            </svg>
-
-            <button
-              ref={area}
-              type="button"
-              aria-label={`Schizzo della via. ${hints[mode]}`}
-              onClick={onClick}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={() => setDraft(null)}
-              class="absolute inset-0 w-full h-full bg-transparent"
-              style={`cursor: crosshair; touch-action: ${mode === 'draw' ? 'none' : 'manipulation'}`}
-            />
-
-            {mode === 'line' && route.map((p, i) => (
-              <button type="button" aria-label={`Punto ${i + 1} del tracciato`} onClick={() => setSelVertex(i)}
-                class="absolute w-7 h-7 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(p[0], 240)};top:${pct(p[1], 230)}`}>
-                <span class={`rounded border-2 border-white shadow ${selVertex === i ? 'w-3.5 h-3.5 bg-yellow-300' : 'w-2.5 h-2.5 bg-orange-500'}`} />
-              </button>
-            ))}
-
-            {stations.map((s, i) => (
-              <button type="button" aria-label={`Seleziona la sosta ${s.label || i + 1}`} onClick={() => { setSelStation(i); setMode('move'); }}
-                class={`absolute flex items-center gap-1.5 ${mode === 'draw' || mode === 'line' || mode === 'frame' ? 'opacity-75 pointer-events-none' : ''}`}
-                style={`left:${pct(s.x, 240)};top:${pct(s.y, 230)};transform:translate(-11px,-11px)`}>
-                <span class={`w-[22px] h-[22px] rounded-full border-[3px] border-orange-400 ${i === selStation ? 'bg-orange-600 ring-4 ring-orange-300/60' : 'bg-stone-900'}`} />
-                <span class="text-[13px] font-extrabold text-white bg-stone-900/80 rounded-lg px-1.5 py-0.5 whitespace-nowrap">{s.label}</span>
-              </button>
-            ))}
+          {/* Legenda */}
+          <div class="rounded-2xl bg-stone-900 text-stone-200 p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-orange-300 mb-1.5">Legenda (automatica: solo ciò che è sullo schizzo)</div>
+            {legend.length
+              ? <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">{legend.map(it => <li class="inline-flex items-center gap-1.5"><span class="inline-flex" dangerouslySetInnerHTML={{ __html: it.svg }} />{it.label}</li>)}</ul>
+              : <p class="text-xs text-stone-400">Disegna la via e le soste: la legenda si compila da sola.</p>}
           </div>
-
-          <label class="inline-flex items-center gap-2.5 text-sm text-stone-700 min-h-[44px]">
-            <input type="checkbox" checked={snap} onChange={() => setSnap(!snap)} class="w-5 h-5 accent-orange-700" />
-            Aggancia le soste al tracciato
-          </label>
         </div>
 
         <aside class="flex-[1_1_340px] max-w-md w-full flex flex-col gap-4">
-          <section class="bg-white border border-stone-200 rounded-2xl p-4">
-            <h2 class="text-base font-extrabold mb-1">Soste, dal basso verso l'alto</h2>
-            <p class="text-[13px] text-stone-600 mb-3">Collega ogni sosta al tiro che finisce lì: nella guida, toccandola si apre quel tiro.</p>
-            <div class="flex flex-col gap-2">
-              {stations.length === 0 && <p class="text-sm text-stone-500">Nessuna sosta: usa «Aggiungi sosta» e tocca lo schizzo.</p>}
-              {stations.map((s, i) => (
-                <div class={`grid grid-cols-[22px_minmax(84px,1fr)_minmax(96px,110px)_auto] gap-1.5 items-center p-2 rounded-xl border ${i === selStation ? 'border-orange-300 bg-orange-50' : 'border-stone-200'}`}>
-                  <button type="button" onClick={() => { setSelStation(i); setMode('move'); }} class="h-11 text-[13px] font-extrabold text-stone-500" aria-label={`Seleziona la sosta ${i + 1}`}>{i + 1}</button>
-                  <label class="min-w-0"><span class="sr-only">Etichetta sosta {i + 1}</span>
-                    <input type="text" value={s.label} onInput={e => updateStation(i, { label: e.currentTarget.value })} class="w-full rounded-lg border border-stone-300 px-2.5 py-2 min-h-[44px] text-sm font-bold" />
-                  </label>
-                  <label><span class="sr-only">Tiro collegato alla sosta {i + 1}</span>
-                    <select value={s.pitchIndex ?? ''} onChange={e => updateStation(i, { pitchIndex: e.currentTarget.value === '' ? undefined : Number(e.currentTarget.value) })} class="w-full rounded-lg border border-stone-300 px-1.5 py-2 min-h-[44px] text-sm bg-white">
-                      <option value="">Nessun tiro</option>
-                      {pitches.map((p, k) => <option value={k}>Fine {p.num}</option>)}
-                    </select>
-                  </label>
-                  <span class="flex gap-1">
-                    <button type="button" aria-label="Sposta su nell'ordine" disabled={i === 0} onClick={() => moveStationOrder(i, -1)} class="w-9 h-11 rounded-lg border border-stone-200 text-stone-600 disabled:opacity-30 flex items-center justify-center"><Icon d={icons.up} size={14} /></button>
-                    <button type="button" aria-label="Elimina sosta" onClick={() => removeStation(i)} class="w-9 h-11 rounded-lg border border-rose-200 text-rose-700 flex items-center justify-center"><Icon d={icons.x} size={14} /></button>
-                  </span>
-                </div>
+          {/* Aspetto della linea */}
+          <section class="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col gap-3">
+            <h2 class="text-base font-extrabold">Aspetto della linea</h2>
+            <div role="group" aria-label="Spessore della linea" class="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button type="button" aria-pressed={style.width === n} aria-label={`Spessore ${n}`} onClick={() => setStyle({ width: n })}
+                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${style.width === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
+                  <span class="w-7 rounded-full bg-stone-800" style={`height:${WIDTH_PX[n - 1]}px`} />
+                </button>
               ))}
             </div>
-          </section>
-          <section class="bg-stone-900 rounded-2xl p-4">
-            <div class="flex justify-between items-baseline gap-2 mb-2.5">
-              <h2 class="text-[13px] font-extrabold text-orange-400">Anteprima nella scheda</h2>
-              <span class="text-xs text-stone-400">come la vede chi arrampica</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Tipo di linea" class="flex rounded-xl border border-stone-300 overflow-hidden">
+                <button type="button" aria-pressed={style.dashed} onClick={() => setStyle({ dashed: true })} class={`px-3 min-h-[40px] text-sm font-bold ${style.dashed ? 'bg-stone-900 text-white' : 'bg-white text-stone-700'}`}>┅ Tratteggio</button>
+                <button type="button" aria-pressed={!style.dashed} onClick={() => setStyle({ dashed: false })} class={`px-3 min-h-[40px] text-sm font-bold ${!style.dashed ? 'bg-stone-900 text-white' : 'bg-white text-stone-700'}`}>━ Continuo</button>
+              </div>
+              <div role="group" aria-label="Colore della linea" class="flex gap-1.5">
+                {LINE_COLORS.map(([name, hex]) => (
+                  <button type="button" aria-label={name} aria-pressed={style.color === hex && !style.byGrade} onClick={() => setStyle({ color: hex, byGrade: false })}
+                    class={`w-9 h-9 rounded-full border-[3px] shadow-sm ${style.color === hex && !style.byGrade ? 'border-stone-900' : 'border-white ring-1 ring-stone-300'} ${style.byGrade ? 'opacity-40' : ''}`} style={`background:${hex}`} />
+                ))}
+              </div>
             </div>
-            <div class="relative w-full max-w-[300px] mx-auto rounded-xl overflow-hidden bg-stone-800 border border-stone-700" style="aspect-ratio: 240 / 230">
-              {photo && <span class="absolute inset-0 overflow-hidden"><PhotoThumb gh={gh} name={photoName(photo.src)} size="large" style={sketchPhotoStyle(photo)} /></span>}
-              <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" aria-hidden="true">
-                {!photo && <polygon points="15,220 45,35 195,20 225,220" fill="#3a3532" stroke="#57534e" stroke-width="1" />}
-                <path d={smoothPath(line)} fill="none" stroke="#f97316" stroke-width="2.6" stroke-dasharray="5 3" stroke-linecap="round" />
-                {stations.map(s => <circle cx={s.x} cy={s.y} r="5.5" fill="#1c1917" stroke="#fb923c" stroke-width="2" />)}
-              </svg>
+            <button type="button" role="switch" aria-checked={style.byGrade} onClick={() => setStyle({ byGrade: !style.byGrade })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
+              <span>Colora ogni tiro per difficoltà<span class="block text-xs font-normal text-stone-500">verde fino al 5c · giallo 6a–6c · blu 7a–7c · rosso dall'8a</span></span>
+              <span class={sw(style.byGrade)} aria-hidden="true"><span class={knob(style.byGrade)} /></span>
+            </button>
+            <button type="button" role="switch" aria-checked={style.labels} onClick={() => setStyle({ labels: !style.labels })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
+              <span>Scrivi tiro, grado e lunghezza sullo schizzo<span class="block text-xs font-normal text-stone-500">es. «L2 · IV+ · 30 m» accanto a ogni tiro</span></span>
+              <span class={sw(style.labels)} aria-hidden="true"><span class={knob(style.labels)} /></span>
+            </button>
+          </section>
+
+          {/* Dati calcolati */}
+          <section class="bg-white border border-stone-200 rounded-2xl p-4">
+            <h2 class="text-base font-extrabold mb-2">Dati calcolati dallo schizzo</h2>
+            <dl class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-stone-50 border border-stone-200 py-2"><dt class="text-[11px] font-bold uppercase text-stone-500">Tiri</dt><dd class="text-lg font-extrabold">{pitches.length}</dd></div>
+              <div class="rounded-xl bg-stone-50 border border-stone-200 py-2"><dt class="text-[11px] font-bold uppercase text-stone-500">Sviluppo</dt><dd class="text-lg font-extrabold">{total.total ? `${total.total} m` : '—'}</dd></div>
+              <div class="rounded-xl bg-stone-50 border border-stone-200 py-2"><dt class="text-[11px] font-bold uppercase text-stone-500">Fix segnati</dt><dd class="text-lg font-extrabold">{fixCount}</dd></div>
+            </dl>
+            {total.missing > 0 && <p class="mt-2 text-xs text-stone-500">{total.missing === 1 ? 'Un tiro non ha' : `${total.missing} tiri non hanno`} la lunghezza: lo sviluppo è parziale.</p>}
+            {total.missing === 0 && total.total > 0 && declared !== total.total && (
+              <div class="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                <span>La scheda dice <strong>{sk.length || 'niente'}</strong>, la somma dei tiri fa <strong>{total.total} m</strong>.</span>
+                <Button onClick={() => commit({ ...sk, length: `${total.total} m` }, `Sviluppo della scheda: ${total.total} m`)}>Usa {total.total} m</Button>
+              </div>
+            )}
+          </section>
+
+          {/* Tiri e soste */}
+          <section class="bg-white border border-stone-200 rounded-2xl p-4">
+            <div class="flex items-baseline justify-between gap-2 mb-1">
+              <h2 class="text-base font-extrabold">Tiri e soste</h2>
+              <span class="text-xs text-stone-500">gli stessi della relazione</span>
+            </div>
+            <p class="text-[13px] text-stone-600 mb-3">Ogni sosta chiude un tiro: nella guida, toccandola si apre quel tiro.</p>
+            <div class="flex flex-col gap-2">
+              {attacchi.map(({ s, k, j }) => (
+                <div class="rounded-xl border border-stone-200 p-2.5 flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-green-700 border-2 border-white ring-1 ring-stone-300 shrink-0" aria-hidden="true" />
+                  <button type="button" onClick={() => goTo(k, j)} class="flex-1 text-left text-sm font-bold">Attacco{many && <span class="font-normal text-stone-500"> · {partName(k)}</span>}</button>
+                </div>
+              ))}
+              {pitches.map((p, i) => {
+                const soste = sosteOf(sk.parts, i);
+                const open = openPitch === i;
+                return (
+                  <div data-pitch-card={i} class={`rounded-xl border ${open ? 'border-orange-300 bg-orange-50/40' : 'border-stone-200'}`}>
+                    <div class="flex items-center gap-2 p-2.5">
+                      <span class="w-5 h-5 rounded-full border-[3px] border-orange-400 bg-stone-900 shrink-0" aria-hidden="true" style={style.byGrade ? `border-color:${pitchColor(p.grade)}` : ''} />
+                      <button type="button" aria-expanded={open} onClick={() => { setOpenPitch(open ? null : i); if (soste[0] && !open) goTo(soste[0].k, soste[0].j); }} class="flex-1 min-w-0 text-left">
+                        <span class="text-sm font-extrabold">{p.num || `L${i + 1}`}</span>
+                        <span class="text-sm text-stone-600"> · {p.grade || 'grado?'} · {p.length || 'lunghezza?'}</span>
+                        <span class="block text-xs text-stone-500 truncate">{soste.length ? `Sosta ${stationLabel(soste[0].s, sk.parts[soste[0].k])}${many ? ` · ${soste.map(o => partName(o.k)).join(', ')}` : ''}` : 'Nessuna sosta sullo schizzo'}</span>
+                      </button>
+                      <span class="text-stone-400 text-xs" aria-hidden="true">{open ? '▲' : '▼'}</span>
+                    </div>
+                    {open && (
+                      <div class="px-2.5 pb-2.5 grid grid-cols-3 gap-2">
+                        <label class="text-xs font-bold text-stone-600">Tiro<input type="text" {...field(p.num, v => patchPitch(i, { num: v }))} class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal" /></label>
+                        <label class="text-xs font-bold text-stone-600">Grado<input type="text" {...field(p.grade, v => patchPitch(i, { grade: v }))} class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-mono font-normal" /></label>
+                        <label class="text-xs font-bold text-stone-600">Lunghezza<input type="text" {...field(p.length, v => patchPitch(i, { length: v }))} placeholder="30 m" class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal" /></label>
+                        <label class="col-span-3 text-xs font-bold text-stone-600">Protezioni<input type="text" {...field(p.bolts, v => patchPitch(i, { bolts: v }))} class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal" /></label>
+                        <label class="col-span-3 text-xs font-bold text-stone-600">Descrizione<textarea rows={3} {...field(p.desc, v => patchPitch(i, { desc: v }))} class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 text-sm font-normal" /></label>
+                        {soste.map(({ s, k, j }) => (
+                          <div class="col-span-3 flex flex-wrap items-center gap-2 rounded-lg bg-white border border-stone-200 p-2">
+                            <label class="text-xs font-bold text-stone-600 flex-1 min-w-[140px]">Nome della sosta{many && ` (${partName(k)})`}
+                              <input type="text" {...field(s.label, v => patchStation(k, j, { label: v }))} placeholder={`S${i + 1}`} class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal" />
+                            </label>
+                            <Button onClick={() => convertStation(k, j, 'calata')}>⬇ Trasforma in calata</Button>
+                          </div>
+                        ))}
+                        <div class="col-span-3 flex justify-end">
+                          <Button variant="danger" onClick={() => removePitch(i)}><Icon d={icons.trash} size={15} />Elimina tiro</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <Button variant="soft" onClick={() => { commit({ ...sk, pitches: pitches.concat([newPitch(pitches.length)]) }, `Tiro L${pitches.length + 1} aggiunto alla relazione`); setOpenPitch(pitches.length); }}><Icon d={icons.plus} size={16} />Aggiungi tiro</Button>
+
+              {unlinked.length > 0 && (
+                <div class="mt-2">
+                  <h3 class="text-sm font-extrabold mb-1.5">Soste senza tiro</h3>
+                  {unlinked.map(({ s, k, j }) => (
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-2.5 mb-1.5 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={() => goTo(k, j)} class="text-sm font-bold">{stationLabel(s, sk.parts[k])}{many && ` · ${partName(k)}`}</button>
+                      <label class="text-xs font-bold text-stone-700 flex-1 min-w-[150px]"><span class="sr-only">Collega al tiro</span>
+                        <select value="" onChange={e => linkStation(k, j, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} class="w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm bg-white">
+                          <option value="">Collega al tiro…</option>
+                          {pitches.map((p, i) => <option value={i}>Fine di {p.num || `L${i + 1}`}</option>)}
+                        </select>
+                      </label>
+                      <Button onClick={() => convertStation(k, j, 'calata')}>⬇ Calata</Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div class="mt-2">
+                <h3 class="text-sm font-extrabold mb-1.5">Calate in corda doppia</h3>
+                {allCalate.length === 0 && <p class="text-xs text-stone-500">Nessuna calata: usa lo strumento «⬇ Calata» e tocca lo schizzo.</p>}
+                {allCalate.map(({ s, k, j }) => (
+                  <div data-calata-card class="rounded-xl border border-blue-200 bg-blue-50/60 p-2.5 mb-1.5 grid grid-cols-2 gap-2">
+                    <div class="col-span-2 flex items-center gap-2">
+                      <span class="w-5 h-5 rounded-full bg-blue-900 border-2 border-blue-400 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0" aria-hidden="true">↓</span>
+                      <button type="button" onClick={() => goTo(k, j)} class="flex-1 text-left text-sm font-extrabold">{stationLabel(s, sk.parts[k], calataStartOf(sk.parts, k))}{many && <span class="font-normal text-stone-500"> · {partName(k)}</span>}</button>
+                      <Button onClick={() => convertStation(k, j, 'sosta')}>● Sosta</Button>
+                    </div>
+                    <label class="text-xs font-bold text-stone-600">Corda doppia<input type="text" {...field(s.rappel, v => patchStation(k, j, { rappel: v }))} placeholder="es. 30 m" class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal bg-white" /></label>
+                    <label class="text-xs font-bold text-stone-600">Ancoraggio<input type="text" {...field(s.anchor, v => patchStation(k, j, { anchor: v }))} placeholder="es. 2 fix con anello" class="mt-1 w-full rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] text-sm font-normal bg-white" /></label>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         </aside>
@@ -334,12 +922,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} />
 
       {library && (
-        <PhotoLibraryDialog
-          gh={gh}
-          photos={store.photos}
-          onClose={() => setLibrary(false)}
-          onPick={n => { remember(); setPhoto({ src: photoSrc(n), zoom: 1, x: 50, y: 50 }); setLibrary(false); setMode('frame'); changed(); }}
-        />
+        <PhotoLibraryDialog gh={gh} photos={store.photos} onClose={() => setLibrary(null)} onPick={pickPhoto} />
       )}
     </div>
   );

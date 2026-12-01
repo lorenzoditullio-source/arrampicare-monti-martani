@@ -30,30 +30,37 @@ gallery:
 summary: Bella via plaisir chiodata dal basso che segue diverse fessure e diedri regalando una scalata tecnica e divertente.
 approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
 descent: In corda doppia lungo la via.
-svgPath:
-  - x: 80
-    y: 210
-    label: Attacco
-  - x: 95
-    y: 175
-    label: S1
-    pitchIndex: 0
-  - x: 85
-    y: 135
-    label: S2
-    pitchIndex: 1
-  - x: 115
-    y: 100
-    label: S3
-    pitchIndex: 2
-  - x: 130
-    y: 65
-    label: S4
-    pitchIndex: 3
-  - x: 140
-    y: 30
-    label: S5
-    pitchIndex: 4
+sketchParts:
+  - stations:
+      - x: 80
+        y: 210
+        label: Attacco
+        kind: attacco
+      - x: 95
+        y: 175
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 85
+        y: 135
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 115
+        y: 100
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 130
+        y: 65
+        label: S4
+        kind: sosta
+        pitchIndex: 3
+      - x: 140
+        y: 30
+        label: S5
+        kind: sosta
+        pitchIndex: 4
 pitches:
   - num: L1
     grade: 6a+

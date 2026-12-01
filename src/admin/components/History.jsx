@@ -100,7 +100,8 @@ export const ROUTE_FIELD_LABELS = {
   climbTime: 'tempo di salita', descentTime: 'tempo di discesa', season: 'stagione', altitude: 'quota',
   gear: 'materiale', gps: 'coordinate GPS', photo: 'foto principale', gallery: 'galleria', summary: 'descrizione',
   approach: 'avvicinamento', descent: 'discesa', pitches: 'tiri', cragRoutes: 'vie della falesia',
-  svgPath: 'soste dello schizzo', route: 'tracciato', sketchPhoto: 'foto dello schizzo', ordine: 'posizione', alerts: 'avvisi',
+  svgPath: 'soste dello schizzo', route: 'tracciato', sketchPhoto: 'foto dello schizzo', sketchParts: 'schizzo', sketchStyle: 'aspetto dello schizzo',
+  ordine: 'posizione', alerts: 'avvisi', parking: 'parcheggio', approachTrack: 'sentiero di accesso', approachTime: 'tempo di avvicinamento', approachGain: 'dislivello',
 };
 
 export function changedFields(oldData, newData, labels) {

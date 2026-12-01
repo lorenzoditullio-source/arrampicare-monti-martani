@@ -25,26 +25,32 @@ parking: park-3
 summary: Combinazione di tiri della falesia che permette di raggiungere direttamente i ruderi posti sulla sommità dell'altopiano di Sant'Erasmo.
 approach: Come per la falesia di Sant'Erasmo (15 min dall'Eremo), attaccando direttamente dalla scaletta a pioli fissata in parete.
 descent: Dall'uscita presso i ruderi delle Torri si rientra comodamente a piedi verso l'Eremo di Sant'Erasmo in 10 minuti.
-svgPath:
-  - x: 90
-    y: 205
-    label: Attacco (Scaletta)
-  - x: 105
-    y: 160
-    label: S1
-    pitchIndex: 0
-  - x: 115
-    y: 115
-    label: S2
-    pitchIndex: 1
-  - x: 125
-    y: 70
-    label: S3
-    pitchIndex: 2
-  - x: 135
-    y: 30
-    label: Ruderi
-    pitchIndex: 3
+sketchParts:
+  - stations:
+      - x: 90
+        y: 205
+        label: Attacco (Scaletta)
+        kind: attacco
+      - x: 105
+        y: 160
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 115
+        y: 115
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 125
+        y: 70
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 135
+        y: 30
+        label: Ruderi
+        kind: sosta
+        pitchIndex: 3
 pitches:
   - num: L1
     grade: 5c

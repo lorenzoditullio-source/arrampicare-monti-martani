@@ -25,26 +25,32 @@ parking: park-1
 summary: Storica linea al centro della parete est dedicata a Orlando Austeri (targa e croce all'attacco). Soste attrezzate a fix.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), fino alla croce e alla targa commemorativa alla base.
 descent: Dal terrazzo finale effettuare una doppia di 30 m nel canalone opposto (calata su albero 5 m sotto l'ultima sosta) e scendere per tracce alla base.
-svgPath:
-  - x: 110
-    y: 205
-    label: Attacco (Targa)
-  - x: 115
-    y: 155
-    label: S1
-    pitchIndex: 0
-  - x: 105
-    y: 105
-    label: S2
-    pitchIndex: 1
-  - x: 115
-    y: 60
-    label: S3
-    pitchIndex: 2
-  - x: 120
-    y: 25
-    label: S4 Terrazzo
-    pitchIndex: 3
+sketchParts:
+  - stations:
+      - x: 110
+        y: 205
+        label: Attacco (Targa)
+        kind: attacco
+      - x: 115
+        y: 155
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 105
+        y: 105
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 115
+        y: 60
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 120
+        y: 25
+        label: S4 Terrazzo
+        kind: sosta
+        pitchIndex: 3
 pitches:
   - num: L1
     grade: III+

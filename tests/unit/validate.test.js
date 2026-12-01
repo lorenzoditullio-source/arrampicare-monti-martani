@@ -33,4 +33,11 @@ test('errori tipici vengono segnalati', () => {
   assert.ok(validateRoute({ ...base, pitches: [] }, sectors).some(e => /almeno un tiro/.test(e)));
   assert.ok(validateRoute({ ...base, gps: { lat: 42.6 } }, sectors).some(e => /latitudine sia longitudine/.test(e)));
   assert.ok(validateRoute({ ...base, svgPath: [{ x: 1, y: 1, pitchIndex: 3 }] }, sectors).some(e => /tiro che non esiste/.test(e)));
+  const part = extra => ({ ...base, sketchParts: [{ stations: [], ...extra }] });
+  assert.ok(validateRoute(part({ stations: [{ x: 1, y: 1, kind: 'sosta', pitchIndex: 3 }] }), sectors).some(e => /tiro che non esiste/.test(e)));
+  assert.ok(validateRoute(part({ stations: [{ x: 1, y: 1, kind: 'sosta', pitchIndex: 0 }, { x: 2, y: 2, kind: 'sosta', pitchIndex: 0 }] }), sectors).some(e => /2 soste/.test(e)));
+  assert.ok(validateRoute(part({ lines: [{ kind: 'variante', points: [[1, 1]] }] }), sectors).some(e => /meno di due punti/.test(e)));
+  // La sosta di confine può stare in due parti
+  assert.deepEqual(validateRoute({ ...base, sketchParts: [{ stations: [{ x: 1, y: 1, kind: 'sosta', pitchIndex: 0 }] }, { stations: [{ x: 5, y: 5, kind: 'sosta', pitchIndex: 0 }] }] }, sectors), []);
+  assert.deepEqual(validateRoute(part({ route: [[1, 1], [2, 2]], stations: [{ x: 2, y: 2, kind: 'sosta', pitchIndex: 0 }, { x: 1, y: 3, kind: 'calata', rappel: '30 m' }] }), sectors), []);
 });

@@ -24,22 +24,27 @@ gps:
 summary: Itinerario sportivo di tre tiri subito a destra di Canti nel Bosco.
 approach: Come per Akuna Matata, attaccando a destra di Canti nel Bosco.
 descent: In corda doppia lungo la via.
-svgPath:
-  - x: 155
-    y: 205
-    label: Attacco
-  - x: 160
-    y: 150
-    label: S1
-    pitchIndex: 0
-  - x: 165
-    y: 95
-    label: S2
-    pitchIndex: 1
-  - x: 165
-    y: 40
-    label: S3
-    pitchIndex: 2
+sketchParts:
+  - stations:
+      - x: 155
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 160
+        y: 150
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 165
+        y: 95
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 165
+        y: 40
+        label: S3
+        kind: sosta
+        pitchIndex: 2
 pitches:
   - num: L1
     grade: 5b

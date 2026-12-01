@@ -2,6 +2,7 @@
 // così gli errori si vedono prima di salvare (la build ricontrolla comunque).
 
 import { cragStats } from '../../lib/crag.js';
+import { sketchParts } from '../../lib/sketch.js';
 
 const empty = v => v === undefined || v === null || String(v).trim() === '';
 const isNum = v => typeof v === 'number' && !isNaN(v);
@@ -34,8 +35,24 @@ export function validateRoute(d, sectorIds, parkingIds = null) {
       if (empty(p.num)) e.push(`Tiro ${i + 1}: manca il nome (es. L${i + 1})`);
       if (empty(p.grade)) e.push(`Tiro ${i + 1}: manca il grado`);
     });
-    (d.svgPath || []).forEach((s, i) => {
-      if (s.pitchIndex !== undefined && s.pitchIndex >= pitches.length) e.push(`Schizzo: la sosta ${i + 1} è collegata a un tiro che non esiste`);
+    const parts = sketchParts(d);
+    const many = parts.length > 1;
+    parts.forEach((part, k) => {
+      const where = many ? `Schizzo, ${part.label || `parte ${k + 1}`}` : 'Schizzo';
+      part.stations.forEach((s, i) => {
+        if (s.pitchIndex !== undefined && s.pitchIndex >= pitches.length) e.push(`${where}: la sosta ${i + 1} è collegata a un tiro che non esiste`);
+      });
+      // Linee e foto si controllano sui dati salvati (normalizePart scarta quelle incomplete)
+      const raw = d.sketchParts?.[k] || {};
+      (raw.lines || []).forEach((l, i) => { if (!(l?.points?.length >= 2)) e.push(`${where}: la linea ${i + 1} ha meno di due punti`); });
+      if (raw.photo && empty(raw.photo.src)) e.push(`${where}: la foto di sfondo non ha il file`);
+    });
+    // In ogni parte un tiro ha al più una sosta (la stessa sosta può comparire in due parti)
+    parts.forEach((part, k) => {
+      const seen = new Map();
+      part.stations.forEach(s => { if (s.pitchIndex !== undefined) seen.set(s.pitchIndex, (seen.get(s.pitchIndex) || 0) + 1); });
+      const where = many ? `Schizzo, ${part.label || `parte ${k + 1}`}` : 'Schizzo';
+      for (const [i, n] of seen) if (n > 1 && i < pitches.length) e.push(`${where}: il tiro ${pitches[i].num || i + 1} ha ${n} soste, ne serve una sola`);
     });
   } else {
     (d.cragRoutes || []).forEach((r, i) => {

@@ -31,26 +31,32 @@ parking: park-1
 summary: Supera le placche compatte e i piccoli tetti della porzione centrale della parete sud-ovest con bella arrampicata su roccia buona.
 approach: Come per Le Ali dell'Angelo (15 minuti dal Santuario Madonna dell'Ulivo), nella porzione centrale della parete sud-ovest.
 descent: In corda doppia lungo la via (soste attrezzate con anello).
-svgPath:
-  - x: 105
-    y: 205
-    label: Attacco
-  - x: 125
-    y: 165
-    label: S1
-    pitchIndex: 0
-  - x: 145
-    y: 125
-    label: S2
-    pitchIndex: 1
-  - x: 135
-    y: 80
-    label: S3
-    pitchIndex: 2
-  - x: 150
-    y: 38
-    label: S4
-    pitchIndex: 3
+sketchParts:
+  - stations:
+      - x: 105
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 125
+        y: 165
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 145
+        y: 125
+        label: S2
+        kind: sosta
+        pitchIndex: 1
+      - x: 135
+        y: 80
+        label: S3
+        kind: sosta
+        pitchIndex: 2
+      - x: 150
+        y: 38
+        label: S4
+        kind: sosta
+        pitchIndex: 3
 pitches:
   - num: L1
     grade: 6a

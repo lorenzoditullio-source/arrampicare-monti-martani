@@ -28,33 +28,36 @@ parking: park-1
 summary: Attacca dallo spigolo destro della falesia della Rocca e prosegue su placche appoggiate fino alla cima.
 approach: Come per la Falesia della Rocca (15 minuti dal Santuario Madonna dell'Ulivo), portandosi sullo spigolo destro.
 descent: Dalla cima della Rocca scendere lungo il canalone di destra fino alla base.
-sketchPhoto:
-  src: ../../assets/foto/la-rocca-panoramica-vie.jpg
-  zoom: 1
-  x: 50
-  y: 50
-route:
-  - - 156
-    - 150
-  - - 139
-    - 109
-  - - 117
-    - 97
-  - - 112
-    - 90
-  - - 111
-    - 84
-  - - 117
-    - 76
-svgPath:
-  - x: 142
-    y: 116
-    label: S1
-    pitchIndex: 0
-  - x: 119
-    y: 73
-    label: S2
-    pitchIndex: 1
+sketchParts:
+  - photo:
+      src: ../../assets/foto/la-rocca-panoramica-vie.jpg
+      zoom: 1
+      ox: 0
+      oy: 0
+    route:
+      - - 156
+        - 150
+      - - 139
+        - 109
+      - - 117
+        - 97
+      - - 112
+        - 90
+      - - 111
+        - 84
+      - - 117
+        - 76
+    stations:
+      - x: 142
+        y: 116
+        label: S1
+        kind: sosta
+        pitchIndex: 0
+      - x: 119
+        y: 73
+        label: S2
+        kind: sosta
+        pitchIndex: 1
 pitches:
   - num: L1
     grade: 5c

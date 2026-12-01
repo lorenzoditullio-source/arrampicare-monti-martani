@@ -36,14 +36,17 @@ approachTrack:
     - 12.62232
   - - 42.59999
     - 12.62253
-svgPath:
-  - x: 40
-    y: 205
-    label: Attacco
-  - x: 185
-    y: 40
-    label: Vetta Rocca
-    pitchIndex: 0
+sketchParts:
+  - stations:
+      - x: 40
+        y: 205
+        label: Attacco
+        kind: attacco
+      - x: 185
+        y: 40
+        label: Vetta Rocca
+        kind: sosta
+        pitchIndex: 0
 pitches:
   - num: Cresta
     grade: F+ (II)

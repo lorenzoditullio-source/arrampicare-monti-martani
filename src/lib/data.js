@@ -46,6 +46,14 @@ export async function getRoutes() {
           problems.push(`vie/${r.id}.yaml: svgPath[${i}].pitchIndex = ${pt.pitchIndex}, ma la via ha solo ${d.pitches.length} tiri (si parte da 0)`);
         }
       });
+      d.sketchParts.forEach((part, k) => part.stations.forEach((pt, i) => {
+        if (pt.pitchIndex !== undefined && pt.pitchIndex >= d.pitches.length) {
+          problems.push(`vie/${r.id}.yaml: sketchParts[${k}].stations[${i}].pitchIndex = ${pt.pitchIndex}, ma la via ha solo ${d.pitches.length} tiri (si parte da 0)`);
+        }
+        if (pt.kind !== 'sosta' && pt.pitchIndex !== undefined) {
+          problems.push(`vie/${r.id}.yaml: sketchParts[${k}].stations[${i}] è "${pt.kind}": solo le soste chiudono un tiro (togli pitchIndex)`);
+        }
+      }));
     }
     if (d.parking && !parkingIds.has(d.parking)) {
       problems.push(`vie/${r.id}.yaml: il parcheggio "${d.parking}" non esiste tra i punti mappa di tipo parcheggio (validi: ${[...parkingIds].join(', ')})`);

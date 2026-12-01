@@ -9,7 +9,9 @@ import { gradeColors } from './RoutesList.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
-import { smoothPath, sketchLine, sketchPhotoStyle } from '../../lib/sketch.js';
+import { sketchParts, sketchStyleOf, sketchPhotoStyle } from '../../lib/sketch.js';
+import { renderSketchSvg } from '../../lib/sketch-render.js';
+import { pitchMapping, remapStations } from '../lib/sketch-data.js';
 import { cragLength, cragStats, gradeInfo } from '../../lib/crag.js';
 import { GradeChart, GradeRange } from './GradeChart.jsx';
 import { parseYamlFile } from '../lib/content.js';
@@ -26,67 +28,13 @@ function newRoute(store) {
     name: '', openers: '', gradeMax: '', gradeObbl: '', difficultyLevel: 'medio', length: '', pitchesCount: 1,
     protectionType: '', protectionCategory: 'sport', exposure: '', climbTime: '', descentTime: '', gear: '',
     gps: {}, gallery: [], summary: '', approach: '', descent: '',
-    svgPath: [], pitches: [{ num: 'L1', grade: '', length: '', bolts: '', desc: '' }],
+    sketchParts: [], pitches: [{ num: 'L1', grade: '', length: '', bolts: '', desc: '' }],
   };
 }
 
-/** Oggetto da salvare nel file YAML, con i campi nell'ordine abituale. */
-export function buildRouteData(d) {
-  const multi = d.type === 'multipitch';
-  const gps = {};
-  if (typeof d.gps?.lat === 'number') gps.lat = d.gps.lat;
-  if (typeof d.gps?.lng === 'number') gps.lng = d.gps.lng;
-  if (d.gps?.note && d.gps.note.trim()) gps.note = d.gps.note.trim();
-  const out = {
-    ordine: d.ordine, type: d.type, sector: d.sector, sectorLabel: d.sectorLabel, name: d.name,
-    openers: d.openers || '',
-  };
-  // Falesia: il grado minimo e massimo si calcolano dall'elenco vie; il grado scritto serve solo se l'elenco non ha gradi
-  if (multi) { out.gradeMax = d.gradeMax; out.gradeObbl = d.gradeObbl || ''; }
-  else if (!cragStats(d.cragRoutes) && d.gradeMax) out.gradeMax = d.gradeMax;
-  Object.assign(out, {
-    difficultyLevel: d.difficultyLevel,
-    // Falesia con elenco: il numero di vie si calcola dall'elenco
-    length: multi ? (d.length || '') : cragLength(d.cragRoutes || [], d.length || ''), pitchesCount: multi ? (d.pitches || []).length : (Number(d.pitchesCount) || 0),
-    protectionType: d.protectionType || '', protectionCategory: d.protectionCategory, exposure: d.exposure || '',
-  });
-  if (multi) { out.climbTime = d.climbTime || ''; out.descentTime = d.descentTime || ''; }
-  else { out.season = d.season || ''; out.altitude = d.altitude || ''; }
-  out.gear = d.gear || '';
-  if (Object.keys(gps).length) out.gps = gps;
-  if (d.parking) out.parking = d.parking;
-  if (d.photo && d.photo.src) out.photo = { src: d.photo.src, caption: d.photo.caption || '' };
-  const gallery = (d.gallery || []).filter(g => g && g.src);
-  if (gallery.length) out.gallery = gallery.map(g => ({ src: g.src, caption: g.caption || '' }));
-  out.summary = d.summary || '';
-  out.approach = d.approach || '';
-  out.descent = d.descent || '';
-  // Avvicinamento sulla mappa (vedi ApproachEditor)
-  if (d.approachTime && d.approachTime.trim()) out.approachTime = d.approachTime.trim();
-  if (d.approachGain && d.approachGain.trim()) out.approachGain = d.approachGain.trim();
-  if (d.approachTrack && d.approachTrack.length) out.approachTrack = d.approachTrack.map(([la, ln]) => [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5]);
-  const alerts = (d.alerts || []).filter(a => a && (a.text || '').trim());
-  if (alerts.length) {
-    out.alerts = alerts.map(a => {
-      const o = { date: a.date, level: a.level || 'info', text: a.text.trim() };
-      if (a.until) o.until = a.until;
-      return o;
-    });
-  }
-  if (multi) {
-    if (d.sketchPhoto && d.sketchPhoto.src) out.sketchPhoto = d.sketchPhoto;
-    if (d.route && d.route.length >= 2) out.route = d.route;
-    if (d.svgPath && d.svgPath.length) out.svgPath = d.svgPath;
-    out.pitches = (d.pitches || []).map(p => ({ num: p.num, grade: p.grade, length: p.length || '', bolts: p.bolts || '', desc: p.desc || '' }));
-  } else {
-    out.cragRoutes = (d.cragRoutes || []).map(c => {
-      const r = { name: c.name, grade: c.grade, meters: c.meters || '-', stars: c.stars || '' };
-      if (c.sectorTag) r.sectorTag = c.sectorTag;
-      return r;
-    });
-  }
-  return out;
-}
+// Il file YAML della scheda: vedi ../lib/route-data.js (usato anche dai test)
+export { buildRouteData } from '../lib/route-data.js';
+import { buildRouteData } from '../lib/route-data.js';
 
 /** Riassunto dell'avvicinamento per il modulo della scheda */
 function approachSummary(d, store) {
@@ -98,22 +46,37 @@ function approachSummary(d, store) {
 }
 
 export function routePhotoNames(d) {
-  return [d.photo, ...(d.gallery || []), d.sketchPhoto].filter(f => f && f.src).map(f => photoName(f.src));
+  const sketch = sketchParts(d).map(p => p.photo);
+  return [...new Set([d.photo, ...(d.gallery || []), ...sketch].filter(f => f && f.src).map(f => photoName(f.src)))];
 }
 
-export function SketchPreview({ gh, data, class: cls = '' }) {
-  const line = sketchLine(data.route, data.svgPath);
-  const ph = data.sketchPhoto;
+/** Una parte dello schizzo disegnata come nella guida (stesso SVG) */
+export function SketchPreview({ gh, data, part: k = 0, class: cls = '' }) {
+  const part = sketchParts(data)[k];
+  if (!part) return <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230" />;
+  const svg = renderSketchSvg({ part, pitches: data.pitches || [], style: sketchStyleOf(data), hasPhoto: !!part.photo, className: 'absolute inset-0 w-full h-full' });
   return (
     <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230">
-      {ph && ph.src && <PhotoThumb gh={gh} name={photoName(ph.src)} size="large" style={sketchPhotoStyle(ph)} />}
-      <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" aria-hidden="true">
-        {!(ph && ph.src) && <polygon points="15,220 45,35 195,20 225,220" fill="#3a3532" stroke="#57534e" stroke-width="1" />}
-        <path d={smoothPath(line)} fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" />
-        {(data.svgPath || []).map(s => <circle cx={s.x} cy={s.y} r="5.5" fill="#1c1917" stroke="#fb923c" stroke-width="2" />)}
-      </svg>
+      {part.photo && <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo)} />}
+      <div class="absolute inset-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );
+}
+
+/** Riassunto dello schizzo per il modulo della scheda */
+function sketchSummary(d) {
+  const parts = sketchParts(d);
+  if (!parts.length) return 'Non ancora disegnato.';
+  const all = parts.flatMap(p => p.stations);
+  const soste = all.filter(s => s.kind === 'sosta').length;
+  const calate = all.filter(s => s.kind === 'calata').length;
+  const bits = [
+    parts.length > 1 ? `${parts.length} parti` : (parts[0].photo ? 'Sulla foto della parete' : 'Sulla parete stilizzata'),
+    parts.some(p => p.route.length >= 2) ? 'tracciato disegnato' : 'segmenti tra le soste',
+    `${soste} ${soste === 1 ? 'sosta' : 'soste'}`,
+  ];
+  if (calate) bits.push(`${calate} ${calate === 1 ? 'calata' : 'calate'}`);
+  return bits.join(' · ') + '.';
 }
 
 export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: routeId }) {
@@ -307,7 +270,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             <Section title={`Tiri (${(draft.pitches || []).length})`}>
               <Repeater
                 items={draft.pitches || []}
-                onChange={v => set({ pitches: v })}
+                // Tiri eliminati o spostati: le soste dello schizzo seguono il loro tiro
+                onChange={v => set({ pitches: v, sketchParts: remapStations(sketchParts(draft), pitchMapping(draft.pitches || [], v)) })}
                 itemLabel={i => `tiro ${i + 1}`}
                 addLabel="Aggiungi tiro"
                 newItem={i => ({ num: `L${i + 1}`, grade: '', length: '', bolts: '', desc: '' })}
@@ -364,10 +328,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             <Section title="Schizzo delle soste">
               <div class="flex flex-wrap gap-4 items-center">
                 <SketchPreview gh={gh} data={draft} class="w-32 rounded-xl shrink-0" />
-                <p class="flex-1 min-w-[220px] text-sm text-stone-600">
-                  {(draft.route || []).length >= 2 ? 'Tracciato disegnato' : 'Segmenti tra le soste'}
-                  {draft.sketchPhoto?.src ? ' sulla foto della parete' : ' sulla parete stilizzata'}, {(draft.svgPath || []).length} soste.
-                </p>
+                <p class="flex-1 min-w-[220px] text-sm text-stone-600">{sketchSummary(draft)}</p>
                 {entry
                   ? <LinkButton variant="dark" href={`#/vie/${entry.id}/schizzo`}>Modifica lo schizzo</LinkButton>
                   : <span class="text-xs text-stone-500">Salva la scheda per disegnare lo schizzo.</span>}

@@ -4,6 +4,7 @@ import { Button, Icon, icons } from './ui.jsx';
 import { PhotoThumb } from './PhotoPicker.jsx';
 import { preparePhoto, photoChangesFor } from '../lib/photos.js';
 import { photoName } from '../lib/content.js';
+import { sketchParts } from '../../lib/sketch.js';
 
 export function PhotoLibrary({ gh, store, save }) {
   const fileRef = useRef(null);
@@ -13,7 +14,7 @@ export function PhotoLibrary({ gh, store, save }) {
   // In quali schede/capitoli è usata ogni foto
   const usage = {};
   const add = (src, where) => { if (!src) return; const n = photoName(src); (usage[n] = usage[n] || []).push(where); };
-  store.vie.forEach(r => { [r.data.photo, ...(r.data.gallery || []), r.data.sketchPhoto].forEach(f => f && add(f.src, r.data.name)); });
+  store.vie.forEach(r => { [r.data.photo, ...(r.data.gallery || []), ...sketchParts(r.data).map(p => p.photo)].forEach(f => f && add(f.src, r.data.name)); });
   store.capitoli.forEach(c => (c.data.images || []).forEach(i => add(i.src, c.data.title)));
 
   async function upload(e) {
