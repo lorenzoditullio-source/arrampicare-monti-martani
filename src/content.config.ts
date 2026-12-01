@@ -114,6 +114,8 @@ const aspettoSchizzo = z.object({
   // dimensione delle scritte e dei pallini delle soste (3 = normale)
   textSize: z.number().int().min(1).max(5).default(3),
   dotSize: z.number().int().min(1).max(5).default(3),
+  // dimensione dei simboli (fix, clessidre, tetti…)
+  markSize: z.number().int().min(1).max(5).default(3),
 });
 
 // Avviso sulle condizioni di una via (chiodatura rifatta, sentiero franato, divieti…)

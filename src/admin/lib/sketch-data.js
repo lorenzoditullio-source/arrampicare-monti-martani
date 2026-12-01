@@ -52,6 +52,7 @@ export function serializeStyle(style) {
   // Dimensioni di testo e soste: scritte solo se diverse dal normale (3)
   if (size(s.textSize) !== 3) out.textSize = size(s.textSize);
   if (size(s.dotSize) !== 3) out.dotSize = size(s.dotSize);
+  if (size(s.markSize) !== 3) out.markSize = size(s.markSize);
   return Object.keys(DEFAULT_STYLE).every(k => (out[k] ?? DEFAULT_STYLE[k]) === DEFAULT_STYLE[k]) ? undefined : out;
 }
 
