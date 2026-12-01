@@ -16,9 +16,10 @@ season: Primavera - Autunno
 altitude: 700 m s.l.m.
 gear: Corda singola da 60/70m, 12 rinvii
 gps:
-  lat: 42.6143
-  lng: 12.5914
+  lat: 42.61019
+  lng: 12.5904
   note: Eremo di Sant’Erasmo
+parking: park-3
 photo:
   src: ../../assets/foto/sant-erasmo-panoramica-falesia.jpg
   caption: Cartello descrittivo e panoramica della falesia di Sant’Erasmo — foto di Stefano Cudini
@@ -27,203 +28,233 @@ gallery:
     caption: Cartello descrittivo della falesia — foto di Stefano Cudini
   - src: ../../assets/foto/mappa-accesso-rocchetta-cesi-sant-erasmo.jpg
     caption: Mappa di accesso alla Rocchetta di Cesi ed Eremo di Sant'Erasmo
-parking: park-3
 summary: Sito immerso nel verde della Rocchetta di Cesi con ottime zone d'ombra, diviso nei settori Torre Alta, Torre Bassa, Diavoli e Santi, Sasso Est, Mezzogiorno e Sasso Nuovo.
 approach: Da Cesi salire per 4 km fino al parcheggio dell'Eremo di S. Erasmo. Oltrepassare la chiesa verso sinistra nel bosco fino ai ruderi delle Torri, poi scendere ripidamente a sinistra fino alle pareti (15 min).
 descent: Calata sportiva dagli anelli di sosta.
+approachTrack:
+  - - 42.61374
+    - 12.59109
+  - - 42.61288
+    - 12.59116
+  - - 42.61255
+    - 12.59131
+  - - 42.61236
+    - 12.59083
+  - - 42.61206
+    - 12.59056
+  - - 42.61173
+    - 12.59065
+  - - 42.6113
+    - 12.5908
+  - - 42.61112
+    - 12.59057
+  - - 42.61089
+    - 12.59038
+  - - 42.61084
+    - 12.59025
+  - - 42.61088
+    - 12.59007
+  - - 42.61092
+    - 12.58986
+  - - 42.6107
+    - 12.58967
+  - - 42.61053
+    - 12.58985
+  - - 42.61055
+    - 12.59013
 cragRoutes:
-  - sectorTag: Torre Alta
-    name: Metto la staffa
+  - name: Metto la staffa
     grade: 6a
     meters: 10m
     stars: ++
-  - sectorTag: Torre Alta
-    name: La vita è tutta un paranco
+    sectorTag: Torre Alta
+  - name: La vita è tutta un paranco
     grade: 5c+
     meters: 12m
     stars: +++
-  - sectorTag: Torre Alta
-    name: Tourkana
+    sectorTag: Torre Alta
+  - name: Tourkana
     grade: 5c+
     meters: 13m
     stars: ++
-  - sectorTag: Torre Alta
-    name: Mimmo creatore di vie
+    sectorTag: Torre Alta
+  - name: Mimmo creatore di vie
     grade: 5c+
     meters: 15m
     stars: +++
-  - sectorTag: Torre Alta
-    name: Vino e partimo
+    sectorTag: Torre Alta
+  - name: Vino e partimo
     grade: 6a
     meters: 15m
     stars: +++
-  - sectorTag: Torre Alta
-    name: Giardinaggio estremo
+    sectorTag: Torre Alta
+  - name: Giardinaggio estremo
     grade: 6b
     meters: 15m
     stars: +++
-  - sectorTag: Torre Alta
-    name: La libertà dei servi
+    sectorTag: Torre Alta
+  - name: La libertà dei servi
     grade: 6a+
     meters: 12m
     stars: ++
-  - sectorTag: Torre Alta
-    name: Annina, gatta sbarazzina
+    sectorTag: Torre Alta
+  - name: Annina, gatta sbarazzina
     grade: 6b
     meters: 20m
     stars: ""
-  - sectorTag: Torre Bassa
-    name: Professione canaro
+    sectorTag: Torre Alta
+  - name: Professione canaro
     grade: 6a
     meters: 10m
     stars: ++
-  - sectorTag: Torre Bassa
-    name: Odio puro e duraturo
+    sectorTag: Torre Bassa
+  - name: Odio puro e duraturo
     grade: 5b
     meters: 12m
     stars: +++
-  - sectorTag: Torre Bassa
-    name: Regine guerriere
+    sectorTag: Torre Bassa
+  - name: Regine guerriere
     grade: 5b
     meters: 12m
     stars: +++
-  - sectorTag: Torre Bassa
-    name: Alta quota
+    sectorTag: Torre Bassa
+  - name: Alta quota
     grade: 7a
     meters: "-"
     stars: ""
-  - sectorTag: Torre Bassa
-    name: Zozzi d’intelletto
+    sectorTag: Torre Bassa
+  - name: Zozzi d’intelletto
     grade: 6c
     meters: 15m
     stars: ""
-  - sectorTag: Torre Bassa
-    name: Sottopanza de cavallo
+    sectorTag: Torre Bassa
+  - name: Sottopanza de cavallo
     grade: 6c
     meters: 15m
     stars: ""
-  - sectorTag: Torre Bassa
-    name: La traccia di un sogno
+    sectorTag: Torre Bassa
+  - name: La traccia di un sogno
     grade: 6b
     meters: 15m
     stars: ""
-  - sectorTag: Torre Bassa
-    name: Efficiente efficace
+    sectorTag: Torre Bassa
+  - name: Efficiente efficace
     grade: 6a+
     meters: 10m
     stars: +++
-  - sectorTag: Torre Bassa
-    name: Sognatore di navi
+    sectorTag: Torre Bassa
+  - name: Sognatore di navi
     grade: 6c
     meters: 12m
     stars: ""
-  - sectorTag: Torre Bassa
-    name: Tommina
+    sectorTag: Torre Bassa
+  - name: Tommina
     grade: 6a+
     meters: 12m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: Mani di pietra
+    sectorTag: Torre Bassa
+  - name: Mani di pietra
     grade: 5c
     meters: 16m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: Strani sintomi
+    sectorTag: Diavoli e Santi
+  - name: Strani sintomi
     grade: 6a+
     meters: 14m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: Spacciatrice di gatti
+    sectorTag: Diavoli e Santi
+  - name: Spacciatrice di gatti
     grade: 6a
     meters: 14m
     stars: ++++
-  - sectorTag: Diavoli e Santi
-    name: Mappina
+    sectorTag: Diavoli e Santi
+  - name: Mappina
     grade: 5a
     meters: 24m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: Aldo e Nella nel vento
+    sectorTag: Diavoli e Santi
+  - name: Aldo e Nella nel vento
     grade: 6a
     meters: 24m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: Lacrima gialla
+    sectorTag: Diavoli e Santi
+  - name: Lacrima gialla
     grade: 8a+
     meters: 24m
     stars: ""
-  - sectorTag: Diavoli e Santi
-    name: Una minestra di quinoa
+    sectorTag: Diavoli e Santi
+  - name: Una minestra di quinoa
     grade: 7c
     meters: 24m
     stars: +++
-  - sectorTag: Diavoli e Santi
-    name: L'anello di Sandokan
+    sectorTag: Diavoli e Santi
+  - name: L'anello di Sandokan
     grade: 6b+
     meters: 16m
     stars: ++++
-  - sectorTag: Diavoli e Santi
-    name: Un libro per Anna L1+L2
+    sectorTag: Diavoli e Santi
+  - name: Un libro per Anna L1+L2
     grade: 7a+
     meters: 32m
     stars: +++++
-  - sectorTag: Diavoli e Santi
-    name: Per sempre amici
+    sectorTag: Diavoli e Santi
+  - name: Per sempre amici
     grade: 6c+
     meters: 20m
     stars: +++++
-  - sectorTag: Diavoli e Santi
-    name: Sifu Enrico
+    sectorTag: Diavoli e Santi
+  - name: Sifu Enrico
     grade: 7b+
     meters: 22m
     stars: +++++
-  - sectorTag: Diavoli e Santi
-    name: Super Nico
+    sectorTag: Diavoli e Santi
+  - name: Super Nico
     grade: 6b
     meters: 14m
     stars: ++++
-  - sectorTag: Sasso Est
-    name: Clara Blanca Alba
+    sectorTag: Diavoli e Santi
+  - name: Clara Blanca Alba
     grade: 6a+
     meters: 15m
     stars: ++
-  - sectorTag: Sasso Est
-    name: Troverò una grotta
+    sectorTag: Sasso Est
+  - name: Troverò una grotta
     grade: 6b
     meters: 20m
     stars: +++
-  - sectorTag: Sasso Est
-    name: Esploratori degli abissi
+    sectorTag: Sasso Est
+  - name: Esploratori degli abissi
     grade: 6b
     meters: 22m
     stars: ""
-  - sectorTag: Mezzogiorno
-    name: La principessa delle terre arnolfe
+    sectorTag: Sasso Est
+  - name: La principessa delle terre arnolfe
     grade: 6a+
     meters: 26m
     stars: ++++
-  - sectorTag: Mezzogiorno
-    name: Il tiranno colpisce ancora
+    sectorTag: Mezzogiorno
+  - name: Il tiranno colpisce ancora
     grade: 6a
     meters: 26m
     stars: ++++
-  - sectorTag: Mezzogiorno
-    name: Una supposta per Gheddafi
+    sectorTag: Mezzogiorno
+  - name: Una supposta per Gheddafi
     grade: 6b+
     meters: 26m
     stars: +++++
-  - sectorTag: Sasso Nuovo
-    name: Terra d’asparago
+    sectorTag: Mezzogiorno
+  - name: Terra d’asparago
     grade: 6a
     meters: 12m
     stars: +++
-  - sectorTag: Sasso Nuovo
-    name: Timo di Sant'Erasmo
+    sectorTag: Sasso Nuovo
+  - name: Timo di Sant'Erasmo
     grade: 6a
     meters: 12m
     stars: +++
-  - sectorTag: Sasso Nuovo
-    name: Amore da lontano
+    sectorTag: Sasso Nuovo
+  - name: Amore da lontano
     grade: 6b
     meters: 10m
     stars: ++
+    sectorTag: Sasso Nuovo
