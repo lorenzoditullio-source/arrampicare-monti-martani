@@ -94,6 +94,7 @@ sketchStyle:
   color: "#f97316"
   byGrade: false
   labels: false
+  textSize: 1
   dotSize: 1
 pitches:
   - num: L1
