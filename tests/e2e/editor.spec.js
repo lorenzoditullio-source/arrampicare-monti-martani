@@ -346,6 +346,10 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.click('button:has-text("Continuo")');
   await page.click('button[role="switch"]:has-text("Colora ogni tiro")');
   await page.click('button[role="switch"]:has-text("Scrivi tiro")');
+  // Testo più grande e pallini delle soste più piccoli
+  await page.click('button[aria-label="Testo grande"]');
+  await page.click('button[aria-label="Pallini piccolo"]');
+  await expect(page.locator('[data-sketch-canvas] [data-seg-label] text').first()).toHaveAttribute('font-size', '9.6');
   await expect(page.locator('[data-sketch-canvas] path[data-seg]').first()).toBeVisible();
 
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
@@ -366,7 +370,7 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   expect(y.pitchesCount).toBe(pitches0 + 1);
   expect(y.pitches.at(-1)).toMatchObject({ num: `L${pitches0 + 1}`, grade: 'V+', length: '25 m' });
   expect(part.stations.some(s => s.kind === 'sosta' && s.pitchIndex === pitches0)).toBe(true);
-  expect(y.sketchStyle).toEqual({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true });
+  expect(y.sketchStyle).toEqual({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, textSize: 4, dotSize: 2 });
   expect(state.messages().at(-1)).toMatch(/^Schizzo e tiri aggiornati/);
 });
 

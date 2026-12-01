@@ -1,7 +1,7 @@
 // Disegno SVG dello schizzo di una via: lo stesso codice per la guida (build) e per
 // l'editor (anteprima e area di disegno), così quello che si vede nell'editor è
 // esattamente quello che compare nella scheda.
-import { smoothPath, pitchSegments, midpoint, lineWidth, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H } from './sketch.js';
+import { smoothPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H } from './sketch.js';
 import { gradeSpan, bandOf } from './crag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,7 +47,7 @@ const bolt = (x, y) => `<path d="M${n1(x + 0.8)} ${n1(y - 3)} L${n1(x - 1.6)} ${
 
 /** Testo con alone scuro, leggibile su qualsiasi foto */
 function label(x, y, text, { anchor = 'start', size = 9, fill = '#fafaf9', weight = 700, halo = true } = {}) {
-  return `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${fill}"${halo ? ' paint-order="stroke" stroke="#1c1917" stroke-width="2.6" stroke-linejoin="round"' : ''}>${esc(text)}</text>`;
+  return `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="${n1(size)}" font-weight="${weight}" fill="${fill}"${halo ? ` paint-order="stroke" stroke="#1c1917" stroke-width="${n1(size * 0.29)}" stroke-linejoin="round"` : ''}>${esc(text)}</text>`;
 }
 
 /**
@@ -56,6 +56,8 @@ function label(x, y, text, { anchor = 'start', size = 9, fill = '#fafaf9', weigh
  */
 export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0 }) {
   const W = lineWidth(style);
+  const T = textScale(style); // scritte
+  const D = dotScale(style); // pallini delle soste
   const out = [];
   out.push(`<svg viewBox="0 0 ${SKETCH_W} ${SKETCH_H}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}" class="${esc(className)}" font-family="Inter, system-ui, sans-serif">`);
   if (!hasPhoto) out.push('<polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5"/>');
@@ -86,7 +88,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
       const [mx, my] = midpoint(s.points);
       const right = mx > 165;
       const text = [p.num, p.grade, p.length].filter(Boolean).join(' · ');
-      out.push(`<g data-seg-label="${s.pitchIndex}">${label(right ? mx - 8 : mx + 8, my + 3, text, { anchor: right ? 'end' : 'start', size: 8 })}</g>`);
+      out.push(`<g data-seg-label="${s.pitchIndex}">${label(right ? mx - 8 : mx + 8, my + 2.8 * T, text, { anchor: right ? 'end' : 'start', size: 8 * T })}</g>`);
     }
   }
 
@@ -95,7 +97,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   for (const c of part.crux) {
     const text = c.grade ? String(c.grade) : '';
     const w = 9 + text.length * 4.6;
-    out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${bolt(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
+    out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})${T !== 1 ? ` scale(${T})` : ''}"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${bolt(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
   }
 
   // Soste: "sei qui" (acceso dalla pagina), cerchio, nome
@@ -106,12 +108,16 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     const ring = s.kind === 'calata' ? '#60a5fa' : s.kind === 'attacco' ? '#ffffff' : '#fb923c';
     const fill = s.kind === 'calata' ? '#1e3a8a' : s.kind === 'attacco' ? '#15803d' : '#1c1917';
     out.push(`<g class="sketch-station" data-kind="${s.kind}"${pitch}>`);
+    // Pallino (ingrandito o rimpicciolito attorno al suo centro); il nome resta fuori
+    if (D !== 1) out.push(`<g transform="translate(${n1(s.x)} ${n1(s.y)}) scale(${D}) translate(${n1(-s.x)} ${n1(-s.y)})">`);
     // "Sei qui" e spunta: nascosti, li accende la scheda secondo i tiri saliti
     if (pitch) out.push(`<circle class="sketch-here" display="none" cx="${n1(s.x)}" cy="${n1(s.y)}" r="9" fill="none" stroke="#fde047" stroke-width="2.4"/>`);
     out.push(`<circle class="sketch-dot" cx="${n1(s.x)}" cy="${n1(s.y)}" r="6" fill="${fill}" stroke="${ring}" stroke-width="2"${pitch ? ` data-sketch-dot="${s.pitchIndex}"` : ''}/>`);
     if (pitch) out.push(`<path class="sketch-check" display="none" d="M${n1(s.x - 2.6)} ${n1(s.y + 0.2)} L${n1(s.x - 0.7)} ${n1(s.y + 2.2)} L${n1(s.x + 2.8)} ${n1(s.y - 2.3)}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
     if (s.kind === 'calata') out.push(rappelArrow(s.x, s.y));
-    if (name) out.push(label(right ? s.x - 10 : s.x + 10, s.y + 3, name, { anchor: right ? 'end' : 'start', fill: s.kind === 'calata' ? '#bfdbfe' : '#fafaf9' }));
+    if (D !== 1) out.push('</g>');
+    const gap = 6 * D + 4;
+    if (name) out.push(label(right ? s.x - gap : s.x + gap, s.y + 3.2 * T, name, { anchor: right ? 'end' : 'start', size: 9 * T, fill: s.kind === 'calata' ? '#bfdbfe' : '#fafaf9' }));
     out.push('</g>');
   }
   out.push('</svg>');

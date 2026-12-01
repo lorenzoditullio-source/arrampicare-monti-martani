@@ -111,6 +111,9 @@ const aspettoSchizzo = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido').default('#f97316'),
   byGrade: z.boolean().default(false),
   labels: z.boolean().default(false),
+  // dimensione delle scritte e dei pallini delle soste (3 = normale)
+  textSize: z.number().int().min(1).max(5).default(3),
+  dotSize: z.number().int().min(1).max(5).default(3),
 });
 
 // Avviso sulle condizioni di una via (chiodatura rifatta, sentiero franato, divieti…)

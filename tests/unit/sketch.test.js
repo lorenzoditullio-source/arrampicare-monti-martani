@@ -1,7 +1,7 @@
 // Geometria dello schizzo (condivisa tra guida ed editor)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf } from '../../src/lib/sketch.js';
+import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE } from '../../src/lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
@@ -82,7 +82,7 @@ test('parti: le schede vecchie (route, svgPath, sketchPhoto) diventano una parte
   const p2 = sketchParts({ sketchParts: [{ label: 'Parte alta', stations: [{ x: 1, y: 1, kind: 'calata', rappel: '30 m' }] }] });
   assert.deepEqual(p2[0].stations[0], { x: 1, y: 1, label: '', kind: 'calata', rappel: '30 m', anchor: '' });
   assert.equal(stationLabel(p2[0].stations[0], p2[0]), 'D1');
-  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false });
+  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3 });
 });
 
 test('tiri sulla linea: ogni sosta collegata chiude il suo tratto', () => {
@@ -130,4 +130,26 @@ test('disegno SVG: tiri colorati, scritte, nomi sicuri, simboli', () => {
   for (const t of ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero']) assert.ok(markSvg(t, 0, 0).length > 20, t);
   assert.equal(pitchColor('Progetto'), '#a8a29e');
   assert.deepEqual(legendItems([part], sketchStyleOf({})).map(i => i.key), ['via', 'fuga', 'attacco', 'sosta', 'calata', 'crux', 'fix']);
+});
+
+test('dimensione del testo e dei pallini delle soste', async () => {
+  const { renderSketchSvg } = await import('../../src/lib/sketch-render.js');
+  const part = normalizePart({ route: [[100, 200], [100, 50]], stations: [{ x: 100, y: 200, kind: 'attacco' }, { x: 100, y: 120, kind: 'sosta', pitchIndex: 0 }], crux: [{ x: 120, y: 150, grade: 'V' }] });
+  const pitches = [{ num: 'L1', grade: 'IV', length: '30 m' }];
+  const normal = renderSketchSvg({ part, pitches, style: { ...DEFAULT_STYLE, labels: true } });
+  const big = renderSketchSvg({ part, pitches, style: { ...DEFAULT_STYLE, labels: true, textSize: 5, dotSize: 5 } });
+  const small = renderSketchSvg({ part, pitches, style: { ...DEFAULT_STYLE, labels: true, textSize: 1, dotSize: 1 } });
+  // Normale: niente trasformazioni in più, scritte a 9 (soste) e 8 (tiri)
+  assert.ok(!/scale\(1\.55\)|scale\(0\.6\)/.test(normal));
+  assert.match(normal, /font-size="9"[^>]*>S1</);
+  assert.match(normal, /font-size="8"[^>]*>L1 · IV · 30 m</);
+  // Grande: scritte più grandi, pallini ingranditi attorno al loro centro, nome spostato fuori
+  assert.match(big, /font-size="13\.1"[^>]*>S1</);
+  assert.match(big, /font-size="11\.6"[^>]*>L1 · IV · 30 m</);
+  assert.match(big, /translate\(100 120\) scale\(1\.55\) translate\(-100 -120\)/);
+  assert.match(big, /<text x="113\.3" y="124\.6"/);
+  assert.match(big, /class="sketch-crux" transform="translate\(120 150\) scale\(1\.45\)"/);
+  // Piccolo
+  assert.match(small, /font-size="6\.3"[^>]*>S1</);
+  assert.match(small, /scale\(0\.6\)/);
 });
