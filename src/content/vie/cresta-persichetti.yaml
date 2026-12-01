@@ -34,16 +34,75 @@ approachTrack:
   - - 42.59999
     - 12.62253
 sketchParts:
-  - stations:
-      - x: 40
-        y: 205
+  - photo:
+      src: ../../assets/foto/dscf0590.jpg
+      zoom: 1.18
+      ox: 9
+      oy: -5.39
+    route:
+      - - 3.6
+        - 171.8
+      - - 6.8
+        - 171.3
+      - - 10.3
+        - 153.1
+      - - 18.3
+        - 139.3
+      - - 51.6
+        - 121.5
+      - - 88.1
+        - 90
+      - - 109.4
+        - 77.1
+      - - 125
+        - 60.2
+      - - 123.6
+        - 63.8
+    lines:
+      - kind: discesa
+        points:
+          - - 143.2
+            - 63.8
+          - - 137
+            - 65.1
+          - - 152.1
+            - 74.4
+          - - 163.6
+            - 87.3
+          - - 171.2
+            - 98.4
+          - - 171.2
+            - 108.2
+          - - 180.1
+            - 116.7
+          - - 179.6
+            - 126.4
+          - - 188.5
+            - 134.9
+          - - 189
+            - 140.2
+          - - 192.1
+            - 141.5
+          - - 194.3
+            - 146
+    stations:
+      - x: 3.6
+        y: 171.8
         label: Attacco
         kind: attacco
-      - x: 185
-        y: 40
-        label: Vetta Rocca
+      - x: 123.6
+        y: 63.8
+        label: Rocca
         kind: sosta
         pitchIndex: 0
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
 pitches:
   - num: Cresta
     grade: F+ (II)
