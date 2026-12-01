@@ -14,6 +14,7 @@ import { photoChangesFor } from '../lib/photos.js';
 import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, reframePart, nearestOnLine,
   simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale,
+  markScale, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
 } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
@@ -37,6 +38,7 @@ const WIDTH_PX = [2, 3, 5, 7, 10];
 const TEXT_PX = [11, 13, 15, 18, 22];
 const DOT_PX = [8, 11, 14, 18, 22];
 const SIZE_NAMES = ['molto piccolo', 'piccolo', 'normale', 'grande', 'molto grande'];
+const MARK_PREVIEW = [0.55, 0.75, 1, 1.25, 1.55];
 const swatch = (color, dash, w = 3) => `<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path d="M2 5 H24" stroke="${color}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/></svg>`;
 const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '') : swatch(LINE_KINDS[k].color, { variante: '1.5 3', discesa: '5 4', fuga: '3 3' }[k], 2.6));
 
@@ -66,6 +68,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [confirmDel, setConfirmDel] = useState(null);
   const [openPitch, setOpenPitch] = useState(null);
   const [addMenu, setAddMenu] = useState(false);
+  const [extend, setExtend] = useState(false);
+  // «Allunga la linea» vale solo finché è selezionata una linea
+  useEffect(() => { if (!sel || (sel.t !== 'line' && sel.t !== 'vertex')) setExtend(false); }, [sel]);
   const [library, setLibrary] = useState(null);
   const [draft, setDraft] = useState(null);
   const [history, setHistory] = useState([]);
@@ -151,6 +156,11 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     const xy = { x: r1(x), y: r1(y) };
     if (s.t === 'station') {
       const st = p.stations[s.i];
+      // Sosta agganciata alla linea della via: la linea la segue
+      const j = st.kind !== 'calata' && p.route.length >= 2 ? vertexAt(p.route, st.x, st.y) : -1;
+      if (j !== -1) {
+        return { ...p, route: p.route.map((q, k) => (k === j ? [xy.x, xy.y] : q)), stations: p.stations.map((q, i) => (i === s.i ? { ...q, ...xy } : q)) };
+      }
       const [sx, sy] = snapIt ? snapToRoute([x, y], st.kind) : [x, y];
       return { ...p, stations: p.stations.map((q, i) => (i === s.i ? { ...q, x: r1(sx), y: r1(sy) } : q)) };
     }
@@ -158,10 +168,61 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     if (s.t === 'crux') return { ...p, crux: p.crux.map((q, i) => (i === s.i ? { ...q, ...xy } : q)) };
     if (s.t === 'vertex') {
       const mv = pts => pts.map((q, i) => (i === s.i ? [xy.x, xy.y] : q));
-      if (s.line === 'route') return { ...p, route: mv(p.route) };
+      if (s.line === 'route') {
+        // Le soste agganciate a questo punto lo seguono
+        const [ox, oy] = p.route[s.i];
+        const stations = p.stations.map(q => (q.kind !== 'calata' && Math.hypot(q.x - ox, q.y - oy) <= 0.6 ? { ...q, ...xy } : q));
+        return { ...p, route: mv(p.route), stations };
+      }
       return { ...p, lines: p.lines.map((l, k) => (k === s.line ? { ...l, points: mv(l.points) } : l)) };
     }
     return p;
+  }
+
+  // --- Punti delle linee e aggancio alle soste ---------------------------------------------
+  const linePoints = (p, line) => (line === 'route' ? p.route : p.lines[line]?.points || []);
+  const withLinePoints = (p, line, pts) => (line === 'route' ? { ...p, route: pts } : { ...p, lines: p.lines.map((l, k) => (k === line ? { ...l, points: pts } : l)) });
+  /** Sosta appena messa sulla linea della via: diventa un punto della linea (agganciata) */
+  const glueIfOnLine = (p, st) => (snap && st.kind !== 'calata' && p.route.length >= 2 && nearestSegment(p.route, [st.x, st.y]).d <= 0.6
+    ? { ...p, route: glueRoute(p.route, [st], 1).route } : p);
+  function insertPoint(line, idx, pt, message = 'Punto aggiunto: trascinalo dove serve') {
+    const pts = linePoints(part, line).slice();
+    pts.splice(idx, 0, [r1(pt[0]), r1(pt[1])]);
+    const next = withPart(sk, pi, withLinePoints(part, line, pts));
+    commit(next, message);
+    setSel({ t: 'vertex', line, i: idx });
+    return next;
+  }
+  /** «Allunga la linea»: il punto toccato si aggiunge all'estremità più vicina */
+  function appendPoint(line, p) {
+    const pts = linePoints(part, line);
+    const first = pts[0], last = pts[pts.length - 1];
+    const atStart = Math.hypot(p[0] - first[0], p[1] - first[1]) < Math.hypot(p[0] - last[0], p[1] - last[1]);
+    insertPoint(line, atStart ? 0 : pts.length, p, 'Linea allungata: tocca ancora per continuare');
+  }
+  // Cerchietto a metà di un tratto: lo trascini e diventa un punto nuovo
+  function midDown(e, line, i, mid) {
+    e.stopPropagation();
+    e.preventDefault();
+    const next = insertPoint(line, i + 1, mid);
+    gesture.current = { target: { t: 'vertex', line, i: i + 1 }, start: toSketch(e), moved: false, state: next, part: pi, inserted: true };
+    // Il cerchietto può sparire appena nasce il punto: il trascinamento si segue sulla finestra
+    const move = ev => handleMove(ev);
+    const up = ev => {
+      handleUp(ev);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+  function glueAll() {
+    const { route, glued, far } = glueRoute(part.route, part.stations, 25);
+    const names = far.map(i => stationLabel(part.stations[i], part, calataStart)).join(', ');
+    commit(withPart(sk, pi, { ...part, route }),
+      far.length ? `Linea agganciata a ${glued.length} ${glued.length === 1 ? 'punto' : 'punti'}; ${names} ${far.length === 1 ? 'è troppo lontana' : 'sono troppo lontane'}: spostale sulla linea o ridisegnala` : 'Linea agganciata: passa esattamente per l\'attacco e per tutte le soste');
   }
 
   // --- Tiri e soste --------------------------------------------------------------------
@@ -174,16 +235,18 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     if (stationKind === 'attacco') {
       const [sx, sy] = snapToRoute([x, y], 'attacco');
       const rest = part.stations.filter(s => s.kind !== 'attacco');
-      const stations = [{ x: sx, y: sy, label: '', kind: 'attacco' }, ...rest];
-      commit(withPart(sk, pi, { ...part, stations }), 'Attacco segnato');
+      const placed = { x: sx, y: sy, label: '', kind: 'attacco' };
+      const stations = [placed, ...rest];
+      commit(withPart(sk, pi, glueIfOnLine({ ...part, stations }, placed)), 'Attacco segnato');
       setSel({ t: 'station', i: 0 });
       return;
     }
     const i = freePitch();
     const list = i < pitches.length ? pitches : pitches.concat([newPitch(i)]);
     const [sx, sy] = snapToRoute([x, y], 'sosta');
-    const stations = part.stations.concat([{ x: sx, y: sy, label: '', kind: 'sosta', pitchIndex: i }]);
-    commit({ ...withPart(sk, pi, { ...part, stations }), pitches: list },
+    const placed = { x: sx, y: sy, label: '', kind: 'sosta', pitchIndex: i };
+    const stations = part.stations.concat([placed]);
+    commit({ ...withPart(sk, pi, glueIfOnLine({ ...part, stations }, placed)), pitches: list },
       i < pitches.length ? `Sosta S${i + 1} collegata al tiro ${pitches[i].num || `L${i + 1}`}` : `Aggiunti la sosta S${i + 1} e il tiro L${i + 1} nella relazione: scrivi grado e lunghezza qui a destra`);
     setSel({ t: 'station', i: stations.length - 1 });
     setOpenPitch(i);
@@ -265,7 +328,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       message = 'Punto della linea eliminato';
     }
     commit(next, message);
-    setSel(null);
+    // Dopo aver tolto un punto la linea resta selezionata, per continuare a modificarla
+    setSel(s.t === 'vertex' ? { t: 'line', line: s.line } : null);
     setConfirmDel(null);
   }
 
@@ -350,7 +414,15 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       commit(withPart(sk, pi, { ...part, crux: part.crux.concat([{ x: p[0], y: p[1], grade: cruxGrade.trim() }]) }), `Passo chiave${cruxGrade.trim() ? ` ${cruxGrade.trim()}` : ''} segnato`);
       setSel({ t: 'crux', i: part.crux.length });
     } else if (tool === 'select') {
+      const current = sel && (sel.t === 'line' || sel.t === 'vertex') ? sel.line : null;
+      if (extend && current !== null) { appendPoint(current, p); return; }
       const line = hitLine(p);
+      // Tocco sulla linea già selezionata: nuovo punto lì
+      if (line !== null && line === current) {
+        const n = nearestSegment(linePoints(part, line), p);
+        insertPoint(line, n.i + 1, n.p);
+        return;
+      }
       setSel(line === null ? null : { t: 'line', line });
       setConfirmDel(null);
     }
@@ -363,7 +435,10 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     // Via e varianti si leggono dal basso verso l'alto
     if ((lineKind === 'via' || lineKind === 'variante') && pts[0][1] < pts[pts.length - 1][1]) pts = pts.slice().reverse();
     if (lineKind === 'via') {
-      commit(withPart(sk, pi, { ...part, route: pts }), part.route.length ? 'Linea della via ridisegnata' : 'Linea della via disegnata');
+      // Con l'aggancio attivo la linea passa esattamente per le soste vicine
+      const g = snap ? glueRoute(pts, part.stations, 12) : { route: pts, glued: [] };
+      const done = part.route.length ? 'Linea della via ridisegnata' : 'Linea della via disegnata';
+      commit(withPart(sk, pi, { ...part, route: g.route }), g.glued.length ? `${done} e agganciata a ${g.glued.length} ${g.glued.length === 1 ? 'sosta' : 'soste'}` : done);
       setSel({ t: 'line', line: 'route' });
     } else {
       commit(withPart(sk, pi, { ...part, lines: part.lines.concat([{ kind: lineKind, points: pts }]) }), `${LINE_KINDS[lineKind].label} disegnata`);
@@ -410,7 +485,15 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     gesture.current = null;
     if (!g || !g.target) return;
     clearTimeout(g.timer);
-    if (g.moved) { setHistory(h => h.concat([g.state]).slice(-60)); setDirty(true); }
+    if (g.moved && !g.inserted) { setHistory(h => h.concat([g.state]).slice(-60)); setDirty(true); }
+    // Sosta trascinata sulla linea della via: si aggancia
+    if (g.moved && g.target.t === 'station') {
+      setSk(cur => {
+        const p = cur.parts[g.part];
+        const st = p?.stations[g.target.i];
+        return st ? withPart(cur, g.part, glueIfOnLine(p, st)) : cur;
+      });
+    }
   }
   const handleProps = target => ({
     onPointerDown: e => handleDown(e, target),
@@ -509,7 +592,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const nextFree = freePitch();
   const nextD = calataStart + part.stations.filter(s => s.kind === 'calata').length + 1;
   const hints = {
-    select: 'Tocca una sosta, un simbolo o una linea per selezionarli; trascinali per spostarli. Tieni premuto per eliminare.',
+    select: 'Tocca una sosta, un simbolo o una linea per selezionarli; trascinali per spostarli. Tieni premuto per eliminare. Con una linea selezionata puoi aggiungere e togliere punti.',
     draw: lineKind === 'via'
       ? "Trascina dall'attacco verso l'alto: la linea si ammorbidisce da sola. Un nuovo disegno sostituisce la linea della via."
       : `Trascina per disegnare: ${LINE_KINDS[lineKind].label.toLowerCase()}. Puoi disegnarne più d'una.`,
@@ -523,6 +606,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     crux: 'Scrivi il grado (facoltativo) e tocca il punto del passo chiave.',
     frame: 'Trascina la foto per spostarla; + e − per lo zoom.',
   };
+  const anchors = part.stations.map((s, i) => ({ s, i })).filter(o => o.s.kind !== 'calata');
+  const loose = anchors.filter(o => !isGlued(part, o.s));
   const selPoint = sel ? pointOf(part, sel) : null;
   const selLinePts = sel && (sel.t === 'line' || sel.t === 'vertex') ? (sel.line === 'route' ? part.route : part.lines[sel.line]?.points) : null;
   const total = pitchesTotal(pitches);
@@ -540,7 +625,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     if (sel.t === 'station') { const s = part.stations[sel.i]; if (!s) return ''; const name = stationLabel(s, part, calataStart); return s.kind === 'sosta' && Number.isInteger(s.pitchIndex) ? `Sosta ${name} · fine del tiro ${pitches[s.pitchIndex]?.num || '?'}` : s.kind === 'calata' ? `Calata ${name}` : name; }
     if (sel.t === 'mark') return `Simbolo: ${MARK_TYPES[part.marks[sel.i]?.type] || ''}`;
     if (sel.t === 'crux') return 'Passo chiave';
-    if (sel.t === 'line') return sel.line === 'route' ? 'Linea della via: trascina i quadratini per correggerla' : `${LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'Linea'}: trascina i quadratini per correggerla`;
+    if (sel.t === 'line') return sel.line === 'route' ? 'Linea della via' : (LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'Linea');
     if (sel.t === 'vertex') return `Punto ${sel.i + 1} della ${sel.line === 'route' ? 'via' : (LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'linea').toLowerCase()}`;
     return '';
   })();
@@ -691,9 +776,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             )}
             <div class="absolute inset-0 pointer-events-none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
             <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-              {selLinePts && selLinePts.length >= 2 && <path d={smoothPath(selLinePts)} fill="none" stroke="#fde047" stroke-opacity=".55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />}
+              {selLinePts && selLinePts.length >= 2 && <path d={smoothPath(selLinePts)} fill="none" stroke="#fde047" stroke-opacity=".5" stroke-width={lineWidth(style) + 3} stroke-linecap="round" stroke-linejoin="round" />}
               {draft && <path d={'M' + draft.map(p => `${p[0]} ${p[1]}`).join(' L')} fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
-              {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 6 * dotScale(style) + 4 : 8} fill="none" stroke="#fde047" stroke-width="2.4" />}
+              {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 6 * dotScale(style) + 4 : sel.t === 'mark' ? 7 * markScale(style) + 1 : 8} fill="none" stroke="#fde047" stroke-width="2" />}
             </svg>
 
             <div
@@ -711,8 +796,16 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
             {tool === 'select' && selLinePts && selLinePts.map((p, i) => (
               <button type="button" data-vertex={i} aria-label={`Punto ${i + 1} della linea`} {...handleProps({ t: 'vertex', line: sel.line, i })}
-                class="absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(p[0], SKETCH_W)};top:${pct(p[1], SKETCH_H)};touch-action:none`}>
-                <span class={`rounded-sm border-2 border-white shadow ${sel.t === 'vertex' && sel.i === i ? 'w-3.5 h-3.5 bg-yellow-300' : 'w-2.5 h-2.5 bg-orange-500'}`} />
+                class="absolute w-5 h-5 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(p[0], SKETCH_W)};top:${pct(p[1], SKETCH_H)};touch-action:none`}>
+                <span class={`rounded-[2px] shadow ${sel.t === 'vertex' && sel.i === i ? 'w-3 h-3 bg-yellow-300' : 'w-2 h-2 bg-orange-500'}`} style="border:1.5px solid #fff" />
+              </button>
+            ))}
+            {tool === 'select' && selLinePts && !extend && curveMidpoints(selLinePts).map((m, i) => Math.hypot(selLinePts[i + 1][0] - selLinePts[i][0], selLinePts[i + 1][1] - selLinePts[i][1]) >= 12 && (
+              <button type="button" data-midpoint={i} aria-label={`Aggiungi un punto tra il punto ${i + 1} e il ${i + 2}`} title="Trascina per aggiungere un punto"
+                onPointerDown={e => midDown(e, sel.line, i, m)}
+                onClick={e => { if (e.detail === 0) insertPoint(sel.line, i + 1, m); }}
+                class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(m[0], SKETCH_W)};top:${pct(m[1], SKETCH_H)};touch-action:none`}>
+                <span class="w-2 h-2 rounded-full bg-white/90 shadow" style="border:1.5px solid #f97316" />
               </button>
             ))}
             {tool === 'select' && part.marks.map((m, i) => (
@@ -757,17 +850,44 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                     <input type="text" {...field(part.crux[sel.i]?.grade, v => withPart(sk, pi, { ...part, crux: part.crux.map((c, i) => (i === sel.i ? { ...c, grade: v } : c)) }))} class="w-20 rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] font-mono" />
                   </label>
                 )}
+                {(sel.t === 'line' || sel.t === 'vertex') && (
+                  <button type="button" aria-pressed={extend} onClick={() => setExtend(!extend)}
+                    class={`min-h-[44px] px-3 rounded-xl border text-sm font-bold ${extend ? 'bg-stone-900 border-stone-900 text-white' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}`}>
+                    ＋ Allunga la linea
+                  </button>
+                )}
                 {sel.t === 'vertex' && <Button variant="danger" onClick={() => doDelete({ t: 'line', line: sel.line }, false)}>Elimina tutta la linea</Button>}
-                <Button variant="danger" onClick={() => requestDelete(sel)}><Icon d={icons.trash} size={15} />{sel.t === 'vertex' ? 'Elimina punto' : 'Elimina'}</Button>
+                <Button variant="danger" onClick={() => requestDelete(sel)}><Icon d={icons.trash} size={15} />{sel.t === 'vertex' ? 'Elimina punto' : sel.t === 'line' ? 'Elimina la linea' : 'Elimina'}</Button>
+                {(sel.t === 'line' || sel.t === 'vertex') && (
+                  <p class="w-full text-xs text-stone-500">
+                    {extend
+                      ? 'Tocca lo schizzo: il punto si aggiunge all\'estremità più vicina della linea. Premi di nuovo «Allunga la linea» per finire.'
+                      : 'Trascina i quadratini per spostare i punti. Trascina un cerchietto (o tocca la linea) per aggiungere un punto. Per toglierne uno: selezionalo e premi «Elimina punto», oppure tienilo premuto.'}
+                  </p>
+                )}
               </>
             ) : <span class="text-xs text-stone-500">{tool === 'select' ? 'Niente selezionato.' : ''}</span>}
             <p role="status" aria-live="polite" class="w-full text-[13px] font-semibold text-emerald-800 empty:hidden">{status}</p>
           </div>
 
+          {/* Verifica: la linea della via passa per l'attacco e per tutte le soste? */}
+          {part.route.length >= 2 && anchors.length > 0 && (
+            loose.length === 0 ? (
+              <p data-glue-check="ok" class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-900">
+                ✓ <strong>Linea agganciata</strong>: passa esattamente per {anchors.length === 1 ? 'la sosta' : "l'attacco e per tutte le soste"}. Se sposti una sosta, la linea la segue.
+              </p>
+            ) : (
+              <div data-glue-check="todo" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-950 flex flex-wrap items-center gap-2">
+                <span class="flex-1 min-w-[200px]">⚠ <strong>Non agganciate alla linea della via:</strong> {loose.map(o => stationLabel(o.s, part, calataStart)).join(', ')}. La linea non passa esattamente dal pallino e i tiri possono finire nel punto sbagliato.</span>
+                <Button onClick={glueAll}>Aggancia la linea alle soste</Button>
+              </div>
+            )
+          )}
+
           {(tool === 'station' || tool === 'select') && part.route.length >= 2 && (
             <label class="inline-flex items-center gap-2.5 text-sm text-stone-700 min-h-[40px]">
               <input type="checkbox" checked={snap} onChange={() => setSnap(!snap)} class="w-5 h-5 accent-orange-700" />
-              Aggancia soste e attacco alla linea della via
+              Aggancia automaticamente soste e attacco alla linea della via
             </label>
           )}
 
@@ -820,6 +940,15 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 <button type="button" aria-pressed={(style.dotSize || 3) === n} aria-label={`Pallini ${SIZE_NAMES[n - 1]}`} title={`Pallini ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ dotSize: n })}
                   class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${(style.dotSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
                   <span class="rounded-full bg-stone-900 border-orange-400" style={`width:${DOT_PX[n - 1]}px;height:${DOT_PX[n - 1]}px;border-width:${Math.max(2, Math.round(DOT_PX[n - 1] / 6))}px`} />
+                </button>
+              ))}
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Simboli</h3>
+            <div role="group" aria-label="Dimensione dei simboli" class="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button type="button" aria-pressed={(style.markSize || 3) === n} aria-label={`Simboli ${SIZE_NAMES[n - 1]}`} title={`Simboli ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ markSize: n })}
+                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${(style.markSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
+                  <svg viewBox="-9 -9 18 18" width="26" height="26" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg('clessidra', 0, 0, MARK_PREVIEW[n - 1] * 1.25) }} />
                 </button>
               ))}
             </div>

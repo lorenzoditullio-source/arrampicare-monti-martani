@@ -1,7 +1,7 @@
 // Geometria dello schizzo (condivisa tra guida ed editor)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE } from '../../src/lib/sketch.js';
+import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
@@ -82,7 +82,7 @@ test('parti: le schede vecchie (route, svgPath, sketchPhoto) diventano una parte
   const p2 = sketchParts({ sketchParts: [{ label: 'Parte alta', stations: [{ x: 1, y: 1, kind: 'calata', rappel: '30 m' }] }] });
   assert.deepEqual(p2[0].stations[0], { x: 1, y: 1, label: '', kind: 'calata', rappel: '30 m', anchor: '' });
   assert.equal(stationLabel(p2[0].stations[0], p2[0]), 'D1');
-  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3 });
+  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3, markSize: 3 });
 });
 
 test('tiri sulla linea: ogni sosta collegata chiude il suo tratto', () => {
@@ -152,4 +152,45 @@ test('dimensione del testo e dei pallini delle soste', async () => {
   // Piccolo
   assert.match(small, /font-size="6\.3"[^>]*>S1</);
   assert.match(small, /scale\(0\.6\)/);
+});
+
+test('punti a metà dei tratti e tratto più vicino', () => {
+  // Linea dritta a passi uguali: il tratto centrale ha il punto a metà esatta, uno per tratto
+  const mids = curveMidpoints([[0, 0], [0, 10], [0, 20], [0, 30]]);
+  assert.equal(mids.length, 3);
+  assert.deepEqual(mids[1], [0, 15]);
+  assert.ok(mids[0][1] > 0 && mids[0][1] < 10 && mids[2][1] > 20 && mids[2][1] < 30);
+  const n = nearestSegment([[0, 0], [0, 10], [0, 20]], [3, 14]);
+  assert.equal(n.i, 1);
+  assert.equal(n.d, 3);
+  assert.deepEqual(n.p, [0, 14]);
+});
+
+test('aggancio della linea della via alle soste', () => {
+  const route = [[100, 200], [100, 150], [110, 100], [100, 50]];
+  const stations = [
+    { x: 100, y: 210, kind: 'attacco' }, // prima dell'inizio: diventa il primo punto
+    { x: 101, y: 151, kind: 'sosta', pitchIndex: 0 }, // vicino a un punto: lo sposta
+    { x: 108, y: 120, kind: 'sosta', pitchIndex: 1 }, // a metà tratto: nuovo punto
+    { x: 160, y: 80, kind: 'sosta', pitchIndex: 2 }, // troppo lontana
+    { x: 140, y: 120, kind: 'calata' }, // le calate non si agganciano
+  ];
+  const { route: r, glued, far } = glueRoute(route, stations, 20);
+  assert.deepEqual(glued, [0, 1, 2]);
+  assert.deepEqual(far, [3]);
+  assert.deepEqual(r, [[100, 210], [100, 200], [101, 151], [108, 120], [110, 100], [100, 50]]);
+  const part = { route: r, stations };
+  assert.ok(isGlued(part, stations[2]));
+  assert.ok(!isGlued(part, stations[3]));
+  assert.ok(!isGlued(part, stations[4]));
+  assert.equal(vertexAt(r, 108.3, 120.2), 3);
+  // Già agganciate: nulla cambia
+  assert.deepEqual(glueRoute(r, stations.slice(0, 3)).route, r);
+});
+
+test('dimensione dei simboli', async () => {
+  const { renderSketchSvg } = await import('../../src/lib/sketch-render.js');
+  const part = normalizePart({ marks: [{ x: 50, y: 60, type: 'clessidra' }] });
+  assert.match(renderSketchSvg({ part, style: DEFAULT_STYLE }), /translate\(50 60\) scale\(1\)/);
+  assert.match(renderSketchSvg({ part, style: { ...DEFAULT_STYLE, markSize: 1 } }), /translate\(50 60\) scale\(0\.55\)/);
 });

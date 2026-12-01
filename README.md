@@ -19,11 +19,13 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
 
 - **Vie e falesie**: tutti i campi della scheda, tiri, vie della falesia, foto (anche scattate
   dal telefono), coordinate GPS scelte sulla mappa; controlli in tempo reale prima del salvataggio.
-- **Schizzo della via**: linea della via, varianti, discesa e via di fuga disegnate a mano libera;
+- **Schizzo della via**: linea della via, varianti, discesa e via di fuga disegnate a mano libera,
+  poi correggibili aggiungendo, spostando e togliendo punti; la linea si aggancia alle soste
+  (passa esattamente dal pallino e lo segue quando lo sposti), con una verifica a vista;
   soste collegate ai tiri (una sosta nuova crea il tiro nella relazione), calate in corda doppia,
   simboli (fix, clessidre, tetti, cengie…), passi chiave; foto della parete spostabile e
-  ingrandibile; spessore, tratteggio e colore della linea, dimensione del testo e dei pallini delle
-  soste, tiri colorati per difficoltà; più
+  ingrandibile; spessore, tratteggio e colore della linea, dimensione del testo, dei pallini delle
+  soste e dei simboli, tiri colorati per difficoltà; più
   parti per le vie lunghe; legenda e sviluppo calcolati da soli.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.

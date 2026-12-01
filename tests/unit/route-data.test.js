@@ -79,3 +79,8 @@ test('lunghezza dei tiri in metri e sviluppo', () => {
   assert.deepEqual(pitchesTotal([{ length: '40 m' }, { length: '30 m' }, { length: '30 m' }]), { total: 100, missing: 0 });
   assert.deepEqual(pitchesTotal([{ length: '40 m' }, { length: '' }]), { total: 40, missing: 1 });
 });
+
+test('dimensione dei simboli salvata solo se diversa dal normale', () => {
+  assert.deepEqual(serializeStyle({ markSize: 2 }), { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, markSize: 2 });
+  assert.equal(serializeStyle({ markSize: 3 }), undefined);
+});

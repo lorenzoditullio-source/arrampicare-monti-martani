@@ -1,7 +1,7 @@
 // Disegno SVG dello schizzo di una via: lo stesso codice per la guida (build) e per
 // l'editor (anteprima e area di disegno), così quello che si vede nell'editor è
 // esattamente quello che compare nella scheda.
-import { smoothPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H } from './sketch.js';
+import { smoothPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H } from './sketch.js';
 import { gradeSpan, bandOf } from './crag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,7 +92,8 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     }
   }
 
-  for (const m of part.marks) out.push(markSvg(m.type, m.x, m.y));
+  const M = markScale(style);
+  for (const m of part.marks) out.push(markSvg(m.type, m.x, m.y, M));
 
   for (const c of part.crux) {
     const text = c.grade ? String(c.grade) : '';

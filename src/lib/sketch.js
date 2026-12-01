@@ -152,10 +152,11 @@ export const MARK_TYPES = {
 };
 
 export const LINE_COLORS = [['Arancione', '#f97316'], ['Giallo', '#facc15'], ['Rosso', '#ef4444'], ['Bianco', '#ffffff']];
-export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3 };
+export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3, markSize: 3 };
 const WIDTHS = [1.3, 1.9, 2.6, 3.5, 4.6];
 const TEXT_SCALES = [0.7, 0.85, 1, 1.2, 1.45];
 const DOT_SCALES = [0.6, 0.8, 1, 1.25, 1.55];
+const MARK_SCALES = [0.55, 0.75, 1, 1.25, 1.55];
 const step = v => Math.min(5, Math.max(1, Math.round(v || 3))) - 1;
 
 /** Aspetto dello schizzo con i valori di partenza */
@@ -171,6 +172,9 @@ export const textScale = style => TEXT_SCALES[step(style.textSize)];
 
 /** Fattore per i pallini delle soste (attacco, soste, calate): 1 = normale */
 export const dotScale = style => DOT_SCALES[step(style.dotSize)];
+
+/** Fattore per i simboli (fix, clessidre, tetti…): 1 = normale */
+export const markScale = style => MARK_SCALES[step(style.markSize)];
 
 function normalizeStation(s) {
   const kind = s.kind || (s.pitchIndex === undefined && /^attacco/i.test(s.label || '') ? 'attacco' : 'sosta');
@@ -305,3 +309,67 @@ export const calataStartOf = (parts, k) => parts.slice(0, k).reduce((n, p) => n 
 
 /** Tiri che finiscono in questa parte (indici, in ordine) */
 export const partPitches = part => [...new Set(part.stations.filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).map(s => s.pitchIndex))].sort((a, b) => a - b);
+
+// ---------------------------------------------------------------------------
+// Modifica delle linee e aggancio della via alle soste
+// ---------------------------------------------------------------------------
+
+const r1 = n => Math.round(n * 10) / 10;
+
+/** Punto a metà di ogni tratto della curva disegnata (dove aggiungere un punto) */
+export function curveMidpoints(points) {
+  const out = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] || points[i], p1 = points[i], p2 = points[i + 1], p3 = points[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    out.push([r1((p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8), r1((p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8)]);
+  }
+  return out;
+}
+
+/** Tratto della linea più vicino a p: indice del tratto, posizione t (0–1), distanza, punto */
+export function nearestSegment(points, [x, y]) {
+  let best = { i: 0, t: 0, d: Infinity, p: points[0] };
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, ay] = points[i], [bx, by] = points[i + 1];
+    const vx = bx - ax, vy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
+    const px = ax + t * vx, py = ay + t * vy;
+    const d = Math.hypot(px - x, py - y);
+    if (d < best.d) best = { i, t, d, p: [r1(px), r1(py)] };
+  }
+  return best;
+}
+
+/** Indice del punto della linea che coincide con (x, y), oppure −1 */
+export const vertexAt = (points, x, y, tol = 0.6) => points.findIndex(p => Math.hypot(p[0] - x, p[1] - y) <= tol);
+
+/** Sosta agganciata: la linea della via ha un punto proprio sul pallino */
+export const isGlued = (part, s) => s.kind !== 'calata' && part.route.length >= 2 && vertexAt(part.route, s.x, s.y) !== -1;
+
+/**
+ * Linea della via agganciata alle soste: ogni sosta e l'attacco entro tol diventano un punto
+ * della linea, così la linea passa esattamente dal pallino e i tiri finiscono lì.
+ * Restituisce la nuova linea, le soste agganciate e quelle troppo lontane (indici).
+ */
+export function glueRoute(route, stations, tol = 20) {
+  const r = route.map(p => [p[0], p[1]]);
+  const glued = [], far = [];
+  if (r.length < 2) return { route: r, glued, far };
+  stations.forEach((s, idx) => {
+    if (s.kind === 'calata') return;
+    const q = [s.x, s.y];
+    if (vertexAt(r, s.x, s.y) !== -1) { glued.push(idx); return; }
+    const n = nearestSegment(r, q);
+    if (n.d > tol) { far.push(idx); return; }
+    const near = j => Math.hypot(r[j][0] - s.x, r[j][1] - s.y) < 2.5;
+    if (near(n.i)) r[n.i] = q;
+    else if (near(n.i + 1)) r[n.i + 1] = q;
+    else if (n.i === 0 && n.t === 0) r.unshift(q); // prima dell'inizio della linea (es. l'attacco)
+    else if (n.i === r.length - 2 && n.t === 1) r.push(q); // oltre la fine
+    else r.splice(n.i + 1, 0, q);
+    glued.push(idx);
+  });
+  return { route: r, glued, far };
+}

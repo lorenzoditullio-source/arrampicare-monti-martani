@@ -392,6 +392,44 @@ test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', 
   await expect(cards).toHaveCount(n - 1);
   await page.click('button:has-text("↶ Annulla")');
   await expect(cards).toHaveCount(n);
+  // Aggancio della linea alle soste e punti aggiunti/tolti senza ridisegnare
+  const route0 = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].route || [];
+  if (route0.length >= 2) {
+    const check = page.locator('[data-glue-check]');
+    if ((await check.getAttribute('data-glue-check')) === 'todo') await page.click('button:has-text("Aggancia la linea alle soste")');
+    await expect(check).toHaveAttribute('data-glue-check', 'ok');
+    // Selezione della linea toccandone il tratto più lungo
+    let k = 0;
+    route0.forEach((q, i) => { if (i && Math.hypot(q[0] - route0[i - 1][0], q[1] - route0[i - 1][1]) > Math.hypot(route0[k + 1][0] - route0[k][0], route0[k + 1][1] - route0[k][1])) k = i - 1; });
+    const area = page.locator('[data-sketch-area]');
+    await area.scrollIntoViewIfNeeded();
+    const box = await area.boundingBox();
+    const P = (x, y) => [box.x + (x / 240) * box.width, box.y + (y / 230) * box.height];
+    await page.mouse.click(...P((route0[k][0] + route0[k + 1][0]) / 2 + 0.5, (route0[k][1] + route0[k + 1][1]) / 2));
+    const vertices = page.locator('[data-vertex]');
+    const v0 = await vertices.count();
+    expect(v0).toBeGreaterThanOrEqual(2);
+    // Cerchietto trascinato: nasce un punto
+    const mid = await page.locator('[data-midpoint]').first().boundingBox();
+    await page.mouse.move(mid.x + mid.width / 2, mid.y + mid.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(mid.x + mid.width / 2 + 25, mid.y + mid.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(vertices).toHaveCount(v0 + 1);
+    // Punto tolto: la linea resta selezionata
+    await page.click('button:has-text("Elimina punto")');
+    await expect(vertices).toHaveCount(v0);
+    // Sosta agganciata trascinata: la linea la segue e resta agganciata
+    const sosta = page.locator('[data-station-handle]').nth(sostaIdx);
+    const sb = await sosta.boundingBox();
+    await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sb.x + sb.width / 2 - 30, sb.y + sb.height / 2 + 10, { steps: 6 });
+    await page.mouse.up();
+    await expect(check).toHaveAttribute('data-glue-check', 'ok');
+    // Simboli più piccoli
+    await page.click('button[aria-label="Simboli piccolo"]');
+  }
   // Seconda parte con la stessa foto e lo stesso disegno, con un nome
   await page.click('button:has-text("Aggiungi parte")');
   await page.click('button:has-text("Stessa foto")');
@@ -402,6 +440,12 @@ test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', 
   expect(y.sketchParts.length).toBe(2);
   expect(y.sketchParts[1].label).toBe('Parte alta');
   expect(y.pitches.length).toBe(before);
+  if (route0.length >= 2) {
+    // Ogni sosta e l'attacco sono punti della linea della via
+    const [p0] = y.sketchParts;
+    for (const st of p0.stations.filter(q => q.kind !== 'calata')) expect(p0.route.some(q => Math.hypot(q[0] - st.x, q[1] - st.y) < 0.6), JSON.stringify(st)).toBe(true);
+    expect(y.sketchStyle.markSize).toBe(2);
+  }
 });
 
 test('mappa: spostamento di un pin e nuovo punto in un solo commit', async () => {
