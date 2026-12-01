@@ -18,8 +18,8 @@ climbTime: 1h 45m
 descentTime: 20 min (doppie)
 gear: 14 rinvii, mezze corde o corda da 60m
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.6005
+  lng: 12.62693
   note: Parete Sud-Ovest
 parking: park-1
 photo:
@@ -31,6 +31,24 @@ gallery:
 summary: "Sale il netto diedro obliquo che incide lo scudo della parete sud-ovest. ATTENZIONE: non seguire i fix color oro a destra di L1 (roccia friabile)."
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto, salire il ghiaione verso sinistra, costeggiare il bosco e deviare a destra verso le pareti (15 min).
 descent: In doppia lungo la via (con una doppia da 60 m dalla terza sosta si arriva direttamente a terra).
+approachTime: 15 min
+approachTrack:
+  - - 42.59998
+    - 12.62253
+  - - 42.59964
+    - 12.62362
+  - - 42.59928
+    - 12.62527
+  - - 42.59931
+    - 12.6261
+  - - 42.59948
+    - 12.62637
+  - - 42.59989
+    - 12.62621
+  - - 42.60024
+    - 12.62645
+  - - 42.60039
+    - 12.62675
 sketchParts:
   - photo:
       src: ../../assets/foto/dsc00600.jpg
