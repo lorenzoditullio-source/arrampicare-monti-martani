@@ -68,6 +68,14 @@ export async function getRoutes() {
 }
 
 // Colore del badge del grado
+/**
+ * Etichetta del settore senza il numero dell'itinerario davanti
+ * ("2.2.1 Penna della Rocca — Parete Sud-Ovest" → "Penna della Rocca — Parete Sud-Ovest").
+ */
+export function sectorTitle(label = '') {
+  return String(label).replace(/^\s*\d+(?:\.\d+)*(?:\s*(?:&|e|-|–)\s*\d+(?:\.\d+)*)*\.?\s+/, '');
+}
+
 export function gradeBadgeClass(grade) {
   const g = (grade || '').toLowerCase();
   if (g.startsWith('7') || g.startsWith('8') || g.includes('td')) return 'bg-rose-50 text-rose-700 border-rose-200';

@@ -1,7 +1,11 @@
 # Build, controllo e pubblicazione della guida su GitHub Pages.
 #
 # - Ogni push su main: build + controlli + test + pubblicazione.
-# - Ogni pull request: build + controlli + test (nessuna pubblicazione).
+#   Se il push cambia solo dati (schede, foto, punti, settori: i salvataggi dell'editor)
+#   i test nel browser si saltano: restano build con lo schema dei dati, controllo dei
+#   link e test unitari, che verificano tutte le schede. Pubblicazione in ~1 minuto.
+# - Ogni pull request: build + controlli + tutti i test (nessuna pubblicazione).
+# - Ogni notte: tutti i test sul sito attuale (se qualcosa si rompe, GitHub avvisa).
 #   Se un test fallisce il sito non viene aggiornato; il rapporto dei test
 #   si scarica dalla pagina dell'esecuzione (Artifacts → rapporto-test).
 #   Se un dato è sbagliato (campo mancante, foto inesistente, settore errato)
@@ -15,6 +19,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
 
 permissions:
   contents: read
@@ -67,7 +73,24 @@ jobs:
       - name: Test unitari
         run: npm run test:unit
 
+      # Solo dati salvati con l'editor? Nel dubbio (errore, primo push, altri eventi) si fanno tutti i test
+      - name: Cosa è cambiato
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          full=true
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            if files=$(gh api "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" --jq '.files[].filename') && [ -n "$files" ]; then
+              echo "$files"
+              if ! echo "$files" | grep -qvE '^(src/content/|src/assets/foto/|public/admin/accesso\.json$)'; then full=false; fi
+            fi
+          fi
+          echo "Test nel browser: $full"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+
       - name: Cache del browser per i test
+        if: steps.scope.outputs.full == 'true'
         id: pw-cache
         uses: actions/cache@v4
         with:
@@ -75,6 +98,7 @@ jobs:
           key: playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Installa il browser per i test
+        if: steps.scope.outputs.full == 'true'
         run: |
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright install-deps chromium
@@ -83,6 +107,7 @@ jobs:
           fi
 
       - name: Test nel browser (sito ed editor, GitHub simulato)
+        if: steps.scope.outputs.full == 'true'
         run: npm run test:e2e
         env:
           CI: true

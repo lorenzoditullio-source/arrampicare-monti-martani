@@ -79,6 +79,8 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await expect(page.locator('[data-pitch-progress]')).toHaveText(`1 di ${r.data.pitches.length}`);
   await page.click('[data-pitch-select="1"]');
   await expect(page.locator('[data-pitch="1"]')).not.toHaveClass(/is-selected/);
+  // Settore senza il numero dell'itinerario davanti
+  await expect(page.locator('header .text-orange-700').first()).not.toHaveText(/^\s*\d/);
   // Materiale e (se c'è) come arrivare in fondo
   await expect(page.locator('#materiale')).toBeVisible();
   await page.reload();
