@@ -269,9 +269,10 @@ html[data-theme='dark'] .descent-card { background: #172554; border-color: #1e3a
 .print-body { margin: 0; background: #e7e5e4; color: #1c1917; font-family: 'Inter Variable', Inter, system-ui, sans-serif; }
 .print-toolbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; background: #1c1917; color: #fff; }
 .print-back { color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; padding: 8px 4px; }
-.print-now { font: inherit; font-size: 14px; font-weight: 800; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #ea580c; color: #fff; cursor: pointer; }
-.print-now:disabled { background: #57534e; cursor: wait; }
+.print-now { display: inline-flex; align-items: center; font: inherit; font-size: 14px; font-weight: 800; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #ea580c; color: #fff; text-decoration: none; cursor: pointer; }
+.print-alt { font: inherit; font-size: 14px; font-weight: 800; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #57534e; background: transparent; color: #fff; cursor: pointer; }
 .print-hint { margin: 0; flex: 1 1 260px; font-size: 12px; color: #d6d3d1; }
+.print-hint-warn { color: #fde68a; }
 .print-sheet { box-sizing: border-box; width: 210mm; max-width: calc(100% - 16px); min-height: 297mm; margin: 16px auto; padding: 12mm; background: #fff; box-shadow: 0 4px 20px rgb(0 0 0 / .15); font-size: 10pt; line-height: 1.4; display: flex; flex-direction: column; gap: 4mm; }
 .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; border-bottom: 2.5px solid #1c1917; padding-bottom: 3mm; }
 .ps-sector { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #c2410c; }
@@ -318,6 +319,7 @@ ul.ps-text { padding-left: 4mm; }
 .ps-map { width: 100%; height: 60mm; border-radius: 2mm; border: 1px solid #a8a29e; background: #eef2e4; }
 .ps-map .leaflet-control-attribution { font-size: 6pt; line-height: 1.2; }
 .ps-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 4mm; font-size: 7.5pt; color: #78716c; border-top: 1px solid #d6d3d1; padding-top: 2mm; }
+.ps-foot > span:last-child { white-space: nowrap; }
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
   .no-print { display: none !important; }

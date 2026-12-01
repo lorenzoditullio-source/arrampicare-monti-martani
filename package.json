@@ -7,7 +7,7 @@
   "license": "CC0-1.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node tools/check-site.mjs",
+    "build": "astro build && node tools/make-pdfs.mjs && node tools/check-site.mjs",
     "preview": "astro preview",
     "check": "astro sync && node tools/check-site.mjs",
     "build:icons": "node tools/build-icons.mjs",

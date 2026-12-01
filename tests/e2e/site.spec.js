@@ -396,7 +396,7 @@ test('discesa: sentiero di discesa sulla mappa e nella relazione', async ({ page
   await expect(page.locator('[data-approach-gpx]')).toBeVisible();
 });
 
-test('scheda da stampare: tiri da spuntare, codice QR, mappa e pulsante di stampa', async ({ page }) => {
+test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', async ({ page, request }) => {
   const r = routeWithPitches;
   await page.goto(`via/${r.id}/`);
   await expect(page.locator('[data-print-link]')).toHaveAttribute('href', new RegExp(`via/${r.id}/stampa/$`));
@@ -406,9 +406,19 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa e pulsante di stamp
   await expect(page.locator('.ps-pitches li')).toHaveCount(r.data.pitches.length);
   await expect(page.locator('.ps-qr-code svg')).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-  // Il pulsante si attiva quando la mappa è pronta (o dopo qualche secondo)
+  // La mappa è pronta (o sono passati 5 secondi): è il segnale che aspetta chi crea i PDF
   await expect(page.locator('html[data-print-ready="true"]')).toHaveCount(1, { timeout: 8000 });
-  await expect(page.locator('[data-print-now]')).toBeEnabled();
+  // Il PDF creato dopo la build: un vero file PDF, che si apre a parte
+  const pdf = page.locator('[data-print-pdf]');
+  await expect(pdf).toHaveAttribute('href', new RegExp(`via/${r.id}/scheda-${r.id}\\.pdf$`));
+  await expect(pdf).toHaveAttribute('target', '_blank');
+  const resp = await request.get(await pdf.getAttribute('href'));
+  expect(resp.ok()).toBe(true);
+  expect((await resp.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  // Se la stampa del browser non si apre (app installata sul telefono) si suggerisce il PDF
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.click('[data-print-now]');
+  await expect(page.locator('[data-print-hint]')).toContainText('Apri il PDF');
   // In stampa la barra dei comandi sparisce
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-toolbar')).toBeHidden();

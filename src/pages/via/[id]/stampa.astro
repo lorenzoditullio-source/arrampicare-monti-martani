@@ -22,10 +22,12 @@ const isCrag = r.type === 'falesia';
 const guide = await getGuide();
 const grade = gradeInfo(r);
 const pageHref = url(`via/${route.id}/`);
+// PDF creato dopo la build da tools/make-pdfs.mjs (si apre su ogni telefono)
+const pdfHref = url(`via/${route.id}/scheda-${route.id}.pdf`);
 const pageUrl = new URL(pageHref, Astro.site).href;
 // Codice QR della scheda online (disegnato qui, nessun servizio esterno)
 const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1c1917', light: '#ffffff' } });
-const rs = await buildRouteSketch(r);
+const rs = await buildRouteSketch(r, { forPrint: true });
 const approach = await getApproach(route);
 const approachMap = approach.show ? {
   parking: approach.parking,
@@ -35,10 +37,11 @@ const approachMap = approach.show ? {
   descent: approach.descent,
 } : null;
 const alerts = activeAlerts(r.alerts);
-// Foto principale: per le falesie, o per le vie senza schizzo. Stessa versione della
-// scheda online (componente Photo), così il download per l'offline non cresce.
+// Foto principale: per le falesie, o per le vie senza schizzo. In JPEG come le foto
+// dello schizzo, perché il PDF resti leggero (le foto delle schede da stampare non
+// entrano nel download per l'offline: vedi integrations/service-worker.mjs)
 const photo = r.photo && (isCrag || rs.sketch.length === 0)
-  ? await getImage({ src: r.photo.src, width: Math.min(800, r.photo.src.width), format: 'webp', quality: 70 })
+  ? await getImage({ src: r.photo.src, width: Math.min(1000, r.photo.src.width), format: 'jpeg', quality: 72 })
   : null;
 const lengthText = isCrag ? cragLength(r.cragRoutes, r.length) : r.length;
 const facts = (isCrag
@@ -75,8 +78,9 @@ const mapCaption = [
 <body class="print-body">
   <div class="print-toolbar no-print" role="region" aria-label="Stampa">
     <a href={pageHref} class="print-back">← Torna alla scheda</a>
-    <button type="button" data-print-now disabled class="print-now">Preparo la mappa…</button>
-    <p class="print-hint">Nel menu di stampa scegli <strong>«Salva come PDF»</strong> per avere il file, oppure la stampante. Formato A4, verticale.</p>
+    <a href={pdfHref} target="_blank" rel="noopener" data-print-pdf class="print-now">📄 Apri il PDF</a>
+    <button type="button" data-print-now class="print-alt">🖨 Stampa</button>
+    <p class="print-hint" data-print-hint aria-live="polite">Il PDF si apre a parte: da lì lo <strong>salvi, lo condividi o lo stampi</strong>, anche dal telefono. Formato A4, verticale.</p>
   </div>
 
   <article class="print-sheet" data-print-sheet>
@@ -205,7 +209,7 @@ const mapCaption = [
 
     <footer class="ps-foot">
       <span>{guide.title} · {guide.edition} · {guide.license} · L'arrampicata è un'attività pericolosa: verifica sempre le condizioni sul posto.</span>
-      <span>Stampata il <span data-print-date>{buildDate}</span></span>
+      <span><span data-print-date-label>Stampata il</span> <span data-print-date>{buildDate}</span></span>
     </footer>
   </article>
 

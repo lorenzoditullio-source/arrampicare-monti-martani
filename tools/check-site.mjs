@@ -48,6 +48,8 @@ for (const file of html) {
     if (/^(https?:|mailto:|tel:|data:|#|javascript:)/.test(raw)) continue;
     const clean = raw.split('#')[0].split('?')[0].replace(/&amp;/g, '&');
     if (!clean) continue;
+    // Schede in PDF non create (SKIP_PDF=1): non si controllano
+    if (process.env.SKIP_PDF && clean.endsWith('.pdf')) continue;
     if (!clean.startsWith(base)) {
       errors.push(`${page}: link "${raw}" non inizia con la base ${base}`);
       continue;

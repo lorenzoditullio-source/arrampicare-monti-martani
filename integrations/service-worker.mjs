@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const IMAGE_EXT = /\.(webp|avif|jpe?g|png|gif)$/i;
 // admin/: l'editor non va salvato per l'offline e deve essere sempre aggiornato
-const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/, /^admin\//];
+// .pdf: le schede in PDF si scaricano solo quando si aprono
+const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/, /^admin\//, /\.pdf$/];
 // Dei font scarichiamo solo i sottoinsiemi latini (gli altri non servono per l'italiano)
 const isUnneededFont = p => /\.woff2?$/.test(p) && !/latin/.test(p);
 
@@ -96,9 +97,10 @@ export default function serviceWorker() {
         }
 
         // Foto scaricabili per l'offline: solo quelle usate davvero dalle pagine
-        // (Astro copia in dist/ anche gli originali, che non servono)
+        // (Astro copia in dist/ anche gli originali, che non servono). Le schede da
+        // stampare hanno foto in JPEG per i PDF: non servono per consultare la guida.
         const used = new Set();
-        for (const p of files.filter(f => f.endsWith('.html'))) {
+        for (const p of files.filter(f => f.endsWith('.html') && !/(^|\/)stampa\//.test(f))) {
           const html = await readFile(join(root, p), 'utf8');
           for (const [, u] of html.matchAll(/\s(?:src|data-lightbox)="([^"]+)"/g)) used.add(u);
         }

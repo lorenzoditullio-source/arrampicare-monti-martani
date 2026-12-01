@@ -4,7 +4,8 @@ import { getImage } from 'astro:assets';
 import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments } from './sketch.js';
 import { renderSketchSvg, legendItems } from './sketch-render.js';
 
-export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full h-full' } = {}) {
+// forPrint: foto in JPEG (nei PDF le WebP diventano immagini non compresse, 10 volte più pesanti)
+export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full h-full', forPrint = false } = {}) {
   const allParts = r.type === 'multipitch' ? sketchParts(r) : [];
   const style = sketchStyleOf(r);
   const drawnParts = allParts.filter(partHasDrawing);
@@ -23,7 +24,9 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       title: many ? `${r.name} · ${name} di ${drawnParts.length}` : r.name,
       pitches: own,
       photo: part.photo
-        ? { img: await getImage({ src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo) }
+        ? { img: await getImage(forPrint
+          ? { src: part.photo.src, width: Math.min(1000, part.photo.src.width), format: 'jpeg', quality: 72 }
+          : { src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo) }
         : null,
       svg: renderSketchSvg({
         part,
