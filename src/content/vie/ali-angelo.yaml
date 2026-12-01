@@ -3,12 +3,12 @@
 ordine: 50
 type: multipitch
 sector: penna-rocca
-sectorLabel: 2.2.1 Penna della Rocca — Parete Sud-Ovest
-name: Le Ali dell’Angelo (Itinerario 4)
+sectorLabel: Penna della Rocca — Parete Sud-Ovest
+name: Le Ali dell’Angelo
 openers: Lorenzo Di Tullio e Carlo Capuano (2016, restyling 2018)
 gradeMax: 6a
 gradeObbl: 5b
-difficultyLevel: facile
+difficultyLevel: medio
 length: 100 m
 pitchesCount: 3
 protectionType: Fix + qualche chiodo (S1)
@@ -24,7 +24,7 @@ gps:
 parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
-  caption: Penna della Rocca parete sud-ovest (it. 4) e secondo tiro delle Ali dell’Angelo — foto di Pino Calandrella
+  caption: Penna della Rocca parete sud-ovest la via è l'itinerario 4
 gallery:
   - src: ../../assets/foto/ali-angelo-secondo-tiro.jpg
     caption: Secondo tiro de Le Ali dell'Angelo — foto di Pino Calandrella
@@ -101,7 +101,7 @@ pitches:
     grade: 5c
     length: 40 m
     bolts: Chiodo + Fix
-    desc: Attacco con chiodo come prima protezione; salire la placca a sinistra, aggirare lo spigolo a destra e traversare fino al diedro risalendolo fino alla sosta. Non seguire i fix oro a destra.
+    desc: Attacco con chiodo come prima protezione; salire la placca a sinistra, aggirare lo spigolo a destra e traversare fino al diedro risalendolo fino alla sosta. Non seguire i fix oro a destra che porta alla stessa sosta ma su roccia instabile.
   - num: L2
     grade: 6a
     length: 30 m
