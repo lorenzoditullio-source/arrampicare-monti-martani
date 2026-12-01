@@ -22,8 +22,9 @@ const isCrag = r.type === 'falesia';
 const guide = await getGuide();
 const grade = gradeInfo(r);
 const pageHref = url(`via/${route.id}/`);
-// PDF creato dopo la build da tools/make-pdfs.mjs (si apre su ogni telefono)
+// PDF creato dopo la build da tools/make-pdfs.mjs; si salva col nome della via
 const pdfHref = url(`via/${route.id}/scheda-${route.id}.pdf`);
+const pdfName = `${r.name.replace(/[\\/:*?"<>|]+/g, '-').trim()}.pdf`;
 const pageUrl = new URL(pageHref, Astro.site).href;
 // Codice QR della scheda online (disegnato qui, nessun servizio esterno)
 const qr = await QRCode.toString(pageUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1c1917', light: '#ffffff' } });
@@ -78,9 +79,9 @@ const mapCaption = [
 <body class="print-body">
   <div class="print-toolbar no-print" role="region" aria-label="Stampa">
     <a href={pageHref} class="print-back">← Torna alla scheda</a>
-    <a href={pdfHref} target="_blank" rel="noopener" data-print-pdf class="print-now">📄 Apri il PDF</a>
+    <a href={pdfHref} download={pdfName} data-print-pdf data-title={r.name} class="print-now">📄 Scarica il PDF</a>
     <button type="button" data-print-now class="print-alt">🖨 Stampa</button>
-    <p class="print-hint" data-print-hint aria-live="polite">Il PDF si apre a parte: da lì lo <strong>salvi, lo condividi o lo stampi</strong>, anche dal telefono. Formato A4, verticale.</p>
+    <p class="print-hint" data-print-hint aria-live="polite">Il PDF si salva tra i download: da lì lo apri, lo stampi o lo mandi. Formato A4, verticale.</p>
   </div>
 
   <article class="print-sheet" data-print-sheet>

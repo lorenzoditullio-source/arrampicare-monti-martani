@@ -408,22 +408,40 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', asy
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   // La mappa è pronta (o sono passati 5 secondi): è il segnale che aspetta chi crea i PDF
   await expect(page.locator('html[data-print-ready="true"]')).toHaveCount(1, { timeout: 8000 });
-  // Il PDF creato dopo la build: un vero file PDF, che si apre a parte
+  // Il PDF creato dopo la build: un vero file PDF, che si salva col nome della via
   const pdf = page.locator('[data-print-pdf]');
   await expect(pdf).toHaveAttribute('href', new RegExp(`via/${r.id}/scheda-${r.id}\\.pdf$`));
-  await expect(pdf).toHaveAttribute('target', '_blank');
   const resp = await request.get(await pdf.getAttribute('href'));
   expect(resp.ok()).toBe(true);
   expect((await resp.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  // Telefono senza condivisione dei file: il pulsante scarica il PDF
+  await expect(pdf).toHaveText(/Scarica il PDF/);
+  const [download] = await Promise.all([page.waitForEvent('download'), pdf.click()]);
+  expect(download.suggestedFilename()).toBe(`${r.data.name}.pdf`);
   // Se la stampa del browser non si apre (app installata sul telefono) si suggerisce il PDF
   await page.evaluate(() => { window.print = () => {}; });
   await page.click('[data-print-now]');
-  await expect(page.locator('[data-print-hint]')).toContainText('Apri il PDF');
+  await expect(page.locator('[data-print-hint]')).toContainText('Scarica il PDF');
   // In stampa la barra dei comandi sparisce
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-toolbar')).toBeHidden();
   await expect(page.locator('[data-print-sheet]')).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
+  // Telefono che sa condividere i file (iPhone, Android): il PDF va al menu del sistema
+  await page.addInitScript(() => {
+    window.__shared = [];
+    navigator.canShare = data => !!data?.files?.length;
+    navigator.share = async data => { window.__shared.push(data.files.map(f => ({ name: f.name, type: f.type, size: f.size }))); };
+  });
+  await page.goto(`via/${r.id}/stampa/`);
+  await expect(pdf).toHaveText(/Salva, stampa o condividi/);
+  await expect(page.locator('[data-print-hint]')).toContainText('Salva su File');
+  await pdf.click();
+  await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+  const [shared] = await page.evaluate(() => window.__shared[0]);
+  expect(shared.name).toBe(`${r.data.name}.pdf`);
+  expect(shared.type).toBe('application/pdf');
+  expect(shared.size).toBeGreaterThan(10_000);
   // Falesia: elenco delle vie con le caselle da spuntare
   if (cragWithRoutes) {
     await page.goto(`via/${cragWithRoutes.id}/stampa/`);

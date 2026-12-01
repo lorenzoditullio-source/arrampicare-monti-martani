@@ -191,6 +191,9 @@ scheda da stampare in un browser senza finestra (quello dei test, oppure Google 
 presente su GitHub Actions) e la salva in A4. I PDF già fatti si riusano finché la scheda non
 cambia (`node_modules/.cache/schede-pdf`, conservata anche tra le pubblicazioni): di solito se
 ne rifà solo uno. `SKIP_PDF=1 npm run build` salta i PDF (build più veloce in locale).
+Sul telefono la pagina di stampa passa il PDF al menu di condivisione del sistema (Web Share
+con file: «Salva su File», «Stampa», WhatsApp…); altrove il pulsante lo scarica. Il service
+worker chiede il PDF sempre alla rete (senza rete usa l'ultima copia scaricata).
 
 ```bash
 npm run preview   # serve dist/ in locale (il service worker funziona su localhost)
