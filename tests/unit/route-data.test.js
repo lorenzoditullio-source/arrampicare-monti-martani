@@ -84,3 +84,10 @@ test('dimensione dei simboli salvata solo se diversa dal normale', () => {
   assert.deepEqual(serializeStyle({ markSize: 2 }), { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, markSize: 2 });
   assert.equal(serializeStyle({ markSize: 3 }), undefined);
 });
+
+test('sentiero di discesa salvato solo per le vie lunghe, arrotondato', () => {
+  const via = buildRouteData({ type: 'multipitch', pitches: [], descentTrack: [[42.6000049, 12.6], [42.61, 12.61]] });
+  assert.deepEqual(via.descentTrack, [[42.6, 12.6], [42.61, 12.61]]);
+  assert.equal(buildRouteData({ type: 'multipitch', pitches: [], descentTrack: [] }).descentTrack, undefined);
+  assert.equal(buildRouteData({ type: 'falesia', cragRoutes: [], descentTrack: [[1, 1], [2, 2]] }).descentTrack, undefined);
+});

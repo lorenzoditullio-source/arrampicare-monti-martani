@@ -8,7 +8,7 @@ export const GET: APIRoute = async () => {
   const approaches = [];
   for (const route of await getRoutes()) {
     const a = await getApproach(route);
-    const pts = [...(a.parking ? [a.parking.at] : []), ...route.data.approachTrack, ...(a.attacco ? [a.attacco] : [])];
+    const pts = [...(a.parking ? [a.parking.at] : []), ...route.data.approachTrack, ...(a.attacco ? [a.attacco] : []), ...a.descent];
     if (pts.length) approaches.push(pts);
   }
   return new Response(JSON.stringify(offlineTileList({ mapPoints, approaches })), { headers: { 'Content-Type': 'application/json' } });

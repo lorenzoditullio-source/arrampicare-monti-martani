@@ -248,12 +248,12 @@ test('falesia: gradi calcolati dall\'elenco, senza grado massimo nel file', asyn
 test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salvati', async () => {
   const r = routeWithZone || routes.find(x => x.data.gps?.lat);
   await page.goto(`admin/#/vie/${r.id}/avvicinamento`);
-  await expect(page.getByRole('heading', { name: 'Avvicinamento sulla mappa' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Avvicinamento (e discesa )?sulla mappa$/ })).toBeVisible();
   const map = page.locator('[data-approach-editor-map]');
   await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
   // Tre punti del sentiero
-  await page.getByRole('button', { name: /Disegna sentiero/ }).click();
+  await page.getByRole('button', { name: /Disegna sentiero|Sentiero di accesso/ }).click();
   for (const [fx, fy] of [[0.12, 0.88], [0.22, 0.8], [0.3, 0.9]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
   await expect(page.locator('[data-track-count]')).toHaveText('3');
   await expect(page.locator('[data-track-distance]')).not.toHaveText('—');
@@ -288,6 +288,35 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   y = yamlOf(`src/content/vie/${r.id}.yaml`);
   expect(y.approachTrack).toHaveLength(n);
+});
+
+test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () => {
+  const r = multipitch.find(x => x.data.gps?.lat) || multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/avvicinamento`);
+  await expect(page.getByRole('heading', { name: 'Avvicinamento e discesa sulla mappa' })).toBeVisible();
+  const map = page.locator('[data-approach-editor-map]');
+  await map.scrollIntoViewIfNeeded();
+  const box = await map.boundingBox();
+  await page.getByRole('button', { name: /Sentiero di discesa/ }).click();
+  for (const [fx, fy] of [[0.6, 0.2], [0.68, 0.4], [0.62, 0.62], [0.5, 0.8]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+  await expect(page.locator('[data-descent-count]')).toHaveText('4');
+  await expect(page.locator('[data-descent-distance]')).not.toHaveText('—');
+  // Il sentiero di accesso non cambia
+  const accessBefore = await page.locator('[data-track-count]').textContent();
+  // Un punto tolto
+  await page.getByRole('button', { name: '↶ Annulla' }).click();
+  await expect(page.locator('[data-descent-count]')).toHaveText('3');
+  await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.descentTrack).toHaveLength(3);
+  expect(state.messages().at(-1)).toMatch(/^Avvicinamento e discesa aggiornati/);
+  // Discesa da un GPX registrato
+  const [la, ln] = y.descentTrack[0];
+  const trkpts = Array.from({ length: 40 }, (_, i) => `<trkpt lat="${(la - i * 0.00006).toFixed(6)}" lon="${(ln + (i % 4) * 0.00004).toFixed(6)}"/>`).join('');
+  await page.setInputFiles('[data-gpx-input]', { name: 'discesa.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
+  await expect(page.locator('[data-descent-count]')).not.toHaveText('3');
+  await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
 });
 
 test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, aspetto', async () => {

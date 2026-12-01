@@ -88,19 +88,27 @@ export function parseGpx(text) {
 
 const xml = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
 
-/** File GPX dell'avvicinamento: una traccia e i punti Parcheggio / Attacco */
-export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = [], attacco }) {
+/**
+ * File GPX della via: il sentiero di accesso (parcheggio → attacco) e, se disegnato, il
+ * sentiero di discesa come seconda traccia; i punti Parcheggio / Attacco come waypoint.
+ */
+export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = [], attacco, descent = [] }) {
   const line = approachLine({ parking, track, attacco });
+  const withApproach = track.length > 0 || descent.length < 2;
   const wpt = (p, n) => `  <wpt lat="${round5(p[0])}" lon="${round5(p[1])}"><name>${xml(n)}</name></wpt>`;
+  const trk = (title, pts) => [
+    `  <trk><name>${xml(title)}</name><trkseg>`,
+    ...pts.map(p => `    <trkpt lat="${round5(p[0])}" lon="${round5(p[1])}"></trkpt>`),
+    '  </trkseg></trk>',
+  ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="Arrampicare nei Monti Martani" xmlns="http://www.topografix.com/GPX/1/1">',
-    `  <metadata><name>${xml(`Avvicinamento — ${name}`)}</name></metadata>`,
+    `  <metadata><name>${xml(`${withApproach ? 'Avvicinamento' : 'Discesa'} — ${name}`)}</name></metadata>`,
     ...(parking ? [wpt(parking, parkingName)] : []),
     ...(attacco ? [wpt(attacco, `Attacco — ${name}`)] : []),
-    `  <trk><name>${xml(`Avvicinamento — ${name}`)}</name><trkseg>`,
-    ...line.map(p => `    <trkpt lat="${round5(p[0])}" lon="${round5(p[1])}"></trkpt>`),
-    '  </trkseg></trk>',
+    ...(withApproach ? trk(`Avvicinamento — ${name}`, line) : []),
+    ...(descent.length > 1 ? trk(`Discesa — ${name}`, descent) : []),
     '</gpx>',
     '',
   ].join('\n');
@@ -136,22 +144,26 @@ export function mapyRouteUrl({ start, end, track = [], navigate = false }) {
  *   le coordinate del parcheggio, che non vanno spacciate per l'attacco.
  * - La distanza si mostra solo con il sentiero disegnato.
  * @param {{ gps?: {lat?: number, lng?: number}, parking?: {lat, lng, code, title} | null,
- *           track?: [number, number][], points?: {lat: number, lng: number}[] }} input
+ *           track?: [number, number][], points?: {lat: number, lng: number}[], descent?: [number, number][] }} input
  */
-export function approachInfo({ gps = {}, parking = null, track = [], points = [] }) {
+export function approachInfo({ gps = {}, parking = null, track = [], points = [], descent = [] }) {
   const attacco = typeof gps.lat === 'number' && typeof gps.lng === 'number' ? [gps.lat, gps.lng] : null;
   const park = parking ? [parking.lat, parking.lng] : null;
   const precise = !!attacco && !points.some(p => haversine(attacco, [p.lat, p.lng]) < 25);
   const hasTrack = track.length > 0;
   const line = hasTrack ? approachLine({ parking: park, track, attacco: precise ? attacco : null }) : [];
+  const hasDescent = descent.length > 1;
   return {
-    show: !!(attacco || park),
+    show: !!(attacco || park || hasDescent),
     attacco,
     precise,
     parking: park ? { at: park, code: parking.code, title: parking.title } : null,
     track,
     line,
     distance: hasTrack ? pathLength(line) : null,
+    // Sentiero di discesa (vie lunghe): dall'uscita della via in giù
+    descent: hasDescent ? descent : [],
+    descentDistance: hasDescent ? pathLength(descent) : null,
     // Mapy.com, percorso calcolato: serve sapere da dove partire e dove arrivare davvero
     mapyUrl: park && precise ? mapyRouteUrl({ start: park, end: attacco, track, navigate: true }) : null,
   };

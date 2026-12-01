@@ -90,5 +90,5 @@ export async function getApproach(route) {
   const d = route.data;
   const points = (await getCollection('punti')).map(p => ({ id: p.id, ...p.data }));
   const parking = d.parking ? points.find(p => p.id === d.parking) : null;
-  return approachInfo({ gps: d.gps, parking, track: d.approachTrack, points });
+  return approachInfo({ gps: d.gps, parking, track: d.approachTrack, points, descent: d.descentTrack || [] });
 }

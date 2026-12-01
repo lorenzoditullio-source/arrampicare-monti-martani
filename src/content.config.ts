@@ -169,6 +169,8 @@ const vie = defineCollection({
         gradeObbl: z.string().default(''),
         climbTime: z.string().default(''),
         descentTime: z.string().default(''),
+        // Sentiero di discesa disegnato sulla mappa ([lat, lng] dall'uscita della via in giù)
+        descentTrack: z.array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])).default([]),
         // Schizzo: una o più parti (per le vie lunghe) e il suo aspetto.
         // Se una parte non ha la linea disegnata, lo schizzo unisce le soste.
         sketchParts: z.array(parteSchizzo(image)).default([]),

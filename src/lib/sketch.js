@@ -269,10 +269,11 @@ function subpath(line, cum, s0, s1) {
 
 /**
  * La linea della via divisa per tiro: ogni sosta collegata a un tiro chiude il suo tratto.
- * `rest` sono i pezzi non assegnati a nessun tiro (prima della prima sosta collegata
- * quando non c'è l'attacco, oltre l'ultima sosta…).
+ * Il tratto oltre l'ultima sosta è il tiro successivo, se esiste e non ha una sua sosta
+ * (pitchCount = numero di tiri della via; es. l'ultimo tiro che esce in cima).
+ * `rest` sono i pezzi non assegnati a nessun tiro (prima dell'attacco, oltre l'ultimo tiro…).
  */
-export function pitchSegments(part) {
+export function pitchSegments(part, pitchCount = 0) {
   const line = climbingLine(part);
   if (line.length < 2) return { segments: [], rest: [] };
   const cum = cumulative(line);
@@ -293,7 +294,12 @@ export function pitchSegments(part) {
   if (segments.length === 0) rest.push(line.map(p => [p[0], p[1]]));
   else {
     if (start0 > 0.5) rest.push(subpath(line, cum, 0, start0));
-    if (total - prev > 0.5) rest.push(subpath(line, cum, prev, total));
+    if (total - prev > 0.5) {
+      const next = Math.max(...soste.map(s => s.p)) + 1;
+      const tail = subpath(line, cum, prev, total);
+      if (next < pitchCount && !soste.some(s => s.p === next)) segments.push({ pitchIndex: next, points: tail });
+      else rest.push(tail);
+    }
   }
   return { segments, rest };
 }

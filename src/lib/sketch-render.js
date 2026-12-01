@@ -72,7 +72,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   }
 
   // Via: divisa per tiro (colori per difficoltà e avanzamento) o tutta di un colore
-  const { segments, rest } = pitchSegments(part);
+  const { segments, rest } = pitchSegments(part, pitches.length);
   const all = [...rest.map(points => ({ points, color: style.color })), ...segments.map(s => ({ ...s, color: style.byGrade ? pitchColor(pitches[s.pitchIndex]?.grade) : style.color }))];
   if (hasPhoto) for (const s of all) out.push(`<path d="${smoothPath(s.points)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="${n1(W + 2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
   for (const s of all) {

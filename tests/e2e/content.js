@@ -41,6 +41,8 @@ export const cragWithRoutes = routes.find(r => r.data.type === 'falesia' && crag
 const parkOf = d => points.find(p => p.id === d.parking)?.data;
 export const approachOf = r => approachInfo({ gps: r.data.gps || {}, parking: parkOf(r.data), track: r.data.approachTrack || [], points: points.map(p => p.data) });
 export const routeWithMapy = routes.find(r => approachOf(r).mapyUrl);
+/** Una via lunga con il sentiero di discesa disegnato (se c'è) */
+export const routeWithDescent = routes.find(r => (r.data.descentTrack || []).length > 1);
 export const routeWithZone = routes.find(r => r.data.parking && approachOf(r).attacco && !approachOf(r).precise);
 
 export const guide = YAML.parse(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));

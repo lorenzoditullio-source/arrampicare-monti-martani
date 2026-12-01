@@ -27,6 +27,9 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   ingrandibile; spessore, tratteggio e colore della linea, dimensione del testo, dei pallini delle
   soste e dei simboli, tiri colorati per difficoltà; più
   parti per le vie lunghe; legenda e sviluppo calcolati da soli.
+- **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
+  per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
+  da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
@@ -119,7 +122,8 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
      coordinate `x` 0–240 e `y` 0–230: `photo` (foto di sfondo con `zoom` e spostamento `ox`/`oy`
      in %), `route` (linea della via, punti `[x, y]` dal basso), `lines` (varianti, discesa, via di
      fuga), `stations` (attacco, soste con `pitchIndex` = tiro che chiudono, calate con `rappel`),
-     `marks` (simboli) e `crux` (passi chiave); `sketchStyle` per l'aspetto della linea.
+     `marks` (simboli) e `crux` (passi chiave); `sketchStyle` per l'aspetto della linea;
+     `descentTrack` per il sentiero di discesa sulla mappa (punti `[lat, lng]`).
      Conviene usare l'editor
    - per le falesie: `season`, `altitude` e `cragRoutes`
 3. Per una foto: caricala in `src/assets/foto/` e scrivi

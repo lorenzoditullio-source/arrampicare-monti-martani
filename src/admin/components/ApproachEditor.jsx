@@ -1,5 +1,6 @@
 // Editor dell'avvicinamento di una via: parcheggio, sentiero disegnato sulla mappa,
-// punto di attacco (= coordinate gps della scheda), tempo e dislivello.
+// punto di attacco (= coordinate gps della scheda), tempo e dislivello; per le vie lunghe
+// anche il sentiero di discesa, dall'uscita della via in giù.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
 import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, Segmented, Select, TextInput } from './ui.jsx';
@@ -13,7 +14,25 @@ import { approachInfo, buildGpx, formatDistance, haversine, mapyGpxUrl, mapyRout
 const r5 = n => Math.round(n * 1e5) / 1e5;
 const pt = ll => [r5(ll.lat), r5(ll.lng)];
 const div = html => L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
-const vertexIcon = (n, selected) => div(`<div style="transform:translate(-50%,-50%);width:${selected ? 20 : 16}px;height:${selected ? 20 : 16}px;border-radius:99px;background:${selected ? '#ea580c' : '#fff'};border:3px solid #ea580c;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:grab" title="Punto ${n}"></div>`);
+const vertexIcon = (n, selected, color = '#ea580c') => div(`<div style="transform:translate(-50%,-50%);width:${selected ? 20 : 16}px;height:${selected ? 20 : 16}px;border-radius:99px;background:${selected ? color : '#fff'};border:3px solid ${color};box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:grab" title="Punto ${n}"></div>`);
+const DESCENT_COLOR = '#2563eb';
+
+/** Nuovo punto della discesa: dentro il tratto più vicino (25 px), altrimenti in fondo */
+function insertDescentPoint(map, descent, p) {
+  const c = map.latLngToContainerPoint(p);
+  let best = -1, bestD = 25;
+  for (let k = 0; k < descent.length - 1; k++) {
+    const a = map.latLngToContainerPoint(descent[k]), b = map.latLngToContainerPoint(descent[k + 1]);
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len2));
+    const d = Math.hypot(c.x - (a.x + t * dx), c.y - (a.y + t * dy));
+    if (d < bestD && t > 0.05 && t < 0.95) { bestD = d; best = k; }
+  }
+  const out = descent.slice();
+  if (best === -1) out.push(p);
+  else out.splice(best + 1, 0, p);
+  return out;
+}
 const attaccoIcon = precise => div(`<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;width:max-content;cursor:grab"><span style="background:${precise ? '#c2410c' : '#78716c'};color:#fff;font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap">🧗 Attacco${precise ? '' : ' (da segnare)'}</span><span style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid ${precise ? '#c2410c' : '#78716c'}"></span></div>`);
 const parkingIcon = code => div(`<div style="transform:translate(-50%,-50%);background:#1d4ed8;color:#fff;min-width:32px;height:32px;padding:0 4px;box-sizing:border-box;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)">${code}</div>`);
 
@@ -45,10 +64,12 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const parkings = store.punti.filter(p => p.data.kind === 'parcheggio');
   const points = store.punti.map(p => ({ lat: p.data.lat, lng: p.data.lng }));
   const center = store.guida?.data.mapCenter || { lat: 42.6075, lng: 12.6065, zoom: 14 };
+  const longRoute = d0.type === 'multipitch';
 
   const startState = () => ({
     parking: d0.parking || '',
     track: (d0.approachTrack || []).map(p => [p[0], p[1]]),
+    descent: (d0.descentTrack || []).map(p => [p[0], p[1]]),
     attacco: typeof d0.gps?.lat === 'number' && typeof d0.gps?.lng === 'number' ? [d0.gps.lat, d0.gps.lng] : null,
     time: d0.approachTime || '',
     gain: d0.approachGain || '',
@@ -88,13 +109,14 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     layerGroup.current = L.layerGroup().addTo(m);
     const s = live.current.st;
     const park = parkings.find(p => p.id === s.parking);
-    const all = [...s.track, ...(s.attacco ? [s.attacco] : []), ...(park ? [[park.data.lat, park.data.lng]] : [])];
+    const all = [...s.track, ...(s.descent || []), ...(s.attacco ? [s.attacco] : []), ...(park ? [[park.data.lat, park.data.lng]] : [])];
     if (all.length > 1) m.fitBounds(L.latLngBounds(all), { padding: [50, 50], maxZoom: 17 });
     else if (all.length === 1) m.setView(all[0], 16);
     else m.setView([center.lat, center.lng], center.zoom);
     m.on('click', e => {
       const { tool: t } = live.current;
       if (t === 'track') update(s2 => ({ track: insertPoint(m, s2, pt(e.latlng), parkAtOf(s2)) }));
+      else if (t === 'descent') update(s2 => ({ descent: insertDescentPoint(m, s2.descent || [], pt(e.latlng)) }));
       else update({ attacco: pt(e.latlng) });
       setSelected(null);
     });
@@ -128,11 +150,21 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       L.polyline(line, { color: '#fff', weight: 9, opacity: 0.95, interactive: false }).addTo(g);
       L.polyline(line, { color: '#ea580c', weight: 5, interactive: false }).addTo(g);
     }
+    const descent = st.descent || [];
+    if (descent.length > 1) {
+      L.polyline(descent, { color: '#fff', weight: 9, opacity: 0.95, interactive: false }).addTo(g);
+      L.polyline(descent, { color: DESCENT_COLOR, weight: 5, dashArray: '10 8', interactive: false }).addTo(g);
+    }
     if (parkAt) L.marker(parkAt, { icon: parkingIcon(park.data.code), interactive: false, keyboard: false }).addTo(g);
     st.track.forEach((p, i) => {
-      const mk = L.marker(p, { icon: vertexIcon(i + 1, selected === i), draggable: true, title: `Punto ${i + 1} del sentiero`, keyboard: true }).addTo(g);
-      mk.on('click', e => { L.DomEvent.stopPropagation(e); setSelected(i); });
+      const mk = L.marker(p, { icon: vertexIcon(i + 1, selected?.k === 'track' && selected.i === i), draggable: true, title: `Punto ${i + 1} del sentiero di accesso`, keyboard: true }).addTo(g);
+      mk.on('click', e => { L.DomEvent.stopPropagation(e); setSelected({ k: 'track', i }); });
       mk.on('dragend', e => { const ll = e.target.getLatLng(); update(s => ({ track: s.track.map((q, j) => (j === i ? pt(ll) : q)) })); });
+    });
+    descent.forEach((p, i) => {
+      const mk = L.marker(p, { icon: vertexIcon(i + 1, selected?.k === 'descent' && selected.i === i, DESCENT_COLOR), draggable: true, title: `Punto ${i + 1} del sentiero di discesa`, keyboard: true }).addTo(g);
+      mk.on('click', e => { L.DomEvent.stopPropagation(e); setSelected({ k: 'descent', i }); });
+      mk.on('dragend', e => { const ll = e.target.getLatLng(); update(s => ({ descent: s.descent.map((q, j) => (j === i ? pt(ll) : q)) })); });
     });
     if (st.attacco) {
       const mk = L.marker(st.attacco, { icon: attaccoIcon(info.precise), draggable: true, title: 'Attacco', zIndexOffset: 500 }).addTo(g);
@@ -147,15 +179,20 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const undo = () => {
     if (!history.length) return;
     const prev = history[history.length - 1];
-    setSt(s => ({ ...s, parking: prev.parking, track: prev.track, attacco: prev.attacco }));
+    setSt(s => ({ ...s, parking: prev.parking, track: prev.track, descent: prev.descent || [], attacco: prev.attacco }));
     setHistory(h => h.slice(0, -1));
     setSelected(null);
     setDirty(true);
   };
-  const removeSelected = () => { if (selected === null) return; update(s => ({ track: s.track.filter((_, j) => j !== selected) })); setSelected(null); };
+  const removeSelected = () => {
+    if (selected === null) return;
+    update(s => ({ [selected.k]: s[selected.k].filter((_, j) => j !== selected.i) }));
+    setSelected(null);
+  };
   const useMyPosition = () => locate((la, ln) => {
     const p = [r5(la), r5(ln)];
     if (tool === 'track') update(s => ({ track: s.track.concat([p]) }));
+    else if (tool === 'descent') update(s => ({ descent: (s.descent || []).concat([p]) }));
     else update({ attacco: p });
     map.current?.setView(p, Math.max(map.current.getZoom(), 16));
   });
@@ -165,6 +202,13 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       const raw = parseGpx(await file.text());
       let simple = simplifyTrack(raw, 8);
       if (simple.length > 150) simple = simplifyTrack(raw, 20);
+      // Con lo strumento «discesa» la traccia diventa il sentiero di discesa
+      if (tool === 'descent') {
+        update({ descent: simple });
+        map.current?.fitBounds(L.latLngBounds(simple), { padding: [50, 50], maxZoom: 17 });
+        setToast?.(`Discesa importata: ${raw.length} punti, semplificati a ${simple.length}`);
+        return;
+      }
       // Senza un attacco preciso, l'ultimo punto della traccia diventa l'attacco
       const takeEnd = !info.precise;
       const patch = takeEnd ? { track: simple.slice(0, -1), attacco: simple[simple.length - 1] } : { track: simple };
@@ -177,7 +221,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   }
 
   function downloadGpx() {
-    const text = buildGpx({ name: d0.name, parking: parkAt, parkingName: park ? `${park.data.code} — ${park.data.title}` : undefined, track: st.track, attacco: st.attacco });
+    const text = buildGpx({ name: d0.name, parking: parkAt, parkingName: park ? `${park.data.code} — ${park.data.title}` : undefined, track: st.track, attacco: st.attacco, descent: st.descent || [] });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
     a.download = `${entry.id}-avvicinamento.gpx`;
@@ -188,7 +232,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   async function doSave() {
     const gps = { ...(d0.gps || {}) };
     if (st.attacco) { gps.lat = st.attacco[0]; gps.lng = st.attacco[1]; }
-    const data = buildRouteData({ ...d0, gps, parking: st.parking || undefined, approachTrack: st.track, approachTime: st.time, approachGain: st.gain });
+    const data = buildRouteData({ ...d0, gps, parking: st.parking || undefined, approachTrack: st.track, descentTrack: st.descent || [], approachTime: st.time, approachGain: st.gain });
     const problems = validateRoute(data, store.settori.map(s => s.id), parkings.map(p => p.id));
     setErrors(problems);
     if (problems.length) return;
@@ -196,7 +240,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     try {
       await save({
         changes: [{ path: entry.path, text: stringifyYaml(data, entry.header) }],
-        message: `Avvicinamento aggiornato: ${data.name}`,
+        message: `${(st.descent || []).length > 1 ? 'Avvicinamento e discesa aggiornati' : 'Avvicinamento aggiornato'}: ${data.name}`,
         apply: s => ({ ...s, vie: s.vie.map(r => (r.id === entry.id ? { ...r, data } : r)) }),
       });
       clearDraft(draftKey);
@@ -210,11 +254,15 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
 
   const hint = tool === 'track'
     ? 'Tocca la mappa per aggiungere i punti del sentiero, dal parcheggio verso l\'attacco: la linea si collega da sola ai due estremi. Tocca vicino alla linea per aggiungere un punto in mezzo; trascina un punto per correggerlo.'
-    : 'Tocca la mappa nel punto esatto dell\'attacco della via, oppure trascina il segnaposto.';
+    : tool === 'descent'
+      ? 'Tocca la mappa per disegnare la discesa, dall\'uscita della via (in cima) fino alla base o al parcheggio: è la linea azzurra tratteggiata. Tocca vicino alla linea per aggiungere un punto in mezzo; trascina un punto per correggerlo.'
+      : 'Tocca la mappa nel punto esatto dell\'attacco della via, oppure trascina il segnaposto.';
+  const descentLen = (st.descent || []).length;
+  const descentDistance = descentLen > 1 ? formatDistance(st.descent.slice(1).reduce((m, p, i) => m + haversine(st.descent[i], p), 0)) : null;
   const distToParking = parkAt && st.attacco ? formatDistance(haversine(parkAt, st.attacco)) : null;
   const mapyUrl = parkAt && st.attacco ? mapyRouteUrl({ start: parkAt, end: st.attacco, track: st.track }) : null;
   // Traccia esatta: Mapy.cz importa il file GPX pubblicato sul sito (solo se non ci sono modifiche da salvare)
-  const published = st.track.length > 0 && JSON.stringify(st) === initial.current && config?.siteUrl;
+  const published = (st.track.length > 0 || descentLen > 1) && JSON.stringify(st) === initial.current && config?.siteUrl;
   const mapyTrackUrl = published ? mapyGpxUrl(`${config.siteUrl}gpx/${entry.id}.gpx`) : null;
 
   return (
@@ -222,7 +270,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <a href={`#/vie/${entry.id}`} class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />{d0.name}</a>
-          <h1 class="text-2xl font-extrabold tracking-tight">Avvicinamento sulla mappa</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight">{longRoute ? 'Avvicinamento e discesa sulla mappa' : 'Avvicinamento sulla mappa'}</h1>
         </div>
         <Button variant="primary" onClick={doSave} disabled={busy} class="hidden lg:inline-flex">{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
       </div>
@@ -230,7 +278,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       {savedDraft && (
         <DraftBanner
           draft={savedDraft}
-          onResume={() => { setSt(savedDraft.value); setSavedDraft(null); setDirty(true); }}
+          onResume={() => { setSt({ descent: [], ...savedDraft.value }); setSavedDraft(null); setDirty(true); }}
           onDiscard={() => { clearDraft(draftKey); setSavedDraft(null); }}
         />
       )}
@@ -238,10 +286,16 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_520px] min-w-0 flex flex-col gap-3">
           <div class="flex flex-wrap gap-2 items-center justify-between">
-            <Segmented label="Strumento" value={tool} onChange={v => { setTool(v); setSelected(null); }} options={[{ value: 'track', label: '〰 Disegna sentiero' }, { value: 'attacco', label: '🧗 Sposta attacco' }]} />
+            <Segmented label="Strumento" value={tool} onChange={v => { setTool(v); setSelected(null); }} options={[
+              { value: 'track', label: longRoute ? '〰 Sentiero di accesso' : '〰 Disegna sentiero' },
+              ...(longRoute ? [{ value: 'descent', label: '⤵ Sentiero di discesa' }] : []),
+              { value: 'attacco', label: '🧗 Sposta attacco' },
+            ]} />
             <div class="flex flex-wrap gap-2">
               <Button onClick={undo} disabled={!history.length}>↶ Annulla</Button>
-              <Button variant="danger" onClick={() => { update({ track: [] }); setSelected(null); }} disabled={!st.track.length}>Cancella sentiero</Button>
+              {tool === 'descent'
+                ? <Button variant="danger" onClick={() => { update({ descent: [] }); setSelected(null); }} disabled={!descentLen}>Cancella discesa</Button>
+                : <Button variant="danger" onClick={() => { update({ track: [] }); setSelected(null); }} disabled={!st.track.length}>Cancella sentiero</Button>}
             </div>
           </div>
           <p class="text-sm text-stone-700">{hint}</p>
@@ -254,11 +308,17 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
             </div>
           </div>
           <div class="flex flex-wrap gap-2 items-center">
-            <Button variant="blue" onClick={useMyPosition} disabled={geo.busy}><Icon d={icons.locate} size={16} />{geo.busy ? 'Cerco…' : tool === 'track' ? 'Aggiungi la mia posizione' : 'Attacco qui dove sono'}</Button>
-            {selected !== null && <Button variant="danger" onClick={removeSelected}>Elimina il punto {selected + 1}</Button>}
+            <Button variant="blue" onClick={useMyPosition} disabled={geo.busy}><Icon d={icons.locate} size={16} />{geo.busy ? 'Cerco…' : tool === 'attacco' ? 'Attacco qui dove sono' : 'Aggiungi la mia posizione'}</Button>
+            {selected !== null && <Button variant="danger" onClick={removeSelected}>Elimina il punto {selected.i + 1} {selected.k === 'descent' ? 'della discesa' : 'del sentiero'}</Button>}
             {geo.error && <span role="alert" class="text-sm text-rose-800">{geo.error}</span>}
           </div>
           <p class="text-xs text-stone-500">Sul posto: con «Aggiungi la mia posizione» puoi segnare il sentiero camminando, un punto alla volta.</p>
+          {longRoute && (
+            <ul aria-label="Legenda della mappa" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
+              <li class="inline-flex items-center gap-1.5"><span class="w-5 h-1 rounded bg-orange-600" aria-hidden="true" />Sentiero di accesso</li>
+              <li class="inline-flex items-center gap-1.5"><span class="w-5 border-t-[3px] border-dashed border-blue-600" aria-hidden="true" />Sentiero di discesa</li>
+            </ul>
+          )}
         </div>
 
         <aside class="flex-[1_1_320px] max-w-md w-full flex flex-col gap-4">
@@ -281,12 +341,18 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
               <div class="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2"><div class="text-[10px] font-bold uppercase text-stone-500">Punti</div><div class="font-extrabold" data-track-count>{st.track.length}</div></div>
               <div class="bg-stone-50 border border-stone-200 rounded-xl px-3 py-2"><div class="text-[10px] font-bold uppercase text-stone-500">Distanza</div><div class="font-extrabold" data-track-distance>{st.track.length && line.length > 1 ? formatDistance(line.slice(1).reduce((m, p, i) => m + haversine(line[i], p), 0)) : '—'}</div></div>
             </div>
+            {longRoute && (
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2"><div class="text-[10px] font-bold uppercase text-blue-800">Punti discesa</div><div class="font-extrabold text-blue-950" data-descent-count>{descentLen}</div></div>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2"><div class="text-[10px] font-bold uppercase text-blue-800">Discesa</div><div class="font-extrabold text-blue-950" data-descent-distance>{descentDistance || '—'}</div></div>
+              </div>
+            )}
             <div class="grid grid-cols-2 gap-2">
               <Field label="Tempo" hint="Es. 15 min"><TextInput value={st.time} onInput={v => update({ time: v }, false)} /></Field>
               <Field label="Dislivello" hint="Facoltativo, es. +110 m"><TextInput value={st.gain} onInput={v => update({ gain: v }, false)} /></Field>
             </div>
             <label class="flex items-center justify-center gap-2 rounded-xl border border-dashed border-stone-400 px-3 py-3 text-sm font-bold text-stone-800 cursor-pointer hover:border-stone-600">
-              <Icon d={icons.upload} size={16} />Importa una traccia GPX registrata
+              <Icon d={icons.upload} size={16} />{tool === 'descent' ? 'Importa la discesa da un GPX' : 'Importa una traccia GPX registrata'}
               <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="sr-only" data-gpx-input onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) importGpx(f); }} />
             </label>
             <p class="text-xs text-stone-500 -mt-1">Es. registrata camminando con Mapy.cz: la traccia viene semplificata e la puoi ritoccare.</p>
@@ -301,7 +367,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
               {mapyUrl
                 ? <a href={mapyUrl} target="_blank" rel="noopener noreferrer" data-try-mapy class={`flex-1 text-center rounded-xl font-bold text-sm px-3 py-2.5 no-underline ${mapyTrackUrl ? 'bg-white border border-emerald-300 text-emerald-900' : 'bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold'}`}>Percorso calcolato da Mapy.cz</a>
                 : <span class="flex-1 text-xs text-emerald-900">Scegli il parcheggio e l'attacco per provare il percorso in Mapy.cz.</span>}
-              <Button onClick={downloadGpx} disabled={!st.track.length}>⬇ GPX</Button>
+              <Button onClick={downloadGpx} disabled={!st.track.length && descentLen < 2}>⬇ GPX</Button>
             </div>
             <p class="text-xs text-emerald-900">
               {st.track.length === 0

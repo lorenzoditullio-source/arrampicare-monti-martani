@@ -38,6 +38,8 @@ export function buildRouteData(d) {
   if (d.approachTime && d.approachTime.trim()) out.approachTime = d.approachTime.trim();
   if (d.approachGain && d.approachGain.trim()) out.approachGain = d.approachGain.trim();
   if (d.approachTrack && d.approachTrack.length) out.approachTrack = d.approachTrack.map(([la, ln]) => [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5]);
+  // Sentiero di discesa: solo per le vie lunghe, con almeno due punti
+  if (multi && d.descentTrack && d.descentTrack.length > 1) out.descentTrack = d.descentTrack.map(([la, ln]) => [Math.round(la * 1e5) / 1e5, Math.round(ln * 1e5) / 1e5]);
   const alerts = (d.alerts || []).filter(a => a && (a.text || '').trim());
   if (alerts.length) {
     out.alerts = alerts.map(a => {

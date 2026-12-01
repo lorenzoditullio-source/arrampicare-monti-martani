@@ -5,43 +5,56 @@ import { initSketchView } from './sketch-view.js';
 export function initRouteDetail() {
   const routeId = document.querySelector('[data-toggle-completed]')?.dataset.toggleCompleted;
   if (!routeId) return;
-  const pitches = [...document.querySelectorAll('details[data-pitch]')];
+  // Relazione a percorso: ogni tiro è una scheda; quella scelta si evidenzia sullo schizzo
+  const cards = [...document.querySelectorAll('[data-pitch]')];
+  let selected = -1;
 
-  // Sosta toccata nello schizzo → apre il tiro nella relazione
+  // Sosta toccata nello schizzo → sceglie il tiro e lo porta in vista
   const openPitch = i => {
-    const d = pitches[i];
-    if (!d) return;
-    d.open = true;
-    d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!cards[i]) return;
+    selected = i;
+    refresh();
+    cards[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  const sketch = initSketchView({ routeId, pitchCount: pitches.length, isOpen: i => !!pitches[i]?.open, openPitch });
+  const sketch = initSketchView({ routeId, pitchCount: cards.length, isOpen: i => i === selected, openPitch });
+  const progressText = document.querySelector('[data-pitch-progress]');
 
   function refresh() {
-    document.querySelectorAll('[data-pitch-toggle]').forEach(btn => {
-      const idx = Number(btn.dataset.pitchToggle);
-      const done = progress.isPitchDone(routeId, idx);
-      btn.setAttribute('aria-pressed', String(done));
-      btn.className = 'w-6 h-6 rounded-lg border flex items-center justify-center text-xs font-bold transition ' +
-        (done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-stone-300 text-transparent hover:border-emerald-500');
-      const details = btn.closest('details');
-      details?.classList.toggle('border-emerald-300', done);
-      details?.classList.toggle('bg-emerald-50/20', done);
-      details?.classList.toggle('border-stone-200', !done);
+    let done = 0;
+    cards.forEach((card, idx) => {
+      const isDone = progress.isPitchDone(routeId, idx);
+      if (isDone) done++;
+      const btn = card.querySelector('[data-pitch-toggle]');
+      btn?.setAttribute('aria-pressed', String(isDone));
+      if (btn) btn.className = 'w-8 h-8 shrink-0 rounded-lg border flex items-center justify-center text-sm font-bold transition ' +
+        (isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-stone-300 text-transparent hover:border-emerald-500');
+      card.classList.toggle('is-done', isDone);
+      card.classList.toggle('is-selected', idx === selected);
+      card.querySelector('[data-pitch-select]')?.setAttribute('aria-pressed', String(idx === selected));
+      const dot = document.querySelector(`[data-pitch-dot="${idx}"]`);
+      dot?.classList.toggle('is-done', isDone);
+      dot?.classList.toggle('is-selected', idx === selected);
     });
-    // Schizzo: tiri saliti, "sei qui", tiro aperto
+    if (progressText) progressText.textContent = `${done} di ${cards.length}`;
+    // Schizzo: tiri saliti, "sei qui", tiro scelto
     sketch.refresh();
   }
 
-  // Il pulsante ✓ è dentro <summary>: evita che apra/chiuda il tiro
-  document.querySelectorAll('[data-pitch-toggle]').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      progress.togglePitch(routeId, Number(btn.dataset.pitchToggle));
+  // Tocco sul titolo di un tiro: lo evidenzia sullo schizzo (di nuovo: lo toglie)
+  document.querySelectorAll('[data-pitch-select]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.pitchSelect);
+      selected = selected === i ? -1 : i;
+      refresh();
     });
   });
 
-  pitches.forEach(d => d.addEventListener('toggle', refresh));
+  document.querySelectorAll('[data-pitch-toggle]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      progress.togglePitch(routeId, Number(btn.dataset.pitchToggle));
+    });
+  });
   // Spunte cambiate qui, dallo schizzo a tutto schermo o da un'importazione
   document.addEventListener('progress-changed', refresh);
 
