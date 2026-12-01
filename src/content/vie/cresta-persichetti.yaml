@@ -18,19 +18,24 @@ climbTime: 45 min
 descentTime: 20 min a piedi
 gear: Cordino, eventuali protezioni veloci, casco
 gps:
-  lat: 42.6
-  lng: 12.6221
+  lat: 42.59987
+  lng: 12.6231
   note: Santuario Madonna dell’Ulivo
+parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-profilo.jpg
   caption: Profilo della Penna della Rocca (707 m) vista dalla pianura
 gallery:
   - src: ../../assets/foto/mappa-accesso-penna-rocca.jpg
     caption: Mappa di accesso alla Penna della Rocca dal Santuario Madonna dell'Ulivo
-parking: park-1
 summary: Risale integralmente la cresta ovest della Rocca fino alla vetta. Presenta brevi tratti di arrampicata e alcuni passaggi esposti.
 approach: Dalla strada pedonale che conduce al Santuario della Madonna dell'Ulivo si devia a sinistra seguendo una traccia segnalata con bolli rossi, superando un muretto a secco fino al filo di cresta.
 descent: Dalla vetta attraversare la Rocca e scendere nel canalone di destra seguendo tracce di sentiero fino alla base della falesia e poi al Santuario.
+approachTrack:
+  - - 42.60002
+    - 12.62232
+  - - 42.59999
+    - 12.62253
 svgPath:
   - x: 40
     y: 205
