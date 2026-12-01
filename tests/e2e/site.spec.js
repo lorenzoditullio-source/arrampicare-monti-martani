@@ -396,6 +396,31 @@ test('discesa: sentiero di discesa sulla mappa e nella relazione', async ({ page
   await expect(page.locator('[data-approach-gpx]')).toBeVisible();
 });
 
+test('scheda da stampare: tiri da spuntare, codice QR, mappa e pulsante di stampa', async ({ page }) => {
+  const r = routeWithPitches;
+  await page.goto(`via/${r.id}/`);
+  await expect(page.locator('[data-print-link]')).toHaveAttribute('href', new RegExp(`via/${r.id}/stampa/$`));
+  await page.click('[data-print-link]');
+  await expect(page).toHaveURL(new RegExp(`via/${r.id}/stampa/$`));
+  await expect(page.locator('.ps-title')).toHaveText(r.data.name);
+  await expect(page.locator('.ps-pitches li')).toHaveCount(r.data.pitches.length);
+  await expect(page.locator('.ps-qr-code svg')).toHaveCount(1);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  // Il pulsante si attiva quando la mappa è pronta (o dopo qualche secondo)
+  await expect(page.locator('html[data-print-ready="true"]')).toHaveCount(1, { timeout: 8000 });
+  await expect(page.locator('[data-print-now]')).toBeEnabled();
+  // In stampa la barra dei comandi sparisce
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.print-toolbar')).toBeHidden();
+  await expect(page.locator('[data-print-sheet]')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  // Falesia: elenco delle vie con le caselle da spuntare
+  if (cragWithRoutes) {
+    await page.goto(`via/${cragWithRoutes.id}/stampa/`);
+    await expect(page.locator('.ps-table tbody tr')).toHaveCount(cragWithRoutes.data.cragRoutes.length);
+  }
+});
+
 test('avvicinamento: coordinate non precise mostrate come zona indicativa', async ({ page }) => {
   test.skip(!routeWithZone, 'nessuna scheda con coordinate indicative');
   await page.goto(`via/${routeWithZone.id}/`);

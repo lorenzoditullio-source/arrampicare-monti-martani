@@ -152,6 +152,8 @@ girano anche lì, senza pubblicare nulla.
 - `/introduzione/` (ancore `#premessa`, `#storia`, …)
 - `/vie/` — elenco, filtrabile con `?settore=<id>` e `?q=<testo>`
 - `/via/<id>/` — scheda di una via
+- `/via/<id>/stampa/` — scheda da stampare (A4, si salva in PDF dal menu di stampa del browser;
+  non indicizzata da Google)
 - I vecchi link della versione 2.2 (`#/via/<id>`) vengono reindirizzati automaticamente.
 - Lo strumento per spostare i pin della mappa si attiva con `?calibra` sulla home: trascina i pin,
   copia le coordinate e incollale nei file in `src/content/punti/`.

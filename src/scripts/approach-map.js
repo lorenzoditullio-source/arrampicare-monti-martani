@@ -24,24 +24,12 @@ const meIcon = L.divIcon({
   iconAnchor: [8, 8],
 });
 
-export function initApproachMap() {
-  const el = document.querySelector('[data-approach-map]');
-  if (!el) return;
-  const data = JSON.parse(el.dataset.approachMap);
-  const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+/**
+ * Disegna sulla mappa parcheggio, sentiero di accesso, attacco (o zona) e sentiero di discesa.
+ * Restituisce i punti da inquadrare. Usata dalla scheda e dalla scheda da stampare.
+ */
+export function drawApproach(map, data) {
   const bounds = [];
-
-  // Mappa di base: sentieri o satellite
-  let tiles = null;
-  const layerBtns = [...document.querySelectorAll('[data-approach-layer]')];
-  const setLayer = key => {
-    if (tiles) tiles.remove();
-    tiles = L.tileLayer(LAYERS[key].url, LAYERS[key].options).addTo(map);
-    layerBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.approachLayer === key)));
-  };
-  layerBtns.forEach(b => b.addEventListener('click', () => setLayer(b.dataset.approachLayer)));
-  setLayer('topo');
-
   if (data.line.length > 1) {
     L.polyline(data.line, { color: '#ffffff', weight: 8, opacity: 0.95, lineCap: 'round', lineJoin: 'round' }).addTo(map);
     L.polyline(data.line, { color: '#ea580c', weight: 4.5, lineCap: 'round', lineJoin: 'round' }).addTo(map);
@@ -70,8 +58,32 @@ export function initApproachMap() {
     bounds.push(data.attacco);
   }
 
-  // Più spazio in alto per l'etichetta "Attacco" e i pulsanti
-  const fit = { paddingTopLeft: [36, 56], paddingBottomRight: [36, 36], maxZoom: 17 };
+  return bounds;
+}
+
+/** Inquadratura: più spazio in alto per l'etichetta "Attacco" e i pulsanti */
+export const APPROACH_FIT = { paddingTopLeft: [36, 56], paddingBottomRight: [36, 36], maxZoom: 17 };
+
+export function initApproachMap() {
+  const el = document.querySelector('[data-approach-map]');
+  if (!el) return;
+  const data = JSON.parse(el.dataset.approachMap);
+  const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+
+  // Mappa di base: sentieri o satellite
+  let tiles = null;
+  const layerBtns = [...document.querySelectorAll('[data-approach-layer]')];
+  const setLayer = key => {
+    if (tiles) tiles.remove();
+    tiles = L.tileLayer(LAYERS[key].url, LAYERS[key].options).addTo(map);
+    layerBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.approachLayer === key)));
+  };
+  layerBtns.forEach(b => b.addEventListener('click', () => setLayer(b.dataset.approachLayer)));
+  setLayer('topo');
+
+  const bounds = drawApproach(map, data);
+
+  const fit = APPROACH_FIT;
   if (bounds.length > 1) map.fitBounds(L.latLngBounds(bounds), fit);
   else map.setView(bounds[0], 16);
 

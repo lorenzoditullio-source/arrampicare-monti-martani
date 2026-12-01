@@ -22,8 +22,8 @@ export default defineConfig({
   // preact: usato solo dall'editor in /admin/
   integrations: [
     preact(),
-    // sitemap-index.xml per Google: tutte le pagine pubbliche, senza editor e 404
-    sitemap({ filter: page => !/\/(admin|404)\/?$/.test(new URL(page).pathname) && !new URL(page).pathname.includes('/admin/') }),
+    // sitemap-index.xml per Google: tutte le pagine pubbliche, senza editor, 404 e schede da stampare
+    sitemap({ filter: page => !/\/(admin|404|stampa)\/?$/.test(new URL(page).pathname) && !new URL(page).pathname.includes('/admin/') }),
     serviceWorker(),
   ],
 });
