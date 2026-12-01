@@ -49,44 +49,44 @@ approachTrack:
 sketchParts:
   - photo:
       src: ../../assets/foto/dsc00600.jpg
-      zoom: 2.11
-      ox: 55.5
-      oy: -27.14
+      zoom: 2.64
+      ox: 82
+      oy: -28.72
     route:
-      - - 57.6
-        - 169.6
+      - - 62
+        - 188
       - - 62.4
-        - 139.2
-      - - 68.4
-        - 132.4
-      - - 69.6
-        - 126
-      - - 64
-        - 119.2
-      - - 63.6
-        - 106
-      - - 65.6
-        - 99.6
-      - - 59.6
-        - 88.4
-      - - 57.6
-        - 70.4
-      - - 52.4
-        - 63.2
-      - - 54.8
-        - 45.2
+        - 178.8
+      - - 69.2
+        - 159.2
+      - - 72.4
+        - 154.8
+      - - 81.2
+        - 148.4
+      - - 84
+        - 138.4
+      - - 80
+        - 126.4
+      - - 77.6
+        - 98.4
+      - - 70.8
+        - 82.8
+      - - 66.4
+        - 61.6
+      - - 68.8
+        - 37.2
     stations:
-      - x: 53.2
-        y: 171.7
+      - x: 60.4
+        y: 188.8
         label: Attacco
         kind: attacco
-      - x: 64.4
-        y: 116
+      - x: 79
+        y: 101
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 58.8
-        y: 75.4
+      - x: 66
+        y: 62
         label: S2
         kind: sosta
         pitchIndex: 1
@@ -96,6 +96,8 @@ sketchStyle:
   color: "#f97316"
   byGrade: false
   labels: false
+  textSize: 2
+  dotSize: 1
 pitches:
   - num: L1
     grade: III
