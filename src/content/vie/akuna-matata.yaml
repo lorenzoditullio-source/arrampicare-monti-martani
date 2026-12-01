@@ -3,12 +3,12 @@
 ordine: 230
 type: multipitch
 sector: monte-eolo
-sectorLabel: 4.3.6 Monte Eolo — Penne di Sant’Andrea
-name: Akuna Matata (Itinerario 16)
+sectorLabel: Monte Eolo — Penne di Sant’Andrea
+name: Akuna Matata
 openers: Marco Principi e Francesco Novelli (2019)
 gradeMax: 6a+
-gradeObbl: 5a
-difficultyLevel: facile
+gradeObbl: 5c
+difficultyLevel: medio
 length: 135 m
 pitchesCount: 5
 protectionType: Fix (L3 distanziati, integrabili) (S1)
