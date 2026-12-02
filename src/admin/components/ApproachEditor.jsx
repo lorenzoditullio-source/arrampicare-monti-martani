@@ -110,9 +110,9 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     const s = live.current.st;
     const park = parkings.find(p => p.id === s.parking);
     const all = [...s.track, ...(s.descent || []), ...(s.attacco ? [s.attacco] : []), ...(park ? [[park.data.lat, park.data.lng]] : [])];
-    if (all.length > 1) m.fitBounds(L.latLngBounds(all), { padding: [50, 50], maxZoom: 17 });
-    else if (all.length === 1) m.setView(all[0], 16);
-    else m.setView([center.lat, center.lng], center.zoom);
+    if (all.length > 1) m.fitBounds(L.latLngBounds(all), { padding: [50, 50], maxZoom: 17, animate: false });
+    else if (all.length === 1) m.setView(all[0], 16, { animate: false });
+    else m.setView([center.lat, center.lng], center.zoom, { animate: false });
     m.on('click', e => {
       const { tool: t } = live.current;
       if (t === 'track') update(s2 => ({ track: insertPoint(m, s2, pt(e.latlng), parkAtOf(s2)) }));
@@ -121,7 +121,8 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       setSelected(null);
     });
     setTimeout(() => m.invalidateSize(), 50);
-    return () => { m.remove(); map.current = null; };
+    // stop(): un'animazione di zoom ancora in corso non deve girare su una mappa già tolta
+    return () => { m.stop(); m.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
@@ -194,7 +195,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     if (tool === 'track') update(s => ({ track: s.track.concat([p]) }));
     else if (tool === 'descent') update(s => ({ descent: (s.descent || []).concat([p]) }));
     else update({ attacco: p });
-    map.current?.setView(p, Math.max(map.current.getZoom(), 16));
+    map.current?.setView(p, Math.max(map.current.getZoom(), 16), { animate: false });
   });
 
   async function importGpx(file) {
@@ -205,7 +206,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       // Con lo strumento «discesa» la traccia diventa il sentiero di discesa
       if (tool === 'descent') {
         update({ descent: simple });
-        map.current?.fitBounds(L.latLngBounds(simple), { padding: [50, 50], maxZoom: 17 });
+        map.current?.fitBounds(L.latLngBounds(simple), { padding: [50, 50], maxZoom: 17, animate: false });
         setToast?.(`Discesa importata: ${raw.length} punti, semplificati a ${simple.length}`);
         return;
       }
@@ -213,7 +214,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       const takeEnd = !info.precise;
       const patch = takeEnd ? { track: simple.slice(0, -1), attacco: simple[simple.length - 1] } : { track: simple };
       update(patch);
-      map.current?.fitBounds(L.latLngBounds([...simple, ...(parkAt ? [parkAt] : [])]), { padding: [50, 50], maxZoom: 17 });
+      map.current?.fitBounds(L.latLngBounds([...simple, ...(parkAt ? [parkAt] : [])]), { padding: [50, 50], maxZoom: 17, animate: false });
       setToast?.(`Traccia importata: ${raw.length} punti, semplificati a ${simple.length}${takeEnd ? '. L\'ultimo punto è ora l\'attacco' : ''}`);
     } catch (e) {
       setErrors([e.message || String(e)]);

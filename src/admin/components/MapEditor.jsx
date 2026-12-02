@@ -60,7 +60,7 @@ export function MapEditor({ store, save, setDirty }) {
     });
     if (points.length > 1) map.current.fitBounds(L.latLngBounds(points.map(p => [p.data.lat, p.data.lng])), { padding: [40, 40], maxZoom: c.zoom });
     setTimeout(() => map.current && map.current.invalidateSize(), 60);
-    return () => { map.current.remove(); map.current = null; markers.current.clear(); };
+    return () => { map.current.stop(); map.current.remove(); map.current = null; markers.current.clear(); };
   }, []);
 
   useEffect(() => {

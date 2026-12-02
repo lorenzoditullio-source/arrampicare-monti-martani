@@ -44,7 +44,7 @@ export function GpsPickerDialog({ lat, lng, center, onPick, onClose }) {
       setPos(p);
     });
     setTimeout(() => map.current && map.current.invalidateSize(), 50);
-    return () => { map.current.remove(); map.current = null; };
+    return () => { map.current.stop(); map.current.remove(); map.current = null; };
   }, []);
 
   const useMine = () => locate((la, ln) => {

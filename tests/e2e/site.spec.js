@@ -456,16 +456,41 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', asy
   }
 });
 
+test('intestazione: condividi la guida con un amico (link della home con la campagna)', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__shared = [];
+    navigator.share = data => { window.__shared.push(data); return Promise.resolve(); };
+  });
+  await page.goto(`via/${routeWithPitches.id}/`);
+  const btn = page.locator('header [data-share-guide]');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveAttribute('aria-label', 'Condividi la guida con un amico');
+  await btn.click();
+  const shared = await page.evaluate(() => window.__shared);
+  expect(shared).toHaveLength(1);
+  const u = new URL(shared[0].url);
+  // la guida intera, non la scheda aperta
+  expect(u.pathname).toBe(new URL(page.url()).pathname.replace(/via\/.*$/, ''));
+  expect(u.searchParams.get('utm_campaign')).toBe('passaparola');
+  expect(u.searchParams.get('utm_source')).toBe('amico');
+  expect(shared[0].text).toContain('Monti Martani');
+  // senza condivisione del telefono il link si copia
+  await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await btn.click();
+  await expect(page.getByText('Link copiato negli appunti!')).toBeVisible();
+});
+
 test('contatore visite: icona con il numero in fondo alla pagina e nella scheda', async ({ page, context }) => {
   test.skip(!guide.goatcounter, 'statistiche GoatCounter non configurate');
   const r = routeWithPitches;
-  const asked = [], ends = [];
+  const asked = [], ends = [], starts = [];
   // Risposte come quelle di GoatCounter (numeri con il separatore scelto nelle sue impostazioni)
   await context.route(/goatcounter\.com\/counter\//, route => {
     const u = new URL(route.request().url());
     const path = decodeURIComponent(u.pathname);
     asked.push(path);
     ends.push(u.searchParams.get('end'));
+    starts.push(u.searchParams.get('start'));
     const count = path.endsWith('/TOTAL.json') ? '1\u202f234' : '234';
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ count_unique: count, count }) });
   });
@@ -483,6 +508,8 @@ test('contatore visite: icona con il numero in fondo alla pagina e nella scheda'
   // Con la data di fine (dopo oggi) il numero non resta fermo nella memoria di GoatCounter
   const today = new Date().toISOString().slice(0, 10);
   for (const end of ends) expect(end > today, `end=${end}`).toBe(true);
+  // inizio a novembre 2026 (prima del conteggio), che cambia ogni ora: numero fresco
+  for (const start of starts) expect(start).toMatch(/^2026-11-(0[1-9]|1\d|2[0-4])$/);
   // Senza la spunta su GoatCounter (risposta 403) l'icona resta nascosta
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await context.route(/goatcounter\.com\/counter\//, route => route.fulfill({ status: 403, body: 'Need to enable the setting' }));
