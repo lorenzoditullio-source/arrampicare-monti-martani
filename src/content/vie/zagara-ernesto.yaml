@@ -43,26 +43,40 @@ approachTrack:
   - - 42.60021
     - 12.6264
 sketchParts:
-  - stations:
-      - x: 120
-        y: 205
+  - photo:
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 2.44
+      ox: -47.24
+      oy: -44.26
+    stations:
+      - x: 115.6
+        y: 166.4
         label: Attacco
         kind: attacco
-      - x: 165
-        y: 165
+      - x: 130.3
+        y: 136.7
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 175
-        y: 105
+      - x: 137
+        y: 101.1
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 170
-        y: 45
+      - x: 142.3
+        y: 63.8
         label: S3
         kind: sosta
         pitchIndex: 2
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
+  markSize: 1
 pitches:
   - num: L1
     grade: 5c+
