@@ -18,8 +18,8 @@ climbTime: 2h 15m
 descentTime: 30 min
 gear: "NDA (friend fino al #2, cordini), 10 rinvii"
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.60049
+  lng: 12.62846
 parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
@@ -27,6 +27,37 @@ photo:
 summary: Bellissima via dedicata a Giulio, Elia e Anita. Condivide L1 con la Austeri per poi salire autonomamente a destra su un secondo tiro di roccia fantastica.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco sopra la targa Austeri o poco a destra.
 descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto (5 m sotto l'ultima sosta) e rientro per sentiero.
+approachTrack:
+  - - 42.60004
+    - 12.62236
+  - - 42.59935
+    - 12.62506
+  - - 42.59938
+    - 12.6259
+  - - 42.59943
+    - 12.6263
+  - - 42.59957
+    - 12.62634
+  - - 42.59976
+    - 12.62642
+  - - 42.59972
+    - 12.6268
+  - - 42.5996
+    - 12.62781
+  - - 42.59969
+    - 12.62799
+  - - 42.59986
+    - 12.62783
+  - - 42.59999
+    - 12.62797
+  - - 42.60016
+    - 12.6279
+  - - 42.60033
+    - 12.62812
+  - - 42.6004
+    - 12.62828
+  - - 42.60044
+    - 12.62845
 sketchParts:
   - stations:
       - x: 115
