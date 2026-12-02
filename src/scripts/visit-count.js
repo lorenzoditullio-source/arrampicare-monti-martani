@@ -4,14 +4,19 @@
 // visite l'icona resta nascosta.
 
 /**
- * Indirizzo del numero: «visite fino a dopodomani» (end, giorno escluso). GoatCounter tiene in
- * memoria ogni risposta per ore, e senza data la stessa copia può restare ferma a lungo; con la
- * data l'indirizzo cambia ogni giorno, così il numero è sempre di giornata. Dopodomani e non
- * domani: GoatCounter conta i giorni con il suo fuso orario, che può essere avanti rispetto a UTC.
+ * Indirizzo del numero: «visite dal giorno X fino a dopodomani». GoatCounter tiene in memoria
+ * ogni risposta per ore, e lo stesso indirizzo resta fermo a lungo. Il conteggio è iniziato il
+ * 2 dicembre 2026, quindi qualsiasi inizio a novembre dà lo stesso totale: cambiando giorno di
+ * inizio ogni ora (1–24 novembre) l'indirizzo cambia ogni ora e il numero resta indietro al
+ * massimo di un'ora circa. La fine è dopodomani e non domani perché GoatCounter conta i giorni
+ * con il suo fuso orario, che può essere avanti rispetto a UTC.
  */
+export const COUNT_FROM = '2026-11';
 export function visitsUrl(endpoint, now = Date.now()) {
+  const d = new Date(now);
+  const start = `${COUNT_FROM}-${String(d.getUTCHours() + 1).padStart(2, '0')}`;
   const end = new Date(now + 2 * 864e5).toISOString().slice(0, 10);
-  return `${endpoint}${endpoint.includes('?') ? '&' : '?'}end=${end}`;
+  return `${endpoint}${endpoint.includes('?') ? '&' : '?'}start=${start}&end=${end}`;
 }
 
 export function initVisitCounts(root = document) {

@@ -447,8 +447,9 @@ test('schizzo: foto intera nella cornice e spostata fino al bordo destro', async
   const canvas = page.locator('[data-sketch-canvas]');
   const img = canvas.locator('img').first();
   await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
-  // Margine: 2 px o l'1,5 % (lo zoom si salva con due decimali)
-  const near = (a, b) => Math.abs(a - b) <= Math.max(2, Math.max(a, b) * 0.015);
+  // Margine: 2 px o il 2,5 % (lo zoom si salva con due decimali, arrotondato per difetto: con una
+  // foto verticale lo zoom è circa 0,5 e un centesimo in meno vale quasi il 2 %)
+  const near = (a, b) => Math.abs(a - b) <= Math.max(2, Math.max(a, b) * 0.025);
   // Foto e cornice misurate insieme (la pagina può scorrere tra un passo e l'altro)
   const boxes = async () => { await canvas.scrollIntoViewIfNeeded(); return [await canvas.boundingBox(), await img.boundingBox()]; };
   // «Foto intera»: tutta la foto dentro la cornice, che tocca su due lati

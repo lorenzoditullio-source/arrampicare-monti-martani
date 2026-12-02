@@ -108,8 +108,9 @@ function legacyCopy(text) {
   return ok;
 }
 
-function share(title, text) {
-  const shareUrl = location.href.split('#')[0];
+function share(title, text, url) {
+  // url: link fisso (la guida intera dall'intestazione), altrimenti la pagina aperta
+  const shareUrl = url || location.href.split('#')[0];
   if (navigator.share) {
     navigator.share({ title, text, url: shareUrl }).catch(() => { /* annullata */ });
   } else {
@@ -155,7 +156,7 @@ document.addEventListener('click', e => {
   }
   const shareBtn = t.closest('[data-share]');
   if (shareBtn) {
-    share(shareBtn.dataset.shareTitle || document.title, shareBtn.dataset.shareText || document.title);
+    share(shareBtn.dataset.shareTitle || document.title, shareBtn.dataset.shareText || document.title, shareBtn.dataset.shareUrl);
     return;
   }
   const completeBtn = t.closest('[data-toggle-completed]');
