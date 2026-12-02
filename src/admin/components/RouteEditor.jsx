@@ -53,12 +53,13 @@ export function routePhotoNames(d) {
 
 /** Una parte dello schizzo disegnata come nella guida (stesso SVG) */
 export function SketchPreview({ gh, data, part: k = 0, class: cls = '' }) {
+  const [aspect, setAspect] = useState(undefined);
   const part = sketchParts(data)[k];
   if (!part) return <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230" />;
   const svg = renderSketchSvg({ part, pitches: data.pitches || [], style: sketchStyleOf(data), hasPhoto: !!part.photo, className: 'absolute inset-0 w-full h-full' });
   return (
     <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230">
-      {part.photo && <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo)} />}
+      {part.photo && <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={setAspect} />}
       <div class="absolute inset-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );

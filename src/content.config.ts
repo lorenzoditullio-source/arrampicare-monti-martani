@@ -78,7 +78,8 @@ const cy = z.number().min(-460).max(690);
 const punto = z.tuple([cx, cy]);
 const fotoSchizzo = (image: () => z.ZodTypeAny) => z.object({
   src: image(),
-  zoom: z.number().min(1).max(6).default(1),
+  // 1 = la foto riempie la cornice; meno di 1 = foto intera con bande ai lati
+  zoom: z.number().min(0.1).max(6).default(1),
   // spostamento in % della cornice (nuovo) oppure "punto fermo" in % (schede precedenti)
   ox: z.number().min(-250).max(250).optional(),
   oy: z.number().min(-250).max(250).optional(),

@@ -12,7 +12,7 @@ import { validateRoute } from '../lib/validate.js';
 import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import {
-  SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, reframePart, nearestOnLine,
+  SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
   simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale,
   markScale, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
 } from '../../lib/sketch.js';
@@ -77,6 +77,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [status, setStatus] = useState('');
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
+  // Proporzioni vere delle foto (larghezza / altezza), lette quando l'immagine si carica
+  const [aspects, setAspects] = useState({});
   const area = useRef(null);
   const gesture = useRef(null);
 
@@ -335,16 +337,20 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
   // --- Foto: spostamento e zoom --------------------------------------------------------------
   const frame = part.photo ? photoFrame(part.photo) : null;
+  const aspectOf = ph => (ph ? aspects[photoName(ph.src)] : undefined);
+  const aspect = aspectOf(part.photo);
+  const minZoom = minPhotoZoom(aspect);
+  const noteAspect = name => a => setAspects(m => (Math.abs((m[name] || 0) - a) < 1e-6 ? m : { ...m, [name]: a }));
   /** Nuova inquadratura; con «il disegno segue la foto» il disegno resta agganciato alla parete */
   function framed(start, f) {
-    const c = clampFrame(f);
+    const c = clampFrame(f, aspectOf(start.photo));
     const photo = { src: start.photo.src, zoom: c.z, ox: c.ox, oy: c.oy };
     const p = follow ? reframePart(start, start.photo, photo) : start;
     return { ...p, photo };
   }
   function zoomTo(z) {
     if (!frame) return;
-    const nz = Math.min(6, Math.max(1, z));
+    const nz = Math.min(6, Math.max(minZoom, z));
     commit(withPart(sk, pi, framed(part, { z: nz, ox: (frame.ox * nz) / frame.z, oy: (frame.oy * nz) / frame.z })));
   }
   // Rotella del mouse: zoom continuo, una sola voce in «Annulla»
@@ -355,7 +361,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     clearTimeout(w.timer);
     w.timer = setTimeout(() => { setHistory(h => h.concat([w.state]).slice(-60)); setDirty(true); wheelStart.current = null; }, 500);
     const f = photoFrame(part.photo);
-    const z = Math.min(6, Math.max(1, f.z * Math.exp(-e.deltaY * 0.0015)));
+    const z = Math.min(6, Math.max(minZoom, f.z * Math.exp(-e.deltaY * 0.0015)));
     setSk(withPart(sk, pi, framed(part, { z, ox: (f.ox * z) / f.z, oy: (f.oy * z) / f.z })));
   }
 
@@ -604,7 +610,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     rappel: `Tocca il punto della sosta di calata D${nextD} (anche fuori dalla linea di salita).`,
     mark: `Tocca lo schizzo per mettere il simbolo «${MARK_TYPES[markType]}».`,
     crux: 'Scrivi il grado (facoltativo) e tocca il punto del passo chiave.',
-    frame: 'Trascina la foto per spostarla; + e − per lo zoom.',
+    frame: 'Trascina la foto per spostarla (anche fino ai bordi); + e − per lo zoom. «Foto intera» la mostra tutta.',
   };
   const anchors = part.stations.map((s, i) => ({ s, i })).filter(o => o.s.kind !== 'calata');
   const loose = anchors.filter(o => !isGlued(part, o.s));
@@ -708,8 +714,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             {tool === 'frame' && frame && (
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-1 text-sm font-bold text-stone-700">Zoom
-                  <button type="button" aria-label="Rimpicciolisci la foto" onClick={() => zoomTo(frame.z / 1.25)} disabled={frame.z <= 1} class="w-10 h-10 rounded-lg border border-stone-300 bg-white text-lg font-extrabold disabled:opacity-40">−</button>
-                  <input type="range" min="1" max="6" step="0.05" value={frame.z} aria-label="Zoom della foto"
+                  <button type="button" aria-label="Rimpicciolisci la foto" onClick={() => zoomTo(frame.z / 1.25)} disabled={frame.z <= minZoom + 0.005} class="w-10 h-10 rounded-lg border border-stone-300 bg-white text-lg font-extrabold disabled:opacity-40">−</button>
+                  <input type="range" min={Math.floor(minZoom * 100) / 100} max="6" step="0.01" value={frame.z} aria-label="Zoom della foto"
                     onPointerDown={() => { sliderStart.current = sk; }}
                     onInput={e => { const base = sliderStart.current || sk; const bp = base.parts[pi]; const bf = photoFrame(bp.photo); const z = Number(e.currentTarget.value); setSk(withPart(base, pi, framed(bp, { z, ox: (bf.ox * z) / bf.z, oy: (bf.oy * z) / bf.z }))); }}
                     onChange={() => { if (sliderStart.current) { const s0 = sliderStart.current; setHistory(h => h.concat([s0]).slice(-60)); setDirty(true); sliderStart.current = null; } }}
@@ -721,7 +727,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                   class={`min-h-[40px] px-3 rounded-xl border text-sm font-bold ${follow ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-amber-600 bg-amber-50 text-amber-900'}`}>
                   {follow ? '🔗 Il disegno segue la foto' : '📌 Allinea la foto sotto il disegno'}
                 </button>
-                <Button onClick={() => commit(withPart(sk, pi, framed(part, { z: 1, ox: 0, oy: 0 })), 'Foto intera nella cornice')}>Adatta</Button>
+                <Button onClick={() => commit(withPart(sk, pi, framed(part, { z: minZoom, ox: 0, oy: 0 })), 'Foto intera nella cornice')} title="Tutta la foto nella cornice, con bande scure se le proporzioni sono diverse">Foto intera</Button>
+                <Button onClick={() => commit(withPart(sk, pi, framed(part, { z: 1, ox: 0, oy: 0 })), 'Foto che riempie la cornice')} title="La foto riempie tutta la cornice: i lati in più restano fuori, si vedono spostandola">Riempi la cornice</Button>
               </div>
             )}
             <p class="text-[13px] text-stone-600">{hints[tool]}</p>
@@ -771,7 +778,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
           <div ref={area} data-sketch-canvas class="relative w-full rounded-2xl overflow-hidden border border-stone-700 bg-stone-800 select-none" style="aspect-ratio: 240 / 230">
             {part.photo && (
               <span class="absolute inset-0 overflow-hidden pointer-events-none">
-                <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo)} />
+                <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={noteAspect(photoName(part.photo.src))} />
               </span>
             )}
             <div class="absolute inset-0 pointer-events-none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
