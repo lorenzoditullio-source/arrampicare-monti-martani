@@ -16,8 +16,8 @@ season: Primavera - Autunno
 altitude: 400 m s.l.m.
 gear: Corda singola, 10-12 rinvii
 gps:
-  lat: 42.6
-  lng: 12.6221
+  lat: 42.60077
+  lng: 12.62582
   note: Santuario Madonna dell’Ulivo
 parking: park-1
 photo:
@@ -26,6 +26,29 @@ photo:
 summary: Falesia situata sotto la rocca diruta che domina la conca ternana, riattrezzata in ottica sportiva con ottima chiodatura a fix inox.
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto e seguire il ghiaione verso sinistra fino alla base (15 min).
 descent: Calata sportiva in moulinette dagli anelli di sosta.
+approachTrack:
+  - - 42.60001
+    - 12.62246
+  - - 42.59959
+    - 12.62403
+  - - 42.59926
+    - 12.62549
+  - - 42.59946
+    - 12.62603
+  - - 42.59942
+    - 12.62633
+  - - 42.59985
+    - 12.62621
+  - - 42.60013
+    - 12.62626
+  - - 42.60033
+    - 12.62639
+  - - 42.60048
+    - 12.62627
+  - - 42.60065
+    - 12.62612
+  - - 42.6008
+    - 12.62605
 cragRoutes:
   - name: Cactus
     grade: 6a
