@@ -95,23 +95,6 @@ const mapData = {
       <button type="button" data-install-banner-close aria-label="Non mostrare più" class="shrink-0 w-8 h-8 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 text-sm font-bold">✕</button>
     </aside>
 
-    {recentAlerts.length > 0 && (
-      <section aria-labelledby="avvisi-title" class="px-4 pt-6">
-        <h2 id="avvisi-title" class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>
-        <div class="flex flex-col gap-2">
-          {recentAlerts.map(a => (
-            <a href={url(`via/${a.route.id}/`)} data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start no-underline hover:opacity-90', ALERT_LEVELS[a.level].box]}>
-              <span aria-hidden="true" class="text-base leading-none mt-0.5">{ALERT_LEVELS[a.level].icon}</span>
-              <span>
-                <span class="block text-[11px] font-extrabold uppercase tracking-wide">{a.route.data.name} · {formatDate(a.date)}</span>
-                <span class="block leading-relaxed">{a.text}</span>
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 px-4 pt-6">
       <div class="lg:col-span-5 space-y-6">
         <section>
@@ -192,6 +175,24 @@ const mapData = {
         </ul>
       </section>
     </div>
+
+    {/* Avvisi sulle condizioni: in fondo alla home, dopo introduzione, aree e mappa */}
+    {recentAlerts.length > 0 && (
+      <section aria-labelledby="avvisi-title" class="px-4 pt-6">
+        <h2 id="avvisi-title" class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>
+        <div class="flex flex-col gap-2">
+          {recentAlerts.map(a => (
+            <a href={url(`via/${a.route.id}/`)} data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start no-underline hover:opacity-90', ALERT_LEVELS[a.level].box]}>
+              <span aria-hidden="true" class="text-base leading-none mt-0.5">{ALERT_LEVELS[a.level].icon}</span>
+              <span>
+                <span class="block text-[11px] font-extrabold uppercase tracking-wide">{a.route.data.name} · {formatDate(a.date)}</span>
+                <span class="block leading-relaxed">{a.text}</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
   </div>
 </Base>
 
