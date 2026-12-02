@@ -13,10 +13,10 @@ import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
-  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale,
+  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale, sizeValue,
   markScale, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
 } from '../../lib/sketch.js';
-import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../lib/sketch-render.js';
+import { renderSketchSvg, legendItems, markSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
@@ -35,10 +35,90 @@ const TOOLS = [
   { key: 'frame', label: 'Sposta foto', glyph: '✋' },
 ];
 const WIDTH_PX = [2, 3, 5, 7, 10];
-const TEXT_PX = [11, 13, 15, 18, 22];
-const DOT_PX = [8, 11, 14, 18, 22];
-const SIZE_NAMES = ['molto piccolo', 'piccolo', 'normale', 'grande', 'molto grande'];
-const MARK_PREVIEW = [0.55, 0.75, 1, 1.25, 1.55];
+// Misure di testo, pallini e simboli: da -1 (minima) a 5, 3 = normale
+const SIZES = [-1, 0, 1, 2, 3, 4, 5];
+const TEXT_PX = { '-1': 8, 0: 9.5, 1: 11, 2: 13, 3: 15, 4: 18, 5: 22 };
+const DOT_PX = { '-1': 5, 0: 6.5, 1: 8, 2: 11, 3: 14, 4: 18, 5: 22 };
+const SIZE_NAMES = { '-1': 'minimo', 0: 'piccolissimo', 1: 'molto piccolo', 2: 'piccolo', 3: 'normale', 4: 'grande', 5: 'molto grande' };
+const MARK_PREVIEW = { '-1': 0.3, 0: 0.4, 1: 0.55, 2: 0.75, 3: 1, 4: 1.25, 5: 1.55 };
+// «Come si usa»: i passi di ogni strumento (sotto i pulsanti degli strumenti)
+const TOOL_HELP = {
+  select: {
+    steps: [
+      'Tocca un elemento per selezionarlo: sosta, simbolo, passo chiave, linea o etichetta.',
+      'Trascinalo per spostarlo. Per eliminarlo tienilo premuto, oppure premi «Elimina».',
+      'Linea selezionata: trascina i quadratini per spostare i punti, un cerchietto per aggiungerne uno; «Allunga la linea» la continua da un\'estremità.',
+      'Sosta o etichetta selezionata: scegli il lato dell\'etichetta con le frecce, oppure trascina l\'etichetta dove vuoi. «Auto» la rimette dove c\'è posto.',
+    ],
+    tip: 'Sul computer: frecce della tastiera per spostare di un punto (con Maiusc di cinque), Canc per eliminare, Esc per deselezionare.',
+  },
+  draw: {
+    steps: [
+      'Scegli il tipo di linea: Via, Variante, Discesa o Via di fuga.',
+      'Trascina il dito (o il mouse) lungo la parete, dal basso verso l\'alto: la linea si ammorbidisce da sola.',
+      'Un nuovo disegno della «Via» sostituisce quello di prima; varianti, discese e vie di fuga invece si aggiungono.',
+    ],
+    tip: 'Per correggere non serve ridisegnare: passa a «Seleziona» e sposta i punti della linea.',
+  },
+  station: {
+    steps: [
+      'Scegli «Sosta + tiro», oppure «Attacco» per il punto di partenza.',
+      'Tocca dove finisce il tiro: nasce la sosta, collegata al tiro della relazione con lo stesso numero (se il tiro non c\'è ancora, viene creato).',
+      'Vicino alla linea la sosta si aggancia: la linea passa esattamente dal pallino e lo segue quando lo sposti.',
+    ],
+    tip: 'Grado, lunghezza e protezioni del tiro si scrivono nell\'elenco «Tiri e soste», qui accanto.',
+  },
+  rappel: {
+    steps: [
+      'Tocca il punto della sosta di calata, anche fuori dalla linea di salita.',
+      'Nell\'elenco «Calate» scrivi la lunghezza della doppia e com\'è attrezzata la sosta.',
+    ],
+    tip: 'Le calate si numerano da sole (D1, D2…) e compaiono nella legenda e nella discesa della scheda.',
+  },
+  mark: {
+    steps: [
+      'Scegli il simbolo: fix, chiodo, clessidra, tetto, cengia…',
+      'Tocca lo schizzo dove vuoi metterlo: puoi metterne quanti vuoi.',
+      'Per spostarlo, cambiarlo o eliminarlo passa a «Seleziona».',
+    ],
+    tip: 'La grandezza di tutti i simboli si cambia in «Aspetto dello schizzo» → «Simboli».',
+  },
+  crux: {
+    steps: [
+      'Scrivi il grado del passo (facoltativo) oppure sceglilo tra i pulsanti.',
+      'Tocca il punto del passo chiave: compare il riquadro giallo con il fulmine.',
+    ],
+    tip: 'Il passo chiave compare anche nella legenda della scheda.',
+  },
+  frame: {
+    steps: [
+      'Trascina la foto per inquadrare la parete; + e − (o la rotellina del mouse) per lo zoom.',
+      '«Foto intera» la mostra tutta nella cornice; «Riempi la cornice» la allarga fino ai bordi.',
+      'Con «Il disegno segue la foto» il disegno resta agganciato alla parete mentre sposti la foto. Disattivalo per allineare la foto sotto un disegno già fatto.',
+    ],
+    tip: 'Ogni parte di una via lunga ha la sua inquadratura, anche con una foto diversa.',
+  },
+};
+const HELP_KEY = 'martani_sketch_help';
+
+// Posizione delle etichette: griglia 3×3 con «automatica» al centro
+const LABEL_GRID = ['nw', 'n', 'ne', 'w', null, 'e', 'sw', 's', 'se'];
+const DIR_ARROW = { nw: '↖', n: '↑', ne: '↗', w: '←', e: '→', sw: '↙', s: '↓', se: '↘' };
+const DIR_NAME = { nw: 'in alto a sinistra', n: 'sopra', ne: 'in alto a destra', w: 'a sinistra', e: 'a destra', sw: 'in basso a sinistra', s: 'sotto', se: 'in basso a destra' };
+/** Etichetta di una sosta (kind 'station', i = sosta) o scritta di un tiro (kind 'seg', i = tiro): v = null (automatica), { pos } o { at } */
+function withLabel(p, t, v) {
+  if (t.kind === 'station') {
+    return { ...p, stations: p.stations.map((st, i) => {
+      if (i !== t.i) return st;
+      const n = { ...st };
+      delete n.labelPos; delete n.labelAt;
+      if (v?.at) n.labelAt = v.at; else if (v?.pos) n.labelPos = v.pos;
+      return n;
+    }) };
+  }
+  const rest = (p.segLabels || []).filter(l => l.pitchIndex !== t.i);
+  return { ...p, segLabels: v ? rest.concat([{ pitchIndex: t.i, ...(v.at ? { at: v.at } : { pos: v.pos }) }]) : rest };
+}
 const swatch = (color, dash, w = 3) => `<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path d="M2 5 H24" stroke="${color}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/></svg>`;
 const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '') : swatch(LINE_KINDS[k].color, { variante: '1.5 3', discesa: '5 4', fuga: '3 3' }[k], 2.6));
 
@@ -79,6 +159,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [busy, setBusy] = useState(false);
   // Proporzioni vere delle foto (larghezza / altezza), lette quando l'immagine si carica
   const [aspects, setAspects] = useState({});
+  // Riquadro «Come si usa» aperto o chiuso (ricordato sul dispositivo)
+  const [showHelp, setShowHelp] = useState(() => { try { return localStorage.getItem(HELP_KEY) !== '0'; } catch { return true; } });
+  const toggleHelp = () => setShowHelp(v => { try { localStorage.setItem(HELP_KEY, v ? '0' : '1'); } catch { /* storage non disponibile */ } return !v; });
   const area = useRef(null);
   const gesture = useRef(null);
 
@@ -122,6 +205,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     setDirty(true);
     if (message) setStatus(message);
   }
+  // Etichette: quella di una sosta (kind 'station') o la scritta di un tiro (kind 'seg')
+  function labelOf(t) { return labelBoxes.find(l => l.type === t.kind && l.index === t.i); }
+  function setLabel(t, v, message) { commit(withPart(sk, pi, withLabel(part, t, v)), message); }
   function undo() {
     const last = history[history.length - 1];
     if (!last) return;
@@ -299,6 +385,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   // --- Eliminazione ------------------------------------------------------------------------
   function requestDelete(s) {
     if (!s) return;
+    if (s.t === 'label') { setLabel(s, null, 'Etichetta di nuovo automatica'); return; }
     if (s.t === 'station') {
       const st = part.stations[s.i];
       // Sosta che chiude un tiro: chiedi se eliminare anche il tiro (se non ha altre soste)
@@ -474,6 +561,11 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     setSel(target);
     setConfirmDel(null);
     const g = { target, start: toSketch(e), moved: false, state: sk, part: pi };
+    if (target.t === 'label') {
+      // Si trascina il centro dell'etichetta, tenendo il punto dove la si è presa
+      const l = labelOf(target);
+      if (l) { g.anchor = [l.px, l.py]; g.grab = [(l.box[0] + l.box[2]) / 2 - g.start[0], (l.box[1] + l.box[3]) / 2 - g.start[1]]; }
+    }
     g.timer = setTimeout(() => { if (!g.moved) { g.done = true; suppressClick.current = true; navigator.vibrate?.(25); requestDelete(target); } }, 650);
     gesture.current = g;
   }
@@ -484,6 +576,12 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     if (!g.moved && Math.hypot(p[0] - g.start[0], p[1] - g.start[1]) < 1.5) return;
     g.moved = true;
     clearTimeout(g.timer);
+    if (g.target.t === 'label') {
+      if (!g.anchor) return;
+      const at = [r1(p[0] + g.grab[0] - g.anchor[0]), r1(p[1] + g.grab[1] - g.anchor[1])];
+      setSk(withPart(g.state, g.part, withLabel(g.state.parts[g.part], g.target, { at })));
+      return;
+    }
     setSk(withPart(g.state, g.part, movePoint(g.state.parts[g.part], g.target, p)));
   }
   function handleUp() {
@@ -584,6 +682,12 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); requestDelete(sel); return; }
     const step = e.shiftKey ? 5 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (d && sel.t === 'label') {
+      e.preventDefault();
+      const l = labelOf(sel);
+      if (l) setLabel(sel, { at: [r1((l.box[0] + l.box[2]) / 2 - l.px + d[0]), r1((l.box[1] + l.box[3]) / 2 - l.py + d[1])] });
+      return;
+    }
     if (d && sel.t !== 'line') {
       e.preventDefault();
       const p = pointOf(part, sel);
@@ -595,6 +699,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const calataStart = calataStartOf(sk.parts, pi);
   const svg = renderSketchSvg({ part, pitches, style, hasPhoto: !!part.photo, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '' });
   const legend = legendItems(sk.parts, style);
+  // Etichette come le disegna la guida: per selezionarle, trascinarle e sceglierne il lato
+  const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart });
   const nextFree = freePitch();
   const nextD = calataStart + part.stations.filter(s => s.kind === 'calata').length + 1;
   const hints = {
@@ -629,6 +735,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const selInfo = (() => {
     if (!sel) return '';
     if (sel.t === 'station') { const s = part.stations[sel.i]; if (!s) return ''; const name = stationLabel(s, part, calataStart); return s.kind === 'sosta' && Number.isInteger(s.pitchIndex) ? `Sosta ${name} · fine del tiro ${pitches[s.pitchIndex]?.num || '?'}` : s.kind === 'calata' ? `Calata ${name}` : name; }
+    if (sel.t === 'label') { const l = labelOf(sel); return l ? (sel.kind === 'seg' ? `Scritta del tiro: «${l.text}»` : `Etichetta «${l.text}»`) : ''; }
     if (sel.t === 'mark') return `Simbolo: ${MARK_TYPES[part.marks[sel.i]?.type] || ''}`;
     if (sel.t === 'crux') return 'Passo chiave';
     if (sel.t === 'line') return sel.line === 'route' ? 'Linea della via' : (LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'Linea');
@@ -731,8 +838,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 <Button onClick={() => commit(withPart(sk, pi, framed(part, { z: 1, ox: 0, oy: 0 })), 'Foto che riempie la cornice')} title="La foto riempie tutta la cornice: i lati in più restano fuori, si vedono spostandola">Riempi la cornice</Button>
               </div>
             )}
-            <p class="text-[13px] text-stone-600">{hints[tool]}</p>
+            <p data-tool-hint class="text-[13px] font-semibold text-stone-800">{hints[tool]}</p>
           </div>
+
 
           {/* Parti dello schizzo */}
           <div class="flex flex-wrap items-center gap-1.5">
@@ -785,6 +893,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             <svg viewBox="0 0 240 230" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
               {selLinePts && selLinePts.length >= 2 && <path d={smoothPath(selLinePts)} fill="none" stroke="#fde047" stroke-opacity=".5" stroke-width={lineWidth(style) + 3} stroke-linecap="round" stroke-linejoin="round" />}
               {draft && <path d={'M' + draft.map(p => `${p[0]} ${p[1]}`).join(' L')} fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
+              {sel && sel.t === 'label' && (() => { const l = labelOf(sel); return l && <rect x={l.box[0] - 1.5} y={l.box[1] - 1.5} width={l.box[2] - l.box[0] + 3} height={l.box[3] - l.box[1] + 3} rx="2" fill="rgba(253,224,71,.12)" stroke="#fde047" stroke-width="1" stroke-dasharray="3 2" />; })()}
               {selPoint && sel.t !== 'vertex' && <circle cx={selPoint[0]} cy={selPoint[1]} r={sel.t === 'station' ? 6 * dotScale(style) + 4 : sel.t === 'mark' ? 7 * markScale(style) + 1 : 8} fill="none" stroke="#fde047" stroke-width="2" />}
             </svg>
 
@@ -814,6 +923,11 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center" style={`left:${pct(m[0], SKETCH_W)};top:${pct(m[1], SKETCH_H)};touch-action:none`}>
                 <span class="w-2 h-2 rounded-full bg-white/90 shadow" style="border:1.5px solid #f97316" />
               </button>
+            ))}
+            {tool === 'select' && labelBoxes.map(l => (
+              <button type="button" key={`${l.type}-${l.index}`} data-label-handle={`${l.type}-${l.index}`} aria-label={`Etichetta ${l.text}: trascinala per spostarla`} title="Trascina per spostare l'etichetta"
+                {...handleProps({ t: 'label', kind: l.type, i: l.index })}
+                class="absolute rounded" style={`left:${pct(l.box[0] - 1.5, SKETCH_W)};top:${pct(l.box[1] - 1.5, SKETCH_H)};width:${pct(l.box[2] - l.box[0] + 3, SKETCH_W)};height:${pct(l.box[3] - l.box[1] + 3, SKETCH_H)};touch-action:none;cursor:move`} />
             ))}
             {tool === 'select' && part.marks.map((m, i) => (
               <button type="button" data-mark-handle={i} aria-label={`Simbolo: ${MARK_TYPES[m.type]}`} {...handleProps({ t: 'mark', i })}
@@ -864,7 +978,30 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                   </button>
                 )}
                 {sel.t === 'vertex' && <Button variant="danger" onClick={() => doDelete({ t: 'line', line: sel.line }, false)}>Elimina tutta la linea</Button>}
-                <Button variant="danger" onClick={() => requestDelete(sel)}><Icon d={icons.trash} size={15} />{sel.t === 'vertex' ? 'Elimina punto' : sel.t === 'line' ? 'Elimina la linea' : 'Elimina'}</Button>
+                {sel.t !== 'label' && <Button variant="danger" onClick={() => requestDelete(sel)}><Icon d={icons.trash} size={15} />{sel.t === 'vertex' ? 'Elimina punto' : sel.t === 'line' ? 'Elimina la linea' : 'Elimina'}</Button>}
+                {(sel.t === 'label' || sel.t === 'station') && (() => {
+                  const t = sel.t === 'label' ? sel : { t: 'label', kind: 'station', i: sel.i };
+                  const l = labelOf(t);
+                  if (!l) return null;
+                  const pos = t.kind === 'station' ? part.stations[t.i]?.labelPos : part.segLabels.find(x => x.pitchIndex === t.i)?.pos;
+                  return (
+                    <div data-label-pos class="w-full flex flex-wrap items-center gap-3">
+                      <div role="group" aria-label="Posizione dell'etichetta" class="grid grid-cols-3 gap-1 w-[138px] shrink-0">
+                        {LABEL_GRID.map(d => (d === null ? (
+                          <button type="button" aria-pressed={!l.manual} title="Automatica: la guida sceglie il lato libero" onClick={() => setLabel(t, null, 'Etichetta automatica: la guida sceglie il lato libero')}
+                            class={`h-11 rounded-lg border text-[11px] font-extrabold ${!l.manual ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-stone-50 text-stone-700'}`}>Auto</button>
+                        ) : (
+                          <button type="button" aria-pressed={l.manual === 'pos' && pos === d} aria-label={`Etichetta ${DIR_NAME[d]}`} title={`Etichetta ${DIR_NAME[d]}`} onClick={() => setLabel(t, { pos: d })}
+                            class={`h-11 rounded-lg border text-base ${l.manual === 'pos' && pos === d ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'}`}>{DIR_ARROW[d]}</button>
+                        )))}
+                      </div>
+                      <p class="flex-1 min-w-[180px] text-xs text-stone-600 leading-relaxed">
+                        {l.manual === 'at' ? <strong class="text-stone-800">Etichetta spostata a mano. </strong> : l.manual === 'pos' ? <strong class="text-stone-800">Lato scelto da te. </strong> : <strong class="text-stone-800">Automatica. </strong>}
+                        Tocca una freccia per scegliere il lato, oppure trascina l'etichetta sullo schizzo. «Auto» la rimette dove c'è posto (tenerla premuta fa lo stesso).
+                      </p>
+                    </div>
+                  );
+                })()}
                 {(sel.t === 'line' || sel.t === 'vertex') && (
                   <p class="w-full text-xs text-stone-500">
                     {extend
@@ -876,6 +1013,22 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             ) : <span class="text-xs text-stone-500">{tool === 'select' ? 'Niente selezionato.' : ''}</span>}
             <p role="status" aria-live="polite" class="w-full text-[13px] font-semibold text-emerald-800 empty:hidden">{status}</p>
           </div>
+
+          {/* Come si usa lo strumento scelto */}
+          <section data-tool-help aria-label="Come si usa lo strumento" class="rounded-2xl border border-sky-200 bg-sky-50/60 px-3 py-2">
+            <button type="button" aria-expanded={showHelp} onClick={toggleHelp} class="w-full flex items-center justify-between gap-2 min-h-[36px] text-left text-[13px] font-extrabold text-sky-950">
+              <span>Come si usa «{TOOLS.find(t => t.key === tool)?.label}»</span>
+              <span aria-hidden="true" class="text-xs font-bold text-sky-800">{showHelp ? 'Nascondi ▲' : 'Mostra ▼'}</span>
+            </button>
+            {showHelp && TOOL_HELP[tool] && (
+              <div class="pb-1.5">
+                <ol class="list-decimal pl-5 flex flex-col gap-1 text-[13px] leading-snug text-stone-800">
+                  {TOOL_HELP[tool].steps.map(t => <li>{t}</li>)}
+                </ol>
+                {TOOL_HELP[tool].tip && <p class="mt-1.5 text-xs text-stone-600"><strong class="text-stone-700">Consiglio:</strong> {TOOL_HELP[tool].tip}</p>}
+              </div>
+            )}
+          </section>
 
           {/* Verifica: la linea della via passa per l'attacco e per tutte le soste? */}
           {part.route.length >= 2 && anchors.length > 0 && (
@@ -911,6 +1064,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
           {/* Aspetto dello schizzo */}
           <section class="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col gap-3">
             <h2 class="text-base font-extrabold">Aspetto dello schizzo</h2>
+            <p class="-mt-2 text-xs text-stone-600">Vale per tutto lo schizzo, in tutte le parti. Si vede subito nel disegno qui accanto.</p>
             <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Linea: spessore, tratto e colore</h3>
             <div role="group" aria-label="Spessore della linea" class="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(n => (
@@ -933,29 +1087,29 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
               </div>
             </div>
             <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Dimensione del testo</h3>
-            <div role="group" aria-label="Dimensione del testo" class="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map(n => (
-                <button type="button" aria-pressed={(style.textSize || 3) === n} aria-label={`Testo ${SIZE_NAMES[n - 1]}`} title={`Testo ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ textSize: n })}
-                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center font-extrabold text-stone-800 leading-none ${(style.textSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`} style={`font-size:${TEXT_PX[n - 1]}px`}>
+            <div role="group" aria-label="Dimensione del testo" class="grid grid-cols-7 gap-1">
+              {SIZES.map(n => (
+                <button type="button" aria-pressed={sizeValue(style.textSize) === n} aria-label={`Testo ${SIZE_NAMES[n]}`} title={`Testo ${SIZE_NAMES[n]}`} onClick={() => setStyle({ textSize: n })}
+                  class={`h-11 rounded-xl border flex items-center justify-center font-extrabold text-stone-800 leading-none ${sizeValue(style.textSize) === n ? 'border-stone-900 bg-stone-100' : n < 1 ? 'border-orange-300 border-dashed bg-orange-50/40' : 'border-stone-200 bg-white'}`} style={`font-size:${TEXT_PX[n]}px`}>
                   S1
                 </button>
               ))}
             </div>
             <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Pallini delle soste</h3>
-            <div role="group" aria-label="Dimensione dei pallini delle soste" class="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map(n => (
-                <button type="button" aria-pressed={(style.dotSize || 3) === n} aria-label={`Pallini ${SIZE_NAMES[n - 1]}`} title={`Pallini ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ dotSize: n })}
-                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${(style.dotSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
-                  <span class="rounded-full bg-stone-900 border-orange-400" style={`width:${DOT_PX[n - 1]}px;height:${DOT_PX[n - 1]}px;border-width:${Math.max(2, Math.round(DOT_PX[n - 1] / 6))}px`} />
+            <div role="group" aria-label="Dimensione dei pallini delle soste" class="grid grid-cols-7 gap-1">
+              {SIZES.map(n => (
+                <button type="button" aria-pressed={sizeValue(style.dotSize) === n} aria-label={`Pallini ${SIZE_NAMES[n]}`} title={`Pallini ${SIZE_NAMES[n]}`} onClick={() => setStyle({ dotSize: n })}
+                  class={`h-11 rounded-xl border flex items-center justify-center ${sizeValue(style.dotSize) === n ? 'border-stone-900 bg-stone-100' : n < 1 ? 'border-orange-300 border-dashed bg-orange-50/40' : 'border-stone-200 bg-white'}`}>
+                  <span class="rounded-full bg-stone-900 border-orange-400" style={`width:${DOT_PX[n]}px;height:${DOT_PX[n]}px;border-width:${Math.max(1.5, Math.round(DOT_PX[n] / 6))}px`} />
                 </button>
               ))}
             </div>
             <h3 class="text-xs font-bold uppercase tracking-wide text-stone-500 -mb-1.5">Simboli</h3>
-            <div role="group" aria-label="Dimensione dei simboli" class="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map(n => (
-                <button type="button" aria-pressed={(style.markSize || 3) === n} aria-label={`Simboli ${SIZE_NAMES[n - 1]}`} title={`Simboli ${SIZE_NAMES[n - 1]}`} onClick={() => setStyle({ markSize: n })}
-                  class={`flex-1 h-11 rounded-xl border flex items-center justify-center ${(style.markSize || 3) === n ? 'border-stone-900 bg-stone-100' : 'border-stone-200 bg-white'}`}>
-                  <svg viewBox="-9 -9 18 18" width="26" height="26" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg('clessidra', 0, 0, MARK_PREVIEW[n - 1] * 1.25) }} />
+            <div role="group" aria-label="Dimensione dei simboli" class="grid grid-cols-7 gap-1">
+              {SIZES.map(n => (
+                <button type="button" aria-pressed={sizeValue(style.markSize) === n} aria-label={`Simboli ${SIZE_NAMES[n]}`} title={`Simboli ${SIZE_NAMES[n]}`} onClick={() => setStyle({ markSize: n })}
+                  class={`h-11 rounded-xl border flex items-center justify-center ${sizeValue(style.markSize) === n ? 'border-stone-900 bg-stone-100' : n < 1 ? 'border-orange-300 border-dashed bg-orange-50/40' : 'border-stone-200 bg-white'}`}>
+                  <svg viewBox="-9 -9 18 18" width="26" height="26" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg('clessidra', 0, 0, MARK_PREVIEW[n] * 1.25) }} />
                 </button>
               ))}
             </div>

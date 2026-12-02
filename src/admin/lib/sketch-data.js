@@ -1,6 +1,6 @@
 // Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
 // operazioni che tengono insieme soste dello schizzo e tiri della relazione.
-import { DEFAULT_STYLE, sketchParts } from '../../lib/sketch.js';
+import { DEFAULT_STYLE, sketchParts, sizeValue } from '../../lib/sketch.js';
 
 const r1 = n => Math.round(n * 10) / 10;
 const r2 = n => Math.round(n * 100) / 100;
@@ -8,6 +8,8 @@ const r2 = n => Math.round(n * 100) / 100;
 const clampX = x => Math.max(-480, Math.min(720, r1(x)));
 const clampY = y => Math.max(-460, Math.min(690, r1(y)));
 const pt = p => [clampX(p[0]), clampY(p[1])];
+// Etichetta spostata a mano: centro del testo rispetto al punto, entro una cornice di distanza
+const labelOffset = a => [Math.max(-240, Math.min(240, r1(a[0]))), Math.max(-230, Math.min(230, r1(a[1])))];
 
 /** Una parte dello schizzo come si scrive nel file (solo le chiavi usate) */
 export function serializePart(p) {
@@ -30,11 +32,15 @@ export function serializePart(p) {
         if (s.rappel && String(s.rappel).trim()) st.rappel = String(s.rappel).trim();
         if (s.anchor && String(s.anchor).trim()) st.anchor = String(s.anchor).trim();
       }
+      if (Array.isArray(s.labelAt)) st.labelAt = labelOffset(s.labelAt);
+      else if (s.labelPos) st.labelPos = s.labelPos;
       return st;
     });
   }
   if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type }));
   if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
+  const segLabels = (p.segLabels || []).filter(l => Number.isInteger(l.pitchIndex) && (l.pos || Array.isArray(l.at)));
+  if (segLabels.length) o.segLabels = segLabels.map(l => (Array.isArray(l.at) ? { pitchIndex: l.pitchIndex, at: labelOffset(l.at) } : { pitchIndex: l.pitchIndex, pos: l.pos }));
   return o;
 }
 
@@ -50,9 +56,9 @@ export function serializeStyle(style) {
   const size = v => Math.min(5, Math.max(1, Math.round(v || 3)));
   const out = { width: size(s.width), dashed: !!s.dashed, color: s.color, byGrade: !!s.byGrade, labels: !!s.labels };
   // Dimensioni di testo e soste: scritte solo se diverse dal normale (3)
-  if (size(s.textSize) !== 3) out.textSize = size(s.textSize);
-  if (size(s.dotSize) !== 3) out.dotSize = size(s.dotSize);
-  if (size(s.markSize) !== 3) out.markSize = size(s.markSize);
+  if (sizeValue(s.textSize) !== 3) out.textSize = sizeValue(s.textSize);
+  if (sizeValue(s.dotSize) !== 3) out.dotSize = sizeValue(s.dotSize);
+  if (sizeValue(s.markSize) !== 3) out.markSize = sizeValue(s.markSize);
   return Object.keys(DEFAULT_STYLE).every(k => (out[k] ?? DEFAULT_STYLE[k]) === DEFAULT_STYLE[k]) ? undefined : out;
 }
 
@@ -80,6 +86,8 @@ export function remapStations(parts, mapping) {
       if (to === undefined) delete n.pitchIndex; else n.pitchIndex = to;
       return n;
     }),
+    // Scritte dei tiri sistemate a mano: seguono il loro tiro (quelle di un tiro eliminato spariscono)
+    segLabels: (p.segLabels || []).filter(l => mapping[l.pitchIndex] !== undefined).map(l => ({ ...l, pitchIndex: mapping[l.pitchIndex] })),
   }));
 }
 

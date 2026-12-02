@@ -24,9 +24,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   (passa esattamente dal pallino e lo segue quando lo sposti), con una verifica a vista;
   soste collegate ai tiri (una sosta nuova crea il tiro nella relazione), calate in corda doppia,
   simboli (fix, clessidre, tetti, cengie…), passi chiave; foto della parete spostabile e
-  ingrandibile; spessore, tratteggio e colore della linea, dimensione del testo, dei pallini delle
-  soste e dei simboli, tiri colorati per difficoltà; più
-  parti per le vie lunghe; legenda e sviluppo calcolati da soli.
+  ingrandibile (anche intera nella cornice); spessore, tratteggio e colore della linea, dimensione
+  del testo, dei pallini delle soste e dei simboli (sette misure), tiri colorati per difficoltà;
+  etichette che si mettono da sole sul lato libero, oppure su un lato scelto o trascinate a mano;
+  più parti per le vie lunghe; legenda e sviluppo calcolati da soli; per ogni strumento un
+  riquadro «Come si usa» con i passi.
 - **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
   per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.

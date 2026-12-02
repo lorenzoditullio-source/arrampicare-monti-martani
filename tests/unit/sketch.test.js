@@ -243,3 +243,61 @@ test('il tratto oltre l\'ultima sosta è l\'ultimo tiro se non ha una sua sosta'
   // Due tiri soltanto: il pezzo finale resta fuori
   assert.equal(pitchSegments(part, 2).rest.length, 1);
 });
+
+test('etichette: ognuna sceglie il lato libero, senza coprire le altre', async () => {
+  const { layoutSketchLabels } = await import('../../src/lib/sketch-render.js');
+  const style = sketchStyleOf({});
+  const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  // S2 e una calata D1 quasi sovrapposte (il caso della foto inviata)
+  const part = normalizePart({
+    route: [[150, 205], [162, 160], [138, 112], [150, 45]],
+    stations: [
+      { x: 150, y: 205, kind: 'attacco', label: 'Attacco' },
+      { x: 162, y: 160, kind: 'sosta', pitchIndex: 0, label: 'S1' },
+      { x: 138, y: 112, kind: 'sosta', pitchIndex: 1, label: 'S2' },
+      { x: 146, y: 117, kind: 'calata', label: '', rappel: '60 m' },
+    ],
+    marks: [{ x: 166, y: 132, type: 'clessidra' }],
+  });
+  const labels = layoutSketchLabels({ part, pitches: [{ num: 'L1' }, { num: 'L2', grade: 'V+', length: '25 m' }], style: { ...style, labels: true } });
+  const boxes = labels.map(l => l.box);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.equal(overlap(boxes[i], boxes[j]), 0, `${labels[i].text} copre ${labels[j].text}`);
+  // nessuna etichetta sopra un pallino o sopra la clessidra
+  const dots = part.stations.map(s => [s.x - 6, s.y - 6, s.x + 6, s.y + 6]);
+  for (const l of labels) for (const d of [...dots, [162, 127, 170, 137]]) assert.equal(overlap(l.box, d), 0, `${l.text} copre un simbolo`);
+  // dove c'è posto resta dov'era (a destra del pallino)
+  const s1 = labels.find(l => l.text === 'S1');
+  assert.equal(s1.anchor, 'start');
+  assert.ok(s1.x > 162);
+});
+
+test('etichette sistemate a mano: lato scelto o posizione esatta con la linea che la collega', async () => {
+  const { layoutSketchLabels, renderSketchSvg } = await import('../../src/lib/sketch-render.js');
+  const style = sketchStyleOf({});
+  const part = normalizePart({ stations: [
+    { x: 100, y: 100, kind: 'sosta', label: 'S1', labelPos: 'n' },
+    { x: 60, y: 60, kind: 'sosta', label: 'S2', labelAt: [40, 30] },
+  ] });
+  const [a, b] = layoutSketchLabels({ part, style });
+  assert.equal(a.manual, 'pos');
+  assert.equal(a.anchor, 'middle');
+  assert.ok(a.box[3] < 100 - 6, 'sopra il pallino');
+  assert.equal(b.manual, 'at');
+  assert.ok(Math.abs((b.box[0] + b.box[2]) / 2 - 100) < 0.01);
+  assert.ok(b.leader, 'lontana: c\'è la linea verso il pallino');
+  const svg = renderSketchSvg({ part, style });
+  assert.match(svg, /text-anchor="middle"[^>]*>S2</);
+});
+
+test('misure più piccole: -1 e 0 sotto la vecchia minima, gli schizzi salvati non cambiano', async () => {
+  const { textScale, dotScale, markScale, sizeValue } = await import('../../src/lib/sketch.js');
+  assert.ok(markScale({ markSize: -1 }) < markScale({ markSize: 0 }));
+  assert.ok(markScale({ markSize: 0 }) < markScale({ markSize: 1 }));
+  assert.equal(markScale({ markSize: 1 }), 0.55);
+  assert.equal(dotScale({ dotSize: 1 }), 0.6);
+  assert.equal(textScale({ textSize: 5 }), 1.45);
+  assert.equal(textScale({}), 1);
+  assert.equal(sizeValue(0), 0);
+  assert.equal(sizeValue(undefined), 3);
+  assert.equal(sizeValue(-7), -1);
+});
