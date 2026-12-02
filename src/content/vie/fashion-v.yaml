@@ -18,8 +18,8 @@ climbTime: 2h 30m
 descentTime: 30 min
 gear: NDA (friend, nut, cordini)
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.60045
+  lng: 12.62854
   note: Parete Austeri — Destra targa
 parking: park-1
 gallery:
@@ -30,6 +30,32 @@ gallery:
 summary: Ripercorre la prima parte del "Naso dell'Indiano" (Lepri-Nobili 1978) per poi deviare a sinistra su una placca verticale tecnica.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco presso una clessidra con cordino poco a destra della targa Austeri.
 descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto e discesa per tracce di sentiero.
+approachTime: 20 min
+approachTrack:
+  - - 42.60007
+    - 12.62235
+  - - 42.59933
+    - 12.62525
+  - - 42.59941
+    - 12.62586
+  - - 42.59941
+    - 12.62613
+  - - 42.59951
+    - 12.62639
+  - - 42.59975
+    - 12.62633
+  - - 42.59972
+    - 12.62714
+  - - 42.59958
+    - 12.62778
+  - - 42.59972
+    - 12.62803
+  - - 42.59989
+    - 12.62785
+  - - 42.6001
+    - 12.62799
+  - - 42.60033
+    - 12.62785
 sketchParts:
   - stations:
       - x: 145
