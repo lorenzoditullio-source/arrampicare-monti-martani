@@ -16,16 +16,69 @@ season: Estate
 altitude: 700 m s.l.m.
 gear: Corda da 70/80m, 15 rinvii
 gps:
-  lat: 42.6032
-  lng: 12.6086
+  lat: 42.60643
+  lng: 12.60749
   note: Voc. S. Biagio / Sentiero 3
+parking: punto-p6-parcheggio-falesia-di-colle-zannuto
 photo:
   src: ../../assets/foto/mappa-accesso-colle-zannuto.jpg
   caption: Mappa di accesso alla falesia e pareti di Colle Zannuto
-parking: park-2
 summary: La falesia più bella della zona per qualità del calcare e lunghezza dei tiri, immersa in un ambiente selvaggio sopra Cesi.
 approach: Da Cesi salire la sterrata via Vocabolo S. Biagio (consigliato 4x4), al casolare a sinistra e al cartello CAI n.3 a destra. Parcheggiare a 550m s.l.m., seguire il sentiero n.3 per 15 min fino a quota 700m, entrare nel bosco a destra superando un muretto e scendere nel canale con corde fisse.
 descent: "Soste con anello chiuso di calata: manovra in sosta richiesta."
+approachTrack:
+  - - 42.60857
+    - 12.5953
+  - - 42.60809
+    - 12.59639
+  - - 42.60793
+    - 12.59672
+  - - 42.60818
+    - 12.59664
+  - - 42.60898
+    - 12.59577
+  - - 42.60918
+    - 12.59556
+  - - 42.60922
+    - 12.59592
+  - - 42.6089
+    - 12.59635
+  - - 42.60832
+    - 12.59722
+  - - 42.60825
+    - 12.59771
+  - - 42.60848
+    - 12.59781
+  - - 42.60862
+    - 12.59813
+  - - 42.60887
+    - 12.5985
+  - - 42.60876
+    - 12.59957
+  - - 42.60849
+    - 12.60032
+  - - 42.6084
+    - 12.60124
+  - - 42.60841
+    - 12.60257
+  - - 42.60825
+    - 12.60302
+  - - 42.60818
+    - 12.60379
+  - - 42.60832
+    - 12.60461
+  - - 42.60832
+    - 12.6052
+  - - 42.60796
+    - 12.60594
+  - - 42.60744
+    - 12.60682
+  - - 42.60731
+    - 12.60718
+  - - 42.60704
+    - 12.60729
+  - - 42.60684
+    - 12.60747
 cragRoutes:
   - name: Old boy
     grade: 7b
