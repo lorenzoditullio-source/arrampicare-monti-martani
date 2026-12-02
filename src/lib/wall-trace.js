@@ -39,6 +39,7 @@ function removeOverlays(img) {
   const bad = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
     const [h, s, v] = hsv(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+    if (data[i * 4 + 3] < 128) continue; // fuori dalla foto
     const red = (h < 18 || h > 335) && s > 0.5 && v > 0.35;
     const vivid = s > 0.62 && v > 0.35 && !(h > 60 && h < 170); // blu, giallo, magenta accesi (non il verde)
     if (red || vivid) bad[i] = 1;
@@ -160,7 +161,7 @@ function classify(img, lum) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
     const [h, s, v] = hsv(r, g, b);
     const y = (i / W) | 0;
-    sky[i] = (h >= 185 && h <= 250 && v > 0.45 && s > 0.12 && b > r + 15) || (v > 0.9 && s < 0.08 && y < H * 0.45) ? 1 : 0;
+    sky[i] = data[i * 4 + 3] < 128 || (h >= 185 && h <= 250 && v > 0.45 && s > 0.12 && b > r + 15) || (v > 0.9 && s < 0.08 && y < H * 0.45) ? 1 : 0;
     if (!sky[i]) rest.push(lum[i]);
   }
   const t = rest.length ? otsu(rest) : 128;
@@ -437,10 +438,13 @@ function chains(mask, W, H) {
  * Disegno della parete. detail = 1, 2 o 3.
  * regions: zone di vegetazione e di roccia come anelli chiusi; lines: linee della roccia.
  */
-export function traceWall(img, { detail = 2 } = {}) {
+export function traceWall(img, { detail = 2, overlays = true, smooth = true } = {}) {
   const P = DETAIL[detail] || DETAIL[2];
   const W = img.width, H = img.height;
-  const clean = removeOverlays(img);
+  // overlays: i tracciati disegnati sulla foto si coprono (true) o si tengono (false)
+  const clean = overlays ? removeOverlays(img) : img;
+  // smooth = false: punti già semplificati, senza arrotondare (lo fa chi disegna, con curve)
+  const round = (pts, closed) => (smooth ? chaikin(pts, closed, 2) : pts);
   const g0 = gray(clean);
   const { grid, gw, gh } = smoothClasses(classify(clean, blur(g0, W, H, 3)), W, H, P.cell, P.minRegion);
   const toPx = loop => loop.map(([x, y]) => [x * P.cell, y * P.cell]);
@@ -448,7 +452,7 @@ export function traceWall(img, { detail = 2 } = {}) {
   for (const [cls, value] of [['veg', 1], ['rock', 2]]) {
     for (const loop of contours(grid, gw, gh, value)) {
       const s = simplifyLoop(toPx(loop), P.cell * 0.6);
-      if (s.length >= 4) regions.push({ cls, loop: chaikin(s, true, 2) });
+      if (s.length >= 4) regions.push({ cls, loop: round(s, true) });
     }
   }
   // Toni della roccia (come le facce in luce e in ombra degli schizzi a mano): chiaro, medio,
@@ -467,7 +471,7 @@ export function traceWall(img, { detail = 2 } = {}) {
     for (const [cls, value] of [['mid', 2], ['dark', 1]]) {
       for (const loop of contours(tg.grid, tg.gw, tg.gh, value)) {
         const s2 = simplifyLoop(toPx(loop), P.cell * 0.6);
-        if (s2.length >= 4) regions.push({ cls, loop: chaikin(s2, true, 2) });
+        if (s2.length >= 4) regions.push({ cls, loop: round(s2, true) });
       }
     }
   }
@@ -495,6 +499,6 @@ export function traceWall(img, { detail = 2 } = {}) {
     .filter(o => o.len >= P.minLen && o.straight >= 0.6)
     .sort((a, b) => b.len - a.len)
     .slice(0, P.maxLines)
-    .map(o => chaikin(o.c, false, 2));
+    .map(o => round(o.c, false));
   return { width: W, height: H, regions, lines };
 }

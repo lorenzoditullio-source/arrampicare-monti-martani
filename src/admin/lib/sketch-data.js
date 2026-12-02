@@ -39,6 +39,12 @@ export function serializePart(p) {
   }
   if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type }));
   if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
+  if (p.wall && ((p.wall.zones || []).length || (p.wall.lines || []).length)) {
+    o.wall = { style: p.wall.style === 'scuro' ? 'scuro' : 'classico', detail: p.wall.detail || 2 };
+    if (p.wall.off) o.wall.off = true;
+    o.wall.zones = (p.wall.zones || []).map(z => ({ kind: z.kind, pts: z.pts }));
+    o.wall.lines = (p.wall.lines || []).slice();
+  }
   const segLabels = (p.segLabels || []).filter(l => Number.isInteger(l.pitchIndex) && (l.pos || Array.isArray(l.at)));
   if (segLabels.length) o.segLabels = segLabels.map(l => (Array.isArray(l.at) ? { pitchIndex: l.pitchIndex, at: labelOffset(l.at) } : { pitchIndex: l.pitchIndex, pos: l.pos }));
   return o;

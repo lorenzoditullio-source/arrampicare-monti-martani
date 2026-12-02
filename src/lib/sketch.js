@@ -22,6 +22,21 @@ export function smoothPath(points) {
   return d;
 }
 
+/** Come smoothPath, per un contorno chiuso (zone del disegno della parete) */
+export function smoothClosedPath(points) {
+  const n = points?.length || 0;
+  if (n < 3) return '';
+  const f = v => Math.round(v * 10) / 10;
+  let d = `M${f(points[0][0])} ${f(points[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = points[(i - 1 + n) % n], p1 = points[i], p2 = points[(i + 1) % n], p3 = points[(i + 2) % n];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return `${d} Z`;
+}
+
 /** Riduce i punti di un tratto disegnato a mano (Ramer–Douglas–Peucker). */
 export function simplify(points, epsilon = 1.6) {
   if (points.length < 3) return points;
@@ -156,7 +171,47 @@ export function reframePart(part, from, to) {
     stations: part.stations.map(XY),
     marks: part.marks.map(XY),
     crux: part.crux.map(XY),
+    // il disegno della parete viene dalla foto: la segue come il resto
+    wall: part.wall && {
+      ...part.wall,
+      zones: part.wall.zones.map(z => ({ ...z, pts: ptsString(parsePts(z.pts).map(P)) })),
+      lines: part.wall.lines.map(l => ptsString(parsePts(l).map(P))),
+    },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Disegno della parete (al posto della foto): zone e linee ricavate dalla foto con
+// src/lib/wall-trace.js, poi ritoccabili nell'editor. Punti come testo "x,y x,y …"
+// (unità dello schizzo): nel file occupano poco.
+// ---------------------------------------------------------------------------
+
+/** Colori dei due stili: classico (come le relazioni stampate) e scuro (come lo schizzo) */
+export const WALL_STYLES = {
+  classico: { bg: '#ffffff', rock: '#e4e4e2', mid: '#c2c2bf', dark: '#8e8e8a', veg: '#6aa84f', edge: '#1c1917', inner: '#1c1917', line: '#1c1917' },
+  scuro: { bg: '#292524', rock: '#78716c', mid: '#5f5954', dark: '#44403c', veg: '#3a4532', edge: '#e7e5e4', inner: '#a8a29e', line: '#f5f5f4' },
+};
+/** Tipi di zona, nell'ordine in cui si disegnano (le ombre della roccia sopra la roccia) */
+export const WALL_ZONES = ['veg', 'rock', 'mid', 'dark'];
+export const WALL_ZONE_NAMES = { veg: 'Vegetazione', rock: 'Roccia chiara', mid: 'Roccia in ombra', dark: 'Roccia scura' };
+
+export const parsePts = str => String(str || '').trim().split(/\s+/).filter(Boolean)
+  .map(p => p.split(',').map(Number)).filter(p => p.length === 2 && p.every(Number.isFinite));
+export const ptsString = pts => pts.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(' ');
+
+/** Lo schizzo mostra il disegno della parete al posto della foto */
+export const wallShown = part => !!(part?.wall && !part.wall.off && (part.wall.zones.length || part.wall.lines.length));
+
+function normalizeWall(w) {
+  if (!w || (!Array.isArray(w.zones) && !Array.isArray(w.lines))) return undefined;
+  const o = {
+    style: w.style === 'scuro' ? 'scuro' : 'classico',
+    detail: [1, 2, 3].includes(w.detail) ? w.detail : 2,
+    zones: (w.zones || []).filter(z => z && WALL_ZONES.includes(z.kind) && z.pts).map(z => ({ kind: z.kind, pts: String(z.pts) })),
+    lines: (w.lines || []).map(String).filter(Boolean),
+  };
+  if (w.off) o.off = true;
+  return o;
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +296,7 @@ export function normalizePart(p = {}) {
     marks: (p.marks || []).map(m => ({ x: m.x, y: m.y, type: m.type })),
     crux: (p.crux || []).map(c => ({ x: c.x, y: c.y, grade: String(c.grade ?? '') })),
     segLabels: normalizeSegLabels(p.segLabels),
+    wall: normalizeWall(p.wall),
   };
 }
 
