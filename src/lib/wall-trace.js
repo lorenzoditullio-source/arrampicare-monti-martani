@@ -87,6 +87,67 @@ function otsu(values) {
   return t;
 }
 
+/** Due soglie (tre gruppi) che separano meglio i valori: toni scuro, medio, chiaro */
+function otsu3(values) {
+  const hist = new Float64Array(256);
+  for (const v of values) hist[clamp(Math.round(v), 0, 255)]++;
+  const P = new Float64Array(257), S = new Float64Array(257);
+  for (let i = 0; i < 256; i++) { P[i + 1] = P[i] + hist[i]; S[i + 1] = S[i] + i * hist[i]; }
+  const part = (a, b) => { const w = P[b] - P[a]; return w ? ((S[b] - S[a]) ** 2) / w : 0; };
+  let best = -1, t1 = 85, t2 = 170;
+  for (let a = 8; a < 248; a += 2) for (let b = a + 8; b < 250; b += 2) {
+    const v = part(0, a) + part(a, b) + part(b, 256);
+    if (v > best) { best = v; t1 = a; t2 = b; }
+  }
+  return [t1, t2];
+}
+
+/** Griglia a celle con N classi: maggioranza, filtro di moda e isolette piccole assorbite */
+function smoothGrid(cls, W, H, cell, n, minRegion, keep = () => true) {
+  const gw = Math.ceil(W / cell), gh = Math.ceil(H / cell);
+  let grid = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    const cnt = new Array(n).fill(0);
+    for (let y = gy * cell; y < Math.min(H, (gy + 1) * cell); y++) for (let x = gx * cell; x < Math.min(W, (gx + 1) * cell); x++) cnt[cls[y * W + x]]++;
+    grid[gy * gw + gx] = cnt.indexOf(Math.max(...cnt));
+  }
+  for (let it = 0; it < 3; it++) {
+    const next = new Uint8Array(grid);
+    for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+      const i = gy * gw + gx;
+      if (!keep(grid[i])) continue;
+      const cnt = new Array(n).fill(0);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt[grid[clamp(gy + dy, 0, gh - 1) * gw + clamp(gx + dx, 0, gw - 1)]]++;
+      const c = cnt.indexOf(Math.max(...cnt));
+      if (cnt[c] >= 5 && keep(c)) next[i] = c;
+    }
+    grid = next;
+  }
+  const seen = new Int32Array(gw * gh).fill(-1);
+  const minCells = Math.max(3, Math.round(minRegion * gw * gh));
+  for (let s0 = 0; s0 < gw * gh; s0++) {
+    if (seen[s0] !== -1) continue;
+    const c = grid[s0], comp = [s0], around = new Array(n).fill(0);
+    seen[s0] = s0;
+    for (let k = 0; k < comp.length; k++) {
+      const i = comp[k], x = i % gw, y = (i / gw) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+        const j = yy * gw + xx;
+        if (grid[j] !== c) { around[grid[j]]++; continue; }
+        if (seen[j] === -1) { seen[j] = s0; comp.push(j); }
+      }
+    }
+    if (comp.length < minCells && keep(c)) {
+      let to = -1, bv = 0;
+      around.forEach((v, k) => { if (v > bv && keep(k)) { bv = v; to = k; } });
+      if (to !== -1) for (const i of comp) grid[i] = to;
+    }
+  }
+  return { grid, gw, gh };
+}
+
 /**
  * 0 = cielo, 1 = zona scura (vegetazione, ombre, canali), 2 = roccia chiara.
  * La roccia calcarea è la parte chiara: la soglia tra scuro e chiaro si calcola su ogni foto.
@@ -161,9 +222,14 @@ function smoothClasses(cls, W, H, cell, minRegion) {
 // --- Contorni delle zone (marching squares) --------------------------------------------------
 
 function contours(grid, gw, gh, value) {
-  const at = (x, y) => (x >= 0 && y >= 0 && x < gw && y < gh && grid[y * gw + x] === value ? 1 : 0);
+  // Oltre il bordo della foto la zona continua per due celle e poi si chiude: così gli anelli
+  // si chiudono fuori dalla cornice e lungo il bordo non compaiono contorni arrotondati
+  const at = (x, y) => {
+    if (x < -2 || y < -2 || x > gw + 1 || y > gh + 1) return 0;
+    return grid[clamp(y, 0, gh - 1) * gw + clamp(x, 0, gw - 1)] === value ? 1 : 0;
+  };
   const segs = [];
-  for (let y = -1; y < gh; y++) for (let x = -1; x < gw; x++) {
+  for (let y = -3; y < gh + 2; y++) for (let x = -3; x < gw + 2; x++) {
     const a = at(x, y), b = at(x + 1, y), c = at(x + 1, y + 1), d = at(x, y + 1);
     const k = a * 8 + b * 4 + c * 2 + d;
     if (k === 0 || k === 15) continue;
@@ -383,6 +449,26 @@ export function traceWall(img, { detail = 2 } = {}) {
     for (const loop of contours(grid, gw, gh, value)) {
       const s = simplifyLoop(toPx(loop), P.cell * 0.6);
       if (s.length >= 4) regions.push({ cls, loop: chaikin(s, true, 2) });
+    }
+  }
+  // Toni della roccia (come le facce in luce e in ombra degli schizzi a mano): chiaro, medio,
+  // scuro, divisi con due soglie calcolate sulla roccia di questa foto
+  const lumT = blur(g0, W, H, P.sigma + 0.6);
+  const rockVals = [];
+  const inRock = i => grid[Math.min(gh - 1, ((i / W) | 0) / P.cell | 0) * gw + Math.min(gw - 1, ((i % W) / P.cell) | 0)] === 2;
+  for (let i = 0; i < W * H; i++) if (inRock(i)) rockVals.push(lumT[i]);
+  if (rockVals.length > 50) {
+    const [t1, t2] = otsu3(rockVals);
+    const tone = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) tone[i] = !inRock(i) ? 0 : lumT[i] < t1 ? 1 : lumT[i] < t2 ? 2 : 3;
+    const tg = smoothGrid(tone, W, H, P.cell, 4, P.minRegion * 0.7, c => c !== 0);
+    // le zone fuori dalla roccia restano fuori
+    for (let i = 0; i < tg.gw * tg.gh; i++) if (grid[i] !== 2) tg.grid[i] = 0;
+    for (const [cls, value] of [['mid', 2], ['dark', 1]]) {
+      for (const loop of contours(tg.grid, tg.gw, tg.gh, value)) {
+        const s2 = simplifyLoop(toPx(loop), P.cell * 0.6);
+        if (s2.length >= 4) regions.push({ cls, loop: chaikin(s2, true, 2) });
+      }
     }
   }
   // Linee: solo dentro la roccia, lontano dal suo contorno (il contorno c'è già)
