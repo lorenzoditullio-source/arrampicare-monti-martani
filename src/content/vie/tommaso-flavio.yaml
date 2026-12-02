@@ -56,31 +56,93 @@ approachTrack:
   - - 42.60025
     - 12.62693
 sketchParts:
-  - stations:
-      - x: 105
-        y: 205
+  - photo:
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 2.59
+      ox: -44.81
+      oy: -39.69
+    route:
+      - - 132.8
+        - 188.4
+      - - 131.6
+        - 186.4
+      - - 131
+        - 179.8
+      - - 132.1
+        - 166.3
+      - - 124.9
+        - 147.9
+      - - 123.9
+        - 141.8
+      - - 123.9
+        - 139.3
+      - - 133.1
+        - 124.8
+      - - 133.5
+        - 116.9
+      - - 129.2
+        - 104.5
+      - - 127.3
+        - 102.3
+      - - 127.4
+        - 77.9
+      - - 134.9
+        - 63.6
+      - - 137
+        - 60.5
+      - - 138.1
+        - 47.7
+      - - 136
+        - 36.7
+      - - 139.9
+        - 32.7
+      - - 140.6
+        - 24.2
+      - - 138.9
+        - 20.4
+    stations:
+      - x: 131.6
+        y: 186.4
         label: Attacco
         kind: attacco
-      - x: 125
-        y: 165
+      - x: 123.9
+        y: 141.8
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 145
-        y: 125
+      - x: 127.3
+        y: 102.3
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 135
-        y: 80
+      - x: 134.9
+        y: 63.6
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 150
-        y: 38
+      - x: 138.9
+        y: 20.4
         label: S4
         kind: sosta
         pitchIndex: 3
+      - x: 133.9
+        y: 13.5
+        label: ""
+        kind: calata
+        rappel: 50 m
+      - x: 118.3
+        y: 93.1
+        label: ""
+        kind: calata
+        rappel: 50 m
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
 pitches:
   - num: L1
     grade: 6a
