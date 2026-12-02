@@ -16,15 +16,21 @@ season: Inverno - Primavera - Autunno
 altitude: 400 m s.l.m.
 gear: Corda singola 60m, 12 rinvii
 gps:
-  lat: 42.6124
-  lng: 12.5854
+  lat: 42.61277
+  lng: 12.58482
   note: Penne di Sant’Andrea
+parking: punto-p5-parcheggio-aantandrea
 photo:
   src: ../../assets/foto/sant-andrea-scala-a-pioli.jpg
   caption: La caratteristica scala a pioli da cui partono le vie dei Pilastri di Sant'Andrea
 summary: Calcare grigio compatto con grip eccezionale in una piccola gola sopra Cesi. Include la falesia principale (17 vie) e i Pilastri a sinistra di Rock n' Roll (10 vie).
 approach: Da Cesi imboccare la strada per S. Erasmo; dopo una curva a gomito a sinistra parcheggiare presso un casottino e seguire il sentiero a destra per pochi minuti.
 descent: Calata sportiva dagli anelli di sosta.
+approachTrack:
+  - - 42.61228
+    - 12.58508
+  - - 42.61258
+    - 12.58503
 cragRoutes:
   - name: La pazienza di Federica
     grade: 4c
