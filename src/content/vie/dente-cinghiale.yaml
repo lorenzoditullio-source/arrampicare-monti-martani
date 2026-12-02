@@ -59,36 +59,104 @@ approachTrack:
   - - 42.60096
     - 12.62875
 sketchParts:
-  - stations:
-      - x: 185
-        y: 205
+  - photo:
+      src: ../../assets/foto/parete-austeri-fashion-v.jpg
+      zoom: 1.56
+      ox: 0.94
+      oy: 15.63
+    route:
+      - - 119
+        - 209
+      - - 119.6
+        - 188.2
+      - - 125
+        - 171.3
+      - - 123.6
+        - 160.2
+      - - 124.5
+        - 150
+      - - 130.1
+        - 143.9
+      - - 120.5
+        - 133.5
+      - - 116.5
+        - 130
+      - - 112.1
+        - 120.7
+      - - 103.7
+        - 111.2
+      - - 106.5
+        - 89.9
+      - - 106.8
+        - 82
+      - - 108.5
+        - 77.1
+      - - 109
+        - 70.9
+      - - 108.5
+        - 61.5
+      - - 113.4
+        - 57.3
+      - - 106.5
+        - 36.3
+      - - 107.6
+        - 28.7
+      - - 105.9
+        - 22.4
+      - - 112.1
+        - 18
+      - - 112.8
+        - 12.1
+      - - 119.2
+        - 10.4
+    lines:
+      - kind: discesa
+        points:
+          - - 110.8
+            - 9.5
+          - - 63.2
+            - 42.4
+          - - 32.1
+            - 58
+          - - 1.9
+            - 82
+    stations:
+      - x: 119
+        y: 209
         label: Attacco (Bollo)
         kind: attacco
-      - x: 180
-        y: 165
+      - x: 125
+        y: 171.3
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 175
-        y: 130
+      - x: 130.1
+        y: 143.9
         label: S2 Selletta
         kind: sosta
         pitchIndex: 1
-      - x: 170
-        y: 95
+      - x: 103.7
+        y: 111.2
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 165
-        y: 60
+      - x: 113.4
+        y: 57.3
         label: S4 Tetto
         kind: sosta
         pitchIndex: 3
-      - x: 155
-        y: 22
+      - x: 119.2
+        y: 10.4
         label: Vetta
         kind: sosta
         pitchIndex: 4
+sketchStyle:
+  width: 2
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  dotSize: 0
 pitches:
   - num: L1
     grade: III
