@@ -1,7 +1,7 @@
 // Disegno SVG dello schizzo di una via: lo stesso codice per la guida (build) e per
 // l'editor (anteprima e area di disegno), così quello che si vede nell'editor è
 // esattamente quello che compare nella scheda.
-import { smoothPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H } from './sketch.js';
+import { smoothPath, smoothClosedPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H, WALL_STYLES, WALL_ZONES, parsePts, wallShown } from './sketch.js';
 import { gradeSpan, bandOf } from './crag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -181,16 +181,44 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
 const labelSvg = l => `${l.leader ? `<path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/><path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="${l.fill}" stroke-width="0.7" stroke-linecap="round"/>` : ''}${label(l.x, l.y, l.text, { anchor: l.anchor, size: l.size, fill: l.fill })}`;
 
 /**
+ * Disegno della parete (zone e linee) al posto della foto. opacity < 1: nell'editor, per
+ * vedere la foto sotto e ricalcare.
+ */
+export function wallSvg(w, opacity = 1) {
+  const C = WALL_STYLES[w.style] || WALL_STYLES.classico;
+  const zone = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
+  const out = [`<g class="sketch-wall"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="${C.bg}"/>`];
+  for (const k of WALL_ZONES) {
+    const d = zone(k);
+    if (!d) continue;
+    if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);
+    else if (k === 'rock') out.push(`<path d="${d}" fill="${C.rock}" fill-rule="evenodd" data-wall="rock"/>`);
+    else out.push(`<path d="${d}" fill="${C[k]}" fill-rule="evenodd" stroke="${C.inner}" stroke-width="0.6" stroke-linejoin="round" data-wall="${k}"/>`);
+  }
+  const rock = zone('rock');
+  if (rock) out.push(`<path d="${rock}" fill="none" stroke="${C.edge}" stroke-width="1.3" stroke-linejoin="round"/>`);
+  for (const l of w.lines) {
+    const pts = parsePts(l);
+    if (pts.length >= 2) out.push(`<path d="${smoothPath(pts)}" fill="none" stroke="${C.line}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" data-wall-line=""/>`);
+  }
+  out.push('</g>');
+  return out.join('');
+}
+
+/**
  * SVG di una parte dello schizzo.
  * @param {{ part, pitches?: {num, grade, length}[], style, hasPhoto?: boolean, ariaLabel?: string, className?: string }} o
  */
-export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0 }) {
+export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0, wallOpacity = 1 }) {
   const W = lineWidth(style);
   const T = textScale(style); // scritte
   const D = dotScale(style); // pallini delle soste
   const out = [];
   out.push(`<svg viewBox="0 0 ${SKETCH_W} ${SKETCH_H}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}" class="${esc(className)}" font-family="Inter, system-ui, sans-serif">`);
-  if (!hasPhoto) out.push('<polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5"/>');
+  // Sfondo: disegno della parete, foto (fuori dall'SVG) oppure parete stilizzata
+  const wall = wallShown(part);
+  if (wall) out.push(wallSvg(part.wall, wallOpacity));
+  else if (!hasPhoto) out.push('<polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5"/>');
 
   // Linee secondarie sotto la via
   for (const kind of ['fuga', 'discesa', 'variante']) {
@@ -204,7 +232,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   // Via: divisa per tiro (colori per difficoltà e avanzamento) o tutta di un colore
   const { segments, rest } = pitchSegments(part, pitches.length);
   const all = [...rest.map(points => ({ points, color: style.color })), ...segments.map(s => ({ ...s, color: style.byGrade ? pitchColor(pitches[s.pitchIndex]?.grade) : style.color }))];
-  if (hasPhoto) for (const s of all) out.push(`<path d="${smoothPath(s.points)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="${n1(W + 2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  if (hasPhoto || wall) for (const s of all) out.push(`<path d="${smoothPath(s.points)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="${n1(W + 2)}" stroke-linecap="round" stroke-linejoin="round"/>`);
   for (const s of all) {
     const seg = s.pitchIndex !== undefined ? ` data-seg="${s.pitchIndex}" data-color="${s.color}" data-w="${W}" data-dash="${dashFor(W, style.dashed)}"` : '';
     out.push(`<path d="${smoothPath(s.points)}" fill="none" stroke="${s.color}" stroke-width="${W}"${style.dashed ? ` stroke-dasharray="${dashFor(W, true)}"` : ''} stroke-linecap="round" stroke-linejoin="round"${seg}/>`);

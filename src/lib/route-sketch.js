@@ -1,7 +1,7 @@
 // Schizzo di una via lunga pronto per le pagine (scheda e scheda da stampare): parti con
 // foto ottimizzata e SVG, legenda, calate, tiri di ogni parte. Gira solo durante la build.
 import { getImage } from 'astro:assets';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments } from './sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments, wallShown } from './sketch.js';
 import { renderSketchSvg, legendItems } from './sketch-render.js';
 
 // forPrint: foto in JPEG (nei PDF le WebP diventano immagini non compresse, 10 volte più pesanti)
@@ -23,7 +23,8 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       tab: part.label || (range ? `${name} · ${range}` : name),
       title: many ? `${r.name} · ${name} di ${drawnParts.length}` : r.name,
       pitches: own,
-      photo: part.photo
+      // Con il disegno della parete la foto non serve (resta nel file, per l'editor)
+      photo: part.photo && !wallShown(part)
         ? { img: await getImage(forPrint
           ? { src: part.photo.src, width: Math.min(1000, part.photo.src.width), format: 'jpeg', quality: 72 }
           : { src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo, part.photo.src.width / part.photo.src.height) }
@@ -32,7 +33,7 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
         part,
         pitches,
         style,
-        hasPhoto: !!part.photo,
+        hasPhoto: !!part.photo && !wallShown(part),
         calataStart: calataStartOf(drawnParts, k),
         ariaLabel: `Schizzo di ${r.name}${many ? `, ${name}` : ''}`,
         className,

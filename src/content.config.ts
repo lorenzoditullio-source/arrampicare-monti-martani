@@ -87,6 +87,8 @@ const fotoSchizzo = (image: () => z.ZodTypeAny) => z.object({
   y: z.number().min(0).max(100).optional(),
 });
 const LATI = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'] as const;
+// punti del disegno della parete: "x,y x,y …" (unità dello schizzo)
+const puntiParete = z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?( -?\d+(\.\d+)?,-?\d+(\.\d+)?)*$/, 'punti del disegno della parete non validi');
 const offsetEtichetta = z.tuple([z.number().min(-240).max(240), z.number().min(-230).max(230)]);
 const MARCHE = ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero'] as const;
 const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
@@ -111,6 +113,14 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   })).default([]),
   marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE) })).default([]),
   crux: z.array(z.object({ x: cx, y: cy, grade: z.string().default('') })).default([]),
+  // disegno della parete ricavato dalla foto (al posto della foto, se off non è true)
+  wall: z.object({
+    style: z.enum(['classico', 'scuro']).default('classico'),
+    detail: z.number().int().min(1).max(3).default(2),
+    off: z.boolean().optional(),
+    zones: z.array(z.object({ kind: z.enum(['veg', 'rock', 'mid', 'dark']), pts: puntiParete })).default([]),
+    lines: z.array(puntiParete).default([]),
+  }).optional(),
   // scritte dei tiri ("L2 · V+ · 25 m") sistemate a mano
   segLabels: z.array(z.object({
     pitchIndex: z.number().int().min(0),

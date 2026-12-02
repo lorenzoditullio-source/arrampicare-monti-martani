@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button, DraftBanner, ErrorList, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { PhotoLibraryDialog, PhotoThumb } from './PhotoPicker.jsx';
+import { WallDialog } from './WallDialog.jsx';
 import { buildRouteData, routePhotoNames } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
@@ -15,6 +16,7 @@ import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
   simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale, sizeValue,
   markScale, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
+  wallShown, parsePts, WALL_ZONE_NAMES,
 } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
@@ -33,6 +35,7 @@ const TOOLS = [
   { key: 'mark', label: 'Simboli', glyph: '◎' },
   { key: 'crux', label: 'Passo chiave', glyph: '⚡' },
   { key: 'frame', label: 'Sposta foto', glyph: '✋' },
+  { key: 'erase', label: 'Gomma', glyph: '⌫' },
 ];
 const WIDTH_PX = [2, 3, 5, 7, 10];
 // Misure di testo, pallini e simboli: da -1 (minima) a 5, 3 = normale
@@ -90,6 +93,14 @@ const TOOL_HELP = {
     ],
     tip: 'Il passo chiave compare anche nella legenda della scheda.',
   },
+  erase: {
+    steps: [
+      'Tocca una zona del disegno della parete (roccia, ombra, vegetazione) oppure una linea: sparisce.',
+      'Un\'ombra tolta diventa roccia chiara; una macchia di vegetazione dentro la roccia diventa roccia.',
+      'Hai tolto troppo? «↶ Annulla» la rimette.',
+    ],
+    tip: 'Per ripartire da capo usa «Rifai il disegno della parete», con un altro dettaglio se serve.',
+  },
   frame: {
     steps: [
       'Trascina la foto per inquadrare la parete; + e − (o la rotellina del mouse) per lo zoom.',
@@ -100,6 +111,16 @@ const TOOL_HELP = {
   },
 };
 const HELP_KEY = 'martani_sketch_help';
+// Gomma: zona che contiene il punto (pari-dispari) e sua area
+function inPolygon(pts, x, y) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const polyArea = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 
 // Posizione delle etichette: griglia 3×3 con «automatica» al centro
 const LABEL_GRID = ['nw', 'n', 'ne', 'w', null, 'e', 'sw', 's', 'se'];
@@ -159,6 +180,10 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [busy, setBusy] = useState(false);
   // Proporzioni vere delle foto (larghezza / altezza), lette quando l'immagine si carica
   const [aspects, setAspects] = useState({});
+  // Disegno della parete: finestra di creazione, foto sotto (solo nell'editor) e trasparenza
+  const [wallDialog, setWallDialog] = useState(false);
+  const [photoUnder, setPhotoUnder] = useState(false);
+  const [wallAlpha, setWallAlpha] = useState(0.7);
   // Riquadro «Come si usa» aperto o chiuso (ricordato sul dispositivo)
   const [showHelp, setShowHelp] = useState(() => { try { return localStorage.getItem(HELP_KEY) !== '0'; } catch { return true; } });
   const toggleHelp = () => setShowHelp(v => { try { localStorage.setItem(HELP_KEY, v ? '0' : '1'); } catch { /* storage non disponibile */ } return !v; });
@@ -498,7 +523,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     }
     if (g.moved) return;
     const p = toSketch(e);
-    if (tool === 'station') addStation(p);
+    if (tool === 'erase') eraseAt(p);
+    else if (tool === 'station') addStation(p);
     else if (tool === 'rappel') addRappel(p);
     else if (tool === 'mark') {
       commit(withPart(sk, pi, { ...part, marks: part.marks.concat([{ x: p[0], y: p[1], type: markType }]) }), `${MARK_TYPES[markType]} aggiunto`);
@@ -632,6 +658,39 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     commit({ ...sk, parts });
     setPi(j);
   }
+  // --- Disegno della parete ------------------------------------------------------------------
+  function useWall(wall) {
+    commit(withPart(sk, pi, { ...part, wall }), 'Disegno della parete pronto: toglie quello che non serve con la Gomma, oppure torna alla foto');
+    setWallDialog(false);
+    setPhotoUnder(false);
+  }
+  function toggleWall() {
+    const off = wallShown(part);
+    commit(withPart(sk, pi, { ...part, wall: { ...part.wall, off } }), off ? (part.photo ? 'Lo schizzo mostra la foto (il disegno resta salvato)' : 'Disegno della parete nascosto') : 'Lo schizzo mostra il disegno della parete');
+    if (off && tool === 'erase') setTool('select');
+  }
+  /** Gomma: toglie la linea della parete più vicina, oppure la zona più piccola sotto il dito */
+  function eraseAt([x, y]) {
+    if (!wallShown(part)) return;
+    const w = part.wall;
+    let best = -1, bd = 4;
+    w.lines.forEach((l, i) => {
+      const q = nearestOnLine(parsePts(l), x, y, 4);
+      if (q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = i; } }
+    });
+    if (best !== -1) {
+      commit(withPart(sk, pi, { ...part, wall: { ...w, lines: w.lines.filter((_, i) => i !== best) } }), 'Linea della parete tolta');
+      return;
+    }
+    const hits = w.zones.map((z, i) => ({ i, pts: parsePts(z.pts) })).filter(o => o.pts.length >= 3 && inPolygon(o.pts, x, y))
+      .map(o => ({ ...o, area: polyArea(o.pts) })).sort((a, b) => a.area - b.area);
+    if (!hits.length) { setStatus('Tocca una zona o una linea del disegno della parete'); return; }
+    // Con la zona tolgo anche quelle che la ricalcano (es. il «buco» nella roccia della stessa macchia)
+    const a0 = hits[0].area;
+    const drop = new Set(hits.filter(o => o.area <= a0 * 1.08).map(o => o.i));
+    commit(withPart(sk, pi, { ...part, wall: { ...w, zones: w.zones.filter((_, i) => !drop.has(i)) } }), `Zona tolta: ${WALL_ZONE_NAMES[w.zones[hits[0].i].kind].toLowerCase()}`);
+  }
+
   function pickPhoto(n) {
     const photo = { src: photoSrc(n), zoom: 1, ox: 0, oy: 0 };
     if (library?.mode === 'newPart') {
@@ -639,7 +698,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       setPi(sk.parts.length);
       setTool('draw');
     } else {
-      commit(withPart(sk, pi, { ...part, photo }), 'Foto di sfondo scelta: inquadrala con «Sposta foto»');
+      // Il disegno della parete veniva dalla foto di prima: non vale più
+      commit(withPart(sk, pi, { ...part, photo, wall: undefined }), part.wall ? 'Foto cambiata: il disegno della parete di prima è stato tolto (rifallo dalla nuova foto)' : 'Foto di sfondo scelta: inquadrala con «Sposta foto»');
       setTool('frame');
     }
     setLibrary(null);
@@ -697,7 +757,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
   // --- Vista ---------------------------------------------------------------------------------
   const calataStart = calataStartOf(sk.parts, pi);
-  const svg = renderSketchSvg({ part, pitches, style, hasPhoto: !!part.photo, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '' });
+  const showWall = wallShown(part);
+  const svg = renderSketchSvg({ part, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
   const legend = legendItems(sk.parts, style);
   // Etichette come le disegna la guida: per selezionarle, trascinarle e sceglierne il lato
   const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart });
@@ -717,6 +778,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     mark: `Tocca lo schizzo per mettere il simbolo «${MARK_TYPES[markType]}».`,
     crux: 'Scrivi il grado (facoltativo) e tocca il punto del passo chiave.',
     frame: 'Trascina la foto per spostarla (anche fino ai bordi); + e − per lo zoom. «Foto intera» la mostra tutta.',
+    erase: 'Tocca una zona o una linea del disegno della parete per toglierla.',
   };
   const anchors = part.stations.map((s, i) => ({ s, i })).filter(o => o.s.kind !== 'calata');
   const loose = anchors.filter(o => !isGlued(part, o.s));
@@ -771,11 +833,11 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_560px] min-w-0 max-w-[600px] flex flex-col gap-3">
           {/* Strumenti */}
-          <div role="group" aria-label="Strumento" class="grid grid-cols-4 sm:grid-cols-7 gap-1">
+          <div role="group" aria-label="Strumento" class="grid grid-cols-4 sm:grid-cols-8 gap-1">
             {TOOLS.map(t => {
-              const disabled = t.key === 'frame' && !part.photo;
+              const disabled = (t.key === 'frame' && !part.photo) || (t.key === 'erase' && !showWall);
               return (
-                <button type="button" aria-pressed={tool === t.key} disabled={disabled} title={disabled ? 'Scegli prima una foto di sfondo' : t.label}
+                <button type="button" aria-pressed={tool === t.key} disabled={disabled} title={disabled ? (t.key === 'erase' ? 'Prima disegna la parete dalla foto' : 'Scegli prima una foto di sfondo') : t.label}
                   onClick={() => { setTool(t.key); setDraft(null); if (t.key !== 'select') setConfirmDel(null); }}
                   class={`min-h-[54px] px-1 rounded-xl border text-[11.5px] leading-tight font-bold flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 ${tool === t.key ? 'bg-stone-900 border-stone-900 text-white' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}`}>
                   <span aria-hidden="true" class="text-base leading-none">{t.glyph}</span>{t.label}
@@ -872,7 +934,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
               </label>
             )}
             <Button onClick={() => setLibrary({ mode: 'part' })}><Icon d={icons.photo} size={16} />{part.photo ? 'Cambia foto' : 'Usa una foto come sfondo'}</Button>
-            {part.photo && <Button onClick={() => { commit(withPart(sk, pi, { ...part, photo: undefined }), 'Parete stilizzata'); if (tool === 'frame') setTool('select'); }}>Parete stilizzata</Button>}
+            {part.photo && <Button onClick={() => setWallDialog(true)}>✎ {part.wall ? 'Rifai il disegno della parete' : 'Disegna la parete dalla foto'}</Button>}
+            {part.wall && <Button onClick={toggleWall}>{showWall ? (part.photo ? 'Mostra la foto' : 'Nascondi il disegno') : 'Mostra il disegno'}</Button>}
+            {part.photo && !part.wall && <Button onClick={() => { commit(withPart(sk, pi, { ...part, photo: undefined }), 'Parete stilizzata'); if (tool === 'frame') setTool('select'); }}>Parete stilizzata</Button>}
             {many && (
               <>
                 <button type="button" aria-label="Sposta la parte a sinistra" disabled={pi === 0} onClick={() => movePart(-1)} class="w-10 h-10 rounded-lg border border-stone-300 bg-white disabled:opacity-30">←</button>
@@ -882,9 +946,25 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             )}
           </div>
 
+          {/* Disegno della parete: foto sotto per ricalcare (si vede solo nell'editor) */}
+          {showWall && part.photo && (
+            <div data-photo-under class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5">
+              <label class="inline-flex items-center gap-2 text-sm font-bold text-stone-800 min-h-[40px]">
+                <input type="checkbox" checked={photoUnder} onChange={e => setPhotoUnder(e.currentTarget.checked)} class="w-5 h-5 accent-emerald-600" />
+                Foto sotto (per ricalcare)
+              </label>
+              {photoUnder && (
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">Trasparenza del disegno
+                  <input type="range" min="0.15" max="1" step="0.05" value={wallAlpha} onInput={e => setWallAlpha(Number(e.currentTarget.value))} class="w-32 accent-orange-700" />
+                </label>
+              )}
+              <span class="text-xs text-stone-500">La foto sotto si vede solo qui: nella guida compare solo il disegno.</span>
+            </div>
+          )}
+
           {/* Area di disegno */}
           <div ref={area} data-sketch-canvas class="relative w-full rounded-2xl overflow-hidden border border-stone-700 bg-stone-800 select-none" style="aspect-ratio: 240 / 230">
-            {part.photo && (
+            {part.photo && (!showWall || photoUnder) && (
               <span class="absolute inset-0 overflow-hidden pointer-events-none">
                 <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={noteAspect(photoName(part.photo.src))} />
               </span>
@@ -1233,6 +1313,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
       <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} />
 
+      {wallDialog && part.photo && (
+        <WallDialog gh={gh} part={part} pitches={pitches} style={style} calataStart={calataStart} aspect={aspect} onUse={useWall} onClose={() => setWallDialog(false)} />
+      )}
       {library && (
         <PhotoLibraryDialog gh={gh} photos={store.photos} onClose={() => setLibrary(null)} onPick={pickPhoto} />
       )}

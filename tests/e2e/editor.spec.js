@@ -525,6 +525,71 @@ test('schizzo: etichette spostate a mano o su un lato, misure più piccole, «Co
   await page.click('button:has-text("↶ Annulla")');
 });
 
+test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  // Serve una foto: se manca la si sceglie dalla libreria
+  if (await page.locator('button:has-text("Usa una foto come sfondo")').count()) {
+    await page.click('button:has-text("Usa una foto come sfondo")');
+    await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
+  }
+  const canvas = page.locator('[data-sketch-canvas]');
+  await expect(page.locator('[aria-label="Strumento"] button:has-text("Gomma")')).toBeDisabled();
+  await page.click('button:has-text("Disegna la parete dalla foto"), button:has-text("Rifai il disegno della parete")');
+  const dialog = page.locator('[data-wall-dialog]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Molto' }).click();
+  await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Scuro' }).click();
+  await dialog.getByRole('button', { name: 'Usa questo disegno' }).click();
+  await expect(dialog).toBeHidden();
+  // Lo schizzo mostra il disegno al posto della foto
+  await expect(canvas.locator('g.sketch-wall')).toHaveCount(1);
+  await expect(canvas.locator('img')).toHaveCount(0);
+  // Foto sotto per ricalcare (solo nell'editor)
+  await page.locator('[data-photo-under] input[type="checkbox"]').check();
+  await expect(canvas.locator('img')).toHaveCount(1);
+  await expect(canvas.locator('g.sketch-wall')).toHaveAttribute('opacity', '0.7');
+  await page.locator('[data-photo-under] input[type="checkbox"]').uncheck();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  let y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  const w0 = y.sketchParts[0].wall;
+  expect(w0.style).toBe('scuro');
+  expect(w0.detail).toBe(3);
+  expect(w0.zones.length).toBeGreaterThan(0);
+  const before = w0.zones.length + w0.lines.length;
+  // Gomma: si tocca lo schizzo finché qualcosa sparisce
+  await page.click('[aria-label="Strumento"] button:has-text("Gomma")');
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  const status = page.locator('p[role="status"]').first();
+  let erased = false;
+  for (const fy of [0.5, 0.35, 0.65, 0.25, 0.8]) {
+    for (const fx of [0.5, 0.3, 0.7, 0.4, 0.6]) {
+      await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+      if (/tolta/.test(await status.textContent())) { erased = true; break; }
+    }
+    if (erased) break;
+  }
+  expect(erased).toBe(true);
+  // «Mostra la foto»: il disegno resta salvato ma lo schizzo riprende la foto
+  await page.click('button:has-text("Mostra la foto")');
+  await expect(canvas.locator('g.sketch-wall')).toHaveCount(0);
+  await expect(canvas.locator('img')).toHaveCount(1);
+  await expect(page.locator('[aria-label="Strumento"] button:has-text("Gomma")')).toBeDisabled();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  const w1 = y.sketchParts[0].wall;
+  expect(w1.off).toBe(true);
+  expect(w1.zones.length + w1.lines.length).toBeLessThan(before);
+  // e di nuovo il disegno
+  await page.click('button:has-text("Mostra il disegno")');
+  await expect(canvas.locator('g.sketch-wall')).toHaveCount(1);
+  await page.click('button:has-text("↶ Annulla")');
+});
+
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
   const r = routeWithPitches;
   const before = yamlOf(`src/content/vie/${r.id}.yaml`).pitches.length;

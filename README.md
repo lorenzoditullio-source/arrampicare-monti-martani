@@ -29,6 +29,13 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   etichette che si mettono da sole sul lato libero, oppure su un lato scelto o trascinate a mano;
   più parti per le vie lunghe; legenda e sviluppo calcolati da soli; per ogni strumento un
   riquadro «Come si usa» con i passi.
+- **Disegno della parete dalla foto**: l'editor ricava dalla foto (inquadrata come nello
+  schizzo) profilo della parete, facce della roccia in tre toni, vegetazione e linee principali,
+  in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio e i
+  tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
+  nel «Tutto schermo» e nella scheda da stampare; si ritocca con la Gomma, si ricalca con la foto
+  sotto (solo nell'editor) e con «Mostra la foto» si torna alla foto. Il calcolo
+  (`src/lib/wall-trace.js`) avviene nel browser: la foto non esce dal dispositivo.
 - **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
   per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.

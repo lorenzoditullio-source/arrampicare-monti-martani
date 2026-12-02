@@ -9,7 +9,7 @@ import { gradeColors } from './RoutesList.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
-import { sketchParts, sketchStyleOf, sketchPhotoStyle } from '../../lib/sketch.js';
+import { sketchParts, sketchStyleOf, sketchPhotoStyle, wallShown } from '../../lib/sketch.js';
 import { renderSketchSvg } from '../../lib/sketch-render.js';
 import { pitchMapping, remapStations } from '../lib/sketch-data.js';
 import { cragLength, cragStats, gradeInfo } from '../../lib/crag.js';
@@ -56,10 +56,10 @@ export function SketchPreview({ gh, data, part: k = 0, class: cls = '' }) {
   const [aspect, setAspect] = useState(undefined);
   const part = sketchParts(data)[k];
   if (!part) return <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230" />;
-  const svg = renderSketchSvg({ part, pitches: data.pitches || [], style: sketchStyleOf(data), hasPhoto: !!part.photo, className: 'absolute inset-0 w-full h-full' });
+  const svg = renderSketchSvg({ part, pitches: data.pitches || [], style: sketchStyleOf(data), hasPhoto: !!part.photo && !wallShown(part), className: 'absolute inset-0 w-full h-full' });
   return (
     <div class={`relative overflow-hidden bg-stone-800 ${cls}`} style="aspect-ratio: 240 / 230">
-      {part.photo && <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={setAspect} />}
+      {part.photo && !wallShown(part) && <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={setAspect} />}
       <div class="absolute inset-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );
