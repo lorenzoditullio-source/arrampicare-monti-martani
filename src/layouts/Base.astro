@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { getGuide, getRoutes, url } from '../lib/data.js';
 import { listClimbs } from '../lib/climbs.js';
+import VisitCount from '../components/VisitCount.astro';
 
 interface Props {
   title?: string;
@@ -175,10 +176,13 @@ const navItems = [
               </a>
             )}
           </div>
-          <p class="leading-relaxed">
-            {guide.title} · {guide.edition} · {guide.license}
-            {guide.goatcounter && <> · Statistiche anonime, senza cookie</>}
-          </p>
+          <div class="flex items-center justify-between gap-3">
+            <p class="leading-relaxed">
+              {guide.title} · {guide.edition} · {guide.license}
+              {guide.goatcounter && <> · Statistiche anonime, senza cookie</>}
+            </p>
+            <VisitCount path="TOTAL" label="Visite alla guida" />
+          </div>
         </div>
       </footer>
     </main>

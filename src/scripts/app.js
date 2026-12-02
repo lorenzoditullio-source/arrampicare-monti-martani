@@ -5,6 +5,8 @@
 //  - PWA: service worker, stato offline, installazione, foto per l'offline
 // =====================================================================
 
+import { initVisitCounts } from './visit-count.js';
+
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
 // --- Storage sicuro ---------------------------------------------------------
@@ -446,6 +448,7 @@ function init() {
 
   updateCompletedCounters();
   refreshCompletedButtons();
+  initVisitCounts();
 
   document.getElementById('install-app-btn')?.addEventListener('click', installApp);
   document.querySelectorAll('#offline-photos-btn, [data-offline-download]').forEach(b => b.addEventListener('click', downloadAll));

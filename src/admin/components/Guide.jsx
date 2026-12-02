@@ -73,6 +73,7 @@ export function GuideEditor({ store, save, setDirty }) {
           <p class="mt-3 text-sm text-stone-600" data-goatcounter-preview>
             Dopo il salvataggio le visite si contano su <strong class="font-mono">{data.goatcounter}.goatcounter.com</strong>.{' '}
             <a href={`https://${data.goatcounter}.goatcounter.com`} target="_blank" rel="noopener noreferrer" class="font-bold text-orange-800 underline">Apri le statistiche ↗</a>
+            <br />Per mostrare sul sito l'icona con il numero di visite, su GoatCounter attiva <strong>Settings → «Allow adding visitor counts on your website»</strong>.
           </p>
         )}
       </Section>

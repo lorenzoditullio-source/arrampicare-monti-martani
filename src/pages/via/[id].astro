@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import SketchBox from '../../components/SketchBox.astro';
 import ApproachBlock from '../../components/ApproachBlock.astro';
+import VisitCount from '../../components/VisitCount.astro';
 import { getImage } from 'astro:assets';
 import { buildRouteSketch } from '../../lib/route-sketch.js';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from '../../lib/data.js';
@@ -133,6 +134,7 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
         {!crag && (
           <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg border bg-stone-50 text-stone-700 border-stone-200">{grade.label}</span>
         )}
+        <VisitCount path={Astro.url.pathname} label="Visite a questa scheda" />
       </div>
       <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight mb-1">{r.name}</h1>
       {crag && (
@@ -333,6 +335,7 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
           <span class:list={['font-mono text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg border', gradeBadgeClass(r.gradeMax)]}>Max {r.gradeMax}</span>
           {r.gradeObbl && <span class="route-chip">{r.gradeObbl} obbligatorio</span>}
           <span class="route-chip">{PROTECTION[r.protectionCategory] || r.protectionCategory} · difficoltà {LEVEL[r.difficultyLevel] || r.difficultyLevel}</span>
+          <VisitCount path={Astro.url.pathname} label="Visite a questa scheda" />
         </div>
         {r.summary && <p class="mt-3 text-sm sm:text-base text-stone-700 leading-relaxed max-w-3xl">{r.summary}</p>}
       </div>
