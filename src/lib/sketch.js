@@ -188,10 +188,16 @@ export const MARK_TYPES = {
 export const LINE_COLORS = [['Arancione', '#f97316'], ['Giallo', '#facc15'], ['Rosso', '#ef4444'], ['Bianco', '#ffffff']];
 export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3, markSize: 3 };
 const WIDTHS = [1.3, 1.9, 2.6, 3.5, 4.6];
-const TEXT_SCALES = [0.7, 0.85, 1, 1.2, 1.45];
-const DOT_SCALES = [0.6, 0.8, 1, 1.25, 1.55];
-const MARK_SCALES = [0.55, 0.75, 1, 1.25, 1.55];
+// Testo, pallini e simboli: misure da -1 (minima) a 5; 3 = normale. Le misure -1 e 0 sono
+// più piccole della vecchia minima (1): gli schizzi già salvati restano uguali.
+export const SIZE_MIN = -1;
+const TEXT_SCALES = [0.5, 0.6, 0.7, 0.85, 1, 1.2, 1.45];
+const DOT_SCALES = [0.35, 0.45, 0.6, 0.8, 1, 1.25, 1.55];
+const MARK_SCALES = [0.3, 0.4, 0.55, 0.75, 1, 1.25, 1.55];
 const step = v => Math.min(5, Math.max(1, Math.round(v || 3))) - 1;
+/** Misura (da -1 a 5, 3 se manca) → posizione nelle scale */
+export const sizeValue = v => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(5, Math.max(SIZE_MIN, Math.round(Number(v)))) : 3);
+const sizeStep = v => sizeValue(v) - SIZE_MIN;
 
 /** Aspetto dello schizzo con i valori di partenza */
 export function sketchStyleOf(d) {
@@ -202,21 +208,28 @@ export function sketchStyleOf(d) {
 export const lineWidth = style => WIDTHS[step(style.width)];
 
 /** Fattore per le scritte (nomi delle soste, tiri, passi chiave): 1 = normale */
-export const textScale = style => TEXT_SCALES[step(style.textSize)];
+export const textScale = style => TEXT_SCALES[sizeStep(style.textSize)];
 
 /** Fattore per i pallini delle soste (attacco, soste, calate): 1 = normale */
-export const dotScale = style => DOT_SCALES[step(style.dotSize)];
+export const dotScale = style => DOT_SCALES[sizeStep(style.dotSize)];
 
 /** Fattore per i simboli (fix, clessidre, tetti…): 1 = normale */
-export const markScale = style => MARK_SCALES[step(style.markSize)];
+export const markScale = style => MARK_SCALES[sizeStep(style.markSize)];
 
 function normalizeStation(s) {
   const kind = s.kind || (s.pitchIndex === undefined && /^attacco/i.test(s.label || '') ? 'attacco' : 'sosta');
   const o = { x: s.x, y: s.y, label: s.label ?? '', kind };
   if (kind === 'sosta' && Number.isInteger(s.pitchIndex)) o.pitchIndex = s.pitchIndex;
   if (kind === 'calata') { o.rappel = s.rappel || ''; o.anchor = s.anchor || ''; }
+  // Etichetta sistemata a mano: lato scelto oppure posizione esatta (centro rispetto al punto)
+  if (Array.isArray(s.labelAt) && s.labelAt.length === 2) o.labelAt = [Number(s.labelAt[0]) || 0, Number(s.labelAt[1]) || 0];
+  else if (s.labelPos) o.labelPos = s.labelPos;
   return o;
 }
+
+/** Scritte dei tiri sistemate a mano */
+const normalizeSegLabels = list => (list || []).filter(l => l && Number.isInteger(l.pitchIndex) && (l.pos || Array.isArray(l.at)))
+  .map(l => (Array.isArray(l.at) ? { pitchIndex: l.pitchIndex, at: [Number(l.at[0]) || 0, Number(l.at[1]) || 0] } : { pitchIndex: l.pitchIndex, pos: l.pos }));
 
 export function normalizePart(p = {}) {
   return {
@@ -227,6 +240,7 @@ export function normalizePart(p = {}) {
     stations: (p.stations || []).map(normalizeStation),
     marks: (p.marks || []).map(m => ({ x: m.x, y: m.y, type: m.type })),
     crux: (p.crux || []).map(c => ({ x: c.x, y: c.y, grade: String(c.grade ?? '') })),
+    segLabels: normalizeSegLabels(p.segLabels),
   };
 }
 

@@ -50,6 +50,136 @@ function label(x, y, text, { anchor = 'start', size = 9, fill = '#fafaf9', weigh
   return `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${anchor}" font-size="${n1(size)}" font-weight="${weight}" fill="${fill}"${halo ? ` paint-order="stroke" stroke="#1c1917" stroke-width="${n1(size * 0.29)}" stroke-linejoin="round"` : ''}>${esc(text)}</text>`;
 }
 
+// ---------------------------------------------------------------------------
+// Etichette (nomi delle soste e scritte dei tiri): ognuna sceglie il lato libero da
+// pallini, simboli, passi chiave e altre scritte, e possibilmente dalle linee; oppure
+// sta dove l'ha messa chi cura la guida (labelPos = lato, labelAt = spostata a mano).
+// ---------------------------------------------------------------------------
+
+/** Lati possibili, nell'ordine della griglia 3×3 dell'editor (il centro è «automatica») */
+export const LABEL_DIRS = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'];
+const DIR_V = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1], ne: [1, -1], se: [1, 1], nw: [-1, -1], sw: [-1, 1] };
+// Larghezza stimata del testo (Inter grassetto: circa 0,58 del corpo per carattere)
+const textWidth = (text, size) => [...String(text)].length * size * 0.58;
+// Ingombro dei simboli (metà larghezza, metà altezza) a scala 1
+const MARK_HALF = { tetto: [6.6, 3.6], cengia: [6.4, 2.6], fessura: [2.2, 5.2], camino: [2.6, 5.2], diedro: [4.2, 4.2], staz: [4.6, 2.6], albsosta: [5.4, 4.8], albero: [3.4, 4.4] };
+
+const ascent = size => size * 0.72;
+const descent = size => size * 0.22;
+
+/** Posizione del testo e riquadro occupato, con l'etichetta sul lato dir del punto */
+function placeDir(px, py, dir, w, size, gapX, gapY) {
+  const [dx, dy] = DIR_V[dir];
+  const x0 = dx > 0 ? px + (dy ? gapX * 0.6 : gapX) : dx < 0 ? px - (dy ? gapX * 0.6 : gapX) - w : px - w / 2;
+  const base = dy < 0 ? py - (dx ? gapY * 0.55 : gapY) - descent(size)
+    : dy > 0 ? py + (dx ? gapY * 0.55 : gapY) + ascent(size)
+      : py + size * 0.355;
+  return {
+    x: dx > 0 ? x0 : dx < 0 ? x0 + w : x0 + w / 2,
+    y: base,
+    anchor: dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle',
+    box: [x0, base - ascent(size), x0 + w, base + descent(size)],
+  };
+}
+
+/** Etichetta spostata a mano: at = centro del testo rispetto al punto */
+function placeAt(px, py, at, w, size) {
+  const cx = px + at[0], cy = py + at[1];
+  const base = cy + (ascent(size) - descent(size)) / 2;
+  return { x: cx, y: base, anchor: 'middle', box: [cx - w / 2, base - ascent(size), cx + w / 2, base + descent(size)] };
+}
+
+const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+const outside = b => (b[2] - b[0]) * (b[3] - b[1]) - overlap(b, [1, 1, SKETCH_W - 1, SKETCH_H - 1]);
+
+/** Punti delle linee ogni ~3 unità: servono a evitare di scrivere sopra le linee */
+function lineSamples(part) {
+  const out = [];
+  for (const pts of [part.route, ...part.lines.map(l => l.points)]) {
+    for (let i = 1; i < (pts?.length || 0); i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3));
+      for (let k = 0; k < n; k++) out.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Dove vanno le etichette di una parte dello schizzo. Restituisce, per ogni sosta con nome e
+ * per ogni scritta dei tiri, testo, posizione, allineamento e riquadro occupato (lo usa anche
+ * l'editor per poterle selezionare e trascinare).
+ */
+export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 }) {
+  const T = textScale(style), D = dotScale(style), M = markScale(style);
+  const r = 6 * D + 1.2;
+  const hard = [
+    ...part.stations.map(s => [s.x - r, s.y - r, s.x + r, s.y + r]),
+    ...part.marks.map(m => { const [hx, hy] = MARK_HALF[m.type] || [3.3, 3.3]; return [m.x - hx * M, m.y - hy * M, m.x + hx * M, m.y + hy * M]; }),
+    ...part.crux.map(c => { const w = (9 + String(c.grade ?? '').length * 4.6) * T; return [c.x - w / 2, c.y - 5.6 * T, c.x + w / 2, c.y + 5.6 * T]; }),
+  ];
+  const samples = lineSamples(part);
+  const lineHits = b => samples.reduce((n, [x, y]) => n + (x > b[0] - 0.5 && x < b[2] + 0.5 && y > b[1] - 0.5 && y < b[3] + 0.5 ? 1 : 0), 0);
+  const pad = b => [b[0] - 1, b[1] - 0.8, b[2] + 1, b[3] + 0.8];
+
+  const items = [];
+  part.stations.forEach((s, i) => {
+    const text = stationLabel(s, part, calataStart) + (s.kind === 'calata' && s.rappel ? ` · ${s.rappel}` : '');
+    if (!text) return;
+    items.push({ type: 'station', index: i, text, px: s.x, py: s.y, size: 9 * T, fill: s.kind === 'calata' ? '#bfdbfe' : '#fafaf9', gapX: 6 * D + 4, gapY: 6 * D + 2.6, pos: s.labelPos, at: s.labelAt, dirs: s.x > 165 ? ['w', 'e', 'nw', 'sw', 'ne', 'se', 'n', 's'] : ['e', 'w', 'ne', 'se', 'nw', 'sw', 'n', 's'] });
+  });
+  if (style.labels) {
+    const { segments } = pitchSegments(part, pitches.length);
+    const manual = new Map((part.segLabels || []).map(l => [l.pitchIndex, l]));
+    for (const sg of segments) {
+      const p = pitches[sg.pitchIndex];
+      if (!p) continue;
+      const text = [p.num, p.grade, p.length].filter(Boolean).join(' · ');
+      if (!text) continue;
+      const [mx, my] = midpoint(sg.points);
+      const m = manual.get(sg.pitchIndex) || {};
+      items.push({ type: 'seg', index: sg.pitchIndex, text, px: mx, py: my, size: 8 * T, fill: '#fafaf9', gapX: 8, gapY: 6, pos: m.pos, at: m.at, dirs: mx > 165 ? ['w', 'e', 'nw', 'sw', 'ne', 'se'] : ['e', 'w', 'ne', 'se', 'nw', 'sw'] });
+    }
+  }
+
+  const placed = new Map();
+  const finish = (it, pl, manual) => {
+    const out = { type: it.type, index: it.index, text: it.text, size: it.size, fill: it.fill, px: it.px, py: it.py, manual, ...pl };
+    if (manual === 'at') {
+      // Etichetta lontana dal suo punto: una sottile linea li collega
+      const b = pl.box;
+      const qx = Math.max(b[0], Math.min(it.px, b[2])), qy = Math.max(b[1], Math.min(it.py, b[3]));
+      const d = Math.hypot(qx - it.px, qy - it.py);
+      const start = it.type === 'station' ? r : 2;
+      if (d > it.gapX + 3) out.leader = [it.px + ((qx - it.px) * start) / d, it.py + ((qy - it.py) * start) / d, qx, qy];
+    }
+    placed.set(it, out);
+    hard.push(pad(pl.box));
+  };
+  // Prima quelle sistemate a mano (fanno da ostacolo), poi le altre: soste, poi scritte dei tiri
+  for (const it of items) {
+    const w = textWidth(it.text, it.size);
+    if (Array.isArray(it.at)) finish(it, placeAt(it.px, it.py, it.at, w, it.size), 'at');
+    else if (it.pos && DIR_V[it.pos]) finish(it, placeDir(it.px, it.py, it.pos, w, it.size, it.gapX, it.gapY), 'pos');
+  }
+  for (const it of items) {
+    if (Array.isArray(it.at) || (it.pos && DIR_V[it.pos])) continue;
+    const w = textWidth(it.text, it.size);
+    let best = null;
+    it.dirs.forEach((dir, k) => {
+      const pl = placeDir(it.px, it.py, dir, w, it.size, it.gapX, it.gapY);
+      const covered = hard.reduce((a, b) => a + overlap(pl.box, b), 0);
+      const cost = covered * 4 + outside(pl.box) * 4 + lineHits(pl.box) * 0.6 + k * 0.45;
+      if (!best || cost < best.cost - 1e-6) best = { cost, pl };
+    });
+    finish(it, best.pl, false);
+  }
+  // Sempre nello stesso ordine (soste, poi scritte dei tiri), qualunque sia l'ordine di sistemazione
+  return items.map(it => placed.get(it));
+}
+
+const labelSvg = l => `${l.leader ? `<path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/><path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="${l.fill}" stroke-width="0.7" stroke-linecap="round"/>` : ''}${label(l.x, l.y, l.text, { anchor: l.anchor, size: l.size, fill: l.fill })}`;
+
 /**
  * SVG di una parte dello schizzo.
  * @param {{ part, pitches?: {num, grade, length}[], style, hasPhoto?: boolean, ariaLabel?: string, className?: string }} o
@@ -80,17 +210,12 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     out.push(`<path d="${smoothPath(s.points)}" fill="none" stroke="${s.color}" stroke-width="${W}"${style.dashed ? ` stroke-dasharray="${dashFor(W, true)}"` : ''} stroke-linecap="round" stroke-linejoin="round"${seg}/>`);
   }
 
+  // Etichette: posizioni scelte una volta per tutte (soste e scritte dei tiri)
+  const labels = layoutSketchLabels({ part, pitches, style, calataStart });
+  const stationLabelOf = new Map(labels.filter(l => l.type === 'station').map(l => [l.index, l]));
+
   // Scritte dei tiri: "L2 · IV+ · 30 m"
-  if (style.labels) {
-    for (const s of segments) {
-      const p = pitches[s.pitchIndex];
-      if (!p) continue;
-      const [mx, my] = midpoint(s.points);
-      const right = mx > 165;
-      const text = [p.num, p.grade, p.length].filter(Boolean).join(' · ');
-      out.push(`<g data-seg-label="${s.pitchIndex}">${label(right ? mx - 8 : mx + 8, my + 2.8 * T, text, { anchor: right ? 'end' : 'start', size: 8 * T })}</g>`);
-    }
-  }
+  for (const l of labels.filter(x => x.type === 'seg')) out.push(`<g data-seg-label="${l.index}">${labelSvg(l)}</g>`);
 
   const M = markScale(style);
   for (const m of part.marks) out.push(markSvg(m.type, m.x, m.y, M));
@@ -102,9 +227,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   }
 
   // Soste: "sei qui" (acceso dalla pagina), cerchio, nome
-  for (const s of part.stations) {
-    const right = s.x > 165;
-    const name = stationLabel(s, part, calataStart) + (s.kind === 'calata' && s.rappel ? ` · ${s.rappel}` : '');
+  part.stations.forEach((s, i) => {
     const pitch = s.kind === 'sosta' && Number.isInteger(s.pitchIndex) ? ` data-sketch-pitch="${s.pitchIndex}"` : '';
     const ring = s.kind === 'calata' ? '#60a5fa' : s.kind === 'attacco' ? '#ffffff' : '#fb923c';
     const fill = s.kind === 'calata' ? '#1e3a8a' : s.kind === 'attacco' ? '#15803d' : '#1c1917';
@@ -117,10 +240,10 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     if (pitch) out.push(`<path class="sketch-check" display="none" d="M${n1(s.x - 2.6)} ${n1(s.y + 0.2)} L${n1(s.x - 0.7)} ${n1(s.y + 2.2)} L${n1(s.x + 2.8)} ${n1(s.y - 2.3)}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`);
     if (s.kind === 'calata') out.push(rappelArrow(s.x, s.y));
     if (D !== 1) out.push('</g>');
-    const gap = 6 * D + 4;
-    if (name) out.push(label(right ? s.x - gap : s.x + gap, s.y + 3.2 * T, name, { anchor: right ? 'end' : 'start', size: 9 * T, fill: s.kind === 'calata' ? '#bfdbfe' : '#fafaf9' }));
+    const lab = stationLabelOf.get(i);
+    if (lab) out.push(labelSvg(lab));
     out.push('</g>');
-  }
+  });
   out.push('</svg>');
   return out.join('');
 }

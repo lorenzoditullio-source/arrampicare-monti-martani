@@ -86,6 +86,8 @@ const fotoSchizzo = (image: () => z.ZodTypeAny) => z.object({
   x: z.number().min(0).max(100).optional(),
   y: z.number().min(0).max(100).optional(),
 });
+const LATI = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'] as const;
+const offsetEtichetta = z.tuple([z.number().min(-240).max(240), z.number().min(-230).max(230)]);
 const MARCHE = ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero'] as const;
 const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   label: z.string().default(''),
@@ -102,9 +104,19 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
     pitchIndex: z.number().int().min(0).optional(),
     rappel: z.string().optional(),
     anchor: z.string().optional(),
+    // etichetta sistemata a mano: lato scelto, oppure posizione esatta (centro del testo
+    // rispetto al pallino); senza nessuno dei due la guida sceglie il lato libero
+    labelPos: z.enum(LATI).optional(),
+    labelAt: offsetEtichetta.optional(),
   })).default([]),
   marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE) })).default([]),
   crux: z.array(z.object({ x: cx, y: cy, grade: z.string().default('') })).default([]),
+  // scritte dei tiri ("L2 · V+ · 25 m") sistemate a mano
+  segLabels: z.array(z.object({
+    pitchIndex: z.number().int().min(0),
+    pos: z.enum(LATI).optional(),
+    at: offsetEtichetta.optional(),
+  })).default([]),
 });
 const aspettoSchizzo = z.object({
   width: z.number().int().min(1).max(5).default(3),
@@ -112,11 +124,11 @@ const aspettoSchizzo = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido').default('#f97316'),
   byGrade: z.boolean().default(false),
   labels: z.boolean().default(false),
-  // dimensione delle scritte e dei pallini delle soste (3 = normale)
-  textSize: z.number().int().min(1).max(5).default(3),
-  dotSize: z.number().int().min(1).max(5).default(3),
+  // dimensione delle scritte e dei pallini delle soste (3 = normale; -1 e 0 = più piccole)
+  textSize: z.number().int().min(-1).max(5).default(3),
+  dotSize: z.number().int().min(-1).max(5).default(3),
   // dimensione dei simboli (fix, clessidre, tetti…)
-  markSize: z.number().int().min(1).max(5).default(3),
+  markSize: z.number().int().min(-1).max(5).default(3),
 });
 
 // Avviso sulle condizioni di una via (chiodatura rifatta, sentiero franato, divieti…)

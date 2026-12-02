@@ -473,6 +473,58 @@ test('schizzo: foto intera nella cornice e spostata fino al bordo destro', async
   for (let i = 0; i < 4; i++) await page.click('button:has-text("↶ Annulla")').catch(() => {});
 });
 
+test('schizzo: etichette spostate a mano o su un lato, misure più piccole, «Come si usa»', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  // Guida dello strumento scelto
+  const help = page.locator('[data-tool-help]');
+  await page.click('[aria-label="Strumento"] button:has-text("Linee")');
+  await expect(help).toContainText('Come si usa «Linee»');
+  await expect(help).toContainText('dal basso verso l');
+  await page.click('[aria-label="Strumento"] button:has-text("Seleziona")');
+  await expect(help).toContainText('Come si usa «Seleziona»');
+  // Etichetta di una sosta trascinata a mano
+  const canvas = page.locator('[data-sketch-canvas]');
+  await canvas.scrollIntoViewIfNeeded();
+  // Un'etichetta di sosta tutta dentro lo schizzo (quelle sul bordo sono tagliate)
+  const area = await canvas.boundingBox();
+  let key = null, b = null;
+  for (const h of await page.locator('[data-label-handle^="station-"]').all()) {
+    const bb = await h.boundingBox();
+    if (bb && bb.x > area.x + 4 && bb.y > area.y + 4 && bb.x + bb.width < area.x + area.width - 60 && bb.y + bb.height < area.y + area.height - 50) { key = await h.getAttribute('data-label-handle'); b = bb; break; }
+  }
+  expect(key).not.toBeNull();
+  const i = Number(key.split('-')[1]);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2 + 30, { steps: 6 });
+  await page.mouse.up();
+  const pos = page.locator('[data-label-pos]');
+  await expect(pos).toContainText('spostata a mano');
+  // Lato scelto con le frecce
+  await page.click('button[aria-label="Etichetta sopra"]');
+  await expect(page.locator('button[aria-label="Etichetta sopra"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pos).toContainText('Lato scelto da te');
+  await page.locator('[data-sketch-canvas]').scrollIntoViewIfNeeded();
+  await page.locator('[data-tool-help]').scrollIntoViewIfNeeded();
+  // Misure più piccole di quelle di prima
+  await page.click('button[aria-label="Simboli minimo"]');
+  await page.click('button[aria-label="Testo piccolissimo"]');
+  await expect(page.locator('button[aria-label="Simboli minimo"]')).toHaveAttribute('aria-pressed', 'true');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.sketchParts[0].stations[i].labelPos).toBe('n');
+  expect(y.sketchParts[0].stations[i].labelAt).toBeUndefined();
+  expect(y.sketchStyle.markSize).toBe(-1);
+  expect(y.sketchStyle.textSize).toBe(0);
+  // «Auto» rimette l'etichetta dove c'è posto
+  await page.locator(`[data-label-handle="${key}"]`).click();
+  await page.locator('[data-label-pos] button:has-text("Auto")').click();
+  await expect(page.locator('[data-label-pos] button:has-text("Auto")')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('button:has-text("↶ Annulla")');
+});
+
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
   const r = routeWithPitches;
   const before = yamlOf(`src/content/vie/${r.id}.yaml`).pitches.length;
