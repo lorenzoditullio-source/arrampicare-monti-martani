@@ -3,7 +3,7 @@
 ordine: 150
 type: multipitch
 sector: colle-zannuto
-sectorLabel: 3.1.2 Colle Zannuto — Parete Principale
+sectorLabel: Colle Zannuto — Parete Principale
 name: Cercando gli Umbri Dispersi
 openers: Carlo e Gianni Pagliochini, Silvano Lepri, Pierbattisti (1986)
 gradeMax: V+
@@ -23,16 +23,12 @@ gps:
   note: Attacco via
 photo:
   src: ../../assets/foto/umbri-dispersi-tracciato-mappa.png
-  caption: Tracciato della via, mappa di avvicinamento/discesa e Carlo Capuano sul primo tiro
+  caption: Tracciato della via
 gallery:
-  - src: ../../assets/foto/umbri-dispersi-mappa-attacco.png
-    caption: Mappa dettaglio avvicinamento all'attacco della via
   - src: ../../assets/foto/umbri-dispersi-primo-tiro.jpg
     caption: Carlo Capuano impegnato sul primo tiro
   - src: ../../assets/foto/umbri-dispersi-passaggio-chiave.jpg
     caption: Passaggio chiave sul primo tiro di Cercando gli Umbri Dispersi
-  - src: ../../assets/foto/umbri-dispersi-traccia-gps.png
-    caption: Traccia GPS completa di avvicinamento e discesa
 summary: Itinerario selvaggio e d'avventura riservato a cordate esperte. Avvicinamento intricato nel sottobosco e roccia da verificare.
 approach: Da Cesi percorrere via della Lince poi a sinistra in strada di Lione fino al primo tornante. Seguire il sentiero verso ovest e tagliare a destra verso la parete (usare GPS). Attacco sulla cima di un piccolo gendarme.
 descent: Proseguire per rocce facili verso nord fino alla cima di Colle Zannuto, poi sentiero a destra fino a Fonte Regne e discesa nel fosso "Valle di Licino" fino alla strada (40 min).
@@ -62,14 +58,14 @@ pitches:
     grade: V
     length: 40 m
     bolts: 2 chiodi + albero
-    desc: A destra di un diedro-canale salire un caminetto giallastro, attraversare il canale e salire una rampa obliqua a destra sotto un tettino (2 chiodi), cengia erbosa e placche fino a sosta su alberello.
+    desc: Attaccare a destra di un diedro-canale marcato, salire un caminetto giallastro, attraversare il canale e salire una rampa obliqua verso destra sotto un tettino (2 chiodi), salire ditti fino ad una cengia erbosa e placche fino a sostare su alberello.
   - num: L2
     grade: V+
     length: 40 m
     bolts: Alpinistica
-    desc: Diedri e fessure piegando leggermente a sinistra, poi fessura verticale verso zona appoggiata e diedri fino a sosta su alberello a destra.
+    desc: Salire piegando leggermente a sinistra, poi per fessura verticale verso zona appoggiata e diedri fino a sosta su alberello a destra.
   - num: L3
     grade: IV
     length: 50 m
     bolts: Albero
-    desc: Diedri verticali (attenzione ai sassi instabili), piegare nel canale a sinistra fino alla cima della parete (sosta su albero).
+    desc: Proseguire per diedri verticali (attenzione ai sassi instabili), piegare nel canale a sinistra fino alla cima della parete (sosta su albero).
