@@ -3,9 +3,9 @@
 ordine: 130
 type: multipitch
 sector: penna-rocca
-sectorLabel: 2.4.1 Penna della Rocca — Parete Est
+sectorLabel: Penna della Rocca — Parete Est
 name: Dente del Cinghiale
-openers: Itinerario classico di cresta/sperone
+openers: Sconosciuti
 gradeMax: IV
 gradeObbl: AD+
 difficultyLevel: facile
@@ -18,16 +18,46 @@ climbTime: 2h 30m
 descentTime: 45 min a piedi
 gear: NDA, cordini lunghi per spuntoni e alberi, 2 corde 50/60m
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.60127
+  lng: 12.62851
   note: Spigolo destro Parete Austeri
-photo:
-  src: ../../assets/foto/parete-est-dente-del-cinghiale.jpg
-  caption: Parete est Penna della Rocca — Dente del Cinghiale, foto di Bruno Spina
 parking: park-1
+photo:
+  src: ../../assets/foto/parete-austeri-fashion-v.jpg
+  caption: Parete est Penna della Rocca — Dente del Cinghiale, foto di Bruno Spina
 summary: Itinerario d'ambiente lungo lo sperone est fino alla vetta della Penna della Rocca. Consigliati tiri da 30 m per evitare attriti.
 approach: Raggiunta la base della Parete Austeri (20 min), proseguire sotto la parete aggirando lo spigolo destro e salire per tracce fino allo spiazzo con bollo rosso (25-30 min).
 descent: Percorrere la cresta sommitale fino alla sella con la cima della Penna della Rocca, scendere a destra nel boschetto verso il versante ovest e aggirare lo spigolone fino alla base.
+approachTime: "30"
+approachTrack:
+  - - 42.59958
+    - 12.62422
+  - - 42.5993
+    - 12.62542
+  - - 42.5995
+    - 12.626
+  - - 42.59939
+    - 12.62633
+  - - 42.59968
+    - 12.62635
+  - - 42.59977
+    - 12.6266
+  - - 42.59967
+    - 12.62708
+  - - 42.59958
+    - 12.62783
+  - - 42.59979
+    - 12.62803
+  - - 42.59994
+    - 12.6279
+  - - 42.60018
+    - 12.62792
+  - - 42.60032
+    - 12.62818
+  - - 42.60051
+    - 12.62873
+  - - 42.60096
+    - 12.62875
 sketchParts:
   - stations:
       - x: 185
