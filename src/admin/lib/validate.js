@@ -101,6 +101,15 @@ export function validateSector(d) {
   return e;
 }
 
+// Codice GoatCounter da ciò che si incolla: «monti-martani», «monti-martani.goatcounter.com»,
+// l'indirizzo intero https://monti-martani.goatcounter.com/… o il codice <script> che GoatCounter
+// suggerisce di inserire nel sito diventano tutti «monti-martani»
+export function goatcounterCode(v) {
+  const s = String(v ?? '').trim().toLowerCase();
+  const m = /(?:^|[^a-z0-9-])([a-z0-9-]+)\.goatcounter\.com/.exec(s);
+  return m && m[1] !== 'www' ? m[1] : s;
+}
+
 export function validateGuide(d) {
   const e = [];
   ['title', 'shortTitle', 'edition', 'license', 'author', 'area', 'tagline'].forEach(k => {
@@ -111,6 +120,6 @@ export function validateGuide(d) {
   if (!isNum(c.zoom) || c.zoom < 1 || c.zoom > 18) e.push('Zoom della mappa tra 1 e 18');
   if (d.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contactEmail)) e.push('Email per le segnalazioni non valida');
   if (d.donationUrl && !/^https?:\/\/\S+$/.test(d.donationUrl)) e.push('Il link per le donazioni deve iniziare con https://');
-  if (d.goatcounter && !/^[a-z0-9-]+$/.test(d.goatcounter)) e.push('Codice GoatCounter: solo lettere minuscole, numeri e trattini');
+  if (d.goatcounter && !/^[a-z0-9-]+$/.test(d.goatcounter)) e.push('Codice GoatCounter non valido: scrivi il codice scelto su goatcounter.com (es. monti-martani) oppure incolla l\'indirizzo delle tue statistiche');
   return e;
 }

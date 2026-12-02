@@ -1,7 +1,7 @@
 // Copertina, crediti, bibliografia e centro della mappa.
 import { useState } from 'preact/hooks';
 import { Button, ErrorList, Field, MobileSaveBar, NumberInput, Repeater, Section, TextInput } from './ui.jsx';
-import { validateGuide } from '../lib/validate.js';
+import { validateGuide, goatcounterCode } from '../lib/validate.js';
 import { stringifyYaml } from '../lib/content.js';
 
 export function GuideEditor({ store, save, setDirty }) {
@@ -62,15 +62,18 @@ export function GuideEditor({ store, save, setDirty }) {
           <Field label="Link per le donazioni" hint="Es. https://paypal.me/tuonome. Vuoto = pulsante «Sostieni la guida» nascosto.">
             <TextInput value={data.donationUrl} onInput={v => set({ donationUrl: v.trim() })} type="url" />
           </Field>
-          <Field label="Codice GoatCounter (statistiche)" hint="Il nome scelto su goatcounter.com, es. monti-martani. Vuoto = statistiche disattivate.">
-            <TextInput value={data.goatcounter} onInput={v => set({ goatcounter: v.trim().toLowerCase() })} />
+          <Field label="Codice GoatCounter (statistiche)" hint="Il codice scelto su goatcounter.com, es. monti-martani. Puoi anche incollare l'indirizzo delle statistiche (https://monti-martani.goatcounter.com) o il codice da inserire nel sito: l'editor tiene solo il codice. Vuoto = statistiche disattivate.">
+            <TextInput value={data.goatcounter} onInput={v => set({ goatcounter: goatcounterCode(v) })} placeholder="monti-martani" />
           </Field>
           <Field label="Codice di verifica Google Search Console" hint="Solo il valore content del meta tag google-site-verification.">
             <TextInput value={data.googleSiteVerification} onInput={v => set({ googleSiteVerification: v.trim() })} />
           </Field>
         </div>
-        {data.goatcounter && (
-          <p class="mt-3 text-sm"><a href={`https://${data.goatcounter}.goatcounter.com`} target="_blank" rel="noopener noreferrer" class="font-bold text-orange-800 underline">Apri le statistiche ↗</a></p>
+        {data.goatcounter && /^[a-z0-9-]+$/.test(data.goatcounter) && (
+          <p class="mt-3 text-sm text-stone-600" data-goatcounter-preview>
+            Dopo il salvataggio le visite si contano su <strong class="font-mono">{data.goatcounter}.goatcounter.com</strong>.{' '}
+            <a href={`https://${data.goatcounter}.goatcounter.com`} target="_blank" rel="noopener noreferrer" class="font-bold text-orange-800 underline">Apri le statistiche ↗</a>
+          </p>
         )}
       </Section>
 

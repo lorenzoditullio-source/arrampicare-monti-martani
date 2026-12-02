@@ -185,6 +185,16 @@ test('copertina: email per le segnalazioni e link donazioni validati', async () 
   expect(yamlOf('src/content/guida/info.yaml').donationUrl).toBe('https://paypal.me/esempio');
 });
 
+test('copertina: statistiche GoatCounter anche incollando l\'indirizzo intero', async () => {
+  await page.goto('admin/#/guida');
+  const field = page.locator('label:has-text("Codice GoatCounter") input');
+  await field.fill('https://Esempio-Guida.goatcounter.com/');
+  await expect(field).toHaveValue('esempio-guida');
+  await expect(page.locator('[data-goatcounter-preview]')).toContainText('esempio-guida.goatcounter.com');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(yamlOf('src/content/guida/info.yaml').goatcounter).toBe('esempio-guida');
+});
+
 test('validazione: senza nome non si salva', async () => {
   await page.goto(`admin/#/vie/${routeWithPitches.id}`);
   await expect(page.locator('h1')).toHaveText(routeWithPitches.data.name, { timeout: 30_000 });
