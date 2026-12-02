@@ -60,60 +60,94 @@ approachTrack:
     - 12.6279
 sketchParts:
   - photo:
-      src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
-      zoom: 1
-      ox: 0
-      oy: 0
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 1.56
+      ox: -28
+      oy: -4.43
     route:
-      - - 178
-        - 201
-      - - 176
-        - 168
-      - - 164
-        - 163
-      - - 158
-        - 157
-      - - 157
-        - 151
-      - - 163
-        - 103
-      - - 170
-        - 92
-      - - 174
-        - 90
+      - - 210.5
+        - 195.7
+      - - 207.6
+        - 177.1
+      - - 210.5
+        - 159.2
+      - - 209.5
+        - 156.7
+      - - 204.6
+        - 156.7
+      - - 191.8
+        - 155.8
+      - - 188.6
+        - 150.7
+      - - 186.3
+        - 137.7
+      - - 185.6
+        - 101.7
+      - - 196.7
+        - 72.2
+      - - 201.2
+        - 65.5
+    lines:
+      - kind: variante
+        points:
+          - - 187.6
+            - 137.2
+          - - 196.7
+            - 127.9
+          - - 199.2
+            - 118.7
+          - - 205.4
+            - 109.9
+          - - 201.7
+            - 67.9
     stations:
-      - x: 178
-        y: 199
+      - x: 210.5
+        y: 195.7
         label: Attacco
         kind: attacco
-      - x: 177
-        y: 167
+      - x: 209.5
+        y: 156.7
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 160
-        y: 148
+      - x: 186.3
+        y: 137.7
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 173
-        y: 89
-        label: S3
+      - x: 201.2
+        y: 65.5
+        label: ""
         kind: sosta
         pitchIndex: 2
+      - x: 181.1
+        y: 146.1
+        label: ""
+        kind: calata
+        rappel: 60 m
+        anchor: 3 chiodi
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
+  markSize: 1
 pitches:
   - num: L1
     grade: VI
     length: 35 m
     bolts: 3 Fix + 3 chiodi
     desc: Placca appoggiata (1 fix poco visibile), superare lo strapiombo a sinistra (2 fix), poi spigolo fino a terrazzo erboso e camino/placca fino a sosta sotto un tetto.
-  - num: L2
-    grade: V+
-    length: 20 m
-    bolts: 1 Fix + 3 chiodi
-    desc: Traverso a sinistra per circa 10 m (1 fix) fino a una fessura, risalirla fino alla sosta su esile cengia.
   - num: L3
     grade: III+ / II+
     length: 50 m
     bolts: Alpinistica
     desc: Sconsigliato proseguire dritti su roccia mediocre; consigliato traversare a destra per diedro-rampa fino a S3 di Via Austeri.
+  - num: L3
+    grade: IV
+    length: "50"
+    bolts: ""
+    desc: 'Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). o in alternativa: Dalla seconda sosta, è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della "Via Austeri".'
