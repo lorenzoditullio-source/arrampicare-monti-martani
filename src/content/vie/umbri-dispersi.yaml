@@ -18,9 +18,10 @@ climbTime: 2h 30m
 descentTime: 40 min a piedi
 gear: NDA, chiodi e martello indispensabili
 gps:
-  lat: 42.6059
-  lng: 12.6068
+  lat: 42.6057
+  lng: 12.60731
   note: Attacco via
+parking: park-2
 photo:
   src: ../../assets/foto/umbri-dispersi-tracciato-mappa.png
   caption: Tracciato della via
@@ -32,6 +33,94 @@ gallery:
 summary: Itinerario selvaggio e d'avventura riservato a cordate esperte. Avvicinamento intricato nel sottobosco e roccia da verificare.
 approach: Da Cesi percorrere via della Lince poi a sinistra in strada di Lione fino al primo tornante. Seguire il sentiero verso ovest e tagliare a destra verso la parete (usare GPS). Attacco sulla cima di un piccolo gendarme.
 descent: Proseguire per rocce facili verso nord fino alla cima di Colle Zannuto, poi sentiero a destra fino a Fonte Regne e discesa nel fosso "Valle di Licino" fino alla strada (40 min).
+approachTrack:
+  - - 42.60318
+    - 12.60826
+  - - 42.60343
+    - 12.60739
+  - - 42.60355
+    - 12.6067
+  - - 42.60363
+    - 12.60616
+  - - 42.60387
+    - 12.60555
+  - - 42.60438
+    - 12.60553
+  - - 42.60495
+    - 12.60594
+  - - 42.60515
+    - 12.60596
+  - - 42.60547
+    - 12.60604
+  - - 42.60572
+    - 12.60628
+descentTrack:
+  - - 42.60679
+    - 12.60731
+  - - 42.60733
+    - 12.6075
+  - - 42.60801
+    - 12.60868
+  - - 42.60861
+    - 12.60903
+  - - 42.60908
+    - 12.60959
+  - - 42.60943
+    - 12.6098
+  - - 42.61024
+    - 12.60937
+  - - 42.61129
+    - 12.60868
+  - - 42.61208
+    - 12.60836
+  - - 42.61254
+    - 12.6081
+  - - 42.6127
+    - 12.60868
+  - - 42.61262
+    - 12.60941
+  - - 42.61295
+    - 12.61036
+  - - 42.61349
+    - 12.61092
+  - - 42.61351
+    - 12.61152
+  - - 42.61317
+    - 12.61178
+  - - 42.61286
+    - 12.61173
+  - - 42.61227
+    - 12.6118
+  - - 42.61201
+    - 12.61169
+  - - 42.61211
+    - 12.61215
+  - - 42.61159
+    - 12.61198
+  - - 42.61167
+    - 12.61257
+  - - 42.61125
+    - 12.61229
+  - - 42.61125
+    - 12.61282
+  - - 42.61086
+    - 12.61265
+  - - 42.60997
+    - 12.61349
+  - - 42.6087
+    - 12.61414
+  - - 42.60751
+    - 12.61353
+  - - 42.60639
+    - 12.61318
+  - - 42.6046
+    - 12.6123
+  - - 42.60356
+    - 12.61125
+  - - 42.60331
+    - 12.61021
+  - - 42.6031
+    - 12.60885
 sketchParts:
   - photo:
       src: ../../assets/foto/umbri-dispersi-tracciato-mappa.png
