@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parseYamlFile } from '../../src/admin/lib/content.js';
-import { validateRoute, validatePoint } from '../../src/admin/lib/validate.js';
+import { validateRoute, validatePoint, validateGuide, goatcounterCode } from '../../src/admin/lib/validate.js';
 
 // Settori letti dai file: i test restano validi quando se ne aggiungono con l'editor
 const sectors = readdirSync(new URL('../../src/content/settori/', import.meta.url))
@@ -47,4 +47,19 @@ test('sentiero di discesa: punti validi e almeno due', () => {
   assert.deepEqual(validateRoute({ ...base, descentTrack: [[42.6, 12.6], [42.61, 12.61]] }, sectors), []);
   assert.ok(validateRoute({ ...base, descentTrack: [[42.6, 12.6]] }, sectors).some(e => /almeno due punti/.test(e)));
   assert.ok(validateRoute({ ...base, descentTrack: [[142.6, 12.6], [42.6, 12.6]] }, sectors).some(e => /discesa: il punto 1/.test(e)));
+});
+
+test('codice GoatCounter: si ricava da codice, indirizzo o codice da inserire nel sito', () => {
+  assert.equal(goatcounterCode('monti-martani'), 'monti-martani');
+  assert.equal(goatcounterCode('  Monti-Martani '), 'monti-martani');
+  assert.equal(goatcounterCode('monti-martani.goatcounter.com'), 'monti-martani');
+  assert.equal(goatcounterCode('https://monti-martani.goatcounter.com/'), 'monti-martani');
+  assert.equal(goatcounterCode('https://monti-martani.goatcounter.com/settings/main'), 'monti-martani');
+  assert.equal(goatcounterCode('<script data-goatcounter="https://monti-martani.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'), 'monti-martani');
+  assert.equal(goatcounterCode(''), '');
+  // Mentre si scrive l'indirizzo a mano il testo resta com'è finché non è completo
+  assert.equal(goatcounterCode('https://monti'), 'https://monti');
+  const guide = { title: 't', shortTitle: 't', edition: 'e', license: 'l', author: 'a', area: 'a', tagline: 't', mapCenter: { lat: 42.6, lng: 12.6, zoom: 12 } };
+  assert.deepEqual(validateGuide({ ...guide, goatcounter: 'monti-martani' }), []);
+  assert.match(validateGuide({ ...guide, goatcounter: 'https://monti' })[0], /Codice GoatCounter non valido/);
 });

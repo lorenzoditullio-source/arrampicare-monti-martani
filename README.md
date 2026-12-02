@@ -81,10 +81,15 @@ Ogni campo vuoto disattiva la funzione corrispondente.
   Satispay, Ko-fi o simili; compare un pulsante in fondo alle pagine.
 - **Statistiche anonime** con [GoatCounter](https://www.goatcounter.com) (gratuito per progetti
   non commerciali, senza cookie, nessun banner necessario):
-  1. registrati su goatcounter.com e scegli un codice, es. `monti-martani`;
-  2. inserisci il codice nell'editor e salva;
-  3. le statistiche sono su `https://<codice>.goatcounter.com` (pagine più viste, paesi,
-     dispositivi, provenienza).
+  1. registrati su goatcounter.com e scegli un codice, es. `monti-martani` (se GoatCounter
+     manda un'email di conferma, aprila);
+  2. nell'editor incolla il codice, oppure l'indirizzo delle statistiche
+     (`https://monti-martani.goatcounter.com`) o il codice `<script>` che GoatCounter
+     suggerisce: l'editor tiene solo il codice. Poi **Salva e pubblica**;
+  3. dopo la pubblicazione apri il sito da un altro dispositivo: entro un minuto la visita
+     compare su `https://<codice>.goatcounter.com` (pagine più viste, paesi, dispositivi,
+     provenienza). Le visite da browser con blocco della pubblicità (es. Brave, uBlock)
+     possono non essere contate.
 - **Google**: il sito pubblica `sitemap-index.xml` e dati strutturati per ogni via. Per essere
   indicizzati più in fretta:
   1. apri [Google Search Console](https://search.google.com/search-console), aggiungi una
