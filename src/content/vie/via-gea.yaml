@@ -59,31 +59,76 @@ approachTrack:
   - - 42.60044
     - 12.62845
 sketchParts:
-  - stations:
-      - x: 115
-        y: 205
+  - photo:
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 2.09
+      ox: -83.53
+      oy: -14.7
+    route:
+      - - 174.3
+        - 190.5
+      - - 169.4
+        - 171
+      - - 158.3
+        - 151.9
+      - - 158.8
+        - 149.2
+      - - 150.3
+        - 105.6
+      - - 137
+        - 87
+      - - 136.1
+        - 79.4
+      - - 140.5
+        - 69.6
+      - - 141
+        - 59
+      - - 130.8
+        - 39.9
+      - - 123.2
+        - 26.5
+      - - 120.5
+        - 23.5
+    stations:
+      - x: 174.3
+        y: 190.1
         label: Attacco
         kind: attacco
-      - x: 120
-        y: 155
+      - x: 158.8
+        y: 149.2
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 140
-        y: 100
+      - x: 137
+        y: 87
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 145
-        y: 60
+      - x: 130.8
+        y: 39.9
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 130
-        y: 25
+      - x: 120.5
+        y: 23.5
         label: S4 Terrazzo
         kind: sosta
         pitchIndex: 3
+      - x: 132.1
+        y: 17.6
+        label: ""
+        kind: calata
+        rappel: 20 m
+        anchor: Albero
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 0
+  dotSize: 0
+  markSize: 0
 pitches:
   - num: L1
     grade: III+
