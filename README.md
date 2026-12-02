@@ -89,7 +89,12 @@ Ogni campo vuoto disattiva la funzione corrispondente.
   3. dopo la pubblicazione apri il sito da un altro dispositivo: entro un minuto la visita
      compare su `https://<codice>.goatcounter.com` (pagine più viste, paesi, dispositivi,
      provenienza). Le visite da browser con blocco della pubblicità (es. Brave, uBlock)
-     possono non essere contate.
+     possono non essere contate;
+  4. per mostrare sul sito il **contatore** (icona con l'occhio: visite di tutta la guida in
+     fondo a ogni pagina, visite della scheda accanto al grado) attiva su GoatCounter
+     *Settings → «Allow adding visitor counts on your website»*. I numeri arrivano da
+     `https://<codice>.goatcounter.com/counter/…json` e si aggiornano ogni qualche ora; senza
+     la spunta, senza rete o con zero visite l'icona resta nascosta.
 - **Google**: il sito pubblica `sitemap-index.xml` e dati strutturati per ogni via. Per essere
   indicizzati più in fretta:
   1. apri [Google Search Console](https://search.google.com/search-console), aggiungi una

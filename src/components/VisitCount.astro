@@ -1,0 +1,24 @@
+---
+// Contatore visite (GoatCounter): piccola icona con l'occhio e il numero.
+// path: "TOTAL" per tutta la guida, oppure il percorso della pagina come lo registra
+// GoatCounter (quello del link canonical, es. /arrampicare-monti-martani/via/assalto-rocca/).
+// Il numero lo scrive src/scripts/visit-count.js; finché non arriva l'icona resta nascosta.
+import { getGuide } from '../lib/data.js';
+
+interface Props {
+  path: string;
+  label: string;
+  class?: string;
+}
+const { path, label, class: className = '' } = Astro.props;
+const guide = await getGuide();
+const endpoint = guide.goatcounter
+  ? `https://${guide.goatcounter}.goatcounter.com/counter/${encodeURIComponent(path)}.json`
+  : '';
+---
+{endpoint && (
+  <span data-visits={endpoint} hidden title={label} class:list={['route-chip gap-1 tabular-nums shrink-0', className]}>
+    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+    <span data-visits-count></span><span class="sr-only"> {label.toLowerCase()}</span>
+  </span>
+)}

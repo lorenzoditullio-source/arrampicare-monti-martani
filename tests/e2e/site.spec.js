@@ -15,6 +15,8 @@ test.use({ ...iphone });
 test.beforeEach(async ({ context, page }) => {
   // Riquadri di mappa finti: un'immagine vera di 1×1 px, con CORS come i server reali
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
+  // Statistiche (GoatCounter): nessuna richiesta vera durante i test
+  await context.route(/goatcounter\.com|gc\.zgo\.at/, r => r.abort());
   page.on('pageerror', e => { throw e; });
 });
 
@@ -452,6 +454,38 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', asy
     await page.goto(`via/${cragWithRoutes.id}/stampa/`);
     await expect(page.locator('.ps-table tbody tr')).toHaveCount(cragWithRoutes.data.cragRoutes.length);
   }
+});
+
+test('contatore visite: icona con il numero in fondo alla pagina e nella scheda', async ({ page, context }) => {
+  test.skip(!guide.goatcounter, 'statistiche GoatCounter non configurate');
+  const r = routeWithPitches;
+  const asked = [];
+  // Risposte come quelle di GoatCounter (numeri con il separatore scelto nelle sue impostazioni)
+  await context.route(/goatcounter\.com\/counter\//, route => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    asked.push(path);
+    const count = path.endsWith('/TOTAL.json') ? '1\u202f234' : '234';
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ count_unique: count, count }) });
+  });
+  await page.goto(`via/${r.id}/`);
+  const total = page.locator('footer [data-visits]');
+  await expect(total).toBeVisible();
+  await expect(total).toContainText('1.234');
+  await expect(total).toHaveAttribute('title', 'Visite alla guida');
+  const here = page.locator('main [data-visits]:not(footer [data-visits])');
+  await expect(here).toHaveCount(1);
+  await expect(here).toContainText('234');
+  // La pagina chiesta è quella che GoatCounter registra (il link canonical)
+  const canonical = new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname;
+  expect(asked).toContain(`/counter/${canonical}.json`);
+  // Senza la spunta su GoatCounter (risposta 403) l'icona resta nascosta
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await context.route(/goatcounter\.com\/counter\//, route => route.fulfill({ status: 403, body: 'Need to enable the setting' }));
+  await context.route(/gc\.zgo\.at/, route => route.abort());
+  await page.goto(`via/${r.id}/?senza-contatore`);
+  await expect(page.locator('h1')).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-visits]').first()).toBeHidden();
 });
 
 test('avvicinamento: coordinate non precise mostrate come zona indicativa', async ({ page }) => {
