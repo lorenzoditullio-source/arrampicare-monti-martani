@@ -3,7 +3,7 @@
 ordine: 80
 type: multipitch
 sector: penna-rocca
-sectorLabel: 2.2.4 Penna della Rocca — Parete Sud-Ovest
+sectorLabel: Penna della Rocca — Parete Sud-Ovest
 name: Ravanata del Finanziere (Itinerario 6)
 openers: Lorenzo Di Tullio e Carlo Capuano (2018)
 gradeMax: 6a+
@@ -21,13 +21,13 @@ gps:
   lat: 42.6008
   lng: 12.6273
   note: Sperone tra SO e Austeri
+parking: park-1
 photo:
   src: ../../assets/foto/ravanata-finanziere-primo-tiro.jpg
-  caption: Itinerario 6 sulla panoramica Sud-Ovest e primo tiro della Ravanata del Finanziere — foto di Pino Calandrella
+  caption: Primo tiro della Ravanata del Finanziere — foto di Pino Calandrella
 gallery:
   - src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
-    caption: Tracciato (Itinerario 6) sulla panoramica Sud-Ovest
-parking: park-1
+    caption: Vie sulla parete Sud-Ovest la ravanata del finanziere è la numero 6
 summary: "La via più lunga della parete: primi due tiri sportivi a fix e parte alta d'avventura fino in vetta alla Penna della Rocca."
 approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima dello sperone che divide dalla parete Austeri.
 descent: Possibile calata di 50 m da S2, doppia da S5 fino al terrazzo delle doppie di Austeri, oppure proseguire fino in cima scendendo per la cresta verso la forcella con la Rocca.
