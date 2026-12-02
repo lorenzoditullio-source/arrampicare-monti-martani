@@ -3,9 +3,9 @@
 ordine: 40
 type: falesia
 sector: penna-rocca
-sectorLabel: 2.1.4 Penna della Rocca — Falesia della Rocca
+sectorLabel: Penna della Rocca — Falesia della Rocca
 name: Falesia della Rocca
-openers: Valorizzata da Alessandro Quadriglia
+openers: Rinchiodata da Alessandro Quadriglia
 difficultyLevel: facile
 length: 11 vie (12 tiri)
 pitchesCount: 12
@@ -19,13 +19,10 @@ gps:
   lat: 42.6
   lng: 12.6221
   note: Santuario Madonna dell’Ulivo
+parking: park-1
 photo:
   src: ../../assets/foto/la-rocca-panoramica-vie.jpg
   caption: "La Rocca: panoramica delle vie e mappa accesso dal Santuario Madonna dell’Ulivo"
-gallery:
-  - src: ../../assets/foto/mappa-accesso-penna-rocca.jpg
-    caption: Mappa accesso alla Penna della Rocca
-parking: park-1
 summary: Falesia situata sotto la rocca diruta che domina la conca ternana, riattrezzata in ottica sportiva con ottima chiodatura a fix inox.
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto e seguire il ghiaione verso sinistra fino alla base (15 min).
 descent: Calata sportiva in moulinette dagli anelli di sosta.
