@@ -3,7 +3,7 @@
 ordine: 140
 type: falesia
 sector: colle-zannuto
-sectorLabel: 3.1 Colle Zannuto — Falesia
+sectorLabel: " Falesia Colle Zannuto"
 name: Falesia di Colle Zannuto
 openers: Andrea Di Bari e altri
 difficultyLevel: difficile
@@ -20,9 +20,6 @@ gps:
   lng: 12.60749
   note: Voc. S. Biagio / Sentiero 3
 parking: punto-p6-parcheggio-falesia-di-colle-zannuto
-photo:
-  src: ../../assets/foto/mappa-accesso-colle-zannuto.jpg
-  caption: Mappa di accesso alla falesia e pareti di Colle Zannuto
 summary: La falesia più bella della zona per qualità del calcare e lunghezza dei tiri, immersa in un ambiente selvaggio sopra Cesi.
 approach: Da Cesi salire la sterrata via Vocabolo S. Biagio (consigliato 4x4), al casolare a sinistra e al cartello CAI n.3 a destra. Parcheggiare a 550m s.l.m., seguire il sentiero n.3 per 15 min fino a quota 700m, entrare nel bosco a destra superando un muretto e scendere nel canale con corde fisse.
 descent: "Soste con anello chiuso di calata: manovra in sosta richiesta."
