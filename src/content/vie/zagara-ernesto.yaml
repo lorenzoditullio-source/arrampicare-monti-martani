@@ -18,13 +18,30 @@ climbTime: 2h 00m
 descentTime: 20 min (doppie)
 gear: 14 rinvii
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.60046
+  lng: 12.62714
   note: A destra di Tommaso Flavio
 parking: park-1
 summary: Itinerario sportivo aperto nel 2025 immediatamente a destra della Tommaso Flavio, caratterizzato da un lungo traverso e una pancia tecnica.
 approach: Stesso avvicinamento della parete sud-ovest (15 min dal Santuario Madonna dell'Ulivo), attacco subito a destra di Tommaso Flavio.
 descent: In corda doppia lungo la via.
+approachTrack:
+  - - 42.6
+    - 12.62256
+  - - 42.59952
+    - 12.62434
+  - - 42.59931
+    - 12.62553
+  - - 42.59942
+    - 12.62607
+  - - 42.59942
+    - 12.62632
+  - - 42.5999
+    - 12.62625
+  - - 42.60007
+    - 12.62625
+  - - 42.60021
+    - 12.6264
 sketchParts:
   - stations:
       - x: 120
