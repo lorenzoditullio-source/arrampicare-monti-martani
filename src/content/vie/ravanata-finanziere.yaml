@@ -20,7 +20,6 @@ gear: NDA (friend/cordini per clessidre e alberi), 12 rinvii
 gps:
   lat: 42.6004
   lng: 12.62735
-  note: Sperone tra SO e Austeri
 parking: park-1
 photo:
   src: ../../assets/foto/ravanata-finanziere-primo-tiro.jpg
@@ -29,7 +28,7 @@ gallery:
   - src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
     caption: Vie sulla parete Sud-Ovest la ravanata del finanziere è la numero 6
 summary: "La via più lunga della parete: primi due tiri sportivi a fix e parte alta d'avventura fino in vetta alla Penna della Rocca."
-approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima dello sperone che divide dalla parete Austeri.
+approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima della cresta che divide dalla parete Austeri.
 descent: Possibile calata di 50 m da S2, doppia da S5 fino al terrazzo delle doppie di Austeri, oppure proseguire fino in cima scendendo per la cresta verso la forcella con la Rocca.
 approachTrack:
   - - 42.60006
