@@ -3,12 +3,12 @@
 ordine: 100
 type: multipitch
 sector: penna-rocca
-sectorLabel: 2.3.2 Penna della Rocca — Parete Austeri
-name: Via Austeri — Parete Est (Itinerario 8)
+sectorLabel: Penna della Rocca — Parete Austeri
+name: Via Austeri
 openers: Silvano Lepri e Paolo Nobili (1976, rettifica C. Capuano)
 gradeMax: V+
 gradeObbl: D+ / R2
-difficultyLevel: facile
+difficultyLevel: medio
 length: 110 m
 pitchesCount: 4
 protectionType: Chiodi classici + soste a 2 fix (R2)
@@ -22,9 +22,12 @@ gps:
   lng: 12.6273
   note: Targa Orlando Austeri
 parking: park-1
+photo:
+  src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
+  caption: Panoramica delle vie la via austeri è la 8
 summary: Storica linea al centro della parete est dedicata a Orlando Austeri (targa e croce all'attacco). Soste attrezzate a fix.
 approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), fino alla croce e alla targa commemorativa alla base.
-descent: Dal terrazzo finale effettuare una doppia di 30 m nel canalone opposto (calata su albero 5 m sotto l'ultima sosta) e scendere per tracce alla base.
+descent: Dal terrazzo finale effettuare una doppia di 20 m nel canalone opposto (calata su albero 5 m sotto l'ultima sosta) e scendere per tracce alla base.
 sketchParts:
   - stations:
       - x: 110
@@ -56,17 +59,17 @@ pitches:
     grade: III+
     length: 20 m
     bolts: 2 chiodi
-    desc: Attacco dritti sopra la targa commemorativa su rocce articolate, piccolo diedro uscendo a destra fino a un terrazzino.
+    desc: Attacco dritti sopra la targa commemorativa su rocce articolate, piccolo diedro uscendo a sinistra fino a un terrazzino.
   - num: L2
     grade: V+
     length: 35 m
     bolts: Chiodi + clessidra
-    desc: Lungo lame (chiodo), diedro a sinistra fino a chiodo con cordino azzurro, leggero strapiombo a sinistra e dritti fino al tettino che nasconde la sosta.
+    desc: Proseguire lungo il diedro diedro a sinistra fino a chiodo con cordino azzurro, superare il leggero strapiombo deviando  sinistra per poi proseguire dritti fino al tettino che nasconde la sosta.
   - num: L3
     grade: IV
     length: 30 m
     bolts: Chiodi + 2 Fix
-    desc: Fessura obliqua a destra poi diedro a sinistra (chiodi), canale facile, pilastrino a destra fino a masso con cavo d'acciaio e sosta su 2 fix.
+    desc: Prendere la fessura obliqua a destra e poi il diedro che piega a sinistra (chiodi) fino ad arrivare ad un canale facile, l suo termine uscire a destra e superare il pilastrino fino a masso con cavo d'acciaio e sosta su 2 fix non visibile dal basso
   - num: L4
     grade: III-
     length: 20 m
