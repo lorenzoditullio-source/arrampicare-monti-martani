@@ -459,11 +459,13 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', asy
 test('contatore visite: icona con il numero in fondo alla pagina e nella scheda', async ({ page, context }) => {
   test.skip(!guide.goatcounter, 'statistiche GoatCounter non configurate');
   const r = routeWithPitches;
-  const asked = [];
+  const asked = [], ends = [];
   // Risposte come quelle di GoatCounter (numeri con il separatore scelto nelle sue impostazioni)
   await context.route(/goatcounter\.com\/counter\//, route => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    const u = new URL(route.request().url());
+    const path = decodeURIComponent(u.pathname);
     asked.push(path);
+    ends.push(u.searchParams.get('end'));
     const count = path.endsWith('/TOTAL.json') ? '1\u202f234' : '234';
     route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ count_unique: count, count }) });
   });
@@ -478,6 +480,9 @@ test('contatore visite: icona con il numero in fondo alla pagina e nella scheda'
   // La pagina chiesta è quella che GoatCounter registra (il link canonical)
   const canonical = new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname;
   expect(asked).toContain(`/counter/${canonical}.json`);
+  // Con la data di fine (dopo oggi) il numero non resta fermo nella memoria di GoatCounter
+  const today = new Date().toISOString().slice(0, 10);
+  for (const end of ends) expect(end > today, `end=${end}`).toBe(true);
   // Senza la spunta su GoatCounter (risposta 403) l'icona resta nascosta
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await context.route(/goatcounter\.com\/counter\//, route => route.fulfill({ status: 403, body: 'Need to enable the setting' }));
