@@ -1,7 +1,7 @@
 // Geometria dello schizzo (condivisa tra guida ed editor)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
+import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, photoBox, minPhotoZoom, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
@@ -48,8 +48,43 @@ test('inquadratura: il vecchio "punto fermo" diventa zoom + spostamento senza ca
   for (const P of [0, 25, 50, 90]) assert.equal(old(P, 40, 2.5), now(P, 15, 2.5));
   assert.equal(
     sketchPhotoStyle({ zoom: 2.5, x: 40, y: 30 }),
-    'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;transform:translate(15%,30%) scale(2.5);',
+    'position:absolute;left:calc(50% + 15%);top:calc(50% + 30%);width:100%;height:100%;max-width:none;object-fit:cover;transform-origin:50% 50%;transform:translate(-50%,-50%) scale(2.5);',
   );
+});
+
+test('inquadratura: la foto con le sue proporzioni, anche i lati che a zoom 1 sbordano', () => {
+  const F = 240 / 230;
+  // foto 4:3 (più larga della cornice): a zoom 1 riempie l'altezza e sborda ai lati
+  const b = photoBox(4 / 3);
+  assert.equal(b.h, 1);
+  assert.ok(Math.abs(b.w - (4 / 3) / F) < 1e-9);
+  // foto intera: zoom minimo = cornice / foto (bande sopra e sotto)
+  assert.ok(minPhotoZoom(4 / 3) <= F / (4 / 3) && F / (4 / 3) - minPhotoZoom(4 / 3) < 0.01);
+  assert.equal(minPhotoZoom(), 1);
+  // foto verticale: sborda sopra e sotto
+  assert.equal(photoBox(0.75).w, 1);
+  assert.ok(photoBox(0.75).h > 1);
+  // stile: larghezza vera della foto, centrata più lo spostamento
+  assert.equal(
+    sketchPhotoStyle({ zoom: 1, ox: -10, oy: 0 }, 4 / 3),
+    'position:absolute;left:calc(50% + -10%);top:calc(50% + 0%);width:127.78%;height:100%;max-width:none;object-fit:cover;transform-origin:50% 50%;transform:translate(-50%,-50%) scale(1);',
+  );
+});
+
+test('inquadratura: con una foto larga si arriva fino al bordo destro e la si vede intera', () => {
+  const a = 16 / 9;
+  const b = photoBox(a);
+  // a zoom 1 la si sposta fino a mostrare il bordo destro (prima era bloccata al centro)
+  const right = clampFrame({ z: 1, ox: -999, oy: 0 }, a);
+  assert.ok(Math.abs(right.ox - -((b.w - 1) * 50)) < 0.01);
+  assert.equal(clampFrame({ z: 1, ox: 0, oy: 30 }, a).oy, 0);
+  // si rimpicciolisce fino alla foto intera, non oltre
+  const whole = clampFrame({ z: 0.1, ox: 0, oy: 0 }, a);
+  assert.ok(Math.abs(whole.z - minPhotoZoom(a)) < 0.01);
+  // a foto intera si può spostare solo dentro le bande, in verticale
+  const inside = clampFrame({ z: whole.z, ox: 40, oy: 40 }, a);
+  assert.ok(Math.abs(inside.ox) < 0.6);
+  assert.ok(inside.oy > 0 && inside.oy <= (1 - whole.z) * 50 + 0.01);
 });
 
 test('inquadratura: lo spostamento non lascia bordi vuoti', () => {

@@ -70,13 +70,35 @@ export function sketchLine(route, stations) {
 // Foto di sfondo: inquadratura (zoom + spostamento)
 // ---------------------------------------------------------------------------
 
+const FRAME_AR = SKETCH_W / SKETCH_H;
+
 /**
- * Inquadratura della foto: zoom z (≥ 1) e spostamento ox, oy in % della cornice.
+ * Misure della foto a zoom 1, in frazioni della cornice: a zoom 1 la foto riempie la cornice
+ * («cover»), quindi una foto più larga della cornice sborda ai lati e una più alta sopra e
+ * sotto. aspect = larghezza / altezza della foto (sconosciuto: come la cornice).
+ */
+export function photoBox(aspect) {
+  const a = Number(aspect) > 0 ? Number(aspect) : FRAME_AR;
+  return { w: Math.max(1, a / FRAME_AR), h: Math.max(1, FRAME_AR / a) };
+}
+
+/**
+ * Zoom minimo: la foto intera dentro la cornice («contain»), con bande scure ai lati.
+ * Arrotondato per difetto (lo zoom si salva con due decimali): la foto resta tutta visibile.
+ */
+export function minPhotoZoom(aspect) {
+  const b = photoBox(aspect);
+  return Math.min(1, Math.floor((100 / Math.max(b.w, b.h)) + 1e-9) / 100);
+}
+
+/**
+ * Inquadratura della foto: zoom z (1 = riempie la cornice; meno di 1 = foto intera con bande)
+ * e spostamento ox, oy in % della cornice.
  * Le schede salvate prima dello spostamento usano un "punto fermo" x, y (in %):
  * scalare attorno a un punto equivale a scalare al centro e spostare di (1 − z)(x − 50).
  */
 export function photoFrame(photo) {
-  const z = Math.max(1, Number(photo?.zoom) || 1);
+  const z = Math.max(0.1, Number(photo?.zoom) || 1);
   if (photo && (photo.ox !== undefined || photo.oy !== undefined)) return { z, ox: Number(photo.ox) || 0, oy: Number(photo.oy) || 0 };
   const x = photo?.x ?? 50;
   const y = photo?.y ?? 50;
@@ -84,18 +106,30 @@ export function photoFrame(photo) {
   return { z, ox: r((1 - z) * (x - 50)) || 0, oy: r((1 - z) * (y - 50)) || 0 };
 }
 
-/** Spostamento massimo senza lasciare bordi vuoti: la foto ingrandita sborda di (z − 1)·50 %. */
-export function clampFrame({ z, ox, oy }) {
-  const zz = Math.min(6, Math.max(1, z));
-  const m = (zz - 1) * 50;
+/**
+ * Zoom e spostamento ammessi. Dove la foto è più grande della cornice la si sposta fino ai
+ * suoi bordi (anche le parti tagliate a zoom 1, es. i lati di una foto larga), senza lasciare
+ * vuoti; dove è più piccola (zoom sotto 1) la si sposta dentro la cornice.
+ */
+export function clampFrame({ z, ox, oy }, aspect) {
+  const b = photoBox(aspect);
+  const zz = Math.min(6, Math.max(minPhotoZoom(aspect), z));
+  const mx = Math.abs(zz * b.w - 1) * 50;
+  const my = Math.abs(zz * b.h - 1) * 50;
   const r = n => Math.round(n * 100) / 100;
-  return { z: r(zz), ox: r(Math.max(-m, Math.min(m, ox))) || 0, oy: r(Math.max(-m, Math.min(m, oy))) || 0 };
+  return { z: r(zz), ox: r(Math.max(-mx, Math.min(mx, ox))) || 0, oy: r(Math.max(-my, Math.min(my, oy))) || 0 };
 }
 
-/** Stile CSS della foto di sfondo (stesso risultato nella guida e nell'editor). */
-export function sketchPhotoStyle(photo) {
+/**
+ * Stile CSS della foto di sfondo (stesso risultato nella guida, nella stampa e nell'editor).
+ * La foto ha le sue proporzioni vere (aspect = larghezza / altezza), centrata nella cornice
+ * più lo spostamento, e ingrandita di z: così si vede anche quello che a zoom 1 sborda.
+ */
+export function sketchPhotoStyle(photo, aspect) {
   const { z, ox, oy } = photoFrame(photo);
-  return `position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;transform:translate(${ox}%,${oy}%) scale(${z});`;
+  const b = photoBox(aspect);
+  const pc = n => Math.round(n * 10000) / 100;
+  return `position:absolute;left:calc(50% + ${ox}%);top:calc(50% + ${oy}%);width:${pc(b.w)}%;height:${pc(b.h)}%;max-width:none;object-fit:cover;transform-origin:50% 50%;transform:translate(-50%,-50%) scale(${z});`;
 }
 
 /**

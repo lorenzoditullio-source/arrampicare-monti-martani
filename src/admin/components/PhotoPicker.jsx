@@ -4,7 +4,7 @@ import { photoUrl, ensurePhotoUrl, preparePhoto, pendingPhotos } from '../lib/ph
 import { photoName, photoSrc } from '../lib/content.js';
 import { Button, Icon, icons, TextInput, Field } from './ui.jsx';
 
-export function PhotoThumb({ gh, name, size = 'thumb', class: cls = '', alt = '', style }) {
+export function PhotoThumb({ gh, name, size = 'thumb', class: cls = '', alt = '', style, onAspect }) {
   const [url, setUrl] = useState(() => photoUrl(gh, name, size));
   useEffect(() => {
     let alive = true;
@@ -16,7 +16,8 @@ export function PhotoThumb({ gh, name, size = 'thumb', class: cls = '', alt = ''
   }, [name, size]);
   if (!name) return null;
   return url
-    ? <img src={url} alt={alt} class={cls} style={style} loading="lazy" />
+    ? <img src={url} alt={alt} class={cls} style={style} loading="lazy"
+        onLoad={onAspect ? e => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) onAspect(i.naturalWidth / i.naturalHeight); } : undefined} />
     : <span class={`${cls} flex items-center justify-center bg-stone-200 text-xs text-stone-500`}>…</span>;
 }
 

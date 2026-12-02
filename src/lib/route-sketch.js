@@ -26,7 +26,7 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       photo: part.photo
         ? { img: await getImage(forPrint
           ? { src: part.photo.src, width: Math.min(1000, part.photo.src.width), format: 'jpeg', quality: 72 }
-          : { src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo) }
+          : { src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo, part.photo.src.width / part.photo.src.height) }
         : null,
       svg: renderSketchSvg({
         part,

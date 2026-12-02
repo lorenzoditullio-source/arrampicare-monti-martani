@@ -268,16 +268,29 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   for (const [fx, fy] of [[0.12, 0.88], [0.22, 0.8], [0.3, 0.9]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
   await expect(page.locator('[data-track-count]')).toHaveText('3');
   await expect(page.locator('[data-track-distance]')).not.toHaveText('—');
-  // Attacco nel punto esatto
+  // Attacco nel punto esatto: si tocca un punto libero della mappa (sopra un segnaposto o
+  // una linea il tocco non sposta l'attacco; dove siano dipende dai dati della via)
   await page.getByRole('button', { name: /Sposta attacco/ }).click();
   const before = await page.locator('[data-attacco-coords]').textContent();
-  await page.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.3);
+  const freeSpot = async () => {
+    await page.waitForTimeout(400); // la mappa può ricentrarsi dopo ogni modifica
+    return page.evaluate(({ x, y, w, h }) => {
+      for (const [fx, fy] of [[0.72, 0.3], [0.55, 0.2], [0.85, 0.55], [0.6, 0.65], [0.4, 0.3], [0.9, 0.15], [0.7, 0.85]]) {
+        const px = x + w * fx, py = y + h * fy;
+        const el = document.elementFromPoint(px, py);
+        if (el && !el.closest('.leaflet-marker-icon, .leaflet-interactive, .leaflet-control, .leaflet-tooltip, .leaflet-popup, button')) return [px, py];
+      }
+      return [x + w * 0.72, y + h * 0.3];
+    }, { x: box.x, y: box.y, w: box.width, h: box.height });
+  };
+  await page.mouse.click(...await freeSpot());
   await expect(page.locator('[data-attacco-coords]')).not.toHaveText(before);
   await page.locator('label:has-text("Tempo") input').fill('15 min');
   // Annulla l'ultimo passo e rifallo
   await page.getByRole('button', { name: '↶ Annulla' }).click();
   await expect(page.locator('[data-attacco-coords]')).toHaveText(before);
-  await page.mouse.click(box.x + box.width * 0.72, box.y + box.height * 0.3);
+  await page.mouse.click(...await freeSpot());
+  await expect(page.locator('[data-attacco-coords]')).not.toHaveText(before);
   await expect(page.locator('[data-try-mapy]')).toHaveAttribute('href', /^https:\/\/mapy\.com\/fnc\/v1\/route\?/);
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   // Dopo il salvataggio: il sentiero esatto si apre in Mapy.cz dal file GPX pubblicato
@@ -422,6 +435,42 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   expect(part.stations.some(s => s.kind === 'sosta' && s.pitchIndex === pitches0)).toBe(true);
   expect(y.sketchStyle).toMatchObject({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, textSize: 4, dotSize: 2 });
   expect(state.messages().at(-1)).toMatch(/^Schizzo e tiri aggiornati/);
+});
+
+test('schizzo: foto intera nella cornice e spostata fino al bordo destro', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await page.click('button:has-text("Usa una foto come sfondo"), button:has-text("Cambia foto")');
+  await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
+  await page.click('[aria-label="Strumento"] button:has-text("Sposta foto")');
+  const canvas = page.locator('[data-sketch-canvas]');
+  const img = canvas.locator('img').first();
+  await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  // Margine: 2 px o l'1,5 % (lo zoom si salva con due decimali)
+  const near = (a, b) => Math.abs(a - b) <= Math.max(2, Math.max(a, b) * 0.015);
+  // Foto e cornice misurate insieme (la pagina può scorrere tra un passo e l'altro)
+  const boxes = async () => { await canvas.scrollIntoViewIfNeeded(); return [await canvas.boundingBox(), await img.boundingBox()]; };
+  // «Foto intera»: tutta la foto dentro la cornice, che tocca su due lati
+  await page.click('button:has-text("Foto intera")');
+  await expect.poll(async () => {
+    const [a, b] = await boxes();
+    const inside = b.x >= a.x - 2 && b.y >= a.y - 2 && b.x + b.width <= a.x + a.width + 2 && b.y + b.height <= a.y + a.height + 2;
+    return inside && (near(b.width, a.width) || near(b.height, a.height));
+  }).toBe(true);
+  // «Riempi la cornice» e foto trascinata tutta a sinistra: si arriva al bordo destro della foto
+  await page.click('button:has-text("Riempi la cornice")');
+  const [a1, b1] = await boxes();
+  const wide = b1.width > a1.width + 4;
+  await page.mouse.move(a1.x + a1.width * 0.8, a1.y + a1.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a1.x + 2, a1.y + a1.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const [a2, b2] = await boxes();
+  if (wide) expect(near(b2.x + b2.width, a2.x + a2.width)).toBe(true);
+  else expect(near(b2.width, a2.width)).toBe(true);
+  // Annulla riporta tutto com'era
+  for (let i = 0; i < 4; i++) await page.click('button:has-text("↶ Annulla")').catch(() => {});
 });
 
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
