@@ -10,7 +10,7 @@ gradeMax: 6a+
 gradeObbl: 5c
 difficultyLevel: facile
 length: 200 m
-pitchesCount: 8
+pitchesCount: 9
 protectionType: Fix sui primi 2 tiri, poi alpinistica (S1/R1)
 protectionCategory: trad
 exposure: Sud-Ovest
@@ -75,51 +75,123 @@ descentTrack:
   - - 42.60026
     - 12.62648
 sketchParts:
-  - stations:
-      - x: 140
-        y: 210
+  - photo:
+      src: ../../assets/foto/dsc00600.jpg
+      zoom: 1.25
+      ox: -12.5
+      oy: 7.73
+    route:
+      - - 157.9
+        - 210
+      - - 158.8
+        - 195.8
+      - - 166.3
+        - 189.1
+      - - 167
+        - 180.7
+      - - 167.6
+        - 176.7
+      - - 173.9
+        - 166.4
+      - - 177.9
+        - 152.9
+      - - 182.7
+        - 135.6
+      - - 185.5
+        - 108.3
+      - - 183.2
+        - 91.8
+      - - 195.2
+        - 79.6
+      - - 180.1
+        - 62.9
+      - - 179
+        - 60.6
+      - - 179.2
+        - 57.5
+      - - 173.4
+        - 49.1
+      - - 171
+        - 38.1
+      - - 169
+        - 15.1
+    stations:
+      - x: 157.6
+        y: 210.1
         label: Attacco
         kind: attacco
-      - x: 155
-        y: 185
+      - x: 167
+        y: 180.7
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 165
-        y: 160
+      - x: 177.9
+        y: 152.9
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 160
-        y: 135
+      - x: 182.7
+        y: 135.6
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 155
-        y: 110
+      - x: 185.5
+        y: 108.3
         label: S4
         kind: sosta
         pitchIndex: 3
-      - x: 165
-        y: 85
+      - x: 195.2
+        y: 79.6
         label: S5
         kind: sosta
         pitchIndex: 4
-      - x: 155
-        y: 60
+      - x: 179
+        y: 60.6
         label: S6
         kind: sosta
         pitchIndex: 5
-      - x: 145
-        y: 38
+      - x: 171
+        y: 38.1
         label: S7
         kind: sosta
         pitchIndex: 6
-      - x: 140
-        y: 18
+      - x: 169
+        y: 15.1
         label: Cima
         kind: sosta
         pitchIndex: 7
+      - x: 189
+        y: 181.5
+        label: ""
+        kind: calata
+        rappel: 30 m
+        anchor: 2 fix
+      - x: 187.6
+        y: 152.7
+        label: ""
+        kind: calata
+        rappel: 30 m
+        anchor: 2 fix
+      - x: 204.1
+        y: 77.5
+        label: ""
+        kind: calata
+        rappel: 20 m
+        anchor: 2 fix
+      - x: 232.1
+        y: 95.3
+        label: ""
+        kind: calata
+        rappel: 20 m
+        anchor: Albero
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
 pitches:
   - num: L1
     grade: 6a+
@@ -161,3 +233,8 @@ pitches:
     length: 40 m
     bolts: Clessidra
     desc: Dritti per placche articolate fino a una clessidra con cordone sotto la vetta.
+  - num: L9
+    grade: II/III
+    length: 30m
+    bolts: ""
+    desc: ""
