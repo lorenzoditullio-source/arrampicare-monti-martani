@@ -3,10 +3,10 @@
 ordine: 170
 type: falesia
 sector: monte-eolo
-sectorLabel: 4.1 Monte Eolo — Eremo di Sant’Erasmo
-name: Falesia di Sant’Erasmo (6 Settori)
+sectorLabel: Monte Eolo — Eremo di Sant’Erasmo
+name: Falesia di Sant’Erasmo
 openers: Attrezzata nel 2010 da climber di San Gemini
-difficultyLevel: facile
+difficultyLevel: medio
 length: 39 vie (6 settori)
 pitchesCount: 59
 protectionType: Fix acciaio inox
@@ -14,7 +14,7 @@ protectionCategory: sport
 exposure: Sud-Est (molto ombreggiata nel bosco)
 season: Primavera - Autunno
 altitude: 700 m s.l.m.
-gear: Corda singola da 60/70m, 12 rinvii
+gear: Corda singola da 60/70m, 15 rinvii
 gps:
   lat: 42.61019
   lng: 12.5904
@@ -22,12 +22,10 @@ gps:
 parking: park-3
 photo:
   src: ../../assets/foto/sant-erasmo-panoramica-falesia.jpg
-  caption: Cartello descrittivo e panoramica della falesia di Sant’Erasmo — foto di Stefano Cudini
+  caption: Panoramica della falesia di Sant’Erasmo — foto di Stefano Cudini
 gallery:
   - src: ../../assets/foto/sant-erasmo-cartello-falesia.jpg
     caption: Cartello descrittivo della falesia — foto di Stefano Cudini
-  - src: ../../assets/foto/mappa-accesso-rocchetta-cesi-sant-erasmo.jpg
-    caption: Mappa di accesso alla Rocchetta di Cesi ed Eremo di Sant'Erasmo
 summary: Sito immerso nel verde della Rocchetta di Cesi con ottime zone d'ombra, diviso nei settori Torre Alta, Torre Bassa, Diavoli e Santi, Sasso Est, Mezzogiorno e Sasso Nuovo.
 approach: Da Cesi salire per 4 km fino al parcheggio dell'Eremo di S. Erasmo. Oltrepassare la chiesa verso sinistra nel bosco fino ai ruderi delle Torri, poi scendere ripidamente a sinistra fino alle pareti (15 min).
 descent: Calata sportiva dagli anelli di sosta.
