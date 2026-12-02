@@ -18,8 +18,8 @@ climbTime: 3h 30m
 descentTime: 40 min
 gear: NDA (friend/cordini per clessidre e alberi), 12 rinvii
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.6004
+  lng: 12.62735
   note: Sperone tra SO e Austeri
 parking: park-1
 photo:
@@ -31,6 +31,50 @@ gallery:
 summary: "La via più lunga della parete: primi due tiri sportivi a fix e parte alta d'avventura fino in vetta alla Penna della Rocca."
 approach: Come per la parete sud-ovest, poco a destra della Tommaso Flavio prima dello sperone che divide dalla parete Austeri.
 descent: Possibile calata di 50 m da S2, doppia da S5 fino al terrazzo delle doppie di Austeri, oppure proseguire fino in cima scendendo per la cresta verso la forcella con la Rocca.
+approachTrack:
+  - - 42.60006
+    - 12.62239
+  - - 42.59973
+    - 12.62325
+  - - 42.5995
+    - 12.62457
+  - - 42.59927
+    - 12.62518
+  - - 42.59942
+    - 12.62584
+  - - 42.59942
+    - 12.62627
+  - - 42.59972
+    - 12.62636
+  - - 42.59991
+    - 12.62623
+  - - 42.60013
+    - 12.62636
+  - - 42.60022
+    - 12.62685
+descentTrack:
+  - - 42.60161
+    - 12.62759
+  - - 42.60169
+    - 12.62696
+  - - 42.6017
+    - 12.62664
+  - - 42.60157
+    - 12.62622
+  - - 42.60139
+    - 12.62597
+  - - 42.60126
+    - 12.62597
+  - - 42.60106
+    - 12.62604
+  - - 42.60086
+    - 12.62614
+  - - 42.60062
+    - 12.6262
+  - - 42.60039
+    - 12.62632
+  - - 42.60026
+    - 12.62648
 sketchParts:
   - stations:
       - x: 140
