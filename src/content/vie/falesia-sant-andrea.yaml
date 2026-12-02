@@ -3,15 +3,15 @@
 ordine: 190
 type: falesia
 sector: monte-eolo
-sectorLabel: 4.3.1 & 4.3.4 Monte Eolo — Penne di Sant’Andrea
-name: Falesia e Pilastri di Sant’Andrea
-openers: Settori storici e recenti sopra Cesi
-difficultyLevel: facile
+sectorLabel: Monte Eolo — Penne di Sant’Andrea
+name: Pilastri di Sant’Andrea
+openers: Sconosciuti
+difficultyLevel: medio
 length: 26 vie (2 settori)
 pitchesCount: 27
 protectionType: Fix acciaio inox
 protectionCategory: sport
-exposure: Sud
+exposure: Sud, Ovest
 season: Inverno - Primavera - Autunno
 altitude: 400 m s.l.m.
 gear: Corda singola 60m, 12 rinvii
@@ -26,133 +26,133 @@ summary: Calcare grigio compatto con grip eccezionale in una piccola gola sopra 
 approach: Da Cesi imboccare la strada per S. Erasmo; dopo una curva a gomito a sinistra parcheggiare presso un casottino e seguire il sentiero a destra per pochi minuti.
 descent: Calata sportiva dagli anelli di sosta.
 cragRoutes:
-  - sectorTag: Falesia Sant'Andrea
-    name: La pazienza di Federica
+  - name: La pazienza di Federica
     grade: 4c
     meters: 30m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Riccioli al vento
+    sectorTag: Falesia Sant'Andrea
+  - name: Riccioli al vento
     grade: 6a+
     meters: 30m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: O dente o ganassa
+    sectorTag: Falesia Sant'Andrea
+  - name: O dente o ganassa
     grade: 6b+
     meters: 30m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Khan
+    sectorTag: Falesia Sant'Andrea
+  - name: Khan
     grade: 5c
     meters: 13m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Arbusto tosto
+    sectorTag: Falesia Sant'Andrea
+  - name: Arbusto tosto
     grade: 6b+
     meters: "-"
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Vena bagnata
+    sectorTag: Falesia Sant'Andrea
+  - name: Vena bagnata
     grade: 6b
     meters: 15m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: La bionda celtica
+    sectorTag: Falesia Sant'Andrea
+  - name: La bionda celtica
     grade: 7a
     meters: 15m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Arrosto misto
+    sectorTag: Falesia Sant'Andrea
+  - name: Arrosto misto
     grade: 6b
     meters: 15m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Suprema armonia
+    sectorTag: Falesia Sant'Andrea
+  - name: Suprema armonia
     grade: 6a
     meters: 12m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Mimmo Tse Tong
+    sectorTag: Falesia Sant'Andrea
+  - name: Mimmo Tse Tong
     grade: 6b+
     meters: 12m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Principina
+    sectorTag: Falesia Sant'Andrea
+  - name: Principina
     grade: 6b
     meters: 10m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Ispuligidenie
+    sectorTag: Falesia Sant'Andrea
+  - name: Ispuligidenie
     grade: 5c
     meters: 15m
     stars: ++
-  - sectorTag: Falesia Sant'Andrea
-    name: Altai
+    sectorTag: Falesia Sant'Andrea
+  - name: Altai
     grade: 5c
     meters: 13m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: L'ululato di Artù
+    sectorTag: Falesia Sant'Andrea
+  - name: L'ululato di Artù
     grade: 5b
     meters: 15m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: Il deserto del Gobi
+    sectorTag: Falesia Sant'Andrea
+  - name: Il deserto del Gobi
     grade: 6a
     meters: 15m
     stars: +++
-  - sectorTag: Falesia Sant'Andrea
-    name: La neve del 2012
+    sectorTag: Falesia Sant'Andrea
+  - name: La neve del 2012
     grade: 6a
     meters: 14m
     stars: +++
-  - sectorTag: Pilastri Sant'Andrea
-    name: Ryoby
+    sectorTag: Falesia Sant'Andrea
+  - name: Ryoby
     grade: 5c
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Yocesity
+    sectorTag: Pilastri Sant'Andrea
+  - name: Yocesity
     grade: 5c
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: North Face
+    sectorTag: Pilastri Sant'Andrea
+  - name: North Face
     grade: 6b+
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Lolly pop
+    sectorTag: Pilastri Sant'Andrea
+  - name: Lolly pop
     grade: 6a+
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Emma
+    sectorTag: Pilastri Sant'Andrea
+  - name: Emma
     grade: 5c
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Scorpio
+    sectorTag: Pilastri Sant'Andrea
+  - name: Scorpio
     grade: 4b
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Mecarozzi
+    sectorTag: Pilastri Sant'Andrea
+  - name: Mecarozzi
     grade: 5c
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Pandevia
+    sectorTag: Pilastri Sant'Andrea
+  - name: Pandevia
     grade: 6a
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Viagra
+    sectorTag: Pilastri Sant'Andrea
+  - name: Viagra
     grade: 6b+/6c
     meters: "-"
     stars: ""
-  - sectorTag: Pilastri Sant'Andrea
-    name: Spigolo nord
+    sectorTag: Pilastri Sant'Andrea
+  - name: Spigolo nord
     grade: 6b
     meters: "-"
     stars: ""
+    sectorTag: Pilastri Sant'Andrea
