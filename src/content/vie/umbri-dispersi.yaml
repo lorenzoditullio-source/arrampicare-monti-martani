@@ -33,26 +33,63 @@ summary: Itinerario selvaggio e d'avventura riservato a cordate esperte. Avvicin
 approach: Da Cesi percorrere via della Lince poi a sinistra in strada di Lione fino al primo tornante. Seguire il sentiero verso ovest e tagliare a destra verso la parete (usare GPS). Attacco sulla cima di un piccolo gendarme.
 descent: Proseguire per rocce facili verso nord fino alla cima di Colle Zannuto, poi sentiero a destra fino a Fonte Regne e discesa nel fosso "Valle di Licino" fino alla strada (40 min).
 sketchParts:
-  - stations:
-      - x: 95
-        y: 205
+  - photo:
+      src: ../../assets/foto/umbri-dispersi-tracciato-mappa.png
+      zoom: 1
+      ox: -3.55
+      oy: 0
+    route:
+      - - 109.9
+        - 157.1
+      - - 115.2
+        - 138.9
+      - - 121.4
+        - 127.8
+      - - 128.5
+        - 123.8
+      - - 125
+        - 102.4
+      - - 121
+        - 92.7
+      - - 118.8
+        - 78
+      - - 114.8
+        - 67.3
+      - - 119.6
+        - 46.4
+      - - 119.2
+        - 26.9
+      - - 117.9
+        - 16.7
+    stations:
+      - x: 109.9
+        y: 157.1
         label: Attacco (Gendarme)
         kind: attacco
       - x: 125
-        y: 145
+        y: 102.4
         label: S1 Albero
         kind: sosta
         pitchIndex: 0
-      - x: 115
-        y: 85
+      - x: 119.6
+        y: 46.4
         label: S2 Albero
         kind: sosta
         pitchIndex: 1
-      - x: 135
-        y: 30
+      - x: 117.9
+        y: 16.7
         label: S3 Cima
         kind: sosta
         pitchIndex: 2
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 0
+  dotSize: 0
+  markSize: 1
 pitches:
   - num: L1
     grade: V
