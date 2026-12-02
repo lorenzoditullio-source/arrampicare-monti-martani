@@ -3,8 +3,8 @@
 ordine: 90
 type: multipitch
 sector: penna-rocca
-sectorLabel: 2.3.1 Penna della Rocca — Parete Austeri
-name: Via delle Placche (Itinerario 7)
+sectorLabel: Penna della Rocca — Parete Austeri
+name: Via delle Placche
 openers: S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti (1979-85)
 gradeMax: VI
 gradeObbl: TD / R2
@@ -21,12 +21,12 @@ gps:
   lat: 42.6008
   lng: 12.6273
   note: Parete Austeri — Margine sx
+parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
-  caption: Panoramica Parete Sud-Ovest — Itinerario 7 (Via delle Placche)
-parking: park-1
-summary: Considerata la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
-approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato lo sperone ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
+  caption: Panoramica Parete Sud-Ovest — la via è l'itinerario 7
+summary: Via molto bella la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
+approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato la cresta ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
 descent: Consigliabile scendere dalla seconda sosta con una doppia da 60 m (oppure traversare a destra verso S3 della Via Austeri).
 sketchParts:
   - photo:
