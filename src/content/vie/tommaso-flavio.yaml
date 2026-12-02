@@ -18,8 +18,8 @@ climbTime: 2h 00m
 descentTime: 25 min (doppie)
 gear: 14 rinvii, due corde da 60m
 gps:
-  lat: 42.6006
-  lng: 12.627
+  lat: 42.60049
+  lng: 12.62704
   note: Parete Sud-Ovest
 parking: park-1
 photo:
@@ -31,6 +31,30 @@ gallery:
 summary: Supera le placche compatte e i piccoli tetti della porzione centrale della parete sud-ovest con bella arrampicata su roccia buona.
 approach: Come per Le Ali dell'Angelo (15 minuti dal Santuario Madonna dell'Ulivo), nella porzione centrale della parete sud-ovest.
 descent: In corda doppia lungo la via (soste attrezzate con anello).
+approachTime: 15 min
+approachTrack:
+  - - 42.60006
+    - 12.62241
+  - - 42.59978
+    - 12.62329
+  - - 42.59946
+    - 12.62463
+  - - 42.59933
+    - 12.62514
+  - - 42.59935
+    - 12.62559
+  - - 42.59938
+    - 12.6262
+  - - 42.59953
+    - 12.62634
+  - - 42.59981
+    - 12.62625
+  - - 42.60006
+    - 12.62625
+  - - 42.60016
+    - 12.62644
+  - - 42.60025
+    - 12.62693
 sketchParts:
   - stations:
       - x: 105
