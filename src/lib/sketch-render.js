@@ -188,7 +188,8 @@ export function wallSvg(w, opacity = 1) {
   const C = WALL_STYLES[w.style] || WALL_STYLES.classico;
   const zone = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
   const out = [`<g class="sketch-wall"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="${C.bg}"/>`];
-  for (const k of WALL_ZONES) {
+  // la roccia sotto, poi vegetazione (anche i cespugli sulla roccia) e toni d'ombra sopra
+  for (const k of ['rock', 'veg', ...WALL_ZONES.filter(z => z !== 'rock' && z !== 'veg')]) {
     const d = zone(k);
     if (!d) continue;
     if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);

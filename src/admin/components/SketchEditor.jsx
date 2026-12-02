@@ -95,8 +95,8 @@ const TOOL_HELP = {
   },
   erase: {
     steps: [
-      'Tocca una zona del disegno della parete (roccia, ombra, vegetazione) oppure una linea: sparisce.',
-      'Un\'ombra tolta diventa roccia chiara; una macchia di vegetazione dentro la roccia diventa roccia.',
+      'Tocca una zona del disegno della parete (roccia, ombra, vegetazione, un cespuglio) oppure una linea: sparisce.',
+      'Un\'ombra tolta diventa roccia chiara; un cespuglio o una macchia di vegetazione dentro la roccia diventa roccia.',
       'Hai tolto troppo? «↶ Annulla» la rimette.',
     ],
     tip: 'Per ripartire da capo usa «Rifai il disegno della parete», con un altro dettaglio se serve.',

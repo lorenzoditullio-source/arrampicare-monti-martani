@@ -6,21 +6,42 @@ import { normalizePart, parsePts, ptsString, reframePart, wallShown, sketchStyle
 import { renderSketchSvg } from '../../src/lib/sketch-render.js';
 import { serializePart } from '../../src/admin/lib/sketch-data.js';
 
-/** Foto finta: cielo azzurro sopra, roccia chiara con una fascia scura, vegetazione in basso a sinistra */
+// Grana della roccia (deterministica): le foto vere non hanno mai zone piatte
+const grain = (x, y) => ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 14;
+
+/**
+ * Foto finta: cielo azzurro sopra (con una nuvola bianca), roccia chiara con un canale in ombra
+ * (azzurrognolo, come l'ombra vera sotto il cielo), vegetazione in basso a sinistra, un
+ * cespuglio isolato, una fessura sottile e un tracciato rosso disegnato sopra.
+ */
 function fakePhoto(W = 160, H = 154) {
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4;
     const ridge = 30 + Math.abs(x - W / 2) * 0.6; // profilo a punta
     let c = [90, 140, 205]; // cielo
-    if (y > ridge) c = [182, 181, 178]; // roccia chiara
-    if (y > ridge && x > 70 && x < 95 && y > 60 && y < 120) c = [104, 103, 100]; // canale in ombra
-    if (y > 115 && x < 60) c = [64, 72, 58]; // vegetazione
-    if (Math.abs(x - 120) < 2 && y > 50 && y < 140) c = [220, 30, 30]; // tracciato rosso disegnato sulla foto
+    if (y < 22 && x < 40) c = [236, 238, 244]; // nuvola, liscia come il cielo
+    const g = grain(x, y);
+    if (y > ridge) c = [182 + g, 181 + g, 178 + g]; // roccia chiara
+    if (y > ridge && x > 70 && x < 95 && y > 60 && y < 120) c = [92 + g, 100 + g, 118 + g]; // canale in ombra
+    if (y > 115 && x < 60) c = [64 + g, 74 + g, 52 + g]; // vegetazione
+    if (Math.hypot(x - 125, y - 62) < 5) c = [70 + g, 80 + g, 58 + g]; // cespuglio isolato
+    if (y > ridge && Math.abs(x - 40 - (y - 60) * 0.25) < 1 && y > 60 && y < 108) c = [110, 110, 112]; // fessura
+    if (Math.abs(x - 120) < 2 && y > 80 && y < 140) c = [220, 30, 30]; // tracciato rosso disegnato sulla foto
     data.set([...c, 255], i);
   }
   return { width: W, height: H, data };
 }
+
+const inLoop = (loop, [x, y]) => {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [xi, yi] = loop[i], [xj, yj] = loop[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+const kindAt = (t, kind, p) => t.regions.filter(r => r.cls === kind && inLoop(r.loop, p)).length % 2 === 1;
 
 test('disegno della parete: profilo, roccia, ombra e vegetazione; il tracciato rosso si ignora', () => {
   const t = traceWall(fakePhoto(), { detail: 2, smooth: false });
@@ -33,6 +54,34 @@ test('disegno della parete: profilo, roccia, ombra e vegetazione; il tracciato r
   // Pochi punti: nel file occupa poco
   const n = t.regions.reduce((a, r) => a + r.loop.length, 0) + t.lines.reduce((a, l) => a + l.length, 0);
   assert.ok(n < 1500, `troppi punti: ${n}`);
+});
+
+test('disegno della parete: la roccia in ombra resta roccia (non vegetazione), la vegetazione è verde', () => {
+  const t = traceWall(fakePhoto(), { detail: 2, smooth: false });
+  const shade = [82, 90]; // centro del canale in ombra
+  assert.ok(kindAt(t, 'rock', shade), 'il canale in ombra è roccia');
+  assert.ok(kindAt(t, 'mid', shade), 'il canale in ombra ha il tono d\'ombra');
+  assert.ok(!kindAt(t, 'veg', shade), 'il canale in ombra non è vegetazione');
+  assert.ok(kindAt(t, 'veg', [25, 140]), 'la vegetazione in basso a sinistra è vegetazione');
+});
+
+test('disegno della parete: nuvole bianche nel cielo non diventano roccia', () => {
+  const t = traceWall(fakePhoto(), { detail: 2, smooth: false });
+  assert.ok(!kindAt(t, 'rock', [15, 8]), 'la nuvola è finita nella roccia');
+  assert.ok(kindAt(t, 'rock', [80, 70]), 'la roccia c\'è');
+});
+
+test('disegno della parete: cespuglio isolato come ciuffo, fessura come linea', () => {
+  const t = traceWall(fakePhoto(), { detail: 3, smooth: false });
+  const bush = t.regions.filter(r => r.cls === 'veg' && inLoop(r.loop, [125, 62]));
+  assert.equal(bush.length, 1, 'il cespuglio isolato è una zona verde');
+  const xs = bush[0].loop.map(p => p[0]);
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 25, 'il ciuffo è piccolo');
+  // la fessura (da (40,60) a (52,108)) diventa una linea vicina
+  const near = l => l.every(([x, y]) => Math.abs(x - 40 - (y - 60) * 0.25) < 4);
+  assert.ok(t.lines.some(l => near(l) && Math.abs(l[l.length - 1][1] - l[0][1]) > 20), 'la fessura non è stata trovata');
+  // il cespuglio non dà linee attorno a sé
+  assert.ok(!t.lines.some(l => l.some(([x, y]) => Math.hypot(x - 125, y - 62) < 9)), 'linee attorno al cespuglio');
 });
 
 test('disegno della parete: pixel trasparenti (fuori dalla foto) sono vuoti', () => {

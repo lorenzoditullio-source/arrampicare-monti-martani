@@ -30,7 +30,9 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   più parti per le vie lunghe; legenda e sviluppo calcolati da soli; per ogni strumento un
   riquadro «Come si usa» con i passi.
 - **Disegno della parete dalla foto**: l'editor ricava dalla foto (inquadrata come nello
-  schizzo) profilo della parete, facce della roccia in tre toni, vegetazione e linee principali,
+  schizzo) profilo della parete contro il cielo (anche con le nuvole), roccia al sole e in ombra
+  (l'ombra si distingue dalla vegetazione dal colore: azzurrognola la roccia, verde-gialla le
+  foglie), vegetazione, cespugli isolati come piccoli ciuffi e fessure e diedri principali,
   in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio e i
   tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
   nel «Tutto schermo» e nella scheda da stampare; si ritocca con la Gomma, si ricalca con la foto

@@ -1,5 +1,5 @@
 // Finestra «Disegna la parete dalla foto»: ricava dalla foto (inquadrata come nello schizzo)
-// zone di roccia, ombre e vegetazione e le linee principali, con anteprima, dettaglio e stile.
+// roccia al sole e in ombra, vegetazione e cespugli e le linee principali, con anteprima, dettaglio e stile.
 // Il calcolo è in src/lib/wall-trace.js e gira nel browser: la foto non esce dal dispositivo.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from './ui.jsx';
@@ -105,7 +105,7 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 id="wall-title" class="text-lg sm:text-xl font-extrabold tracking-tight">Disegna la parete dalla foto</h2>
-            <p class="text-sm text-stone-600 mt-0.5">Profilo della parete, facce della roccia in tre toni, vegetazione e linee principali. Dopo puoi ritoccarlo con la Gomma, e tornare alla foto quando vuoi.</p>
+            <p class="text-sm text-stone-600 mt-0.5">Profilo della parete, roccia al sole e in ombra, vegetazione, cespugli isolati e fessure principali. Dopo puoi ritoccarlo con la Gomma, e tornare alla foto quando vuoi.</p>
           </div>
           <button type="button" aria-label="Chiudi" onClick={onClose} class="w-11 h-11 shrink-0 rounded-xl border border-stone-200 text-lg text-stone-700">✕</button>
         </div>
