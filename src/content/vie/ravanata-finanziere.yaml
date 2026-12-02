@@ -160,20 +160,20 @@ sketchParts:
         label: Cima
         kind: sosta
         pitchIndex: 7
-      - x: 189
-        y: 181.5
+      - x: 173.4
+        y: 187.8
         label: ""
         kind: calata
         rappel: 30 m
         anchor: 2 fix
       - x: 187.6
-        y: 152.7
+        y: 159.3
         label: ""
         kind: calata
         rappel: 30 m
         anchor: 2 fix
-      - x: 204.1
-        y: 77.5
+      - x: 204.5
+        y: 74
         label: ""
         kind: calata
         rappel: 20 m
