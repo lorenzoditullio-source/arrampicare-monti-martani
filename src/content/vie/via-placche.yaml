@@ -18,8 +18,8 @@ climbTime: 2h 30m
 descentTime: 30 min
 gear: NDA (friend/nut, cordini), corde da 60m
 gps:
-  lat: 42.6008
-  lng: 12.6273
+  lat: 42.60032
+  lng: 12.62798
   note: Parete Austeri — Margine sx
 parking: park-1
 photo:
@@ -28,6 +28,36 @@ photo:
 summary: Via molto bella la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
 approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato la cresta ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
 descent: Consigliabile scendere dalla seconda sosta con una doppia da 60 m (oppure traversare a destra verso S3 della Via Austeri).
+approachTime: "20"
+approachTrack:
+  - - 42.60002
+    - 12.62241
+  - - 42.59974
+    - 12.62323
+  - - 42.59953
+    - 12.62445
+  - - 42.59931
+    - 12.62525
+  - - 42.59937
+    - 12.6258
+  - - 42.59942
+    - 12.62635
+  - - 42.59974
+    - 12.62637
+  - - 42.59976
+    - 12.62689
+  - - 42.5997
+    - 12.62736
+  - - 42.59959
+    - 12.6278
+  - - 42.59969
+    - 12.62797
+  - - 42.59991
+    - 12.62783
+  - - 42.60006
+    - 12.62801
+  - - 42.60021
+    - 12.6279
 sketchParts:
   - photo:
       src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
