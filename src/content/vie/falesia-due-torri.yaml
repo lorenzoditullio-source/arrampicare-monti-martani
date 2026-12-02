@@ -16,16 +16,27 @@ season: Inverno - Primavera - Autunno
 altitude: 580 m s.l.m.
 gear: Corda singola 60m, 10 rinvii
 gps:
-  lat: 42.6131
-  lng: 12.585
+  lat: 42.61358
+  lng: 12.5853
   note: Osservatorio Astronomico / S. Erasmo
+parking: punto-p4-parcheggio-osservatorio
 photo:
   src: ../../assets/foto/img-0014.jpg
   caption: Panoramica della falesia
-parking: park-3
 summary: "Piccola falesia ben esposta nei pressi dell'Osservatorio Astronomico sopra Cesi con tiri dal 5b fino al 7c+ le vie sono da sinistra a destra "
 approach: Da Terni Nord verso Cesi, poi Strada della Pittura, via di Terra Maiura (cartello giallo OSSERVATORIO) e Vocabolo S. Erasmo per 2,7 km fino all'Osservatorio. Scendere a sud lasciando l'osservatorio a destra, seguire gli omini e la freccia sull'albero verso sud-est fino alla bacheca alla base (10 min).
 descent: Calata sportiva dagli anelli di sosta.
+approachTrack:
+  - - 42.61559
+    - 12.5841
+  - - 42.61527
+    - 12.58429
+  - - 42.61474
+    - 12.58425
+  - - 42.61433
+    - 12.5846
+  - - 42.61397
+    - 12.58489
 cragRoutes:
   - name: Habanero
     grade: 5c+
