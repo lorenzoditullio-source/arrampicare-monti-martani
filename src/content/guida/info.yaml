@@ -1,4 +1,10 @@
 # Informazioni generali della guida (copertina, crediti, bibliografia)
+accent: arancio
+header: scuro
+icon: ""
+appName: Guida Monti Martani
+shareText: "La guida gratuita alle vie e alle falesie dei Monti Martani: schizzi, mappe e scheda da stampare, anche senza campo."
+description: "Guida open source all'arrampicata nei Monti Martani: vie multipitch, falesie e mappa degli accessi. Funziona anche offline."
 title: Arrampicare nei Monti Martani
 shortTitle: Monti Martani
 edition: v. 2.2
@@ -9,7 +15,7 @@ tagline: Appunti di arrampicata sportiva e alpinistica
 mapCenter:
   lat: 42.6075
   lng: 12.6065
-  zoom: 14
+  zoom: 15
 bibliography:
   - "*Al di là delle ciminiere — Salite su roccia nel ternano*, CAI Terni (1988)."
   - Archivio storico montimartani.it, climbook.com e falesia.it.
@@ -17,10 +23,4 @@ contactEmail: lorenzoditullio@gmail.com
 donationUrl: https://www.paypal.com/pool/9uPPyNwjDV?sr=wccr
 goatcounter: lorenzoditullio
 googleSiteVerification: 1kjm2T6I5dlSnOnrfXxAaSS2rpKLCgci2fBIJu2YESw
-appName: Guida Monti Martani
-shareText: "La guida gratuita alle vie e alle falesie dei Monti Martani: schizzi, mappe e
-  scheda da stampare, anche senza campo."
-description: "Guida open source all'arrampicata nei Monti Martani: vie multipitch, falesie e
-  mappa degli accessi. Funziona anche offline."
-accent: arancio
-header: scuro
+sections: {}
