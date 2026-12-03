@@ -43,10 +43,13 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
-- **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto**.
+- **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto** con la
+  **pulizia** delle foto non usate da nessuna scheda, capitolo, settore o copertina (si sceglie
+  quali togliere; restano recuperabili dalla cronologia di GitHub).
 
 Le modifiche non ancora salvate restano come **bozza** sul dispositivo: se il browser si chiude,
-alla riapertura l'editor propone di riprenderle. Gli **avvisi sulle condizioni** (con data di
+alla riapertura l'editor propone di riprenderle; le bozze più vecchie di 30 giorni si tolgono da
+sole. Gli **avvisi sulle condizioni** (con data di
 fine facoltativa) compaiono sulla scheda, nell'elenco e nella home. Trenta giorni prima della
 scadenza della chiave GitHub l'editor mostra un avviso.
 

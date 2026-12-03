@@ -38,3 +38,43 @@ test('percorsi delle foto', () => {
   assert.equal(photoName(photoSrc('parete.jpg')), 'parete.jpg');
   assert.equal(photoSrc('x.jpg'), '../../assets/foto/x.jpg');
 });
+
+test('foto usate e non usate: schede, schizzi, testo dei capitoli, settori, copertina', async () => {
+  const { photoUsage, unusedPhotos } = await import('../../src/admin/lib/content.js');
+  const P = '../../assets/foto/';
+  const store = {
+    photos: ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg', 'e.jpg', 'libera.jpg'],
+    vie: [{ id: 'v', data: { name: 'Via Uno', photo: { src: P + 'a.jpg' }, sketchParts: [{ photo: { src: P + 'b.jpg' } }] } }],
+    capitoli: [{ id: 'c', data: { title: 'Storia' }, body: `testo ![x](${P}c.jpg)` }],
+    settori: [{ id: 's', data: { name: 'Penna Rocca', photo: P + 'd.jpg' } }],
+    punti: [],
+    guida: { data: { cover: P + 'e.jpg' } },
+  };
+  const u = photoUsage(store);
+  assert.deepEqual(u.get('a.jpg'), ['Via Uno']);
+  assert.deepEqual(u.get('b.jpg'), ['Via Uno']);
+  assert.deepEqual(u.get('c.jpg'), ['Storia']);
+  assert.deepEqual(u.get('d.jpg'), ['Penna Rocca']);
+  assert.deepEqual(u.get('e.jpg'), ['Copertina della guida']);
+  assert.deepEqual(unusedPhotos(store), ['libera.jpg']);
+});
+
+test('bozze più vecchie di 30 giorni tolte dal dispositivo, le altre restano', async () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    get length() { return mem.size; },
+    key: i => [...mem.keys()][i] ?? null,
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k),
+  };
+  const { pruneDrafts } = await import('../../src/admin/lib/drafts.js');
+  const now = Date.parse('2026-12-03T10:00:00Z');
+  localStorage.setItem('martani_draft:vecchia', JSON.stringify({ value: 1, savedAt: '2026-10-01T10:00:00Z' }));
+  localStorage.setItem('martani_draft:recente', JSON.stringify({ value: 2, savedAt: '2026-11-25T10:00:00Z' }));
+  localStorage.setItem('martani_draft:rotta', '{');
+  localStorage.setItem('altro', 'resta');
+  assert.equal(pruneDrafts(30, now), 2);
+  assert.deepEqual([...mem.keys()].sort(), ['altro', 'martani_draft:recente']);
+  delete globalThis.localStorage;
+});
