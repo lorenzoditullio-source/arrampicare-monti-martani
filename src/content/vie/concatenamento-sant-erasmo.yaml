@@ -26,31 +26,44 @@ summary: Combinazione di tiri della falesia che permette di raggiungere direttam
 approach: Come per la falesia di Sant'Erasmo (15 min dall'Eremo), attaccando direttamente dalla scaletta a pioli fissata in parete.
 descent: Dall'uscita presso i ruderi delle Torri si rientra comodamente a piedi verso l'Eremo di Sant'Erasmo in 10 minuti.
 sketchParts:
-  - stations:
-      - x: 90
-        y: 205
+  - photo:
+      src: ../../assets/foto/sant-erasmo-panoramica-falesia.jpg
+      zoom: 1
+      ox: 0
+      oy: 0
+    stations:
+      - x: 118.4
+        y: 163.9
         label: Attacco (Scaletta)
         kind: attacco
-      - x: 105
-        y: 160
+      - x: 129.7
+        y: 130
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 115
-        y: 115
+      - x: 138.6
+        y: 102.2
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 125
-        y: 70
+      - x: 127.6
+        y: 68.3
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 135
-        y: 30
+      - x: 122.8
+        y: 50.1
         label: Ruderi
         kind: sosta
         pitchIndex: 3
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 0
+  dotSize: 0
 pitches:
   - num: L1
     grade: 5c
