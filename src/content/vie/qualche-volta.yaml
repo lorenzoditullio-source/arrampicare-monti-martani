@@ -18,12 +18,20 @@ climbTime: 1h 15m
 descentTime: 20 min (doppie)
 gear: 12 rinvii
 gps:
-  lat: 42.6124
-  lng: 12.5854
+  lat: 42.61269
+  lng: 12.5852
   note: A destra di Canti nel Bosco
+parking: punto-p5-parcheggio-aantandrea
 summary: Itinerario sportivo di tre tiri subito a destra di Canti nel Bosco.
 approach: Come per Akuna Matata, attaccando a destra di Canti nel Bosco.
 descent: In corda doppia lungo la via.
+approachTrack:
+  - - 42.61205
+    - 12.58454
+  - - 42.61225
+    - 12.58486
+  - - 42.61247
+    - 12.58496
 sketchParts:
   - stations:
       - x: 155
