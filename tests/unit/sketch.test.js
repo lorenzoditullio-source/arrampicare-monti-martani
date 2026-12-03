@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, photoBox, minPhotoZoom, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
+import { wallShown } from '../../src/lib/sketch.js';
+import { serializePart } from '../../src/admin/lib/sketch-data.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
   const d = smoothPath([[10, 200], [50, 120], [90, 30]]);
@@ -300,4 +302,33 @@ test('misure più piccole: -1 e 0 sotto la vecchia minima, gli schizzi salvati n
   assert.equal(sizeValue(0), 0);
   assert.equal(sizeValue(undefined), 3);
   assert.equal(sizeValue(-7), -1);
+});
+
+test('disegno della parete fatto a mano: ghiaione e scritte', () => {
+  const part = normalizePart({
+    photo: { src: 'parete.jpg' },
+    wall: {
+      style: 'scuro',
+      zones: [{ kind: 'rock', pts: '0,0 240,0 240,230 0,230' }, { kind: 'scree', pts: '20,180 80,170 90,220 25,225' }, { kind: 'lava', pts: '1,1 2,2 3,1' }],
+      lines: [],
+      labels: [{ x: 120.04, y: 30, text: '  LA ROCCA <b> ' }, { x: 10, y: 10, text: '   ' }, { x: 'a', y: 3, text: 'X' }],
+    },
+  });
+  // zone sconosciute e scritte vuote o senza posizione si scartano
+  assert.deepEqual(part.wall.zones.map(z => z.kind), ['rock', 'scree']);
+  assert.deepEqual(part.wall.labels, [{ x: 120.04, y: 30, text: 'LA ROCCA <b>' }]);
+  const svg = renderSketchSvg({ part, style: sketchStyleOf({}), hasPhoto: false });
+  assert.match(svg, /<pattern id="ghiaione-scuro"/);
+  assert.match(svg, /fill="url\(#ghiaione-scuro\)"/);
+  assert.match(svg, /data-wall-label="">LA ROCCA &lt;b&gt;<\/text>/);
+  assert.doesNotMatch(svg, /<b>/);
+  // una parete con le sole scritte si vede e si salva
+  const onlyText = normalizePart({ wall: { zones: [], lines: [], labels: [{ x: 50, y: 60, text: 'PILASTRO' }] } });
+  assert.equal(wallShown(onlyText), true);
+  assert.deepEqual(serializePart(onlyText).wall.labels, [{ x: 50, y: 60, text: 'PILASTRO' }]);
+  assert.deepEqual(serializePart(part).wall.labels, [{ x: 120, y: 30, text: 'LA ROCCA <b>' }]);
+  // le scritte seguono la foto quando cambia l'inquadratura, come il resto del disegno
+  const moved = reframePart(part, { z: 1, ox: 0, oy: 0 }, { z: 2, ox: 0, oy: 0 });
+  assert.notDeepEqual([moved.wall.labels[0].x, moved.wall.labels[0].y], [part.wall.labels[0].x, part.wall.labels[0].y]);
+  assert.equal(moved.wall.labels[0].text, 'LA ROCCA <b>');
 });
