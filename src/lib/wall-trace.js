@@ -1,5 +1,5 @@
 // Disegno automatico della parete da una foto: zone (roccia al sole, roccia in ombra,
-// vegetazione) e linee principali della roccia (fessure, diedri, tetti), semplificate come in
+// vegetazione) e linee principali della roccia (cenge, fessure, diedri), semplificate come in
 // uno schizzo a mano. Codice puro (niente DOM): lo usa l'editor sul canvas della foto e i test.
 //
 // Ingresso: { width, height, data } con i pixel RGBA (come ImageData), già rimpicciolito
@@ -11,16 +11,17 @@
 // - tra le zone scure, vegetazione e roccia in ombra si distinguono dal colore: le foglie tirano
 //   al verde-giallo, l'ombra sulla roccia all'azzurro (la luce del cielo), rispetto alla roccia
 //   al sole della stessa foto;
-// - linee: «valli» scure e sottili nella roccia (fessure, diedri), non le macchie tonde dei
-//   cespugli né la grana della roccia.
+// - linee: i tratti principali della roccia (cenge, fessure lunghe, diedri), cioè le «valli»
+//   scure e sottili che continuano a lungo nella stessa direzione; non le macchie tonde dei
+//   cespugli, né la grana o i graffi corti della roccia, né i tracciati disegnati sulla foto.
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Livelli di dettaglio: 1 = poche zone e linee, 3 = molte */
 export const DETAIL = {
-  1: { cell: 7, minRegion: 0.02, lineSigma: 2.4, keep: 0.035, minLen: 40, maxLines: 8, bushMin: 140, bushes: 8 },
-  2: { cell: 5, minRegion: 0.008, lineSigma: 1.9, keep: 0.06, minLen: 28, maxLines: 16, bushMin: 55, bushes: 30 },
-  3: { cell: 4, minRegion: 0.003, lineSigma: 1.5, keep: 0.09, minLen: 18, maxLines: 36, bushMin: 28, bushes: 70 },
+  1: { cell: 7, minRegion: 0.02, lineScales: [2.2, 3.6], reach: 24, seed: 0.008, gap: 4, minLen: 0.14, maxLines: 6, bushMin: 140, bushes: 8 },
+  2: { cell: 5, minRegion: 0.008, lineScales: [1.8, 3], reach: 20, seed: 0.02, gap: 4, minLen: 0.1, maxLines: 12, bushMin: 55, bushes: 30 },
+  3: { cell: 4, minRegion: 0.003, lineScales: [1.5, 2.6], reach: 16, seed: 0.035, gap: 3, minLen: 0.07, maxLines: 22, bushMin: 28, bushes: 70 },
 };
 
 // Classi dei pixel
@@ -77,7 +78,7 @@ function removeOverlays(img) {
       if (n >= 4) { out[i * 4] = sr / n; out[i * 4 + 1] = sg / n; out[i * 4 + 2] = sb / n; break; }
     }
   }
-  return { width: W, height: H, data: out };
+  return { width: W, height: H, data: out, mask: grow };
 }
 
 /** Soglia di Otsu: divide i valori (0–255) in due gruppi il più possibile distinti */
@@ -249,7 +250,11 @@ function classify(img) {
     else { cls[i] = LIT; lit.push(warm[i]); }
   }
   // Ombra o vegetazione: colore medio delle zone scure rispetto alla roccia al sole
-  const wDark = maskedBlur(warm, W, H, 2.5, dark);
+  // Il colore si misura solo sui pixel davvero scuri: ai bordi di una cengia sottile la zona
+  // scura (presa dalla luminosità sfocata) comprende anche roccia chiara, che la farebbe
+  // sembrare più calda, cioè vegetazione.
+  const core = dark.map((d, i) => (d && lum[i] < t ? 1 : 0));
+  const wDark = maskedBlur(warm, W, H, 2.5, core.some(Boolean) ? core : dark);
   const wCut = median(lit) - 0.013;
   const { id, sizes } = components(dark, W, H);
   // Le zone scure piccole (un cespuglio, una fessura) si decidono tutte intere
@@ -452,114 +457,183 @@ function chaikin(pts, closed, iter = 2) {
   return p;
 }
 
-// --- Linee della roccia: fessure e diedri ----------------------------------------------------
+// --- Linee della roccia: cenge, fessure e diedri ----------------------------------------------
 
 /**
- * «Valli» scure e sottili (fessure, diedri, bordi d'ombra dei tetti): curvatura forte di
- * traverso e debole per il lungo. Le macchie tonde (cespugli) hanno curvatura forte in tutte
- * le direzioni e si scartano. Due scale: fessure sottili e diedri/canali più larghi.
- * Uscita: { mask, strength } (maschera dei pixel di linea e forza di ogni pixel).
+ * Linee principali della roccia: cenge, fessure lunghe, diedri, spigoli (i tratti che si
+ * disegnerebbero a mano). Le «valli» da sole danno tanti pezzetti; qui conta la continuità:
+ * 1. valli scure e sottili, ognuna con la sua direzione;
+ * 2. a metà risoluzione, per ogni direzione si somma la forza delle valli allineate lungo un
+ *    tratto lungo: una cengia o una fessura lunga somma molto, la grana della roccia poco;
+ * 3. si seguono le creste di questa somma, anche oltre piccoli buchi (un cespuglio sulla cengia);
+ * 4. ogni linea vale la somma della sua forza: si tengono le più lunghe e marcate.
+ * Uscita: [{ c: punti in pixel dell'immagine, f: forza }].
  */
-function valleys(lum, W, H, sigma, keepFrac, allowed) {
-  const V = new Float32Array(W * H), nx = new Float32Array(W * H), ny = new Float32Array(W * H);
-  for (const s of [sigma, sigma * 1.8]) {
+function mainLines(lum, W, H, allowed, P) {
+  const N = W * H;
+  // 1. Valli e loro direzione (angolo della linea, da 0 a π)
+  const V = new Float32Array(N), TH = new Float32Array(N);
+  for (const s of P.lineScales) {
     const g = blur(lum, W, H, s);
-    const norm = s * s; // a parità di contrasto, le due scale pesano uguale
+    const norm = s * s;
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x;
+      if (!allowed[i]) continue;
       const dxx = g[i + 1] - 2 * g[i] + g[i - 1];
       const dyy = g[i + W] - 2 * g[i] + g[i - W];
       const dxy = (g[i + W + 1] - g[i + W - 1] - g[i - W + 1] + g[i - W - 1]) / 4;
       const tr = (dxx + dyy) / 2, d = Math.hypot((dxx - dyy) / 2, dxy);
-      const l1 = tr + d, l2 = tr - d; // l1: curvatura di traverso (positiva = valle scura)
+      const l1 = tr + d, l2 = tr - d;
       if (l1 <= 0) continue;
-      const v = (l1 - Math.abs(l2) * 1.5) * norm;
+      const v = (l1 - Math.abs(l2) * 1.2) * norm;
       if (v <= V[i]) continue;
       V[i] = v;
-      const th = 0.5 * Math.atan2(2 * dxy, dxx - dyy);
-      nx[i] = Math.cos(th); ny[i] = Math.sin(th);
+      let th = 0.5 * Math.atan2(2 * dxy, dxx - dyy) + Math.PI / 2; // di traverso alla curvatura
+      if (th >= Math.PI) th -= Math.PI;
+      TH[i] = th;
     }
   }
-  // Soppressione dei non massimi di traverso alla linea
-  const thin = new Float32Array(W * H);
-  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-    const i = y * W + x;
-    if (!allowed[i] || !V[i]) continue;
-    const ox = Math.round(nx[i]), oy = Math.round(ny[i]);
-    if (V[i] >= V[i + oy * W + ox] && V[i] >= V[i - oy * W - ox]) thin[i] = V[i];
+  // 2. Metà risoluzione (il più forte di ogni quadretto 2×2)
+  const W2 = W >> 1, H2 = H >> 1, N2 = W2 * H2;
+  const V2 = new Float32Array(N2), T2 = new Float32Array(N2), ok2 = new Uint8Array(N2);
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+    let best = 0, th = 0, a = 0;
+    for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+      const i = (y * 2 + dy) * W + x * 2 + dx;
+      if (allowed[i]) a = 1;
+      if (V[i] > best) { best = V[i]; th = TH[i]; }
+    }
+    const j = y * W2 + x;
+    V2[j] = best; T2[j] = th; ok2[j] = a;
   }
+  // Somma lungo ogni direzione: S = media della forza allineata su 2R+1 punti
+  const K = 16, R = P.reach;
+  const S = new Float32Array(N2), KB = new Uint8Array(N2), A = new Float32Array(N2);
+  const ox = new Int32Array(2 * R + 1), oy = new Int32Array(2 * R + 1);
+  for (let k = 0; k < K; k++) {
+    const ang = (k * Math.PI) / K, cx = Math.cos(ang), cy = Math.sin(ang);
+    for (let j = 0; j < N2; j++) {
+      if (!V2[j]) { A[j] = 0; continue; }
+      const al = Math.cos(2 * (T2[j] - ang));
+      A[j] = al > 0 ? V2[j] * al * al * al : 0;
+    }
+    for (let t = -R; t <= R; t++) { ox[t + R] = Math.round(t * cx); oy[t + R] = Math.round(t * cy); }
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const j = y * W2 + x;
+      if (!ok2[j]) continue;
+      let sum = 0;
+      for (let t = 0; t <= 2 * R; t++) {
+        const xx = x + ox[t], yy = y + oy[t];
+        if (xx < 0 || yy < 0 || xx >= W2 || yy >= H2) continue;
+        sum += A[yy * W2 + xx];
+      }
+      if (sum > S[j]) { S[j] = sum; KB[j] = k; }
+    }
+  }
+  for (let j = 0; j < N2; j++) S[j] /= 2 * R + 1;
+  // 3. Creste: il massimo di traverso alla direzione
+  const ridge = new Float32Array(N2);
   const vals = [];
-  let nAllowed = 0;
-  for (let i = 0; i < W * H; i++) { if (allowed[i]) nAllowed++; if (thin[i] > 0) vals.push(thin[i]); }
-  const mask = new Uint8Array(W * H);
-  if (!vals.length) return { mask, strength: thin };
-  vals.sort((a, b) => a - b);
-  const hi = vals[clamp(vals.length - Math.round(nAllowed * keepFrac * 0.3), 0, vals.length - 1)];
-  const lo = hi * 0.4;
-  const stack = [];
-  for (let i = 0; i < W * H; i++) if (thin[i] >= hi) { mask[i] = 1; stack.push(i); }
-  while (stack.length) {
-    const i = stack.pop(), x = i % W, y = (i / W) | 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx < 1 || yy < 1 || xx >= W - 1 || yy >= H - 1) continue;
-      const j = yy * W + xx;
-      if (!mask[j] && thin[j] >= lo) { mask[j] = 1; stack.push(j); }
-    }
+  for (let y = 1; y < H2 - 1; y++) for (let x = 1; x < W2 - 1; x++) {
+    const j = y * W2 + x;
+    if (!S[j]) continue;
+    const ang = (KB[j] * Math.PI) / K, nx = Math.round(-Math.sin(ang)), ny = Math.round(Math.cos(ang));
+    if (S[j] >= S[j + ny * W2 + nx] && S[j] >= S[j - ny * W2 - nx]) { ridge[j] = S[j]; vals.push(S[j]); }
   }
-  return { mask, strength: thin, hi };
-}
-
-/** Pixel di linea collegati → catene (polilinee) */
-function chains(mask, W, H) {
-  const used = new Uint8Array(W * H);
-  const nbrs = i => {
-    const x = i % W, y = (i / W) | 0, out = [];
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dy) continue;
-      const xx = x + dx, yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      const j = yy * W + xx;
-      if (mask[j]) out.push(j);
+  if (!vals.length) return [];
+  vals.sort((a, b) => b - a);
+  let nOk = 0;
+  for (let j = 0; j < N2; j++) nOk += ok2[j];
+  // soglie dalla foto: le creste più forti (una quota della roccia) e mai la sola grana
+  // quando ci sono linee molto marcate
+  const hi = Math.max(vals[Math.min(vals.length - 1, Math.round(nOk * P.seed))], vals[0] * 0.2);
+  const lo = Math.max(hi * 0.3, vals[0] * 0.08);
+  const dirOf = j => { const a = (KB[j] * Math.PI) / K; return [Math.cos(a), Math.sin(a)]; };
+  const used = new Uint8Array(N2);
+  const cosMax = Math.cos((28 * Math.PI) / 180);
+  // Segue la cresta da un punto in una direzione, anche oltre buchi di P.gap punti
+  const follow = (j0, d0) => {
+    const out = [];
+    let x = j0 % W2, y = (j0 / W2) | 0, d = d0;
+    for (let guard = 0; guard < W2 + H2; guard++) {
+      let best = -1, bs = 0;
+      for (let step = 1; step <= P.gap; step++) {
+        const lat = Math.ceil(step * 0.6);
+        for (let l = -lat; l <= lat; l++) {
+          const xx = Math.round(x + d[0] * step - d[1] * l), yy = Math.round(y + d[1] * step + d[0] * l);
+          if (xx < 1 || yy < 1 || xx >= W2 - 1 || yy >= H2 - 1) continue;
+          const j = yy * W2 + xx;
+          if (used[j] || ridge[j] < lo) continue;
+          const dj = dirOf(j);
+          if (Math.abs(dj[0] * d[0] + dj[1] * d[1]) < cosMax) continue;
+          const sc = ridge[j] * (1 - 0.12 * Math.abs(l)) / step;
+          if (sc > bs) { bs = sc; best = j; }
+        }
+        if (best !== -1) break; // il passo più corto che trova la cresta
+      }
+      if (best === -1) break;
+      const nx = best % W2, ny = (best / W2) | 0;
+      // la direzione cambia piano: le linee restano morbide
+      let dj = dirOf(best);
+      if (dj[0] * d[0] + dj[1] * d[1] < 0) dj = [-dj[0], -dj[1]];
+      const mx = nx - x, my = ny - y, ml = Math.hypot(mx, my) || 1;
+      let ex = d[0] * 0.6 + dj[0] * 0.25 + (mx / ml) * 0.15, ey = d[1] * 0.6 + dj[1] * 0.25 + (my / ml) * 0.15;
+      const el = Math.hypot(ex, ey) || 1;
+      d = [ex / el, ey / el];
+      x = nx; y = ny;
+      out.push(best);
+      used[best] = 1;
     }
     return out;
   };
+  const seeds = [];
+  for (let j = 0; j < N2; j++) if (ridge[j] >= hi) seeds.push(j);
+  seeds.sort((a, b) => ridge[b] - ridge[a]);
   const result = [];
-  const walk = start => {
-    const line = [start];
-    used[start] = 1;
-    for (let cur = start; ;) {
-      const next = nbrs(cur).find(j => !used[j]);
-      if (next === undefined) break;
-      used[next] = 1;
-      line.push(next);
-      cur = next;
+  for (const j0 of seeds) {
+    if (used[j0]) continue;
+    used[j0] = 1;
+    const d = dirOf(j0);
+    const a = follow(j0, d), b = follow(j0, [-d[0], -d[1]]);
+    const ids = b.reverse().concat([j0], a);
+    // fascia intorno alla linea: le creste parallele della stessa cengia non danno doppioni
+    for (const j of ids) {
+      const x = j % W2, y = (j / W2) | 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < W2 && yy < H2) used[yy * W2 + xx] = 1;
+      }
     }
-    return line;
-  };
-  // Prima dagli estremi (un solo vicino), poi il resto
-  for (const pass of [1, 2]) {
-    for (let i = 0; i < W * H; i++) {
-      if (!mask[i] || used[i]) continue;
-      if (pass === 1 && nbrs(i).length !== 1) continue;
-      const a = walk(i);
-      // continua anche dall'altra parte del punto di partenza
-      const b = walk(a[0]).slice(1);
-      const ids = b.reverse().concat(a);
-      result.push(ids.map(j => [j % W, (j / W) | 0]));
-    }
+    if (ids.length < 4) continue;
+    result.push({ c: ids.map(j => [(j % W2) * 2 + 1, ((j / W2) | 0) * 2 + 1]), f: ids.reduce((n, j) => n + ridge[j], 0) * 2 });
   }
   return result;
 }
 
 const polyLen = c => c.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - c[i - 1][0], p[1] - c[i - 1][1]) : 0), 0);
 
+/** Spezza una linea dove gira di colpo (più di maxTurn gradi): due tratti dritti, non un gomito */
+function splitAtCorners(c, maxTurn) {
+  const out = [];
+  let cur = [c[0]];
+  const lim = Math.cos((maxTurn * Math.PI) / 180);
+  for (let i = 1; i < c.length; i++) {
+    cur.push(c[i]);
+    if (i === c.length - 1) break;
+    const ax = c[i][0] - c[i - 1][0], ay = c[i][1] - c[i - 1][1], bx = c[i + 1][0] - c[i][0], by = c[i + 1][1] - c[i][1];
+    const cos = (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1);
+    if (cos < lim) { out.push(cur); cur = [c[i]]; }
+  }
+  if (cur.length >= 2) out.push(cur);
+  return out;
+}
+
 /**
  * Unisce i pezzi di linea che si continuano (estremi vicini, stessa direzione): una fessura
  * interrotta da un ciuffo d'erba torna una linea sola. Prima le coppie più vicine; ogni estremo
  * si unisce al massimo una volta e non si chiudono anelli.
  */
-function joinLines(lines, gap) {
+function joinLines(lines, gap, minCos = 0.75) {
   const n = lines.length;
   const end = (k, e) => (e ? lines[k].c[lines[k].c.length - 1] : lines[k].c[0]);
   const dirAt = (k, e) => {
@@ -587,7 +661,7 @@ function joinLines(lines, gap) {
         if (d > gap) continue;
         const db = dirAt(k2, e2);
         // le due linee devono guardarsi: direzioni quasi opposte e il salto nella stessa direzione
-        if (da[0] * db[0] + da[1] * db[1] > -0.75) continue;
+        if (da[0] * db[0] + da[1] * db[1] > -minCos) continue;
         if (d > 2 && ((pb[0] - pa[0]) * da[0] + (pb[1] - pa[1]) * da[1]) / d < 0.7) continue;
         cand.push([d, k, e, k2, e2]);
       }
@@ -673,6 +747,11 @@ export function traceWall(img, { detail = 2, overlays = true, smooth = true } = 
   // i cespugli piccoli (assorbiti nella roccia dalla griglia) non devono dare contorni
   const vegNear = blur(Float32Array.from(cls, (c, i) => (c === VEG || blobMask[i] ? 1 : 0)), W, H, 2);
   for (let i = 0; i < W * H; i++) if (vegNear[i] > 0.25) allowed[i] = 0;
+  // né i tracciati coperti (resta il segno del bordo): si stanno alla larga di qualche pixel
+  if (clean.mask) {
+    const near = blur(Float32Array.from(clean.mask), W, H, 2.5);
+    for (let i = 0; i < W * H; i++) if (near[i] > 0.04) allowed[i] = 0;
+  }
   // Cespugli isolati sulla roccia al sole: ciuffi tondi (zone di vegetazione piccole)
   const bushes = blobs
     .filter(b => b.area >= P.bushMin && b.warm > (wCut ?? 0) - 0.012 && cellOf(b.x, b.y) === LIT)
@@ -687,21 +766,21 @@ export function traceWall(img, { detail = 2, overlays = true, smooth = true } = 
     }
     regions.push({ cls: 'veg', loop: round(loop, true) });
   }
-  const { mask, strength, hi } = valleys(lum, W, H, P.lineSigma, P.keep, allowed);
-  // forza di una linea: somma della forza dei suoi pixel (lunga e marcata = importante)
-  const force = c => c.reduce((n, [x, y]) => n + strength[y * W + x], 0);
-  const raw = chains(mask, W, H).filter(c => c.length >= 4).map(c => ({ c: simplifyLine(c, 1.2), f: force(c) }))
-    .sort((a, b) => b.f - a.f).slice(0, 400);
-  const joined = joinLines(raw, P.cell * 3);
-  const lines = joined
+  // Linee principali: lunghe e continue (cenge, fessure, diedri), le più marcate per prime
+  const minLen = P.minLen * Math.max(W, H);
+  const raw = mainLines(lum, W, H, allowed, P).map(o => ({ c: simplifyLine(o.c, 1.2), f: o.f }));
+  const lines = joinLines(raw, Math.max(10, P.reach), 0.9)
+    .flatMap(({ c, f }) => {
+      const s = simplifyLine(c, 2.4); // pochi tratti, come una linea fatta a mano
+      const total = polyLen(s) || 1;
+      return splitAtCorners(s, 30).map(p => ({ c: p, f: (f * polyLen(p)) / total }));
+    })
     .map(({ c, f }) => {
-      c = simplifyLine(c, 2.4); // pochi tratti, come una linea fatta a mano
       const len = polyLen(c);
       const span = Math.hypot(c[c.length - 1][0] - c[0][0], c[c.length - 1][1] - c[0][1]);
       return { c, len, f, straight: len ? span / len : 0 };
     })
-    // Linee lunghe, marcate e poco arricciate: fessure, diedri, tetti (non la grana della roccia)
-    .filter(o => o.len >= P.minLen && o.straight >= 0.7 && o.f >= (hi || 0) * P.minLen * 0.5 && cellOf(...o.c[o.c.length >> 1]) !== VEG)
+    .filter(o => o.len >= minLen && o.straight >= 0.85 && cellOf(...o.c[o.c.length >> 1]) !== VEG)
     .sort((a, b) => b.f - a.f)
     .slice(0, P.maxLines)
     .map(o => round(o.c, false));
