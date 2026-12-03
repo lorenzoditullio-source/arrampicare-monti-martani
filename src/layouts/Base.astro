@@ -3,6 +3,8 @@ import '../styles/global.css';
 import { getGuide, getRoutes, url } from '../lib/data.js';
 import { listClimbs } from '../lib/climbs.js';
 import VisitCount from '../components/VisitCount.astro';
+import { accentVars, appNameOf, HEADER_COLORS } from '../lib/theme.js';
+import { iconPaths } from '../lib/icons.js';
 
 interface Props {
   title?: string;
@@ -22,17 +24,25 @@ const routes = await getRoutes();
 const climbs = listClimbs(routes);
 const { title, description, active = null, image, jsonLd, reportSubject } = Astro.props;
 const fullTitle = title ? `${title} — ${guide.shortTitle}` : `${guide.title} — Guida Open Source ${guide.edition}`;
-const desc = description ?? `Guida open source all'arrampicata nei ${guide.area}: vie multipitch, falesie, mappa degli accessi. Consultabile anche offline.`;
+const desc = description ?? (guide.description || `Guida open source all'arrampicata nei ${guide.area}: vie multipitch, falesie, mappa degli accessi. Consultabile anche offline.`);
+// Personalizzazione scelta nell'editor
+const show = guide.sections;
+const appName = appNameOf(guide);
+const icons = iconPaths(guide);
+const lightHeader = guide.header === 'chiaro';
+const shareText = guide.shareText || `La guida gratuita alle vie e alle falesie: ${guide.area}. Schizzi, mappe e scheda da stampare, anche senza campo.`;
+// Parti nascoste: le nasconde global.css ([data-hide~=…])
+const hidden = [!show.climbs && 'climbs', !show.offline && 'offline'].filter(Boolean).join(' ');
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Link della guida da mandare a un amico (pulsante nell'intestazione): la campagna dice a
 // GoatCounter quante visite arrivano dal passaparola
 const shareGuideUrl = `${new URL(url(''), Astro.site)}?utm_campaign=passaparola&utm_source=amico`;
-const ogImage = new URL(image ?? url('icons/icon-512.png'), Astro.site);
-const reportHref = guide.contactEmail
+const ogImage = new URL(image ?? url(icons.i512), Astro.site);
+const reportHref = guide.contactEmail && show.report
   ? `mailto:${guide.contactEmail}?subject=${encodeURIComponent(`Segnalazione guida: ${reportSubject ?? title ?? guide.shortTitle}`)}&body=${encodeURIComponent(`Pagina: ${canonical}\n\nCosa non va? (grado, chiodatura, avvicinamento, foto…)\n\n`)}`
   : null;
 
-const navItems = [
+const allNavItems = [
   { key: 'home', href: url(''), desk: 'Home / Mappa', mobile: 'Home / Mappa',
     icon: 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7' },
   { key: 'intro', href: url('introduzione/'), desk: '1. Introduzione', mobile: 'Introduzione',
@@ -42,21 +52,22 @@ const navItems = [
   { key: 'climbs', href: url('salite/'), desk: 'Le mie salite', mobile: 'Salite',
     icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
 ];
+const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
 ---
 <!doctype html>
-<html lang="it">
+<html lang="it" style={accentVars(guide.accent)} data-header={guide.header}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{fullTitle}</title>
   <meta name="description" content={desc} />
   <link rel="canonical" href={canonical} />
-  <meta name="theme-color" content="#1c1917" />
+  <meta name="theme-color" content={HEADER_COLORS[guide.header]} />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Guida Monti Martani" />
-  <meta name="application-name" content="Guida Monti Martani" />
+  <meta name="apple-mobile-web-app-status-bar-style" content={lightHeader ? 'default' : 'black-translucent'} />
+  <meta name="apple-mobile-web-app-title" content={appName} />
+  <meta name="application-name" content={appName} />
   <meta property="og:title" content={title ?? guide.title} />
   <meta property="og:description" content={desc} />
   <meta property="og:type" content="website" />
@@ -80,18 +91,18 @@ const navItems = [
   {guide.goatcounter && (
     <script is:inline async data-goatcounter={`https://${guide.goatcounter}.goatcounter.com/count`} src="https://gc.zgo.at/count.js"></script>
   )}
-  <link rel="icon" href={url('icons/favicon.svg')} type="image/svg+xml" />
-  <link rel="icon" href={url('icons/favicon-32.png')} sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href={url('icons/apple-touch-icon.png')} />
+  <link rel="icon" href={url(icons.favicon)} type={icons.faviconType} />
+  <link rel="icon" href={url(icons.small)} sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href={url(icons.apple)} />
   <link rel="manifest" href={url('manifest.webmanifest')} />
   <slot name="head" />
 </head>
-<body class="min-h-screen flex flex-col selection:bg-orange-200 selection:text-stone-900" data-route-ids={climbs.map(c => c.id).join(' ')}>
+<body class="min-h-screen flex flex-col selection:bg-orange-200 selection:text-stone-900" data-route-ids={climbs.map(c => c.id).join(' ')} data-hide={hidden || undefined}>
   <div class="w-full min-h-screen min-h-[100dvh] flex flex-col">
-    <header class="bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0 safe-top safe-x">
+    <header class="site-header bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0 safe-top safe-x">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
         <a href={url('')} class="flex items-center gap-2.5 text-left group min-w-0">
-          <img src={url('icons/favicon.svg')} alt="" width="32" height="32" class="w-8 h-8 rounded-xl shadow-xs group-hover:opacity-90 transition" />
+          <img src={url(icons.logo)} alt="" width="32" height="32" class="w-8 h-8 rounded-xl shadow-xs group-hover:opacity-90 transition" />
           <div class="min-w-0">
             <div class="text-xs sm:text-sm font-extrabold tracking-tight leading-none truncate">{guide.shortTitle}</div>
             <div class="text-[10px] text-stone-400 font-medium mt-0.5 whitespace-nowrap truncate">Guida Arrampicata {guide.edition}</div>
@@ -133,7 +144,7 @@ const navItems = [
             data-share
             data-share-guide
             data-share-title={guide.title}
-            data-share-text="La guida gratuita alle vie e alle falesie dei Monti Martani: schizzi, mappe e scheda da stampare, anche senza campo."
+            data-share-text={shareText}
             data-share-url={shareGuideUrl}
             title="Condividi la guida con un amico"
             aria-label="Condividi la guida con un amico"
@@ -187,7 +198,7 @@ const navItems = [
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3m.1 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               Come si usa
             </a>
-            {guide.donationUrl && (
+            {guide.donationUrl && show.donations && (
               <a href={guide.donationUrl} target="_blank" rel="noopener noreferrer" data-donate class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-orange-700 hover:bg-orange-800 text-white font-bold no-underline">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.5 5c2 0 3.5 1.1 4.5 2.5C12 6.1 13.5 5 15.5 5 19 5 21.1 8.5 19.6 11.8 17.5 16.4 12 21 12 21z" /></svg>
                 Sostieni la guida

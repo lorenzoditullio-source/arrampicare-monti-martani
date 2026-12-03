@@ -5,7 +5,11 @@ import '../../styles/global.css';
 import 'leaflet/dist/leaflet.css';
 import { getImage } from 'astro:assets';
 import App from '../../admin/App.jsx';
-import { url } from '../../lib/data.js';
+import { getGuide, url } from '../../lib/data.js';
+import { iconPaths } from '../../lib/icons.js';
+
+const guide = await getGuide();
+const icons = iconPaths(guide);
 
 // Repository: ricavato dal workflow (owner/nome), con valore predefinito
 const [owner, repo] = (import.meta.env.PUBLIC_GITHUB_REPOSITORY || 'lorenzoditullio-source/arrampicare-monti-martani').split('/');
@@ -28,6 +32,9 @@ const config = {
   siteUrl: new URL(url(''), Astro.site).href,
   accessUrl: url('admin/accesso.json'),
   photos,
+  // nome della guida (schermata di accesso) e icona attuale (anteprima in «Personalizza la guida»)
+  guideTitle: guide.title,
+  iconUrl: url(icons.i192),
 };
 ---
 <!doctype html>
@@ -37,8 +44,8 @@ const config = {
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#1c1917" />
-  <title>Editor — Monti Martani</title>
-  <link rel="icon" href={url('icons/favicon.svg')} type="image/svg+xml" />
+  <title>Editor — {guide.shortTitle}</title>
+  <link rel="icon" href={url(icons.favicon)} type={icons.faviconType} />
 </head>
 <body class="bg-stone-50 text-stone-900 antialiased">
   <App client:only="preact" config={config} />

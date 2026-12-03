@@ -92,7 +92,7 @@ const xml = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;',
  * File GPX della via: il sentiero di accesso (parcheggio → attacco) e, se disegnato, il
  * sentiero di discesa come seconda traccia; i punti Parcheggio / Attacco come waypoint.
  */
-export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = [], attacco, descent = [] }) {
+export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = [], attacco, descent = [], creator = 'Guida di arrampicata' }) {
   const line = approachLine({ parking, track, attacco });
   const withApproach = track.length > 0 || descent.length < 2;
   const wpt = (p, n) => `  <wpt lat="${round5(p[0])}" lon="${round5(p[1])}"><name>${xml(n)}</name></wpt>`;
@@ -103,7 +103,7 @@ export function buildGpx({ name, parking, parkingName = 'Parcheggio', track = []
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Arrampicare nei Monti Martani" xmlns="http://www.topografix.com/GPX/1/1">',
+    `<gpx version="1.1" creator="${xml(creator)}" xmlns="http://www.topografix.com/GPX/1/1">`,
     `  <metadata><name>${xml(`${withApproach ? 'Avvicinamento' : 'Discesa'} — ${name}`)}</name></metadata>`,
     ...(parking ? [wpt(parking, parkingName)] : []),
     ...(attacco ? [wpt(attacco, `Attacco — ${name}`)] : []),

@@ -222,7 +222,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   }
 
   function downloadGpx() {
-    const text = buildGpx({ name: d0.name, parking: parkAt, parkingName: park ? `${park.data.code} — ${park.data.title}` : undefined, track: st.track, attacco: st.attacco, descent: st.descent || [] });
+    const text = buildGpx({ name: d0.name, parking: parkAt, parkingName: park ? `${park.data.code} — ${park.data.title}` : undefined, track: st.track, attacco: st.attacco, descent: st.descent || [], creator: store.guida?.data?.title });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
     a.download = `${entry.id}-avvicinamento.gpx`;

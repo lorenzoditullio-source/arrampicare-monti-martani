@@ -15,7 +15,6 @@ import { SectorsEditor } from './components/Sectors.jsx';
 import { GuideEditor } from './components/Guide.jsx';
 import { PhotoLibrary } from './components/PhotoLibrary.jsx';
 import { pruneDrafts } from './lib/drafts.js';
-import { Settings } from './components/Settings.jsx';
 
 const SESSION_KEY = 'martani_admin_token';
 const LOCAL_ACCESS_KEY = 'martani_admin_access';
@@ -41,8 +40,7 @@ const NAV = [
   { key: 'capitoli', label: 'Capitoli', icon: icons.book },
   { key: 'settori', label: 'Settori', icon: icons.grid },
   { key: 'foto', label: 'Foto', icon: icons.photo },
-  { key: 'guida', label: 'Copertina e crediti', icon: icons.info },
-  { key: 'impostazioni', label: 'Impostazioni', icon: icons.gear },
+  { key: 'guida', label: 'Personalizza la guida', icon: icons.gear },
 ];
 
 export default function App({ config }) {
@@ -224,9 +222,9 @@ export default function App({ config }) {
   else if (section === 'capitoli' && !id) view = <ChaptersList {...ctx} />;
   else if (section === 'capitoli') view = <ChapterEditor key={`c-${id}`} {...ctx} id={id} />;
   else if (section === 'settori') view = <SectorsEditor {...ctx} />;
-  else if (section === 'guida') view = <GuideEditor {...ctx} />;
+  // «Personalizza la guida» comprende anche le impostazioni di accesso (#/impostazioni ci porta lì)
+  else if (section === 'guida' || section === 'impostazioni') view = <GuideEditor {...ctx} focus={section === 'impostazioni' ? 'p-accesso' : null} access={access} keyExpiry={keyExpiry} onAccessChange={setAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
   else if (section === 'foto') view = <PhotoLibrary {...ctx} />;
-  else if (section === 'impostazioni') view = <Settings {...ctx} access={access} keyExpiry={keyExpiry} onAccessChange={setAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
   else view = <RoutesList {...ctx} />;
 
   return (
@@ -236,7 +234,7 @@ export default function App({ config }) {
           <a href="#/vie" class="flex items-center gap-2.5 text-white no-underline">
             <svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#292524" /><polygon points="80,404 206,190 246,234 300,124 432,404" fill="#EA580C" /><polygon points="300,124 432,404 336,404 292,246" fill="#C2410C" /><circle cx="300" cy="134" r="14" fill="#fff" /></svg>
             <span>
-              <span class="block text-sm font-extrabold leading-none">Editor · Monti Martani</span>
+              <span class="block text-sm font-extrabold leading-none">Editor · {store?.guida?.data?.shortTitle || 'Guida'}</span>
               <span class="block text-[11px] text-stone-400 mt-1">Guida di arrampicata</span>
             </span>
           </a>
@@ -246,9 +244,10 @@ export default function App({ config }) {
           </div>
         </div>
         <nav aria-label="Sezioni dell'editor" class="lg:hidden flex gap-1 overflow-x-auto px-3 pb-2 no-scrollbar">
-          {NAV.map(n => (
-            <a href={`#/${n.key}`} aria-current={section === n.key ? 'page' : undefined} class={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold no-underline ${section === n.key ? 'bg-stone-700 text-orange-300' : 'text-stone-300'}`}>{n.label}</a>
-          ))}
+          {NAV.map(n => {
+            const on = section === n.key || (n.key === 'guida' && section === 'impostazioni');
+            return <a href={`#/${n.key}`} aria-current={on ? 'page' : undefined} class={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold no-underline ${on ? 'bg-stone-700 text-orange-300' : 'text-stone-300'}`}>{n.label}</a>;
+          })}
         </nav>
       </header>
 
@@ -257,7 +256,7 @@ export default function App({ config }) {
           <div class="text-[11px] font-bold tracking-wider uppercase text-stone-500 px-2.5 py-2">Contenuti</div>
           {NAV.map(n => {
             const count = { vie: store.vie.length, mappa: store.punti.length, capitoli: store.capitoli.length, settori: store.settori.length, foto: store.photos.length }[n.key];
-            const on = section === n.key;
+            const on = section === n.key || (n.key === 'guida' && section === 'impostazioni');
             return (
               <a href={`#/${n.key}`} aria-current={on ? 'page' : undefined} class={`flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm no-underline ${on ? 'bg-orange-50 text-orange-900 font-bold' : 'text-stone-700 font-semibold hover:bg-stone-100'}`}>
                 <Icon d={n.icon} />
@@ -278,9 +277,9 @@ export default function App({ config }) {
                 {keyExpiry.days <= 0
                   ? <><strong>La chiave GitHub è scaduta</strong>: l'editor non può più salvare.</>
                   : <><strong>La chiave GitHub scade {keyExpiry.estimated ? 'circa ' : ''}il {keyExpiry.date.toLocaleDateString('it-IT')}</strong> (tra {keyExpiry.days} giorni).</>}
-                {' '}Creane una nuova e configurala da Impostazioni.
+                {' '}Creane una nuova e configurala da «Personalizza la guida» → Accesso e sicurezza.
               </span>
-              <a href="#/impostazioni" class="font-bold underline">Vai alle impostazioni</a>
+              <a href="#/impostazioni" class="font-bold underline">Vai ad Accesso e sicurezza</a>
             </div>
           )}
           {view}

@@ -2,6 +2,7 @@
 // "Come si usa": installazione sulla Home del telefono e guida rapida alle funzioni.
 import Base from '../layouts/Base.astro';
 import { getGuide, url } from '../lib/data.js';
+import { iconPaths } from '../lib/icons.js';
 
 const guide = await getGuide();
 const sections = [
@@ -67,7 +68,7 @@ const sections = [
 
     <section id="installa" aria-labelledby="installa-title" class="bg-white rounded-3xl p-5 border-2 border-orange-300 shadow-2xs scroll-mt-20">
       <div class="flex items-start gap-3 mb-3">
-        <img src={url('icons/icon-192.png')} alt="" width="48" height="48" class="w-12 h-12 rounded-2xl shadow-xs shrink-0" />
+        <img src={url(iconPaths(guide).i192)} alt="" width="48" height="48" class="w-12 h-12 rounded-2xl shadow-xs shrink-0" />
         <div>
           <h2 id="installa-title" class="text-lg font-extrabold text-stone-900 leading-tight">Mettila sulla Home del telefono</h2>
           <p class="text-sm text-stone-600 mt-0.5">La apri con un tocco come un'app, a schermo intero, e funziona anche senza campo. Non serve nessuno store.</p>
