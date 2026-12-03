@@ -23,6 +23,8 @@ async function saveAndWait(locator) {
   await expect.poll(() => state.count(), { timeout: 30_000 }).toBeGreaterThan(before);
 }
 const yamlOf = path => YAML.parse(state.file(path) || '{}');
+/** Scheda del pannello a destra dell'editor degli schizzi (Tiri, Calate, Aspetto, Foto e parete). */
+const panel = name => page.getByRole('tablist', { name: 'Pannelli dello schizzo' }).getByRole('tab', { name: new RegExp(`^${name}`) }).click();
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({ viewport: { width: 1400, height: 950 } });
@@ -375,6 +377,8 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   // Linea della via (dall'alto verso il basso: si salva dal basso verso l'alto) e una variante
   await tool('Linee');
   await drag([[104, 25], [100, 60], [112, 95], [120, 130], [110, 165], [100, 215]]);
+  // C'era già una linea della via: si sceglie di sostituirla
+  if ((before.route || []).length >= 2) await page.getByRole('dialog', { name: "C'è già la linea della via" }).getByRole('button', { name: 'Sostituisci quella di prima' }).click();
   await page.click('[aria-label="Tipo di linea"] button:has-text("Variante")');
   await drag([[120, 130], [135, 110], [118, 70]]);
   // Sosta: oltre l'ultimo tiro nasce un tiro nuovo nella relazione
@@ -394,6 +398,7 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.fill('input[placeholder="es. V+"]', 'VI');
   await page.mouse.click(...P(150, 150));
   // Foto di sfondo, ingrandita e spostata (il disegno la segue)
+  await panel('Foto e parete');
   await page.click('button:has-text("Usa una foto come sfondo"), button:has-text("Cambia foto")');
   await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
   await tool('Sposta foto');
@@ -401,6 +406,7 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.click('button[aria-label="Ingrandisci la foto"]');
   await drag([[120, 115], [140, 135]]);
   // Aspetto: spessore 5, continuo, colori per difficoltà, scritte dei tiri
+  await panel('Aspetto');
   await page.click('button[aria-label="Spessore 5"]');
   await page.click('button:has-text("Continuo")');
   await page.click('button[role="switch"]:has-text("Colora ogni tiro")');
@@ -441,6 +447,7 @@ test('schizzo: foto intera nella cornice e spostata fino al bordo destro', async
   const r = multipitch[0];
   await page.goto(`admin/#/vie/${r.id}/schizzo`);
   await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await panel('Foto e parete');
   await page.click('button:has-text("Usa una foto come sfondo"), button:has-text("Cambia foto")');
   await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
   await page.click('[aria-label="Strumento"] button:has-text("Sposta foto")');
@@ -478,13 +485,18 @@ test('schizzo: etichette spostate a mano o su un lato, misure più piccole, «Co
   const r = multipitch[0];
   await page.goto(`admin/#/vie/${r.id}/schizzo`);
   await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
-  // Guida dello strumento scelto
+  // Guida dello strumento scelto: una riga sullo schizzo, i passi con «?»
   const help = page.locator('[data-tool-help]');
   await page.click('[aria-label="Strumento"] button:has-text("Linee")');
+  await expect(page.locator('[data-tool-hint]')).toContainText('Trascina');
+  await expect(help).toHaveCount(0);
+  await page.getByRole('button', { name: 'Come si usa' }).click();
   await expect(help).toContainText('Come si usa «Linee»');
   await expect(help).toContainText('dal basso verso l');
   await page.click('[aria-label="Strumento"] button:has-text("Seleziona")');
   await expect(help).toContainText('Come si usa «Seleziona»');
+  await page.getByRole('button', { name: "Chiudi l'aiuto" }).click();
+  await expect(help).toHaveCount(0);
   // Etichetta di una sosta trascinata a mano
   const canvas = page.locator('[data-sketch-canvas]');
   await canvas.scrollIntoViewIfNeeded();
@@ -507,9 +519,8 @@ test('schizzo: etichette spostate a mano o su un lato, misure più piccole, «Co
   await page.click('button[aria-label="Etichetta sopra"]');
   await expect(page.locator('button[aria-label="Etichetta sopra"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(pos).toContainText('Lato scelto da te');
-  await page.locator('[data-sketch-canvas]').scrollIntoViewIfNeeded();
-  await page.locator('[data-tool-help]').scrollIntoViewIfNeeded();
   // Misure più piccole di quelle di prima
+  await panel('Aspetto');
   await page.click('button[aria-label="Simboli minimo"]');
   await page.click('button[aria-label="Testo piccolissimo"]');
   await expect(page.locator('button[aria-label="Simboli minimo"]')).toHaveAttribute('aria-pressed', 'true');
@@ -531,12 +542,16 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   await page.goto(`admin/#/vie/${r.id}/schizzo`);
   await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
   // Serve una foto: se manca la si sceglie dalla libreria
+  await panel('Foto e parete');
   if (await page.locator('button:has-text("Usa una foto come sfondo")').count()) {
     await page.click('button:has-text("Usa una foto come sfondo")');
     await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
   }
   const canvas = page.locator('[data-sketch-canvas]');
+  // Gli strumenti della parete sono nella modalità «Parete»; senza disegno la gomma non serve
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Parete' }).click();
   await expect(page.locator('[aria-label="Strumento"] button:has-text("Gomma")')).toBeDisabled();
+  const hadWall = (await page.locator('button:has-text("Rifai il disegno della parete")').count()) > 0;
   await page.click('button:has-text("Disegna la parete dalla foto"), button:has-text("Rifai il disegno della parete")');
   const dialog = page.locator('[data-wall-dialog]');
   await expect(dialog).toBeVisible();
@@ -545,6 +560,7 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole('button', { name: 'Scuro' }).click();
   await dialog.getByRole('button', { name: 'Usa questo disegno' }).click();
+  if (hadWall) await page.getByRole('dialog', { name: 'Sostituire il disegno della parete?' }).getByRole('button', { name: 'Sostituisci il disegno' }).click();
   await expect(dialog).toBeHidden();
   // Lo schizzo mostra il disegno al posto della foto
   await expect(canvas.locator('g.sketch-wall')).toHaveCount(1);
@@ -589,6 +605,7 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   await page.click('button:has-text("Mostra il disegno")');
   await expect(canvas.locator('g.sketch-wall')).toHaveCount(1);
   await page.click('button:has-text("↶ Annulla")');
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
 });
 
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
@@ -645,12 +662,13 @@ test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', 
     await page.mouse.up();
     await expect(check).toHaveAttribute('data-glue-check', 'ok');
     // Simboli più piccoli
+    await panel('Aspetto');
     await page.click('button[aria-label="Simboli piccolo"]');
   }
   // Seconda parte con la stessa foto e lo stesso disegno, con un nome
   await page.click('button:has-text("Aggiungi parte")');
   await page.click('button:has-text("Stessa foto")');
-  await expect(page.getByRole('tab')).toHaveCount(2);
+  await expect(page.getByRole('tablist', { name: 'Parti dello schizzo' }).getByRole('tab')).toHaveCount(2);
   await page.fill('input[placeholder="Parte 2"]', 'Parte alta');
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   const y = yamlOf(`src/content/vie/${r.id}.yaml`);
@@ -663,6 +681,141 @@ test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', 
     for (const st of p0.stations.filter(q => q.kind !== 'calata')) expect(p0.route.some(q => Math.hypot(q[0] - st.x, q[1] - st.y) < 0.6), JSON.stringify(st)).toBe(true);
     expect(y.sketchStyle.markSize).toBe(2);
   }
+});
+
+test('schizzo: Ripeti e ultime modifiche, zoom della vista, tiro collegato, lettere da tastiera', async () => {
+  const r = multipitch.filter(m => m !== multipitch[0] && m !== routeWithPitches)
+    .find(m => (m.data.sketchParts?.[0]?.route || []).length >= 2 && (m.data.sketchParts[0].stations || []).some(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)));
+  test.skip(!r, 'nessuna via con linea e soste collegate');
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  // Annulla, Ripeti e l'elenco delle ultime modifiche
+  await panel('Aspetto');
+  const w2 = page.locator('button[aria-label="Spessore 2"]');
+  const w4 = page.locator('button[aria-label="Spessore 4"]');
+  await w2.click();
+  await w4.click();
+  await page.click('button:has-text("↶ Annulla")');
+  await expect(w2).toHaveAttribute('aria-pressed', 'true');
+  await page.click('button:has-text("↷ Ripeti")');
+  await expect(w4).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ultime modifiche' }).click();
+  const menu = page.getByRole('menu', { name: 'Ultime modifiche' });
+  await expect(menu.getByRole('menuitem')).toHaveCount(2);
+  await expect(menu.getByRole('menuitem').first()).toContainText('sei qui');
+  await menu.getByRole('menuitem').nth(1).click();
+  await expect(menu).toBeHidden();
+  await expect(w2).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Control+Shift+Z');
+  await expect(w4).toHaveAttribute('aria-pressed', 'true');
+  // Zoom della vista: pulsanti, mappa dello schizzo, rotellina e «Adatta»
+  const level = page.locator('[data-zoom-level]');
+  await page.getByRole('button', { name: 'Ingrandisci lo schizzo' }).click();
+  await page.getByRole('button', { name: 'Ingrandisci lo schizzo' }).click();
+  await expect(level).toHaveText('156%');
+  await expect(page.locator('[data-minimap]')).toBeVisible();
+  await page.getByRole('button', { name: 'Adatta' }).click();
+  await expect(level).toHaveText('100%');
+  await expect(page.locator('[data-minimap]')).toHaveCount(0);
+  const canvas = page.locator('[data-sketch-canvas]');
+  await canvas.scrollIntoViewIfNeeded();
+  const cb = await canvas.boundingBox();
+  await page.mouse.move(cb.x + cb.width * 0.3, cb.y + cb.height * 0.6);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => parseInt(await level.textContent(), 10)).toBeGreaterThan(100);
+  // Con lo zoom una sosta si seleziona e si sposta lo stesso: il tiro si apre e si cambia al volo
+  await page.getByRole('heading', { name: 'Schizzo della via' }).click();
+  await page.keyboard.press('0');
+  await expect(level).toHaveText('100%');
+  await page.keyboard.press('+');
+  await expect(level).toHaveText('125%');
+  const sostaIdx = (await page.evaluate(() => [...document.querySelectorAll('[data-station-handle]')].map(b => b.getAttribute('aria-label')))).findIndex(l => /Seleziona S\d/.test(l));
+  expect(sostaIdx).toBeGreaterThanOrEqual(0);
+  await page.locator('[data-station-handle]').nth(sostaIdx).click();
+  const quick = page.locator('[data-quick-pitch]');
+  await expect(quick).toBeVisible();
+  await expect(page.locator('[data-panel-tab="tiri"]')).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => page.locator('path[data-lit-pitch]').count()).toBeGreaterThan(0);
+  const pitchIdx = Number(await page.locator('path[data-lit-pitch]').first().getAttribute('data-lit-pitch'));
+  await quick.locator('label:has-text("Grado") input').fill('6b+');
+  await quick.locator('label:has-text("Grado") input').blur();
+  await expect(page.locator(`[data-pitch-card="${pitchIdx}"]`)).toContainText('6b+');
+  // Lettere da tastiera per gli strumenti
+  await page.getByRole('heading', { name: 'Schizzo della via' }).click();
+  await page.keyboard.press('l');
+  await expect(page.locator('[aria-label="Strumento"] button:has-text("Linee")')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('s');
+  await expect(page.locator('[aria-label="Strumento"] button:has-text("Seleziona")')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('0');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.pitches[pitchIdx].grade).toBe('6b+');
+  expect(y.sketchStyle.width).toBe(4);
+});
+
+test('schizzo: modalità Parete con zona, contorno corretto, albero, ghiaione e scritta', async () => {
+  const r = multipitch.find(m => !m.data.sketchParts?.[0]?.photo);
+  test.skip(!r, 'nessuna via lunga senza foto');
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Parete' }).click();
+  await expect(page.locator('[data-panel-tab="parete"]')).toHaveAttribute('aria-selected', 'true');
+  const tools = page.getByRole('group', { name: 'Strumento' });
+  const area = page.locator('[data-sketch-area]');
+  const status = page.locator('p[role="status"]').first();
+  let box;
+  const P = (x, y) => [box.x + (x / 240) * box.width, box.y + (y / 230) * box.height];
+  const tool = async name => {
+    await tools.getByRole('button', { name, exact: true }).click();
+    await area.scrollIntoViewIfNeeded();
+    box = await area.boundingBox();
+  };
+  const drag = async pts => {
+    await page.mouse.move(...P(...pts[0]));
+    await page.mouse.down();
+    for (const q of pts.slice(1)) await page.mouse.move(...P(...q), { steps: 5 });
+    await page.mouse.up();
+  };
+  // Zona di roccia scura disegnata a mano libera, poi diventa ghiaione
+  await tool('Zona');
+  await page.getByRole('group', { name: 'Tipo di zona', exact: true }).getByRole('button', { name: 'Roccia scura' }).click();
+  await drag([[40, 150], [90, 140], [100, 190], [60, 205], [35, 185], [40, 152]]);
+  await expect(status).toContainText('Zona aggiunta');
+  await page.getByRole('group', { name: 'Cambia il tipo di zona' }).getByRole('button', { name: 'Ghiaione' }).click();
+  // Contorno corretto: con «Seleziona» un cerchietto trascinato aggiunge un punto
+  await tool('Seleziona');
+  const vertices = page.locator('[data-wall-vertex]');
+  const v0 = await vertices.count();
+  expect(v0).toBeGreaterThanOrEqual(3);
+  const mid = await page.locator('[data-wall-midpoint]').first().boundingBox();
+  await page.mouse.move(mid.x + mid.width / 2, mid.y + mid.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mid.x + mid.width / 2 - 15, mid.y + mid.height / 2 + 12, { steps: 5 });
+  await page.mouse.up();
+  await expect(vertices).toHaveCount(v0 + 1);
+  // Albero e scritta
+  await tool('Albero');
+  await page.mouse.click(...P(180, 200));
+  await expect(status).toContainText('Albero aggiunto');
+  await tool('Scritta');
+  await page.getByLabel('Testo della scritta').fill('LA ROCCA');
+  await page.mouse.click(...P(170, 40));
+  await expect(status).toContainText('LA ROCCA');
+  await expect(page.locator('[data-sketch-canvas] text[data-wall-label]')).toHaveText('LA ROCCA');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const w = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].wall;
+  const scree = w.zones.find(z => z.kind === 'scree');
+  expect(scree).toBeTruthy();
+  expect(scree.pts.trim().split(/\s+/).length).toBe(v0 + 1);
+  expect(w.zones.some(z => z.kind === 'veg')).toBe(true);
+  expect(w.labels).toEqual([expect.objectContaining({ text: 'LA ROCCA' })]);
+  // Gomma sulla scritta, poi «Annulla» la rimette
+  await tool('Gomma');
+  await page.mouse.click(...P(170, 40));
+  await expect(status).toContainText('Scritta tolta');
+  await page.click('button:has-text("↶ Annulla")');
+  await expect(page.locator('[data-sketch-canvas] text[data-wall-label]')).toHaveCount(1);
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
 });
 
 test('mappa: spostamento di un pin e nuovo punto in un solo commit', async () => {

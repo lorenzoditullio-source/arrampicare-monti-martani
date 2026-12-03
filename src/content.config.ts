@@ -118,8 +118,9 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
     style: z.enum(['classico', 'scuro']).default('classico'),
     detail: z.number().int().min(1).max(3).default(2),
     off: z.boolean().optional(),
-    zones: z.array(z.object({ kind: z.enum(['veg', 'rock', 'mid', 'dark']), pts: puntiParete })).default([]),
+    zones: z.array(z.object({ kind: z.enum(['veg', 'rock', 'mid', 'dark', 'scree']), pts: puntiParete })).default([]),
     lines: z.array(puntiParete).default([]),
+    labels: z.array(z.object({ x: z.number(), y: z.number(), text: testo })).default([]),
   }).optional(),
   // scritte dei tiri ("L2 · V+ · 25 m") sistemate a mano
   segLabels: z.array(z.object({

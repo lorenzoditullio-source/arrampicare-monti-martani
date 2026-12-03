@@ -27,16 +27,25 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   ingrandibile (anche intera nella cornice); spessore, tratteggio e colore della linea, dimensione
   del testo, dei pallini delle soste e dei simboli (sette misure), tiri colorati per difficoltà;
   etichette che si mettono da sole sul lato libero, oppure su un lato scelto o trascinate a mano;
-  più parti per le vie lunghe; legenda e sviluppo calcolati da soli; per ogni strumento un
-  riquadro «Come si usa» con i passi.
+  più parti per le vie lunghe; legenda e sviluppo calcolati da soli. Al computer lo schizzo
+  resta grande e fermo a sinistra e a destra ci sono le schede «Tiri», «Calate», «Aspetto» e
+  «Foto e parete»; si ingrandisce (rotellina, + e −, due dita sul telefono) con la mappa della
+  vista e una lente mentre si trascina un punto; aprendo un tiro il suo tratto si illumina e
+  toccando la linea si apre il tiro, con grado, lunghezza e protezioni modificabili anche nel
+  riquadro della sosta selezionata. «Annulla», «Ripeti» ed elenco delle ultime modifiche; prima
+  di togliere la foto, sostituire il disegno della parete o ridisegnare la via l'editor chiede
+  conferma (la via si può continuare, tenere come variante o sostituire). Una riga di aiuto sullo
+  schizzo, i passi completi con «?», e una lettera da tastiera per ogni strumento.
 - **Disegno della parete dalla foto**: l'editor ricava dalla foto (inquadrata come nello
   schizzo) profilo della parete contro il cielo (anche con le nuvole), roccia al sole e in ombra
   (l'ombra si distingue dalla vegetazione dal colore: azzurrognola la roccia, verde-gialla le
   foglie), vegetazione, cespugli isolati come piccoli ciuffi e fessure e diedri principali,
   in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio e i
   tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
-  nel «Tutto schermo» e nella scheda da stampare; si ritocca con la Gomma, si ricalca con la foto
-  sotto (solo nell'editor) e con «Mostra la foto» si torna alla foto. Il calcolo
+  nel «Tutto schermo» e nella scheda da stampare; con la modalità «Parete» si corregge a mano
+  (tipo di zona, punti del contorno) e si aggiungono zone, linee, alberi, ghiaioni e scritte
+  (es. «LA ROCCA»); si ritocca con la Gomma, si ricalca con la foto sotto (solo nell'editor) e
+  con «Mostra la foto» si torna alla foto. Il calcolo
   (`src/lib/wall-trace.js`) avviene nel browser: la foto non esce dal dispositivo.
 - **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
   per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
@@ -146,7 +155,8 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
      coordinate `x` 0–240 e `y` 0–230: `photo` (foto di sfondo con `zoom` e spostamento `ox`/`oy`
      in %), `route` (linea della via, punti `[x, y]` dal basso), `lines` (varianti, discesa, via di
      fuga), `stations` (attacco, soste con `pitchIndex` = tiro che chiudono, calate con `rappel`),
-     `marks` (simboli) e `crux` (passi chiave); `sketchStyle` per l'aspetto della linea;
+     `marks` (simboli), `crux` (passi chiave) e `wall` (disegno della parete: `zones` di roccia,
+     ombra, vegetazione e ghiaione, `lines` e `labels` con le scritte); `sketchStyle` per l'aspetto della linea;
      `descentTrack` per il sentiero di discesa sulla mappa (punti `[lat, lng]`).
      Conviene usare l'editor
    - per le falesie: `season`, `altitude` e `cragRoutes`

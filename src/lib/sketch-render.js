@@ -188,11 +188,16 @@ export function wallSvg(w, opacity = 1) {
   const C = WALL_STYLES[w.style] || WALL_STYLES.classico;
   const zone = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
   const out = [`<g class="sketch-wall"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="${C.bg}"/>`];
-  // la roccia sotto, poi vegetazione (anche i cespugli sulla roccia) e toni d'ombra sopra
-  for (const k of ['rock', 'veg', ...WALL_ZONES.filter(z => z !== 'rock' && z !== 'veg')]) {
+  // la roccia sotto, poi ghiaione, vegetazione (anche i cespugli sulla roccia) e toni d'ombra sopra
+  for (const k of ['rock', 'scree', 'veg', 'mid', 'dark']) {
     const d = zone(k);
     if (!d) continue;
-    if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);
+    if (k === 'scree') {
+      // ghiaione: fondo chiaro a puntini (motivo con un nome per stile: lo stesso in più schizzi)
+      const id = `ghiaione-${w.style === 'scuro' ? 'scuro' : 'classico'}`;
+      out.push(`<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${C.scree}"/><circle cx="1.3" cy="1.4" r="0.55" fill="${C.dots}"/><circle cx="3.8" cy="3.6" r="0.45" fill="${C.dots}"/></pattern></defs>`);
+      out.push(`<path d="${d}" fill="url(#${id})" fill-rule="evenodd" stroke="${C.inner}" stroke-width="0.6" stroke-dasharray="1.6 1.2" stroke-linejoin="round" data-wall="scree"/>`);
+    } else if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);
     else if (k === 'rock') out.push(`<path d="${d}" fill="${C.rock}" fill-rule="evenodd" data-wall="rock"/>`);
     else out.push(`<path d="${d}" fill="${C[k]}" fill-rule="evenodd" stroke="${C.inner}" stroke-width="0.6" stroke-linejoin="round" data-wall="${k}"/>`);
   }
@@ -201,6 +206,10 @@ export function wallSvg(w, opacity = 1) {
   for (const l of w.lines) {
     const pts = parsePts(l);
     if (pts.length >= 2) out.push(`<path d="${smoothPath(pts)}" fill="none" stroke="${C.line}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" data-wall-line=""/>`);
+  }
+  // scritte sulla parete: maiuscoletto con alone, come nelle relazioni stampate
+  for (const l of w.labels || []) {
+    out.push(`<text x="${n1(l.x)}" y="${n1(l.y)}" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="800" letter-spacing="0.6" fill="${C.line}" stroke="${C.halo}" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round" data-wall-label="">${esc(l.text)}</text>`);
   }
   out.push('</g>');
   return out.join('');

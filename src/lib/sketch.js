@@ -176,6 +176,7 @@ export function reframePart(part, from, to) {
       ...part.wall,
       zones: part.wall.zones.map(z => ({ ...z, pts: ptsString(parsePts(z.pts).map(P)) })),
       lines: part.wall.lines.map(l => ptsString(parsePts(l).map(P))),
+      labels: (part.wall.labels || []).map(XY),
     },
   };
 }
@@ -188,19 +189,19 @@ export function reframePart(part, from, to) {
 
 /** Colori dei due stili: classico (come le relazioni stampate) e scuro (come lo schizzo) */
 export const WALL_STYLES = {
-  classico: { bg: '#ffffff', rock: '#e4e4e2', mid: '#c2c2bf', dark: '#8e8e8a', veg: '#6aa84f', edge: '#1c1917', inner: '#1c1917', line: '#1c1917' },
-  scuro: { bg: '#292524', rock: '#78716c', mid: '#5f5954', dark: '#44403c', veg: '#3a4532', edge: '#e7e5e4', inner: '#a8a29e', line: '#f5f5f4' },
+  classico: { bg: '#ffffff', rock: '#e4e4e2', mid: '#c2c2bf', dark: '#8e8e8a', veg: '#6aa84f', scree: '#f5f5f4', dots: '#78716c', edge: '#1c1917', inner: '#1c1917', line: '#1c1917', halo: '#ffffff' },
+  scuro: { bg: '#292524', rock: '#78716c', mid: '#5f5954', dark: '#44403c', veg: '#3a4532', scree: '#57534e', dots: '#d6d3d1', edge: '#e7e5e4', inner: '#a8a29e', line: '#f5f5f4', halo: '#1c1917' },
 };
 /** Tipi di zona, nell'ordine in cui si disegnano (le ombre della roccia sopra la roccia) */
-export const WALL_ZONES = ['veg', 'rock', 'mid', 'dark'];
-export const WALL_ZONE_NAMES = { veg: 'Vegetazione', rock: 'Roccia chiara', mid: 'Roccia in ombra', dark: 'Roccia scura' };
+export const WALL_ZONES = ['veg', 'rock', 'mid', 'dark', 'scree'];
+export const WALL_ZONE_NAMES = { veg: 'Vegetazione', rock: 'Roccia chiara', mid: 'Roccia in ombra', dark: 'Roccia scura', scree: 'Ghiaione' };
 
 export const parsePts = str => String(str || '').trim().split(/\s+/).filter(Boolean)
   .map(p => p.split(',').map(Number)).filter(p => p.length === 2 && p.every(Number.isFinite));
 export const ptsString = pts => pts.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(' ');
 
 /** Lo schizzo mostra il disegno della parete al posto della foto */
-export const wallShown = part => !!(part?.wall && !part.wall.off && (part.wall.zones.length || part.wall.lines.length));
+export const wallShown = part => !!(part?.wall && !part.wall.off && (part.wall.zones.length || part.wall.lines.length || part.wall.labels?.length));
 
 function normalizeWall(w) {
   if (!w || (!Array.isArray(w.zones) && !Array.isArray(w.lines))) return undefined;
@@ -209,6 +210,9 @@ function normalizeWall(w) {
     detail: [1, 2, 3].includes(w.detail) ? w.detail : 2,
     zones: (w.zones || []).filter(z => z && WALL_ZONES.includes(z.kind) && z.pts).map(z => ({ kind: z.kind, pts: String(z.pts) })),
     lines: (w.lines || []).map(String).filter(Boolean),
+    // scritte sulla parete (es. «LA ROCCA»), in unità dello schizzo
+    labels: (w.labels || []).filter(l => l && String(l.text ?? '').trim() && Number.isFinite(Number(l.x)) && Number.isFinite(Number(l.y)))
+      .map(l => ({ x: Number(l.x), y: Number(l.y), text: String(l.text).trim() })),
   };
   if (w.off) o.off = true;
   return o;
