@@ -12,7 +12,7 @@ function markerIcon(p, calibrating) {
   const isSector = p.kind === 'settore';
   const ring = calibrating ? 'outline:3px dashed #f59e0b;outline-offset:2px;cursor:grab;' : '';
   const html = isSector
-    ? `<div style="background:#ea580c;color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);${ring}">${esc(p.code)}</div>`
+    ? `<div style="background:rgb(var(--acc-600));color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);${ring}">${esc(p.code)}</div>`
     : `<div style="background:#1d4ed8;color:#fff;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);${ring}">${esc(p.code)}</div>`;
   const size = isSector ? 30 : 26;
   return L.divIcon({ html, className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
@@ -22,14 +22,14 @@ function popupHtml(p) {
   const isSector = p.kind === 'settore';
   return `
     <div style="min-width:205px;max-width:240px;">
-      <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:${isSector ? '#c2410c' : '#1d4ed8'};margin-bottom:2px;">
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:${isSector ? 'rgb(var(--acc-700))' : '#1d4ed8'};margin-bottom:2px;">
         ${isSector ? 'Settore' : 'Parcheggio'} [${esc(p.code)}]
       </div>
       <div style="font-size:13px;font-weight:800;color:#1c1917;line-height:1.25;margin-bottom:4px;">${esc(p.title)}</div>
       <div style="font-size:10px;font-family:monospace;color:#78716c;margin-bottom:5px;">GPS: ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</div>
       <div style="font-size:11px;color:#57534e;line-height:1.35;margin-bottom:10px;">${esc(p.subtitle)}</div>
       <div style="display:flex;flex-direction:column;gap:6px;">
-        ${p.routesHref ? `<a href="${esc(p.routesHref)}" style="background:#ea580c;color:#fff;text-decoration:none;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;text-align:center;display:block;">Vedi schede vie del settore →</a>` : ''}
+        ${p.routesHref ? `<a href="${esc(p.routesHref)}" style="background:rgb(var(--acc-600));color:#fff;text-decoration:none;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;text-align:center;display:block;">Vedi schede vie del settore →</a>` : ''}
         <a href="${esc(p.directionsHref)}" target="_blank" rel="noopener noreferrer" style="background:#1c1917;color:#fff;text-decoration:none;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;text-align:center;display:block;">📍 Naviga con Google Maps</a>
       </div>
     </div>`;

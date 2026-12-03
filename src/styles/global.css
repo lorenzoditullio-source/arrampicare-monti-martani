@@ -4,6 +4,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Colore principale: arancio di Tailwind, finché la guida non ne sceglie un altro (Base.astro) */
+:root {
+  --acc-50: 255 247 237; --acc-100: 255 237 213; --acc-200: 254 215 170; --acc-300: 253 186 116;
+  --acc-400: 251 146 60; --acc-500: 249 115 22; --acc-600: 234 88 12; --acc-700: 194 65 12;
+  --acc-800: 154 52 18; --acc-900: 124 45 18; --acc-950: 67 20 7;
+}
+
 @layer base {
   body {
     @apply font-sans bg-stone-50 text-stone-900;
@@ -81,11 +88,11 @@ html[data-theme='dark'] .border-stone-200\/90 { border-color: #3a3532; }
 html[data-theme='dark'] .border-stone-300,
 html[data-theme='dark'] .border-stone-300\/90 { border-color: #44403c; }
 html[data-theme='dark'] .divide-stone-100 > * + * { border-color: #292524; }
-html[data-theme='dark'] .bg-orange-50 { background-color: rgb(154 52 18 / 0.25); }
-html[data-theme='dark'] .bg-orange-100 { background-color: rgb(154 52 18 / 0.35); }
+html[data-theme='dark'] .bg-orange-50 { background-color: rgb(var(--acc-800) / 0.25); }
+html[data-theme='dark'] .bg-orange-100 { background-color: rgb(var(--acc-800) / 0.35); }
 html[data-theme='dark'] .text-orange-700,
-html[data-theme='dark'] .text-orange-800 { color: #fdba74; }
-html[data-theme='dark'] .border-orange-200 { border-color: rgb(194 65 12 / 0.5); }
+html[data-theme='dark'] .text-orange-800 { color: rgb(var(--acc-300)); }
+html[data-theme='dark'] .border-orange-200 { border-color: rgb(var(--acc-700) / 0.5); }
 html[data-theme='dark'] .bg-blue-50 { background-color: rgb(30 64 175 / 0.3); }
 html[data-theme='dark'] .text-blue-700 { color: #93c5fd; }
 html[data-theme='dark'] .bg-emerald-50 { background-color: rgb(6 95 70 / 0.35); }
@@ -329,3 +336,23 @@ ul.ps-text { padding-left: 4mm; }
   .avoid-break, .ps-pitches li { break-inside: avoid; }
   .ps-h2 { break-after: avoid; }
 }
+
+/* --- Personalizzazione della guida (editor: «Personalizza la guida») --- */
+/* Parti del sito spente: Base.astro scrive data-hide sul body */
+[data-hide~='climbs'] [data-toggle-completed],
+[data-hide~='climbs'] [data-pitch-toggle],
+[data-hide~='climbs'] #only-completed,
+[data-hide~='climbs'] [data-pitch-counter],
+[data-hide~='offline'] [data-offline-download],
+[data-hide~='offline'] #offline-photos-btn { display: none !important; }
+
+/* Barra in alto chiara (solo con il tema chiaro: col tema scuro resta scura) */
+html[data-header='chiaro']:not([data-theme='dark']) .site-header { background-color: #fff; color: #1c1917; border-color: #e7e5e4; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .text-stone-300 { color: #57534e; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .text-stone-400 { color: #78716c; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .hover\:text-white:hover { color: #1c1917; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .bg-stone-800 { background-color: #f5f5f4; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .hover\:bg-stone-800:hover,
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .hover\:bg-stone-800\/60:hover { background-color: #f5f5f4; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .border-stone-700 { border-color: #d6d3d1; }
+html[data-header='chiaro']:not([data-theme='dark']) .site-header .text-orange-400 { color: rgb(var(--acc-700)); }

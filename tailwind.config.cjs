@@ -3,6 +3,11 @@ module.exports = {
   content: ['./src/**/*.{astro,html,js,jsx,ts,md}'],
   theme: {
     extend: {
+      // Colore principale della guida (scelto nell'editor): le classi orange-* leggono le
+      // variabili --acc-* (valori in global.css e, per la tavolozza scelta, in Base.astro)
+      colors: {
+        orange: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(k => [k, `rgb(var(--acc-${k}) / <alpha-value>)`])),
+      },
       fontFamily: {
         sans: ['"Inter Variable"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         // Caratteri a spaziatura fissa di sistema: un file in meno da scaricare

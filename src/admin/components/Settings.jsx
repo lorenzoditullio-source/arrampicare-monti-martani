@@ -1,4 +1,5 @@
-// Impostazioni: cambio password, nuova chiave, uscita.
+// Accesso e sicurezza: cambio password, nuova chiave, uscita. Sta in fondo a «Personalizza
+// la guida» (embedded) e si apre anche da #/impostazioni.
 import { useState } from 'preact/hooks';
 import { Button, ErrorList, Field, Icon, icons, Section } from './ui.jsx';
 import { decryptSecret, encryptSecret, passwordProblems } from '../lib/crypto.js';
@@ -6,7 +7,7 @@ import { PATHS } from '../lib/content.js';
 
 const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] min-h-[44px] focus:outline-none focus:border-orange-600';
 
-export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLogout, config, keyExpiry }) {
+export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLogout, config, keyExpiry, embedded = false }) {
   const [current, setCurrent] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
@@ -40,7 +41,7 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
 
   return (
     <div class="max-w-2xl flex flex-col gap-4">
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Impostazioni</h1>
+      {!embedded && <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Impostazioni</h1>}
 
       <Section title="Cambia password">
         {access ? (

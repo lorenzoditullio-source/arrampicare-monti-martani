@@ -197,6 +197,39 @@ test('copertina: statistiche GoatCounter anche incollando l\'indirizzo intero', 
   expect(yamlOf('src/content/guida/info.yaml').goatcounter).toBe('esempio-guida');
 });
 
+test('personalizza la guida: nome dell\'app, colore, barra, sezioni e icona in un solo salvataggio', async () => {
+  await page.goto('admin/#/guida');
+  await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 30_000 });
+  // una sola voce nel menu: niente più «Impostazioni» né «Copertina e crediti»
+  const nav = page.getByRole('navigation', { name: "Sezioni dell'editor" }).first();
+  await expect(nav.getByRole('link', { name: 'Impostazioni' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Copertina e crediti' })).toHaveCount(0);
+  await page.locator('label:has-text("Nome dell\'app sul telefono") input').fill('Guida di Prova');
+  await expect(page.locator('[data-app-name-preview]')).toHaveText('Guida di Prova');
+  await page.getByRole('group', { name: 'Colore principale' }).getByRole('button', { name: 'Verde' }).click();
+  await page.getByRole('group', { name: 'Barra in alto' }).getByRole('button', { name: 'Chiara' }).click();
+  await page.locator('[data-section="climbs"]').uncheck();
+  // icona: un PNG quadrato di 256 px disegnato al momento
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#0f766e'; g.fillRect(0, 0, 256, 256);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('[data-icon-input]').setInputFiles({ name: 'icona.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('[data-icon-preview]')).toHaveAttribute('src', /^data:image\/png/);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const g = yamlOf('src/content/guida/info.yaml');
+  expect(g.appName).toBe('Guida di Prova');
+  expect(g.accent).toBe('verde');
+  expect(g.header).toBe('chiaro');
+  expect(g.sections.climbs).toBe(false);
+  expect(g.icon).toMatch(/^icona-[a-z0-9]+\.png$/);
+  expect(state.file(`src/content/guida/${g.icon}`)).not.toBeNull();
+  // #/impostazioni apre lo stesso pannello, alla parte «Accesso e sicurezza»
+  await page.goto('admin/#/impostazioni');
+  await expect(page.getByRole('heading', { name: '6 · Accesso e sicurezza' })).toBeInViewport();
+});
+
 test('validazione: senza nome non si salva', async () => {
   await page.goto(`admin/#/vie/${routeWithPitches.id}`);
   await expect(page.locator('h1')).toHaveText(routeWithPitches.data.name, { timeout: 30_000 });
@@ -907,7 +940,8 @@ test('cambio password e nuovo accesso', async () => {
   await page.click('button:has-text("Esci dall\'editor")');
   await page.fill('input[type=password]', NEW_PASSWORD);
   await page.click('button:has-text("Entra")');
-  await expect(page.getByRole('heading', { name: 'Impostazioni' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: '6 · Accesso e sicurezza' })).toBeVisible();
 });
 
 test('smartphone: editor senza scorrimento orizzontale', async ({ browser }) => {

@@ -53,7 +53,7 @@ export function Login({ config, access, onToken, onSetup }) {
         <Logo />
         <div>
           <h1 class="text-xl font-extrabold">Editor della guida</h1>
-          <p class="text-sm text-stone-600">Arrampicare nei Monti Martani</p>
+          <p class="text-sm text-stone-600">{config.guideTitle || 'Guida di arrampicata'}</p>
         </div>
       </div>
       <form onSubmit={submit} class="flex flex-col gap-4">
@@ -81,7 +81,7 @@ export function Setup({ config, hasExisting, onDone, onCancel }) {
   const [busy, setBusy] = useState('');
 
   const repoFull = `${config.owner}/${config.repo}`;
-  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('Editor guida Monti Martani')}&description=${encodeURIComponent('Usata dall\'editor in /admin/ per salvare i contenuti della guida')}&target_name=${encodeURIComponent(config.owner)}&expires_in=366&contents=write&actions=read`;
+  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent(`Editor ${config.guideTitle || 'guida'}`.slice(0, 40))}&description=${encodeURIComponent('Usata dall\'editor in /admin/ per salvare i contenuti della guida')}&target_name=${encodeURIComponent(config.owner)}&expires_in=366&contents=write&actions=read`;
 
   async function submit(e) {
     e.preventDefault();

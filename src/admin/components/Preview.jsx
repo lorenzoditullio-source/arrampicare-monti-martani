@@ -34,7 +34,7 @@ function PreviewDialog({ title, onClose, children }) {
       </div>
       <div class="flex-1 overflow-auto bg-stone-700 p-3 sm:p-6">
         <div class={`mx-auto bg-stone-50 rounded-2xl overflow-hidden shadow-2xl ${width === 'phone' ? 'max-w-[400px]' : 'max-w-6xl'}`}>
-          <div class="bg-stone-900 text-white px-4 h-12 flex items-center text-xs font-extrabold">Monti Martani</div>
+          <div class="bg-stone-900 text-white px-4 h-12 flex items-center text-xs font-extrabold">Anteprima della guida</div>
           <div class={width === 'phone' ? 'preview-phone' : ''}>{children(width)}</div>
         </div>
       </div>

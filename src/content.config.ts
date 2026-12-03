@@ -7,6 +7,7 @@
 // =====================================================================
 import { defineCollection, reference, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { ACCENT_NAMES } from './lib/theme.js';
 
 const testo = z.string().trim().min(1);
 
@@ -251,6 +252,28 @@ const guida = defineCollection({
     goatcounter: z.string().regex(/^[a-z0-9-]*$/, 'solo lettere minuscole, numeri e trattini').default(''),
     // Codice di verifica di Google Search Console (meta google-site-verification)
     googleSiteVerification: z.string().default(''),
+    // --- Personalizzazione (editor: «Personalizza la guida») ---
+    // Nome dell'app sul telefono (sotto l'icona): vuoto = "Guida <titolo breve>"
+    appName: z.string().default(''),
+    // Messaggio pronto del pulsante «Condividi la guida»: vuoto = testo generico con l'area
+    shareText: z.string().default(''),
+    // Descrizione breve per Google e per la scheda dell'app: vuoto = testo generico con l'area
+    description: z.string().default(''),
+    // Colore principale (pulsanti, richiami) e barra in alto
+    accent: z.enum(ACCENT_NAMES).default('arancio'),
+    header: z.enum(['scuro', 'chiaro']).default('scuro'),
+    // Icona dell'app: immagine quadrata in src/content/guida/ (vuoto = icona della guida)
+    icon: z.string().regex(/^[\w.-]*\.(png|jpe?g|webp)$|^$/i, 'immagine png, jpg o webp').default(''),
+    // Parti del sito da mostrare
+    sections: z.object({
+      map: z.boolean().default(true),        // mappa della home
+      alerts: z.boolean().default(true),     // avvisi sulle condizioni in home
+      climbs: z.boolean().default(true),     // «Le mie salite» e spunte
+      offline: z.boolean().default(true),    // «Scarica tutto per l'offline»
+      report: z.boolean().default(true),     // «Segnala un errore» (serve anche l'email)
+      donations: z.boolean().default(true),  // «Sostieni la guida» (serve anche il link)
+      visits: z.boolean().default(true),     // contatore delle visite (servono le statistiche)
+    }).default({}),
   }),
 });
 

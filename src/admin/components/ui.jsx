@@ -105,10 +105,10 @@ export function LinkButton({ variant = 'outline', class: cls = '', ...rest }) {
   return <a class={`${btnBase} ${variants[variant]} no-underline ${cls}`} {...rest} />;
 }
 
-export function Section({ title, actions, children, class: cls = '' }) {
+export function Section({ title, actions, children, class: cls = '', anchor }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} class={`bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 ${cls}`}>
+    <section id={anchor} aria-labelledby={id} class={`scroll-mt-20 bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 ${cls}`}>
       {(title || actions) && (
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           {title && <h2 id={id} class="text-base font-extrabold">{title}</h2>}

@@ -53,7 +53,15 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
-- **Capitoli**, **settori**, **copertina e bibliografia**, **libreria delle foto** con la
+- **Personalizza la guida**: in un solo pannello (con anteprima sul telefono) nome della guida,
+  nome dell'app sul telefono, testo del pulsante «Condividi», descrizione per Google; **colore
+  principale** (sei tavolozze: prende il posto dell'arancio in tutto il sito), **barra in alto**
+  scura o chiara, **icona dell'app** (un'immagine quadrata: tutte le misure si creano durante la
+  pubblicazione); centro della mappa scelto sulla mappa; **parti del sito** da spegnere (mappa
+  della home, avvisi in home, «Le mie salite» e spunte, «Scarica tutto per l'offline», «Segnala un
+  errore», «Sostieni la guida», contatore delle visite); crediti, statistiche e bibliografia; in
+  fondo **accesso e sicurezza** (password, chiave GitHub, uscita), un tempo in «Impostazioni».
+- **Capitoli**, **settori**, **libreria delle foto** con la
   **pulizia** delle foto non usate da nessuna scheda, capitolo, settore o copertina (si sceglie
   quali togliere; restano recuperabili dalla cronologia di GitHub).
 
@@ -92,12 +100,12 @@ dopo averlo aperto, l'editor non lo sovrascrive e chiede di ricaricare.
   pubblicazioni: nessun altro accesso al tuo account GitHub.
 - Se pensi che la password sia stata scoperta: **revoca la chiave** su GitHub
   (Settings → Developer settings → Personal access tokens) e ripeti la configurazione.
-- La password si cambia da **Impostazioni** nell'editor.
+- La password si cambia da **Personalizza la guida → Accesso e sicurezza** nell'editor.
 
 ## Segnalazioni, donazioni, statistiche e Google
 
-Si configurano dall'editor in **Copertina e crediti → Segnalazioni, donazioni, statistiche e Google**.
-Ogni campo vuoto disattiva la funzione corrispondente.
+Si configurano dall'editor in **Personalizza la guida → Crediti, contatti e statistiche**.
+Ogni campo vuoto disattiva la funzione corrispondente (si possono anche spegnere in **Sezioni del sito**).
 
 - **Segnala un errore**: il pulsante in fondo a ogni pagina apre l'email dell'utente con
   oggetto e link alla scheda già compilati. Le segnalazioni arrivano all'indirizzo indicato.
@@ -138,7 +146,7 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
 | Capitoli introduttivi | `src/content/capitoli/<id>.md` | intestazione YAML + testo Markdown |
 | Settori | `src/content/settori/<id>.yaml` | nome, esposizione, avvicinamento |
 | Pin della mappa | `src/content/punti/<id>.yaml` | settori e parcheggi con coordinate |
-| Copertina, autore, bibliografia | `src/content/guida/info.yaml` | |
+| Copertina, autore, bibliografia, personalizzazione (nome dell'app, colore, barra, icona, parti del sito) | `src/content/guida/info.yaml` | icona dell'app: immagine in `src/content/guida/` |
 | Foto | `src/assets/foto/` | JPG/PNG a piena risoluzione: le versioni leggere vengono create in automatico |
 
 ### Aggiungere una nuova via
@@ -272,7 +280,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/sketch.js`, `src/lib/sketch-render.js` | Geometria e disegno SVG dello schizzo, gli stessi per guida ed editor |
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
-| `public/` | Icone e manifest dell'app |
+| `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |
 | `tools/` | Generatore di icone, controllo del sito |
 | `tests/`, `playwright.config.js` | Test unitari e nel browser |
 | `.github/workflows/deploy.yml` | Build, controlli e pubblicazione su GitHub Pages |

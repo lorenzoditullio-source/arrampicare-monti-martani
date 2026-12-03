@@ -416,7 +416,7 @@ const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposu
       <section id="tiri" aria-labelledby="tiri-title" class="flex-[1_1_480px] min-w-0 scroll-mt-32">
         <div class="flex items-baseline justify-between gap-2 mb-3">
           <h2 id="tiri-title" class="text-lg sm:text-xl font-extrabold text-stone-900">La salita, tiro per tiro</h2>
-          <span class="text-xs text-stone-500">Tiri saliti: <strong class="text-stone-900" data-pitch-progress data-pitch-total={r.pitches.length}>0 di {r.pitches.length}</strong></span>
+          <span class="text-xs text-stone-500" data-pitch-counter>Tiri saliti: <strong class="text-stone-900" data-pitch-progress data-pitch-total={r.pitches.length}>0 di {r.pitches.length}</strong></span>
         </div>
         <ol class="route-timeline" aria-label="Dall'attacco alla discesa">
           <li class="tl-item">

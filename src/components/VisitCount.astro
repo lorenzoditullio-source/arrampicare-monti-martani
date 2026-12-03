@@ -12,7 +12,7 @@ interface Props {
 }
 const { path, label, class: className = '' } = Astro.props;
 const guide = await getGuide();
-const endpoint = guide.goatcounter
+const endpoint = guide.goatcounter && guide.sections.visits
   ? `https://${guide.goatcounter}.goatcounter.com/counter/${encodeURIComponent(path)}.json`
   : '';
 ---
