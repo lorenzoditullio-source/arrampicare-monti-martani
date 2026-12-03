@@ -84,6 +84,48 @@ test('disegno della parete: cespuglio isolato come ciuffo, fessura come linea', 
   assert.ok(!t.lines.some(l => l.some(([x, y]) => Math.hypot(x - 125, y - 62) < 9)), 'linee attorno al cespuglio');
 });
 
+/**
+ * Foto finta di una placca con tre cenge diagonali lunghe (bande scure che salgono verso destra,
+ * interrotte da un cespuglio) e tanti graffi corti in direzioni a caso: i tratti principali da
+ * disegnare sono le cenge, non i graffi.
+ */
+function ledgesPhoto(W = 220, H = 210) {
+  const data = new Uint8ClampedArray(W * H * 4);
+  const scratches = Array.from({ length: 14 }, (_, k) => ({ x: 30 + ((k * 53) % 160), y: 40 + ((k * 37) % 150), a: k * 1.3 }));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g = grain(x, y);
+    let c = y < 14 ? [90, 140, 205] : [184 + g, 183 + g, 180 + g];
+    if (y >= 14) {
+      for (const b of [120, 165, 210]) if (Math.abs(y - (b - 0.5 * x)) < 1.6 && x > 20 && x < 200) c = [112 + g, 112 + g, 116 + g];
+      for (const s of scratches) {
+        const dx = x - s.x, dy = y - s.y, along = dx * Math.cos(s.a) + dy * Math.sin(s.a), across = -dx * Math.sin(s.a) + dy * Math.cos(s.a);
+        if (Math.abs(along) < 4 && Math.abs(across) < 1) c = [120, 120, 122];
+      }
+      if (Math.hypot(x - 110, y - (165 - 55)) < 4) c = [70 + g, 82 + g, 56 + g]; // cespuglio sulla cenga di mezzo
+    }
+    data.set([...c, 255], (y * W + x) * 4);
+  }
+  return { width: W, height: H, data };
+}
+
+test('disegno della parete: le linee principali sono le cenge lunghe, non i graffi corti', () => {
+  const len = l => l.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
+  const angle = l => (Math.atan2(l[l.length - 1][1] - l[0][1], l[l.length - 1][0] - l[0][0]) * 180) / Math.PI;
+  const ledge = Math.atan2(-0.5, 1) * 180 / Math.PI; // la direzione delle cenge
+  const aligned = l => { const d = Math.abs(((angle(l) - ledge + 270) % 180) - 90); return d < 12; };
+  for (const detail of [1, 2, 3]) {
+    const t = traceWall(ledgesPhoto(), { detail, smooth: false });
+    const long = t.lines.filter(l => aligned(l) && len(l) > 70);
+    assert.ok(long.length >= 2, `dettaglio ${detail}: cenge trovate ${long.length}`);
+    // nessuna linea è un graffio: ognuna è lunga e segue le cenge
+    for (const l of t.lines) assert.ok(aligned(l) && len(l) > 14, `dettaglio ${detail}: linea fuori posto ${JSON.stringify(l.map(p => p.map(Math.round)))}`);
+  }
+  // la cenga col cespuglio resta una linea sola, lunga quasi quanto la cenga
+  const t = traceWall(ledgesPhoto(), { detail: 2, smooth: false });
+  const mid = t.lines.filter(l => l.every(([x, y]) => Math.abs(y - (165 - 0.5 * x)) < 6));
+  assert.ok(mid.some(l => len(l) > 120), `cenga di mezzo spezzata: ${mid.map(l => Math.round(len(l))).join(', ')}`);
+});
+
 test('disegno della parete: pixel trasparenti (fuori dalla foto) sono vuoti', () => {
   const img = fakePhoto();
   for (let i = 0; i < img.width * 40; i++) img.data[i * 4 + 3] = 0; // striscia in alto trasparente
