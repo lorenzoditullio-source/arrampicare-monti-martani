@@ -131,3 +131,34 @@ export function slugify(text, taken = []) {
 
 export const photoName = src => (src || '').replace(PHOTO_PREFIX, '').split('/').pop();
 export const photoSrc = name => PHOTO_PREFIX + name;
+
+/**
+ * Dove è usata ogni foto: il nome del file cercato in tutti i contenuti (schede, schizzi,
+ * galleria, capitoli anche nel testo, settori, punti della mappa, copertina).
+ * Restituisce Map(nome → [dove]); una foto assente dalla mappa non è usata da nessuna parte.
+ */
+export function photoUsage(store) {
+  const usage = new Map();
+  const items = [
+    ...store.vie.map(r => [r.data.name || r.id, JSON.stringify(r.data)]),
+    ...store.capitoli.map(c => [c.data.title || c.id, JSON.stringify(c.data) + (c.body || '')]),
+    ...store.settori.map(s => [s.data.name || s.id, JSON.stringify(s.data)]),
+    ...store.punti.map(p => [p.data.title || p.data.name || p.id, JSON.stringify(p.data)]),
+    ...(store.guida ? [['Copertina della guida', JSON.stringify(store.guida.data)]] : []),
+  ];
+  for (const name of store.photos) {
+    for (const [where, text] of items) {
+      if (text.includes(name)) {
+        if (!usage.has(name)) usage.set(name, []);
+        usage.get(name).push(where);
+      }
+    }
+  }
+  return usage;
+}
+
+/** Foto che nessun contenuto usa (candidate alla pulizia). */
+export const unusedPhotos = store => {
+  const used = photoUsage(store);
+  return store.photos.filter(n => !used.has(n));
+};

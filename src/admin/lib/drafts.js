@@ -39,3 +39,27 @@ export function pendingDraft(key, current) {
   if (JSON.stringify(d.value) === JSON.stringify(current)) { clearDraft(key); return null; }
   return d;
 }
+
+/**
+ * Bozze più vecchie di `days` giorni: si tolgono dal dispositivo (all'apertura dell'editor).
+ * Restituisce quante ne ha tolte.
+ */
+export function pruneDrafts(days = 30, now = Date.now()) {
+  let removed = 0;
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) keys.push(k);
+    }
+    for (const k of keys) {
+      let old = true;
+      try {
+        const d = JSON.parse(localStorage.getItem(k));
+        old = !d?.savedAt || now - Date.parse(d.savedAt) > days * 864e5;
+      } catch { /* bozza illeggibile: si toglie */ }
+      if (old) { localStorage.removeItem(k); removed++; }
+    }
+  } catch { /* storage non disponibile */ }
+  return removed;
+}

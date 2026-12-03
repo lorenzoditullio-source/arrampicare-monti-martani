@@ -14,6 +14,7 @@ import { ChaptersList, ChapterEditor } from './components/Chapters.jsx';
 import { SectorsEditor } from './components/Sectors.jsx';
 import { GuideEditor } from './components/Guide.jsx';
 import { PhotoLibrary } from './components/PhotoLibrary.jsx';
+import { pruneDrafts } from './lib/drafts.js';
 import { Settings } from './components/Settings.jsx';
 
 const SESSION_KEY = 'martani_admin_token';
@@ -58,6 +59,8 @@ export default function App({ config }) {
   const lastHash = useRef(location.hash);
 
   useEffect(() => { setBuiltPhotos(config.photos); }, []);
+  // Bozze lasciate a metà da più di 30 giorni: si tolgono dal dispositivo
+  useEffect(() => { pruneDrafts(30); }, []);
 
   // --- Accesso ---------------------------------------------------------------
   const startSession = useCallback(async token => {

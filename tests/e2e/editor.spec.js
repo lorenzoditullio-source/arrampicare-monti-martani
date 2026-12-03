@@ -777,6 +777,26 @@ test('smartphone: editor senza scorrimento orizzontale', async ({ browser }) => 
   await m.close();
 });
 
+test('foto: pulizia delle foto non usate (si può tenerne qualcuna)', async () => {
+  await page.goto('admin/#/foto');
+  const box = page.locator('[data-photo-cleanup]');
+  await expect(box).toBeVisible();
+  const unused = await page.locator('figcaption:has-text("Non usata") .font-mono').allTextContents();
+  test.skip(unused.length < 2, 'servono almeno due foto non usate');
+  await box.getByRole('button', { name: /Togli le foto non usate/ }).click();
+  const dialog = page.locator('[data-cleanup-dialog]');
+  await expect(dialog.locator('input[type="checkbox"]')).toHaveCount(unused.length);
+  // la prima si tiene
+  await dialog.locator('label', { hasText: unused[0] }).locator('input').uncheck();
+  await dialog.getByRole('button', { name: `Togli ${unused.length - 1} foto` }).click();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  expect(state.buffer(`src/assets/foto/${unused[0]}`)).not.toBeNull();
+  for (const n of unused.slice(1)) expect(state.buffer(`src/assets/foto/${n}`)).toBeNull();
+  expect(state.messages().at(-1)).toContain('Tolte foto non usate');
+  // le foto usate dalle schede non si toccano
+  await expect(page.locator('figcaption:has-text("Non usata")')).toHaveCount(1);
+});
+
 test('nessun errore JavaScript durante i test', async () => {
   expect(errors).toEqual([]);
 });
