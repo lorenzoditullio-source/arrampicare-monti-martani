@@ -18,13 +18,38 @@ climbTime: 1h 15m
 descentTime: 10 min a piedi
 gear: 12 rinvii, corda singola da 60m
 gps:
-  lat: 42.6104
-  lng: 12.5908
+  lat: 42.61044
+  lng: 12.59036
   note: Scaletta a pioli — Sant’Erasmo
 parking: park-3
 summary: Combinazione di tiri della falesia che permette di raggiungere direttamente i ruderi posti sulla sommità dell'altopiano di Sant'Erasmo.
 approach: Come per la falesia di Sant'Erasmo (15 min dall'Eremo), attaccando direttamente dalla scaletta a pioli fissata in parete.
 descent: Dall'uscita presso i ruderi delle Torri si rientra comodamente a piedi verso l'Eremo di Sant'Erasmo in 10 minuti.
+approachTrack:
+  - - 42.61384
+    - 12.59128
+  - - 42.61345
+    - 12.59116
+  - - 42.61277
+    - 12.59122
+  - - 42.61239
+    - 12.59116
+  - - 42.61228
+    - 12.59076
+  - - 42.61177
+    - 12.59065
+  - - 42.61134
+    - 12.5908
+  - - 42.61117
+    - 12.59059
+  - - 42.61087
+    - 12.59017
+  - - 42.61096
+    - 12.5898
+  - - 42.61073
+    - 12.58969
+  - - 42.61059
+    - 12.58981
 sketchParts:
   - photo:
       src: ../../assets/foto/sant-erasmo-panoramica-falesia.jpg
