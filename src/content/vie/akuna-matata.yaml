@@ -33,36 +33,88 @@ summary: Ripercorre in parte la storica "Via dell'Anello" (Lepri-Nobili 1981) sa
 approach: A monte di Die Gartenroute (raggiungibile salendo Die Gartenroute oppure dal sentiero principale tramite la cengia con corda fissa).
 descent: In doppia sulla via (corde da 60 m saltando L5) fino alla corda fissa, oppure a piedi verso la falesia Le Due Torri e il sentiero CAI 674/c Andrea Sabatini (20 min).
 sketchParts:
-  - stations:
-      - x: 115
-        y: 205
+  - photo:
+      src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
+      zoom: 0.64
+      ox: -1.58
+      oy: 0.66
+    route:
+      - - 115.8
+        - 191.9
+      - - 115.3
+        - 181.2
+      - - 114.9
+        - 144.8
+      - - 115.3
+        - 140.1
+      - - 109.8
+        - 126.7
+      - - 113.6
+        - 114.7
+      - - 114.4
+        - 110.6
+      - - 118
+        - 83.5
+      - - 113.2
+        - 55.9
+      - - 113.2
+        - 52.6
+      - - 114.2
+        - 56.4
+      - - 117
+        - 32.3
+      - - 127.3
+        - 18.5
+    stations:
+      - x: 115.8
+        y: 191.9
         label: Attacco
         kind: attacco
-      - x: 115
-        y: 170
+      - x: 114.9
+        y: 144.8
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 105
-        y: 135
+      - x: 114.4
+        y: 110.6
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 100
-        y: 95
+      - x: 113.2
+        y: 55.9
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 115
-        y: 55
-        label: S4 (Anello)
+      - x: 117
+        y: 32.3
+        label: S4
         kind: sosta
         pitchIndex: 3
-      - x: 125
-        y: 22
+      - x: 127.3
+        y: 18.5
         label: Cima
         kind: sosta
         pitchIndex: 4
+      - x: 99.5
+        y: 31.2
+        label: ""
+        kind: calata
+      - x: 99.5
+        y: 56.3
+        label: ""
+        kind: calata
+      - x: 101.9
+        y: 110.1
+        label: ""
+        kind: calata
+sketchStyle:
+  width: 2
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: 1
+  dotSize: 1
 pitches:
   - num: L1
     grade: 4a
