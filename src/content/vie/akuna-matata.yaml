@@ -18,9 +18,10 @@ climbTime: 2h 15m
 descentTime: 20 min (doppie o sentiero CAI 674/c)
 gear: 14 rinvii, qualche friend medio per L4
 gps:
-  lat: 42.6124
-  lng: 12.5854
+  lat: 42.61264
+  lng: 12.5852
   note: A monte di Die Gartenroute
+parking: punto-p5-parcheggio-aantandrea
 photo:
   src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
   caption: Tracciato di Die Gartenroute (15), Akuna Matata (16) e il grande anello di ferro degli anni '80 — foto Pino Calandrella
@@ -32,6 +33,78 @@ gallery:
 summary: Ripercorre in parte la storica "Via dell'Anello" (Lepri-Nobili 1981) salendo direttamente il placcone monolitico superiore.
 approach: A monte di Die Gartenroute (raggiungibile salendo Die Gartenroute oppure dal sentiero principale tramite la cengia con corda fissa).
 descent: In doppia sulla via (corde da 60 m saltando L5) fino alla corda fissa, oppure a piedi verso la falesia Le Due Torri e il sentiero CAI 674/c Andrea Sabatini (20 min).
+approachTrack:
+  - - 42.61207
+    - 12.58465
+  - - 42.61224
+    - 12.58482
+  - - 42.61241
+    - 12.585
+descentTrack:
+  - - 42.61334
+    - 12.58525
+  - - 42.61355
+    - 12.58519
+  - - 42.61377
+    - 12.58513
+  - - 42.61405
+    - 12.58493
+  - - 42.61424
+    - 12.58469
+  - - 42.61441
+    - 12.58448
+  - - 42.61457
+    - 12.58435
+  - - 42.61477
+    - 12.58431
+  - - 42.61505
+    - 12.58425
+  - - 42.61532
+    - 12.58422
+  - - 42.61562
+    - 12.58418
+  - - 42.61575
+    - 12.58428
+  - - 42.61564
+    - 12.5848
+  - - 42.6158
+    - 12.58518
+  - - 42.61609
+    - 12.58547
+  - - 42.61641
+    - 12.58608
+  - - 42.61663
+    - 12.58661
+  - - 42.61668
+    - 12.5872
+  - - 42.6166
+    - 12.58744
+  - - 42.61566
+    - 12.58714
+  - - 42.61505
+    - 12.58705
+  - - 42.61447
+    - 12.58702
+  - - 42.614
+    - 12.58675
+  - - 42.6135
+    - 12.58662
+  - - 42.61314
+    - 12.5867
+  - - 42.61301
+    - 12.58659
+  - - 42.61312
+    - 12.58624
+  - - 42.61302
+    - 12.58613
+  - - 42.61275
+    - 12.58595
+  - - 42.61258
+    - 12.58568
+  - - 42.6125
+    - 12.58537
+  - - 42.61239
+    - 12.58522
 sketchParts:
   - photo:
       src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
