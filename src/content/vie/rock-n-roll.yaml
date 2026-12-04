@@ -21,15 +21,16 @@ gps:
   lat: 42.6124
   lng: 12.5854
   note: Sentiero Falesia Sant’Andrea
-photo:
-  src: ../../assets/foto/rock-n-roll-tracciato.jpg
-  caption: Tracciato della via Rock n’ Roll e secondo tiro — foto di Pino Calandrella
 gallery:
   - src: ../../assets/foto/rock-n-roll-secondo-tiro.jpg
     caption: Il bellissimo secondo tiro della via Rock n' Roll
 summary: Bella via plaisir chiodata dal basso che segue diverse fessure e diedri regalando una scalata tecnica e divertente.
 approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
 descent: In corda doppia lungo la via.
+alerts:
+  - date: 2026-12-04
+    level: attenzione
+    text: Segnalato masso instabile sul L4
 sketchParts:
   - photo:
       src: ../../assets/foto/rock-n-roll-tracciato.jpg
