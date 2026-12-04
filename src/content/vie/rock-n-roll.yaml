@@ -18,15 +18,27 @@ climbTime: 2h 00m
 descentTime: 20 min (doppie)
 gear: 14 rinvii, due corde da 60m
 gps:
-  lat: 42.6124
-  lng: 12.5854
+  lat: 42.61189
+  lng: 12.58612
   note: Sentiero Falesia Sant’Andrea
+parking: punto-p5-parcheggio-aantandrea
 gallery:
   - src: ../../assets/foto/rock-n-roll-secondo-tiro.jpg
     caption: Il bellissimo secondo tiro della via Rock n' Roll
 summary: Bella via plaisir chiodata dal basso che segue diverse fessure e diedri regalando una scalata tecnica e divertente.
 approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
 descent: In corda doppia lungo la via.
+approachTrack:
+  - - 42.61219
+    - 12.58466
+  - - 42.61218
+    - 12.58473
+  - - 42.61241
+    - 12.58524
+  - - 42.61253
+    - 12.58544
+  - - 42.61226
+    - 12.58598
 alerts:
   - date: 2026-12-04
     level: attenzione
