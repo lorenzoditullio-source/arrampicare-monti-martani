@@ -512,6 +512,9 @@ test('contatore visite: icona con il numero in fondo alla pagina e nella scheda'
   for (const start of starts) expect(start).toMatch(/^2026-11-(0[1-9]|1\d|2[0-4])$/);
   // Senza la spunta su GoatCounter (risposta 403) l'icona resta nascosta
   await context.unrouteAll({ behavior: 'ignoreErrors' });
+  // Di nuovo i riquadri di mappa finti: senza, la pagina aspetta i server veri delle mappe
+  // e in GitHub Actions a volte non finisce mai di caricarsi
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
   await context.route(/goatcounter\.com\/counter\//, route => route.fulfill({ status: 403, body: 'Need to enable the setting' }));
   await context.route(/gc\.zgo\.at/, route => route.abort());
   await page.goto(`via/${r.id}/?senza-contatore`);
