@@ -28,14 +28,42 @@ summary: Interessante tiro di approccio alla parte alta del pilastro; conduce in
 approach: Come per la falesia di Sant'Andrea, subito dopo l'ultima via "La neve del 2012" (targhetta alla base).
 descent: Spostarsi alla base dello spigolo dove è fissata una corda fissa e traversare su piccola cengia verso destra fino al sentiero principale (oppure proseguire su Akuna Matata).
 sketchParts:
-  - stations:
-      - x: 105
-        y: 205
+  - photo:
+      src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
+      zoom: 1.55
+      ox: 21.73
+      oy: -66.77
+    route:
+      - - 127.2
+        - 201.5
+      - - 126.6
+        - 185.3
+      - - 134.1
+        - 174.4
+      - - 134.8
+        - 169.2
+      - - 131.4
+        - 153.8
+      - - 131.4
+        - 132.9
+      - - 125.6
+        - 105.8
+      - - 120.4
+        - 93.1
+      - - 119
+        - 72.5
+      - - 124.2
+        - 52.6
+      - - 138
+        - 42.6
+    stations:
+      - x: 127.2
+        y: 201.5
         label: Attacco (Targhetta)
         kind: attacco
-      - x: 125
-        y: 120
-        label: S1 Pilastro
+      - x: 138
+        y: 42.6
+        label: S1
         kind: sosta
         pitchIndex: 0
 pitches:
