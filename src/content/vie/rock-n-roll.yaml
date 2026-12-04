@@ -31,36 +31,121 @@ summary: Bella via plaisir chiodata dal basso che segue diverse fessure e diedri
 approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
 descent: In corda doppia lungo la via.
 sketchParts:
-  - stations:
-      - x: 80
-        y: 210
+  - photo:
+      src: ../../assets/foto/rock-n-roll-tracciato.jpg
+      zoom: 1
+      ox: 0
+      oy: 0
+    route:
+      - - 114.9
+        - 196.3
+      - - 112.9
+        - 193.6
+      - - 114.8
+        - 187.3
+      - - 115
+        - 186.5
+      - - 118.3
+        - 178.7
+      - - 121.4
+        - 174.4
+      - - 125.5
+        - 170.9
+      - - 118.7
+        - 137.3
+      - - 119
+        - 117.4
+      - - 122.1
+        - 110.1
+      - - 135.8
+        - 108.5
+      - - 138.9
+        - 104.4
+      - - 136.2
+        - 94.8
+      - - 128.6
+        - 91
+      - - 124.5
+        - 85.9
+      - - 123.2
+        - 80.3
+      - - 128
+        - 75.3
+      - - 124.2
+        - 66
+      - - 126.6
+        - 57.1
+      - - 125.2
+        - 56.4
+      - - 130
+        - 51.3
+      - - 124.2
+        - 42.2
+      - - 119.7
+        - 35.9
+      - - 118.9
+        - 28.1
+      - - 118.7
+        - 21.1
+    stations:
+      - x: 114.6
+        y: 195.8
         label: Attacco
         kind: attacco
-      - x: 95
-        y: 175
+      - x: 125.5
+        y: 170.9
         label: S1
         kind: sosta
         pitchIndex: 0
-      - x: 85
-        y: 135
+      - x: 122.1
+        y: 110.1
         label: S2
         kind: sosta
         pitchIndex: 1
-      - x: 115
-        y: 100
+      - x: 123.2
+        y: 80.3
         label: S3
         kind: sosta
         pitchIndex: 2
-      - x: 130
-        y: 65
+      - x: 125.2
+        y: 56.4
         label: S4
         kind: sosta
         pitchIndex: 3
-      - x: 140
-        y: 30
+      - x: 119
+        y: 21.6
         label: S5
         kind: sosta
         pitchIndex: 4
+      - x: 110.8
+        y: 22.3
+        label: ""
+        kind: calata
+      - x: 118
+        y: 55.9
+        label: ""
+        kind: calata
+      - x: 128.3
+        y: 113.9
+        label: ""
+        kind: calata
+      - x: 116.6
+        y: 167
+        label: ""
+        kind: calata
+      - x: 114.6
+        y: 79.9
+        label: ""
+        kind: calata
+sketchStyle:
+  width: 1
+  dashed: true
+  color: "#f97316"
+  byGrade: false
+  labels: false
+  textSize: -1
+  dotSize: -1
+  markSize: -1
 pitches:
   - num: L1
     grade: 6a+
