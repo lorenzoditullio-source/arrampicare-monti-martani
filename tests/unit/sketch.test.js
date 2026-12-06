@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, photoBox, minPhotoZoom, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
-import { renderSketchSvg, legendItems, markSvg, pitchColor } from '../../src/lib/sketch-render.js';
-import { wallShown } from '../../src/lib/sketch.js';
+import { renderSketchSvg, legendItems, markSvg, pitchColor, lineSvg, pitchBarSvg } from '../../src/lib/sketch-render.js';
+import { wallShown, MARK_TYPES, LINE_KIND_KEYS } from '../../src/lib/sketch.js';
 import { serializePart } from '../../src/admin/lib/sketch-data.js';
 
 test('smoothPath passa per primo e ultimo punto', () => {
@@ -119,7 +119,7 @@ test('parti: le schede vecchie (route, svgPath, sketchPhoto) diventano una parte
   const p2 = sketchParts({ sketchParts: [{ label: 'Parte alta', stations: [{ x: 1, y: 1, kind: 'calata', rappel: '30 m' }] }] });
   assert.deepEqual(p2[0].stations[0], { x: 1, y: 1, label: '', kind: 'calata', rappel: '30 m', anchor: '' });
   assert.equal(stationLabel(p2[0].stations[0], p2[0]), 'D1');
-  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3, markSize: 3 });
+  assert.deepEqual(sketchStyleOf({ sketchStyle: { width: 5 } }), { width: 5, dashed: true, color: '#f97316', byGrade: false, labels: false, pitchBar: false, textSize: 3, dotSize: 3, markSize: 3 });
 });
 
 test('tiri sulla linea: ogni sosta collegata chiude il suo tratto', () => {
@@ -164,7 +164,7 @@ test('disegno SVG: tiri colorati, scritte, nomi sicuri, simboli', () => {
   assert.match(svg, /data-line="fuga"/);
   assert.doesNotMatch(svg, /<polygon/); // con la foto niente parete stilizzata
   assert.match(renderSketchSvg({ part, style: sketchStyleOf({}) }), /<polygon/);
-  for (const t of ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero']) assert.ok(markSvg(t, 0, 0).length > 20, t);
+  for (const t of Object.keys(MARK_TYPES)) assert.ok(markSvg(t, 0, 0).length > 20, t);
   assert.equal(pitchColor('Progetto'), '#a8a29e');
   assert.deepEqual(legendItems([part], sketchStyleOf({})).map(i => i.key), ['via', 'fuga', 'attacco', 'sosta', 'calata', 'crux', 'fix']);
 });
@@ -353,4 +353,42 @@ test('ghiaione: ogni disegno ha il suo motivo (più parti nella stessa pagina)',
   // stesso disegno: stesso id (le schede PDF non si rifanno, l'editor non ridisegna)
   assert.equal(idOf({ idKey: 'p0' }), idOf({ idKey: 'p0' }));
   assert.equal(idOf({}), idOf({}));
+});
+
+test('simbologia delle guide: simboli, forme lunghe, chiodi contati e barra dei tiri', () => {
+  // tutte le linee e tutti i simboli hanno un disegno
+  for (const k of LINE_KIND_KEYS.filter(k => k !== 'via')) assert.ok(lineSvg(k, [[50, 150], [60, 100], [55, 40]]).length > 40, k);
+  // sigle come nelle relazioni stampate
+  assert.match(markSvg('clessidra', 0, 0), />CL</);
+  assert.match(markSvg('cuneo', 0, 0), />CN</);
+  assert.match(markSvg('spuntone', 0, 0), />SP</);
+  // chiodi contati: «P8» (il numero solo sul chiodo normale, e solo da 1 a 99)
+  assert.match(markSvg('chiodo', 0, 0, 1, 8), />8</);
+  const part = normalizePart({
+    route: [[100, 200], [110, 60]],
+    stations: [{ x: 100, y: 200, kind: 'attacco' }, { x: 104, y: 140, pitchIndex: 0 }, { x: 110, y: 60, pitchIndex: 1 }],
+    marks: [{ x: 50, y: 50, type: 'chiodo', n: 8 }, { x: 60, y: 60, type: 'fix', n: 3 }, { x: 70, y: 70, type: 'chiodo', n: 500 }, { x: 1, y: 1, type: 'inventato' }],
+    lines: [{ kind: 'colatoio', points: [[150, 40], [150, 120]] }, { kind: 'nonesiste', points: [[0, 0], [1, 1]] }],
+  });
+  assert.deepEqual(part.marks, [{ x: 50, y: 50, type: 'chiodo', n: 8 }, { x: 60, y: 60, type: 'fix' }, { x: 70, y: 70, type: 'chiodo' }]);
+  assert.deepEqual(part.lines.map(l => l.kind), ['colatoio']);
+  const style = sketchStyleOf({ sketchStyle: { pitchBar: true } });
+  const svg = renderSketchSvg({ part, style });
+  assert.match(svg, /data-line="colatoio"/);
+  assert.match(svg, /data-pitchbar/);
+  // due tiri: due tratti nella barra, tre tacche (attacco e due soste)
+  assert.equal((pitchBarSvg(part).match(/<rect/g) || []).length, 2);
+  assert.doesNotMatch(renderSketchSvg({ part, style: sketchStyleOf({}) }), /data-pitchbar/);
+  const legend = legendItems([part], style);
+  assert.ok(legend.some(i => i.key === 'colatoio' && i.label === 'Colatoio'));
+  assert.ok(legend.some(i => i.key === 'tiri'));
+  assert.ok(legend.some(i => i.key === 'chiodo' && /il numero dice quanti/.test(i.label)));
+});
+
+test('simbologia: lo schema dei contenuti conosce gli stessi simboli e le stesse linee', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const cfg = await readFile(new URL('../../src/content.config.ts', import.meta.url), 'utf8');
+  const list = name => JSON.parse(cfg.match(new RegExp(`const ${name} = (\\[[^\\]]*\\])`))[1].replace(/'/g, '"'));
+  assert.deepEqual(list('MARCHE'), Object.keys(MARK_TYPES));
+  assert.deepEqual(list('LINEE'), LINE_KIND_KEYS.filter(k => k !== 'via'));
 });

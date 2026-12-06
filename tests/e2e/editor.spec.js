@@ -426,6 +426,10 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   if ((before.route || []).length >= 2) await page.getByRole('dialog', { name: "C'è già la linea della via" }).getByRole('button', { name: 'Sostituisci quella di prima' }).click();
   await page.click('[aria-label="Tipo di linea"] button:has-text("Variante")');
   await drag([[120, 130], [135, 110], [118, 70]]);
+  // Forma della parete disegnata lungo il tratto, come nella simbologia delle guide
+  await page.click('[aria-label="Forme della parete"] button:has-text("Colatoio")');
+  await drag([[190, 40], [192, 80], [188, 120]]);
+  await expect(page.locator('[data-sketch-canvas] [data-line="colatoio"]')).toHaveCount(1);
   // Sosta: oltre l'ultimo tiro nasce un tiro nuovo nella relazione
   await tool('Sosta + tiro');
   for (let i = 0; i <= free; i++) await page.mouse.click(...P(60 + i * 12, 40 + i * 8));
@@ -437,8 +441,13 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.mouse.click(...P(200, 60));
   await page.locator('[data-calata-card] label:has-text("Corda doppia") input').fill('30 m');
   await tool('Simboli');
-  await page.click('[aria-label="Simbolo"] button[title="Clessidra"]');
+  await page.click('[aria-label="Simbolo"] button[title^="CL clessidra"]');
   await page.mouse.click(...P(90, 150));
+  // Chiodi normali contati: «P8»
+  await page.click(`[aria-label="Simbolo"] button[title="Chiodo normale d'alpinismo"]`);
+  await page.fill('[data-mark-count]', '8');
+  await page.mouse.click(...P(70, 180));
+  await expect(page.locator('[data-sketch-canvas] [data-mark="chiodo"] text')).toHaveText('8');
   await tool('Passo chiave');
   await page.fill('input[placeholder="es. V+"]', 'VI');
   await page.mouse.click(...P(150, 150));
@@ -456,6 +465,8 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.click('button:has-text("Continuo")');
   await page.click('button[role="switch"]:has-text("Colora ogni tiro")');
   await page.click('button[role="switch"]:has-text("Scrivi tiro")');
+  await page.click('[data-pitchbar-switch]');
+  await expect(page.locator('[data-sketch-canvas] [data-pitchbar]')).toHaveCount(1);
   // Testo più grande e pallini delle soste più piccoli
   await page.click('button[aria-label="Testo grande"]');
   await page.click('button[aria-label="Pallini piccolo"]');
@@ -470,21 +481,22 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   const [part] = y.sketchParts;
   expect(part.route.length).toBeGreaterThanOrEqual(3);
   expect(part.route[0][1]).toBeGreaterThan(part.route.at(-1)[1]);
-  expect(part.lines.map(l => l.kind)).toEqual([...kinds0, 'variante']);
+  expect(part.lines.map(l => l.kind)).toEqual([...kinds0, 'variante', 'colatoio']);
   expect(part.photo.zoom).toBeCloseTo(1.56, 2);
   expect(Math.abs(part.photo.ox) + Math.abs(part.photo.oy)).toBeGreaterThan(0);
   const calate = part.stations.filter(s => s.kind === 'calata');
   expect(calate).toHaveLength(calate0 + 1);
   expect(calate.at(-1)).toMatchObject({ rappel: '30 m' });
-  expect(part.marks || []).toHaveLength(marks0 + 1);
-  expect(part.marks.at(-1)).toMatchObject({ type: 'clessidra' });
+  expect(part.marks || []).toHaveLength(marks0 + 2);
+  expect(part.marks.at(-2)).toMatchObject({ type: 'clessidra' });
+  expect(part.marks.at(-1)).toMatchObject({ type: 'chiodo', n: 8 });
   expect(part.crux || []).toHaveLength(crux0 + 1);
   expect(part.crux.at(-1)).toMatchObject({ grade: 'VI' });
   expect(y.pitches.length).toBe(pitches0 + 1);
   expect(y.pitchesCount).toBe(pitches0 + 1);
   expect(y.pitches.at(-1)).toMatchObject({ num: `L${pitches0 + 1}`, grade: 'V+', length: '25 m' });
   expect(part.stations.some(s => s.kind === 'sosta' && s.pitchIndex === pitches0)).toBe(true);
-  expect(y.sketchStyle).toMatchObject({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, textSize: 4, dotSize: 2 });
+  expect(y.sketchStyle).toMatchObject({ width: 5, dashed: false, color: '#f97316', byGrade: true, labels: true, pitchBar: true, textSize: 4, dotSize: 2 });
   expect(state.messages().at(-1)).toMatch(/^Schizzo e tiri aggiornati/);
 });
 
