@@ -93,7 +93,7 @@ export default function App({ config }) {
       } catch { /* file non ancora pubblicato */ }
       let local = null;
       try { local = JSON.parse(ls.get(LOCAL_ACCESS_KEY) || 'null'); } catch { local = null; }
-      const blob = newerAccess(published, local);
+      const blob = newerAccess(published, local, `${config.owner}/${config.repo}`);
       updateAccess(blob);
       const saved = ss.get(SESSION_KEY);
       if (saved) return startSession(saved);
@@ -210,7 +210,7 @@ export default function App({ config }) {
         config={config}
         hasExisting={!!access}
         onCancel={access ? () => setPhase('login') : null}
-        onDone={(token, blob) => { ls.set(LOCAL_ACCESS_KEY, JSON.stringify(localAccessCopy(blob, accessRef.current))); updateAccess(blob); startSession(token); }}
+        onDone={(token, blob) => { const copy = localAccessCopy(blob, accessRef.current); ls.set(LOCAL_ACCESS_KEY, JSON.stringify(copy)); updateAccess(copy); startSession(token); }}
       />
     );
   }

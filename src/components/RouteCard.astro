@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { gradeBadgeClass, url, sectorTitle } from '../lib/data.js';
-import { ALERT_LEVELS, activeAlerts, isoDay } from '../lib/alerts.js';
+import { ALERT_LEVELS, activeAlerts, closedUntil as closedUntilOf, isoDay } from '../lib/alerts.js';
 import { exposureCardinals } from '../lib/grades.js';
 import { gradeInfo, cragLength } from '../lib/crag.js';
 import { cragClimbIds } from '../lib/climbs.js';
@@ -16,10 +16,12 @@ const search = [r.name, r.sectorLabel, grade.label, r.openers, r.summary].join('
 const active = activeAlerts(r.alerts);
 // Sulla scheda si vede per primo un avviso di via chiusa, anche se ce n'è uno più recente
 const alert = active.find(a => a.level === 'chiusa') || active[0];
+// Avviso di riserva: si vede quando la chiusura scade prima della prossima pubblicazione
+// (pagina salvata offline, o prima della build notturna)
+const fallback = alert?.level === 'chiusa' && alert.until ? active.find(a => a.level !== 'chiusa') : undefined;
 // Per il filtro «Nascondi le vie chiuse»: fino a quando è chiusa (senza fine: «sempre");
 // il filtro lo confronta con la data di oggi, così un divieto scaduto non nasconde più la via
-const closing = active.filter(a => a.level === 'chiusa');
-const closedUntil = !closing.length ? undefined : closing.some(a => !a.until) ? 'sempre' : closing.map(a => isoDay(a.until)).sort().at(-1);
+const closedUntil = closedUntilOf(active);
 // Falesia: le spunte sono sulle singole vie; qui si vede quante ne hai salite
 const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
 ---
@@ -54,8 +56,13 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
       <a href={url(`via/${route.id}/`)} class="after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:underline">{r.name}</a>
     </h2>
     {alert && (
-      <p data-alert-until={alert.until ? isoDay(alert.until) : undefined} class:list={['text-[11px] font-bold rounded-lg px-2 py-1 mb-2 line-clamp-1', ALERT_LEVELS[alert.level].badge]}>
+      <p data-alert-badge data-alert-until={alert.until ? isoDay(alert.until) : undefined} class:list={['text-[11px] font-bold rounded-lg px-2 py-1 mb-2 line-clamp-1', ALERT_LEVELS[alert.level].badge]}>
         {ALERT_LEVELS[alert.level].icon} {alert.text}
+      </p>
+    )}
+    {fallback && (
+      <p data-alert-fallback hidden data-alert-until={fallback.until ? isoDay(fallback.until) : undefined} class:list={['text-[11px] font-bold rounded-lg px-2 py-1 mb-2 line-clamp-1', ALERT_LEVELS[fallback.level].badge]}>
+        {ALERT_LEVELS[fallback.level].icon} {fallback.text}
       </p>
     )}
     <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-3">{r.summary}</p>

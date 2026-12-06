@@ -30,8 +30,11 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
       const token = await decryptSecret(access, current);
       const blob = await encryptSecret(token, pw, { repository: `${config.owner}/${config.repo}`, createdAt: new Date().toISOString() });
       await save({ changes: [{ path: PATHS.accesso, text: JSON.stringify(blob, null, 2) + '\n' }], message: 'Editor: cambiata la password' });
-      try { localStorage.setItem('martani_admin_access', JSON.stringify(localAccessCopy(blob, access))); } catch { /* non disponibile */ }
-      onAccessChange(blob);
+      // In memoria si tiene la stessa copia del dispositivo (con «replaces»): serve a un
+      // secondo cambio di password prima che il sito si aggiorni
+      const copy = localAccessCopy(blob, access);
+      try { localStorage.setItem('martani_admin_access', JSON.stringify(copy)); } catch { /* non disponibile */ }
+      onAccessChange(copy);
       setCurrent(''); setPw(''); setPw2('');
       setDone(true);
     } catch (err) {

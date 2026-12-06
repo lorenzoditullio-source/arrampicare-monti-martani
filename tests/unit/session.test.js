@@ -27,10 +27,22 @@ test('accesso: un orologio sbagliato non conta, vale il file cambiato da un altr
   const local = localAccessCopy({ ...nuovo, createdAt: '2027-01-01T00:00:00Z' }, old);
   const altro = { data: 'cifrato-altro-dispositivo', repository: 'a/b', createdAt: '2026-12-07T10:00:00Z' };
   assert.equal(newerAccess(altro, local), altro);
-  // copia senza «replaces» (prima configurazione): appena c'è il file pubblicato vale quello
-  assert.equal(newerAccess(old, localAccessCopy(nuovo, null)), old);
+  // copia senza «replaces» (configurata quando il file pubblicato non si leggeva, o salvata
+  // da una versione precedente): conta la data di creazione
+  const senza = localAccessCopy(nuovo, null);
+  assert.equal(senza.replaces, undefined);
+  assert.equal(newerAccess(old, senza), senza);
+  assert.equal(newerAccess(altro, senza), altro);
+  assert.equal(newerAccess({ ...nuovo }, senza).data, 'cifrato-nuovo');
   // copia di un'altra guida: non si usa
   assert.equal(newerAccess(old, { ...localAccessCopy(nuovo, old), repository: 'x/y' }), old);
+});
+
+test('accesso: la copia di un\'altra guida sullo stesso indirizzo non si usa mai', () => {
+  const altraGuida = { ...nuovo, repository: 'x/y' };
+  assert.equal(newerAccess(null, altraGuida, 'a/b'), null);
+  assert.equal(newerAccess(old, altraGuida, 'a/b'), old);
+  assert.equal(newerAccess(null, nuovo, 'a/b'), nuovo);
 });
 
 test('salvataggio riuscito senza elenco aggiornato: gli SHA scritti sostituiscono quelli vecchi', () => {

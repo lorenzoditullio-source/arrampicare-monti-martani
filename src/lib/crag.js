@@ -119,19 +119,27 @@ export function cragLength(cragRoutes = [], written = '') {
 
 /** Classi del bollino del grado: verde fino al 6a+, giallo 6b–6c+, rosso dal 7a e progetti */
 export function gradeBadgeClass(grade) {
+  const ROSE = 'bg-rose-50 text-rose-700 border-rose-200';
+  const AMBER = 'bg-amber-50 text-amber-800 border-amber-200';
+  const EMERALD = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  const STONE = 'bg-stone-50 text-stone-700 border-stone-200';
+  const g = (grade || '').toLowerCase();
+  if (isProject(grade)) return ROSE;
+  // Grado complessivo alpinistico (TD+, D, PD…): conta anche accanto al grado dei tiri
+  // («VI+ (TD+)» è una via difficile). Accanto a un numero si leggono solo le sigle in
+  // maiuscolo, per non confondere «ed» (congiunzione) con ED.
+  const alpine = re => re.test(grade || '');
+  const alpineRank = alpine(/\b(TD|ED)(?![a-z])/) ? 2 : alpine(/\b(AD|D)(?![a-z])/) ? 1 : alpine(/\b(PD|F)(?![a-z])/) ? 0 : -1;
   // Grado letto con la stessa scala di grafici e schizzi (francese o UIAA: VII ≈ 6b, IX- ≈ 7b+)
   const span = gradeSpan(grade);
   if (span) {
-    if (span[1] >= FRENCH_GRADES.indexOf('7a')) return 'bg-rose-50 text-rose-700 border-rose-200';
-    if (span[1] >= FRENCH_GRADES.indexOf('6b')) return 'bg-amber-50 text-amber-800 border-amber-200';
-    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    const rank = span[1] >= FRENCH_GRADES.indexOf('7a') ? 2 : span[1] >= FRENCH_GRADES.indexOf('6b') ? 1 : 0;
+    return [EMERALD, AMBER, ROSE][Math.max(rank, alpineRank)];
   }
-  // Progetti, gradi alpinistici complessivi e gradi non leggibili (N.D.)
-  const g = (grade || '').toLowerCase();
-  if (isProject(grade)) return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (/^\s*n\.?\s*d\.?\s*$/.test(g)) return 'bg-stone-50 text-stone-700 border-stone-200';
-  if (/\b(td|ed)/.test(g)) return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (/\b(d|ad)\b/.test(g)) return 'bg-amber-50 text-amber-800 border-amber-200';
-  if (/\b(f|pd)\b/.test(g)) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  return 'bg-stone-50 text-stone-700 border-stone-200';
+  // Gradi alpinistici scritti da soli (anche in minuscolo) e gradi non leggibili (N.D.)
+  if (/^\s*n\.?\s*d\.?\s*$/.test(g)) return STONE;
+  if (/\b(td|ed)/.test(g)) return ROSE;
+  if (/\b(d|ad)\b/.test(g)) return AMBER;
+  if (/\b(f|pd)\b/.test(g)) return EMERALD;
+  return STONE;
 }

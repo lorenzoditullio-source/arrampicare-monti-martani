@@ -21,3 +21,14 @@ export const isoDay = d => new Date(d).toISOString().slice(0, 10);
 /** Giorno di oggi (AAAA-MM-GG) secondo l'orologio del dispositivo, non quello di Greenwich:
  *  in Italia fra mezzanotte e l'una (le due d'estate) le due date sono diverse. */
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Fino a quando una via è chiusa, dagli avvisi validi: 'sempre' se un divieto non ha fine,
+ *  altrimenti l'ultimo giorno (AAAA-MM-GG); undefined se non è chiusa */
+export function closedUntil(active = []) {
+  const closing = active.filter(a => a.level === 'chiusa');
+  if (!closing.length) return undefined;
+  return closing.some(a => !a.until) ? 'sempre' : closing.map(a => isoDay(a.until)).sort().at(-1);
+}
+
+/** Via chiusa nel giorno «today» (AAAA-MM-GG): divieto senza fine, o che finisce quel giorno o dopo */
+export const closedOn = (until, today = localDay()) => !!until && (until === 'sempre' || until >= today);

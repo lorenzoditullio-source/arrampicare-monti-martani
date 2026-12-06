@@ -5,9 +5,10 @@ import 'leaflet/dist/leaflet.css';
 import { LAYERS } from './tiles.js';
 import { haversine, formatDistance } from '../lib/approach.js';
 
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const parkingIcon = code => L.divIcon({
   className: '',
-  html: `<div style="background:#1d4ed8;color:#fff;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)">${String(code).replace(/[<>&]/g, '')}</div>`,
+  html: `<div style="background:#1d4ed8;color:#fff;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)">${esc(code)}</div>`,
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
