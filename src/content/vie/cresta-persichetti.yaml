@@ -7,7 +7,8 @@ sectorLabel: Penna della Rocca — La Rocca
 name: Cresta di Rocca Persichetti
 openers: Itinerario classico di cresta ovest
 gradeMax: II
-gradeObbl: F+
+gradeObbl: ''
+overallGrade: F+
 difficultyLevel: facile
 length: ca. 200 m
 pitchesCount: 1

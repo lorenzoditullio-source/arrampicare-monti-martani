@@ -18,6 +18,29 @@ import { GradeChart, GradeRange } from './GradeChart.jsx';
 import { parseYamlFile } from '../lib/content.js';
 import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
 import { RoutePreviewDialog } from './Preview.jsx';
+import { OVERALL_GRADES, OVERALL_NAMES, overallClass, COMMITMENT, BOLT_SCALES, BEAUTY_MAX, beautyValue } from '../../lib/route-info.js';
+
+/** Bellezza da 1 a 5 stelle: toccando di nuovo l'ultima stella accesa si toglie il voto */
+function StarPicker({ value, onChange }) {
+  const v = beautyValue(value);
+  return (
+    <div class="flex flex-col gap-1.5">
+      <span class="text-[13px] font-bold text-stone-700">Bellezza</span>
+      <div role="radiogroup" aria-label="Bellezza" class="flex items-center gap-1 py-1">
+        {Array.from({ length: BEAUTY_MAX }, (_, i) => i + 1).map(n => (
+          <button type="button" role="radio" aria-checked={v === n ? 'true' : 'false'} aria-label={`${n} ${n === 1 ? 'stella' : 'stelle'}`}
+            class={`text-2xl leading-none w-9 h-9 rounded-lg hover:bg-stone-100 ${n <= v ? 'text-amber-500' : 'text-stone-300'}`}
+            onClick={() => onChange(v === n ? undefined : n)}>{n <= v ? '★' : '☆'}</button>
+        ))}
+      </div>
+      <span class="text-xs text-stone-500">{v ? 'Tocca di nuovo l\'ultima stella per togliere il voto' : 'Nessun voto: non compare nella scheda'}</span>
+    </div>
+  );
+}
+
+const overallOptions = [{ value: '', label: '— non indicata —' }, ...OVERALL_GRADES.map(g => ({ value: g, label: `${g} · ${OVERALL_NAMES[overallClass(g)]}` }))];
+const commitmentOptions = [{ value: '', label: '— non indicato —' }, ...COMMITMENT.map(g => ({ value: g, label: g }))];
+const boltOptions = [{ value: '', label: '— non indicata —' }, ...BOLT_SCALES.map(g => ({ value: g, label: `${g} · ${g.startsWith('S') ? 'via sportiva' : 'via con protezioni da integrare'}` }))];
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
 
@@ -256,6 +279,31 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
               <Field label="Tipo di chiodatura" class="col-span-2"><TextInput value={draft.protectionType} onInput={v => set({ protectionType: v })} /></Field>
               <Field label="Materiale" class="col-span-2"><TextInput value={draft.gear} onInput={v => set({ gear: v })} /></Field>
               {!multi && <Field label="Numero di tiri"><NumberInput value={draft.pitchesCount} onChange={v => set({ pitchesCount: v })} /></Field>}
+            </div>
+            <h3 class="mt-6 mb-1 text-sm font-bold text-stone-800">Altre informazioni</h3>
+            <p class="mb-3 text-xs text-stone-500">Facoltative: i campi lasciati vuoti non compaiono nella scheda.</p>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {multi && (
+                <>
+                  <Field label="Difficoltà complessiva"><Select value={draft.overallGrade || ''} onChange={v => set({ overallGrade: v || undefined })} options={overallOptions} /></Field>
+                  <Field label="Impegno"><Select value={draft.commitment || ''} onChange={v => set({ commitment: v || undefined })} options={commitmentOptions} /></Field>
+                  <Field label="Scala della chiodatura" hint="S = sportiva, R = da integrare"><Select value={draft.boltScale || ''} onChange={v => set({ boltScale: v || undefined })} options={boltOptions} /></Field>
+                </>
+              )}
+              <StarPicker value={draft.beauty} onChange={v => set({ beauty: v })} />
+              {multi && (
+                <>
+                  <Field label="Dislivello della via"><TextInput value={draft.wallHeight || ''} onInput={v => set({ wallHeight: v })} placeholder="es. 180 m" /></Field>
+                  <Field label="Quota attacco"><TextInput value={draft.altitude || ''} onInput={v => set({ altitude: v })} placeholder="es. 850 m" /></Field>
+                  <Field label="Periodo consigliato"><TextInput value={draft.season || ''} onInput={v => set({ season: v })} /></Field>
+                  <Field label="Anno di apertura"><NumberInput value={draft.firstAscentYear} onChange={v => set({ firstAscentYear: v })} /></Field>
+                  <Field label="Corda"><TextInput value={draft.rope || ''} onInput={v => set({ rope: v })} placeholder="es. 2 × 60 m" /></Field>
+                  <Field label="Soste"><TextInput value={draft.belays || ''} onInput={v => set({ belays: v })} /></Field>
+                </>
+              )}
+              <Field label="Roccia"><TextInput value={draft.rock || ''} onInput={v => set({ rock: v })} /></Field>
+              <Field label="Informazioni verificate il"><input type="date" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] text-stone-900 min-h-[44px] focus:outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-200" value={draft.checkedOn ? String(draft.checkedOn).slice(0, 10) : ''} onInput={e => set({ checkedOn: e.currentTarget.value || undefined })} /></Field>
+              {multi && <Field label="Via di fuga / ritirata" class="col-span-2 lg:col-span-4"><TextInput value={draft.retreat || ''} onInput={v => set({ retreat: v })} /></Field>}
             </div>
           </Section>
 

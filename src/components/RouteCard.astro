@@ -1,4 +1,5 @@
 ---
+import { beautyValue, OVERALL_NAMES, overallClass } from '../lib/route-info.js';
 import type { CollectionEntry } from 'astro:content';
 import { gradeBadgeClass, url, sectorTitle } from '../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, closedUntil as closedUntilOf, isoDay } from '../lib/alerts.js';
@@ -24,6 +25,10 @@ const fallback = alert?.level === 'chiusa' && alert.until ? active.find(a => a.l
 const closedUntil = closedUntilOf(active);
 // Falesia: le spunte sono sulle singole vie; qui si vede quante ne hai salite
 const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
+// Vie lunghe: accanto al grado massimo la difficoltà complessiva (es. «VI+ · TD+»)
+const overall = r.type === 'multipitch' ? r.overallGrade : undefined;
+const badgeLabel = overall ? `${grade.label} · ${overall}` : grade.label;
+const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiva ${overall} (${OVERALL_NAMES[overallClass(overall)]})` : '';
 ---
 <article
   data-route-card
@@ -38,6 +43,8 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
   data-exposure={exposureCardinals(r.exposure).join(' ')}
   data-alert={alert ? alert.level : undefined}
   data-closed-until={closedUntil}
+  data-overall={r.type === 'multipitch' && r.overallGrade ? r.overallGrade : undefined}
+  data-beauty={beautyValue(r.beauty) || undefined}
   data-climb-ids={isCrag ? climbIds.join(' ') : undefined}
   class="relative bg-white hover:border-orange-400 rounded-2xl p-4 border border-stone-200 shadow-2xs transition flex flex-col justify-between"
 >
@@ -49,7 +56,7 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
             <span class:list={['w-1.5 h-1.5 rounded-full band-dot', `band-${grade.stats.easiest.band.key}`]} aria-hidden="true"></span>{grade.stats.easiest.grade}
             {grade.min !== grade.max && <>–<span class:list={['w-1.5 h-1.5 rounded-full band-dot', `band-${grade.stats.hardest.band.key}`]} aria-hidden="true"></span>{grade.stats.hardest.grade}</>}
           </span>
-        : <span class:list={['shrink-0 font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(grade.label)]}>{grade.label}</span>}
+        : <span class:list={['shrink-0 font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(badgeLabel)]} title={overallTitle || undefined}>{badgeLabel}</span>}
     </div>
     <h2 class="text-sm sm:text-base font-extrabold text-stone-900 leading-snug mb-1">
       <!-- Il link copre tutta la scheda (after:absolute) -->

@@ -148,6 +148,32 @@ test('avviso sulle condizioni salvato nella scheda', async () => {
   expect(y.alerts.at(-1).date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
+test('altre informazioni: difficoltà complessiva, bellezza, corda e data di verifica (solo se compilate)', async () => {
+  const r = routeWithPitches;
+  const path = `src/content/vie/${r.id}.yaml`;
+  const box = page.locator('section:has(h2:has-text("Difficoltà e dati tecnici"))');
+  await box.locator('label:has-text("Difficoltà complessiva") select').selectOption('AD+');
+  await box.locator('label:has-text("Scala della chiodatura") select').selectOption('R3');
+  await box.getByRole('radio', { name: '4 stelle' }).click();
+  await box.locator('label:has-text("Corda") input').fill('2 × 60 m');
+  await box.locator('label:has-text("Anno di apertura") input').fill('1981');
+  await box.locator('label:has-text("Informazioni verificate il") input').fill('2026-05-01');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  let y = yamlOf(path);
+  expect(y).toMatchObject({ overallGrade: 'AD+', boltScale: 'R3', beauty: 4, rope: '2 × 60 m', firstAscentYear: 1981, checkedOn: '2026-05-01' });
+  expect(y.commitment).toBeUndefined();
+  expect(y.retreat).toBeUndefined();
+  // Toccando di nuovo la quarta stella il voto si toglie; la scala vuota non si scrive
+  await box.getByRole('radio', { name: '4 stelle' }).click();
+  await expect(box.getByText('Nessun voto: non compare nella scheda')).toBeVisible();
+  await box.locator('label:has-text("Scala della chiodatura") select').selectOption('');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  y = yamlOf(path);
+  expect(y.beauty).toBeUndefined();
+  expect(y.boltScale).toBeUndefined();
+  expect(y.overallGrade).toBe('AD+');
+});
+
 test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura', async () => {
   const r = routeWithPitches;
   await page.locator('label:has-text("Materiale") input').fill('Bozza: 12 rinvii e cordini');

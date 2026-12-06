@@ -9,6 +9,7 @@ import { defineCollection, reference, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { ACCENT_NAMES } from './lib/theme.js';
 import { PHOTO_SHIFT_MAX } from './lib/sketch.js';
+import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES } from './lib/route-info.js';
 
 const testo = z.string().trim().min(1);
 
@@ -192,6 +193,12 @@ const vie = defineCollection({
       approachTrack: z.array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])).default([]),
       approachTime: z.string().default(''),
       approachGain: z.string().default(''),
+      // Dati in più (tutti facoltativi: vuoti, nella scheda non si vedono)
+      season: z.string().default(''), // periodo consigliato
+      altitude: z.string().default(''), // quota (dell'attacco, per le vie lunghe)
+      beauty: z.number().int().min(1).max(5).optional(), // bellezza, da 1 a 5 stelle
+      rock: z.string().default(''), // tipo e qualità della roccia
+      checkedOn: z.coerce.date().optional(), // informazioni verificate il
     };
     return z.discriminatedUnion('type', [
       z.object({
@@ -199,6 +206,14 @@ const vie = defineCollection({
         ...comuni,
         gradeMax: testo,
         gradeObbl: z.string().default(''),
+        overallGrade: z.enum(OVERALL_GRADES as [string, ...string[]]).optional(), // F, PD, AD, D, TD, ED
+        commitment: z.enum(COMMITMENT as [string, ...string[]]).optional(), // impegno complessivo I–VII
+        boltScale: z.enum(BOLT_SCALES as [string, ...string[]]).optional(), // S1–S6, R1–R5
+        wallHeight: z.string().default(''), // dislivello della parete
+        firstAscentYear: z.number().int().min(1800).max(2100).optional(),
+        rope: z.string().default(''), // corda consigliata
+        belays: z.string().default(''), // come sono attrezzate le soste
+        retreat: z.string().default(''), // ritirata a metà via
         climbTime: z.string().default(''),
         descentTime: z.string().default(''),
         // Sentiero di discesa disegnato sulla mappa ([lat, lng] dall'uscita della via in giù)
@@ -219,8 +234,6 @@ const vie = defineCollection({
         // Il grado minimo e massimo si calcolano dall'elenco vie (cragRoutes).
         // gradeMax serve solo se l'elenco è vuoto (es. "N.D." per una falesia dismessa).
         gradeMax: z.string().default(''),
-        season: z.string().default(''),
-        altitude: z.string().default(''),
         cragRoutes: z.array(viaFalesia).default([]),
       }),
     ]);

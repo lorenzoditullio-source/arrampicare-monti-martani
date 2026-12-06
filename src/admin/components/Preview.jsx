@@ -1,6 +1,7 @@
 // Anteprima di schede e capitoli prima della pubblicazione.
 // Riproduce l'impaginazione delle pagine del sito (src/pages/via/[id].astro,
 // src/pages/introduzione.astro) con gli stessi stili.
+import { beautyValue, starsText } from '../../lib/route-info.js';
 import { useEffect, useState } from 'preact/hooks';
 import { marked } from 'marked';
 import { Button, Icon, icons, Segmented } from './ui.jsx';
@@ -66,6 +67,8 @@ export function RoutePreviewDialog({ gh, data: r, onClose }) {
                 {crag
                   ? !cragStats(r.cragRoutes) && <Badge grade="">{r.gradeMax || 'N.D.'}</Badge>
                   : <Badge grade={r.gradeMax}>Max {r.gradeMax}{r.gradeObbl && ` (${r.gradeObbl} obbl.)`}</Badge>}
+                {!crag && r.overallGrade && <Badge grade={r.overallGrade}>{r.overallGrade}</Badge>}
+                {beautyValue(r.beauty) > 0 && <span class="text-amber-500 text-sm" aria-label={`Bellezza ${beautyValue(r.beauty)} su 5`}>{starsText(r.beauty)}</span>}
               </div>
               <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight mb-1">{r.name}</h1>
               {crag && cragStats(r.cragRoutes) && <div class="my-2"><GradeRange stats={cragStats(r.cragRoutes)} /></div>}

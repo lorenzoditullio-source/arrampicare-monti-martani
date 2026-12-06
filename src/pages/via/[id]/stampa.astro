@@ -1,6 +1,7 @@
 ---
 // Scheda da stampare (A4) di una via o di una falesia: si stampa o si salva in PDF dal
 // menu di stampa del browser. Stessi dati e stesso schizzo della scheda online.
+import { beautyValue, starsText, checkedText } from '../../../lib/route-info.js';
 import type { GetStaticPaths } from 'astro';
 import '../../../styles/global.css';
 import QRCode from 'qrcode';
@@ -47,9 +48,21 @@ const photo = r.photo && (isCrag || rs.sketch.length === 0)
   : null;
 const lengthText = isCrag ? cragLength(r.cragRoutes, r.length) : r.length;
 const facts = (isCrag
-  ? [grade.label, lengthText, r.exposure, r.season]
-  : [`Max ${r.gradeMax}${r.gradeObbl ? ` (${r.gradeObbl} obbl.)` : ''}`, `${r.pitches.length} ${r.pitches.length === 1 ? 'tiro' : 'tiri'}`, r.length, r.exposure, r.climbTime && `salita ${r.climbTime}`]
+  ? [grade.label, lengthText, r.exposure, r.season, beautyValue(r.beauty) && starsText(r.beauty)]
+  : [`Max ${r.gradeMax}${r.gradeObbl ? ` (${r.gradeObbl} obbl.)` : ''}`, r.overallGrade && `complessiva ${r.overallGrade}`, r.commitment && `impegno ${r.commitment}`,
+     `${r.pitches.length} ${r.pitches.length === 1 ? 'tiro' : 'tiri'}`, r.length, r.wallHeight && `dislivello ${r.wallHeight}`, r.exposure,
+     r.climbTime && `salita ${r.climbTime}`, beautyValue(r.beauty) && starsText(r.beauty)]
 ).filter(Boolean);
+// Materiale e chiodatura: solo le voci compilate
+const gearLine = [
+  [r.type === 'multipitch' && r.boltScale, r.protectionType].filter(Boolean).join(' '),
+  r.gear,
+  r.type === 'multipitch' && r.rope && `corda ${r.rope}`,
+  r.type === 'multipitch' && r.belays && `soste: ${r.belays}`,
+  r.rock && `roccia: ${r.rock}`,
+].filter(Boolean).join(' — ');
+const retreat = r.type === 'multipitch' ? r.retreat : '';
+const checkedOn = checkedText(r.checkedOn);
 const coord = (p: [number, number] | null) => (p ? `${p[0].toFixed(5)}, ${p[1].toFixed(5)}` : '');
 const approachLine = [
   approach.distance !== null && `${formatDistance(approach.distance)} di sentiero`,
@@ -159,10 +172,12 @@ const mapCaption = [
           )}
           {approach.descent.length > 1 && <p class="ps-small">Sentiero di discesa: {formatDistance(approach.descentDistance)} (in blu tratteggiato sulla mappa).</p>}
         </section>
-        {(r.protectionType || r.gear) && (
+        {(gearLine || retreat || checkedOn) && (
           <section aria-labelledby="ps-materiale" class="avoid-break">
             <h2 id="ps-materiale" class="ps-h2">Materiale e chiodatura</h2>
-            <p class="ps-text">{[r.protectionType, r.gear].filter(Boolean).join(' — ')}</p>
+            {gearLine && <p class="ps-text">{gearLine}</p>}
+            {retreat && <p class="ps-text"><strong>Via di fuga:</strong> {retreat}</p>}
+            {checkedOn && <p class="ps-small">Informazioni verificate il {checkedOn}</p>}
           </section>
         )}
       </div>

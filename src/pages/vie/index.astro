@@ -4,6 +4,7 @@ import RouteCard from '../../components/RouteCard.astro';
 import { getRoutes, getSectors } from '../../lib/data.js';
 import { FRENCH_GRADES } from '../../lib/grades.js';
 import { gradeInfo } from '../../lib/crag.js';
+import { OVERALL_CLASSES, OVERALL_NAMES, BEAUTY_MAX } from '../../lib/route-info.js';
 
 const routes = await getRoutes();
 const sectors = await getSectors();
@@ -94,6 +95,23 @@ const filters = [
             Nascondi le vie chiuse o con divieti
           </label>
         </fieldset>
+        <fieldset class="flex flex-col gap-1.5 sm:col-span-2">
+          <legend class="text-[13px] font-bold text-stone-700 mb-1">Difficoltà complessiva</legend>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Difficoltà complessiva">
+            {OVERALL_CLASSES.map(k => (
+              <button type="button" data-overall-filter={k} aria-pressed="false" title={OVERALL_NAMES[k]} class="px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold border bg-white text-stone-600 border-stone-200">{k}</button>
+            ))}
+          </div>
+          <span class="text-[11px] text-stone-500">Scala alpinistica delle vie lunghe: F facile, PD poco difficile, AD abbastanza difficile, D difficile, TD molto difficile, ED estremamente difficile.</span>
+        </fieldset>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[13px] font-bold text-stone-700">Bellezza</span>
+          <select id="beauty-min" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] min-h-[44px]">
+            <option value="">Tutte</option>
+            {Array.from({ length: BEAUTY_MAX }, (_, i) => i + 1).map(n => <option value={n}>{'★'.repeat(n)}{n < BEAUTY_MAX ? ' o più' : ''}</option>)}
+          </select>
+          <span class="text-[11px] text-stone-500">Mostra solo le schede con almeno queste stelle.</span>
+        </label>
         <div class="sm:col-span-3">
           <button type="button" id="advanced-reset" class="text-xs font-bold text-orange-700 underline">Azzera i filtri avanzati</button>
         </div>

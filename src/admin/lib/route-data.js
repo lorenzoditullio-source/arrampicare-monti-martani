@@ -2,6 +2,7 @@
 // nell'ordine abituale. In un modulo a parte così i test lo usano senza l'interfaccia.
 import { cragLength, cragStats } from '../../lib/crag.js';
 import { routeSketchParts, serializeStyle } from './sketch-data.js';
+import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES, beautyValue } from '../../lib/route-info.js';
 
 /** Oggetto da salvare nel file YAML, con i campi nell'ordine abituale. */
 export function buildRouteData(d) {
@@ -26,6 +27,25 @@ export function buildRouteData(d) {
   if (multi) { out.climbTime = d.climbTime || ''; out.descentTime = d.descentTime || ''; }
   else { out.season = d.season || ''; out.altitude = d.altitude || ''; }
   out.gear = d.gear || '';
+  // Dati in più: scritti solo se compilati
+  const text = v => (typeof v === 'string' ? v.trim() : '');
+  if (multi) {
+    if (OVERALL_GRADES.includes(d.overallGrade)) out.overallGrade = d.overallGrade;
+    if (COMMITMENT.includes(d.commitment)) out.commitment = d.commitment;
+    if (BOLT_SCALES.includes(d.boltScale)) out.boltScale = d.boltScale;
+    if (text(d.wallHeight)) out.wallHeight = text(d.wallHeight);
+    if (text(d.altitude)) out.altitude = text(d.altitude);
+    if (text(d.season)) out.season = text(d.season);
+    const year = Number(d.firstAscentYear);
+    if (Number.isInteger(year) && year >= 1800 && year <= 2100) out.firstAscentYear = year;
+    for (const k of ['rope', 'belays', 'retreat']) if (text(d[k])) out[k] = text(d[k]);
+  }
+  if (beautyValue(d.beauty)) out.beauty = beautyValue(d.beauty);
+  if (text(d.rock)) out.rock = text(d.rock);
+  if (d.checkedOn) {
+    const day = new Date(d.checkedOn);
+    if (!Number.isNaN(day.getTime())) out.checkedOn = day.toISOString().slice(0, 10);
+  }
   if (Object.keys(gps).length) out.gps = gps;
   if (d.parking) out.parking = d.parking;
   if (d.photo && d.photo.src) out.photo = { src: d.photo.src, caption: d.photo.caption || '' };
