@@ -7,6 +7,7 @@ import { PhotoField, PhotoThumb } from './PhotoPicker.jsx';
 import { GpsPickerDialog } from './GpsPicker.jsx';
 import { gradeColors } from './RoutesList.jsx';
 import { validateRoute } from '../lib/validate.js';
+import { localDay } from '../../lib/alerts.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { sketchParts, sketchStyleOf, sketchPhotoStyle, wallShown } from '../../lib/sketch.js';
@@ -96,7 +97,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, draft));
   useAutosave(draftKey, draft, !savedDraft && JSON.stringify(draft) !== initial.current);
   const sectorIds = store.settori.map(s => s.id);
-  const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds), [draft]);
+  const parkingIds = store.punti.filter(p => p.data.kind === 'parcheggio').map(p => p.id);
+  const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds, parkingIds), [draft]);
 
   if (!entry && !creating) {
     return <div><p class="mb-4">Questa scheda non esiste.</p><LinkButton href="#/vie">Torna all'elenco</LinkButton></div>;
@@ -107,7 +109,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
 
   async function doSave() {
     const data = buildRouteData(draft);
-    const problems = validateRoute(data, sectorIds);
+    const problems = validateRoute(data, sectorIds, parkingIds);
     setErrors(problems);
     if (problems.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const id = entry ? entry.id : slugify(data.name, store.vie.map(r => r.id));
@@ -346,7 +348,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
               itemLabel={i => `avviso ${i + 1}`}
               addLabel="Aggiungi avviso"
               empty="Nessun avviso."
-              newItem={() => ({ date: new Date().toISOString().slice(0, 10), level: 'attenzione', text: '' })}
+              newItem={() => ({ date: localDay(), level: 'attenzione', text: '' })}
               renderItem={(a, upd) => (
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
                   <Field label="Data" required><input type="date" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 min-h-[44px] text-[15px]" value={a.date || ''} onInput={e => upd({ ...a, date: e.currentTarget.value })} /></Field>

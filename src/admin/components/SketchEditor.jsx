@@ -926,7 +926,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       ...entry.data, pitches, length: sk.length, sketchParts: sk.parts, sketchStyle: style,
       route: undefined, svgPath: undefined, sketchPhoto: undefined,
     });
-    const problems = validateRoute(data, store.settori.map(s => s.id));
+    const problems = validateRoute(data, store.settori.map(s => s.id), store.punti.filter(p => p.data.kind === 'parcheggio').map(p => p.id));
     setErrors(problems);
     if (problems.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const names = routePhotoNames(data);

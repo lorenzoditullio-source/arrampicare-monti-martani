@@ -113,6 +113,8 @@ export async function loadAll(gh, onProgress = () => {}) {
   return store;
 }
 
+const RESERVED_IDS = ['nuova', 'nuovo'];
+
 /** Identificativo valido per un nuovo file (minuscole, trattini, unico). */
 export function slugify(text, taken = []) {
   const base = (text || 'nuovo')
@@ -122,7 +124,8 @@ export function slugify(text, taken = []) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'nuovo';
-  const set = new Set(taken);
+  // «nuova» e «nuovo» nell'indirizzo dell'editor vogliono dire «crea»: mai come identificativo
+  const set = new Set([...taken, ...RESERVED_IDS]);
   if (!set.has(base)) return base;
   let n = 2;
   while (set.has(`${base}-${n}`)) n++;
@@ -147,8 +150,10 @@ export function photoUsage(store) {
     ...(store.guida ? [['Copertina della guida', JSON.stringify(store.guida.data)]] : []),
   ];
   for (const name of store.photos) {
+    // Il nome intero del file, non un pezzo di un altro nome (via.jpg non è in lavia.jpg)
+    const re = new RegExp(`(^|[/"'(\\s])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|["')\\s?#])`);
     for (const [where, text] of items) {
-      if (text.includes(name)) {
+      if (re.test(text)) {
         if (!usage.has(name)) usage.set(name, []);
         usage.get(name).push(where);
       }

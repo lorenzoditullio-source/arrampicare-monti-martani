@@ -1,5 +1,5 @@
 // Componenti di base dell'editor (stile coerente con la guida)
-import { useId } from 'preact/hooks';
+import { useId, useRef, useState } from 'preact/hooks';
 
 const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] text-stone-900 min-h-[44px] focus:outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-200 disabled:bg-stone-100';
 
@@ -27,24 +27,38 @@ export function TextInput({ value, onInput, mono, ...rest }) {
   );
 }
 
-/** Numero decimale: accetta virgola o punto; restituisce number o undefined. */
+/** Numero decimale: accetta virgola o punto; restituisce number o undefined.
+ *  Mentre si scrive il campo tiene il testo così com'è («42.», «42.60»): si sostituisce
+ *  solo quando il valore arriva cambiato da fuori (es. un punto scelto sulla mappa). */
 export function NumberInput({ value, onChange, step = 'any', ...rest }) {
+  const [text, setText] = useState(value ?? '');
+  const sent = useRef(value); // ultimo valore mandato con onChange
+  const shown = value !== sent.current && parseNumberText(text) !== value ? (value ?? '') : text;
   return (
     <input
       type="text"
       inputMode="decimal"
       class={`${inputCls} font-mono`}
-      value={value ?? ''}
+      value={shown}
       onInput={e => {
-        const raw = e.currentTarget.value.replace(',', '.').trim();
-        if (raw === '') return onChange(undefined);
-        const n = Number(raw);
-        onChange(isNaN(n) ? raw : n);
+        const t = e.currentTarget.value;
+        setText(t);
+        const v = parseNumberText(t);
+        sent.current = v;
+        onChange(v);
       }}
       data-step={step}
       {...rest}
     />
   );
+}
+
+/** Testo di un campo numerico → number, undefined se vuoto, il testo se non è un numero. */
+export function parseNumberText(t) {
+  const raw = String(t ?? '').replace(',', '.').trim();
+  if (raw === '') return undefined;
+  const n = Number(raw);
+  return isNaN(n) ? raw : n;
 }
 
 export function TextArea({ value, onInput, rows = 3, ...rest }) {

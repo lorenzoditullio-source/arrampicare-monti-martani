@@ -63,3 +63,27 @@ test('codice GoatCounter: si ricava da codice, indirizzo o codice da inserire ne
   assert.deepEqual(validateGuide({ ...guide, goatcounter: 'monti-martani' }), []);
   assert.match(validateGuide({ ...guide, goatcounter: 'https://monti' })[0], /Codice GoatCounter non valido/);
 });
+
+test('guida: zoom della mappa intero ed email come li vuole la pubblicazione', () => {
+  const { data } = parseYamlFile(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));
+  assert.deepEqual(validateGuide(data), []);
+  assert.ok(validateGuide({ ...data, mapCenter: { ...data.mapCenter, zoom: 13.5 } }).some(e => e.includes('intero')));
+  for (const bad of ['info@site.c', 'a..b@x.it', '.a@x.it', 'a@x']) {
+    assert.ok(validateGuide({ ...data, contactEmail: bad }).some(e => e.includes('Email')), bad);
+  }
+  for (const good of ['info@monti.it', 'nome.cognome+guida@posta.example.org']) {
+    assert.deepEqual(validateGuide({ ...data, contactEmail: good }), [], good);
+  }
+});
+
+test('via: un parcheggio che non esiste più si segnala prima di salvare', () => {
+  const f = readdirSync(vie).find(n => n.endsWith('.yaml'));
+  const { data } = parseYamlFile(readFileSync(new URL(f, vie), 'utf8'));
+  assert.ok(validateRoute({ ...data, parking: 'non-esiste' }, sectors, ['p1']).some(e => e.includes('parcheggio')));
+});
+
+test('data di oggi secondo l\'orologio locale (avvisi creati dopo mezzanotte)', async () => {
+  const { localDay } = await import('../../src/lib/alerts.js');
+  assert.equal(localDay(new Date(2026, 11, 7, 0, 30)), '2026-12-07');
+  assert.equal(localDay(new Date(2026, 0, 3, 23, 59)), '2026-01-03');
+});

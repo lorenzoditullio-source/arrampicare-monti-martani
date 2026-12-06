@@ -6,6 +6,7 @@
 // =====================================================================
 
 import { initVisitCounts } from './visit-count.js';
+import { localDay } from '../lib/alerts.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -442,7 +443,7 @@ function init() {
   initTheme();
 
   // Avvisi scaduti dopo l'ultima pubblicazione: nascosti senza aspettare una nuova build
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   document.querySelectorAll('[data-alert-until]').forEach(el => {
     if (el.dataset.alertUntil < today) el.hidden = true;
   });

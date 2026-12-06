@@ -100,8 +100,16 @@ export function MapEditor({ store, save, setDirty }) {
     setDirty(true);
   }
 
+  // Vie che partono da un parcheggio (route.parking = id del punto): finché ce ne sono,
+  // il parcheggio non si elimina né diventa settore, altrimenti la pubblicazione fallisce
+  const routesUsing = p => (p && p.id ? store.vie.filter(r => r.data.parking === p.id) : []);
+  const usedBy = routesUsing(sel);
+  const usedNote = usedBy.length ? `Lo usano come parcheggio: ${usedBy.map(r => r.data.name || r.id).join(', ')}. Prima scegli un altro parcheggio in quelle schede (Avvicinamento).` : '';
+
   function removePoint() {
-    if (!sel || !confirm(`Eliminare il punto "${sel.data.title}"?`)) return;
+    if (!sel) return;
+    if (usedBy.length) { alert(`Non si può eliminare "${sel.data.title}". ${usedNote}`); return; }
+    if (!confirm(`Eliminare il punto "${sel.data.title}"?`)) return;
     if (sel.id) setDeleted(d => d.concat([sel]));
     const rest = points.filter(p => p.key !== sel.key);
     setPoints(rest);
@@ -210,7 +218,7 @@ export function MapEditor({ store, save, setDirty }) {
             </div>
             <div class="flex flex-col gap-1.5">
               <span class="text-[13px] font-bold text-stone-700">Tipo</span>
-              <Segmented label="Tipo di punto" value={sel.data.kind} onChange={v => update(sel.key, { kind: v })} options={[{ value: 'settore', label: 'Settore' }, { value: 'parcheggio', label: 'Parcheggio' }]} />
+              <Segmented label="Tipo di punto" value={sel.data.kind} onChange={v => { if (v !== 'parcheggio' && usedBy.length) { alert(`"${sel.data.title}" non può diventare un settore. ${usedNote}`); return; } update(sel.key, { kind: v }); }} options={[{ value: 'settore', label: 'Settore' }, { value: 'parcheggio', label: 'Parcheggio' }]} />
             </div>
             <div class="grid grid-cols-[90px_minmax(0,1fr)] gap-3">
               <Field label="Codice" required><TextInput value={sel.data.code} onInput={v => update(sel.key, { code: v })} /></Field>
@@ -235,7 +243,8 @@ export function MapEditor({ store, save, setDirty }) {
                 Spostato da <span class="font-mono">{orig.data.lat}, {orig.data.lng}</span>. <button type="button" onClick={resetPoint} class="font-bold underline">Annulla</button>
               </p>
             )}
-            <Button variant="danger" onClick={removePoint}><Icon d={icons.trash} size={16} />Elimina questo punto</Button>
+            <Button variant="danger" onClick={removePoint} disabled={usedBy.length > 0}><Icon d={icons.trash} size={16} />Elimina questo punto</Button>
+            {usedNote && <p class="text-xs text-stone-500" data-parking-in-use>{usedNote}</p>}
           </aside>
         )}
       </div>

@@ -1,6 +1,6 @@
 // Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
 // operazioni che tengono insieme soste dello schizzo e tiri della relazione.
-import { DEFAULT_STYLE, sketchParts, sizeValue } from '../../lib/sketch.js';
+import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue } from '../../lib/sketch.js';
 
 const r1 = n => Math.round(n * 10) / 10;
 const r2 = n => Math.round(n * 100) / 100;
@@ -8,6 +8,8 @@ const r2 = n => Math.round(n * 100) / 100;
 const clampX = x => Math.max(-480, Math.min(720, r1(x)));
 const clampY = y => Math.max(-460, Math.min(690, r1(y)));
 const pt = p => [clampX(p[0]), clampY(p[1])];
+// Spostamento della foto entro il limite accettato dalla pubblicazione
+const shift = v => Math.max(-PHOTO_SHIFT_MAX, Math.min(PHOTO_SHIFT_MAX, r2(v || 0)));
 // Etichetta spostata a mano: centro del testo rispetto al punto, entro una cornice di distanza
 const labelOffset = a => [Math.max(-240, Math.min(240, r1(a[0]))), Math.max(-230, Math.min(230, r1(a[1])))];
 
@@ -17,7 +19,7 @@ export function serializePart(p) {
   if (p.label && p.label.trim()) o.label = p.label.trim();
   if (p.photo && p.photo.src) {
     const ph = { src: p.photo.src, zoom: r2(p.photo.zoom ?? 1) };
-    if (p.photo.ox !== undefined || p.photo.oy !== undefined) { ph.ox = r2(p.photo.ox || 0); ph.oy = r2(p.photo.oy || 0); }
+    if (p.photo.ox !== undefined || p.photo.oy !== undefined) { ph.ox = shift(p.photo.ox); ph.oy = shift(p.photo.oy); }
     else { if (p.photo.x !== undefined) ph.x = p.photo.x; if (p.photo.y !== undefined) ph.y = p.photo.y; }
     o.photo = ph;
   }

@@ -8,6 +8,7 @@
 import { defineCollection, reference, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { ACCENT_NAMES } from './lib/theme.js';
+import { PHOTO_SHIFT_MAX } from './lib/sketch.js';
 
 const testo = z.string().trim().min(1);
 
@@ -81,9 +82,10 @@ const fotoSchizzo = (image: () => z.ZodTypeAny) => z.object({
   src: image(),
   // 1 = la foto riempie la cornice; meno di 1 = foto intera con bande ai lati
   zoom: z.number().min(0.1).max(6).default(1),
-  // spostamento in % della cornice (nuovo) oppure "punto fermo" in % (schede precedenti)
-  ox: z.number().min(-250).max(250).optional(),
-  oy: z.number().min(-250).max(250).optional(),
+  // spostamento in % della cornice (nuovo) oppure "punto fermo" in % (schede precedenti).
+  // Con lo zoom al massimo su una foto molto larga lo spostamento arriva oltre il 1000%
+  ox: z.number().min(-PHOTO_SHIFT_MAX).max(PHOTO_SHIFT_MAX).optional(),
+  oy: z.number().min(-PHOTO_SHIFT_MAX).max(PHOTO_SHIFT_MAX).optional(),
   x: z.number().min(0).max(100).optional(),
   y: z.number().min(0).max(100).optional(),
 });

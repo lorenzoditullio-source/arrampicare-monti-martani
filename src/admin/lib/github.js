@@ -97,8 +97,9 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
      * Un solo commit con più file.
      * changes: [{ path, text }] | [{ path, base64 }] | [{ path, delete: true }]
      * expected: Map(path → sha letto all'apertura) per non sovrascrivere modifiche fatte altrove.
+     * written: Map facoltativa che riceve lo SHA scritto per ogni file (null se cancellato).
      */
-    async commit(changes, message, expected = new Map()) {
+    async commit(changes, message, expected = new Map(), written = null) {
       const ref = await request(`/git/ref/heads/${branch}`);
       const parentSha = ref.object.sha;
       const parent = await request(`/git/commits/${parentSha}`);
@@ -133,6 +134,7 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
         if (e.status === 422) throw new GitHubError('Qualcun altro ha salvato nello stesso momento: riprova a salvare.', 409);
         throw e;
       }
+      if (written) for (const e of entries) written.set(e.path, e.sha);
       return commit.sha;
     },
 

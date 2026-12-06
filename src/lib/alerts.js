@@ -18,3 +18,6 @@ export function activeAlerts(alerts = [], now = new Date()) {
 
 export const formatDate = d => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 export const isoDay = d => new Date(d).toISOString().slice(0, 10);
+/** Giorno di oggi (AAAA-MM-GG) secondo l'orologio del dispositivo, non quello di Greenwich:
+ *  in Italia fra mezzanotte e l'una (le due d'estate) le due date sono diverse. */
+export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

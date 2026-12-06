@@ -57,6 +57,10 @@ test('foto usate e non usate: schede, schizzi, testo dei capitoli, settori, cope
   assert.deepEqual(u.get('d.jpg'), ['Penna Rocca']);
   assert.deepEqual(u.get('e.jpg'), ['Copertina della guida']);
   assert.deepEqual(unusedPhotos(store), ['libera.jpg']);
+  // un nome che è la coda di un altro non risulta usato per sbaglio
+  const store2 = { ...store, photos: ['via.jpg', 'lavia.jpg'], vie: [{ id: 'v', data: { name: 'Via Uno', photo: { src: P + 'lavia.jpg' } } }], capitoli: [], settori: [], guida: null };
+  assert.deepEqual([...photoUsage(store2).keys()], ['lavia.jpg']);
+  assert.deepEqual(unusedPhotos(store2), ['via.jpg']);
 });
 
 test('bozze più vecchie di 30 giorni tolte dal dispositivo, le altre restano', async () => {
@@ -77,4 +81,11 @@ test('bozze più vecchie di 30 giorni tolte dal dispositivo, le altre restano', 
   assert.equal(pruneDrafts(30, now), 2);
   assert.deepEqual([...mem.keys()].sort(), ['altro', 'martani_draft:recente']);
   delete globalThis.localStorage;
+});
+
+test('«nuova» e «nuovo» non diventano mai identificativi (nell\'editor vogliono dire «crea»)', () => {
+  assert.equal(slugify('Nuova'), 'nuova-2');
+  assert.equal(slugify('Nuovo', ['nuovo-2']), 'nuovo-3');
+  assert.equal(slugify(''), 'nuovo-2');
+  assert.equal(slugify('Nuova via'), 'nuova-via');
 });

@@ -15,6 +15,7 @@ import { SectorsEditor } from './components/Sectors.jsx';
 import { GuideEditor } from './components/Guide.jsx';
 import { PhotoLibrary } from './components/PhotoLibrary.jsx';
 import { pruneDrafts } from './lib/drafts.js';
+import { newerAccess, shasAfterCommit } from './lib/session.js';
 
 const SESSION_KEY = 'martani_admin_token';
 const LOCAL_ACCESS_KEY = 'martani_admin_access';
@@ -28,6 +29,8 @@ const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* non disponibile */ } },
 };
+
+const photoNamesOf = shas => [...shas.keys()].filter(p => p.startsWith('src/assets/foto/') && /\.(jpe?g|png|webp)$/i.test(p)).map(p => p.split('/').pop()).sort();
 
 function parseHash() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -55,6 +58,10 @@ export default function App({ config }) {
   const [toast, setToast] = useState('');
   const dirty = useRef(false);
   const lastHash = useRef(location.hash);
+  // Copia sempre aggiornata dell'accesso: startSession può essere chiamata dal primo
+  // caricamento, quando lo stato «access» non è ancora arrivato
+  const accessRef = useRef(null);
+  const updateAccess = blob => { accessRef.current = blob; setAccess(blob); };
 
   useEffect(() => { setBuiltPhotos(config.photos); }, []);
   // Bozze lasciate a metà da più di 30 giorni: si tolgono dal dispositivo
@@ -71,23 +78,23 @@ export default function App({ config }) {
       setStore(data);
       setPhase('ready');
     } catch (e) {
-      if (e.status === 401) { ss.del(SESSION_KEY); setPhase(access ? 'login' : 'setup'); return; }
+      if (e.status === 401) { ss.del(SESSION_KEY); setPhase(accessRef.current ? 'login' : 'setup'); return; }
       setFatal(e.message || String(e));
       setPhase('error');
     }
-  }, [access]);
+  }, []);
 
   useEffect(() => {
     (async () => {
-      let blob = null;
+      let published = null;
       try {
         const r = await fetch(config.accessUrl, { cache: 'no-store' });
-        if (r.ok) blob = await r.json();
+        if (r.ok) published = await r.json();
       } catch { /* file non ancora pubblicato */ }
-      if (!blob) {
-        try { blob = JSON.parse(ls.get(LOCAL_ACCESS_KEY) || 'null'); } catch { blob = null; }
-      }
-      setAccess(blob);
+      let local = null;
+      try { local = JSON.parse(ls.get(LOCAL_ACCESS_KEY) || 'null'); } catch { local = null; }
+      const blob = newerAccess(published, local);
+      updateAccess(blob);
       const saved = ss.get(SESSION_KEY);
       if (saved) return startSession(saved);
       setPhase(blob ? 'login' : 'setup');
@@ -138,17 +145,25 @@ export default function App({ config }) {
       if (c.path.startsWith('src/assets/foto/')) continue;
       expected.set(c.path, store.shas.get(c.path) || null);
     }
-    const sha = await gh.commit(changes, message, expected);
+    const written = new Map();
+    const sha = await gh.commit(changes, message, expected, written);
     clearPending(photoNames);
     dirty.current = false;
-    const tree = await gh.tree();
+    // Il salvataggio è già su GitHub: da qui in poi un errore di rete non deve farlo
+    // sembrare fallito. Se l'elenco aggiornato dei file non arriva, si aggiorna a mano.
+    let tree = null;
+    try { tree = await gh.tree(); } catch { tree = null; }
     setStore(prev => {
       const next = apply ? apply(prev) : prev;
-      return {
-        ...next,
-        shas: tree.files,
-        photos: [...tree.files.keys()].filter(p => p.startsWith('src/assets/foto/') && /\.(jpe?g|png|webp)$/i.test(p)).map(p => p.split('/').pop()).sort(),
-      };
+      if (tree) {
+        return {
+          ...next,
+          shas: tree.files,
+          photos: photoNamesOf(tree.files),
+        };
+      }
+      const shas = shasAfterCommit(next.shas, written);
+      return { ...next, shas, photos: photoNamesOf(shas) };
     });
     setPublish({ sha, state: 'queued', message, startedAt: Date.now() });
     setToast('Salvato su GitHub ✓ La guida si aggiornerà tra pochi minuti: l\'indicatore in alto mostra quando è online.');
@@ -195,7 +210,7 @@ export default function App({ config }) {
         config={config}
         hasExisting={!!access}
         onCancel={access ? () => setPhase('login') : null}
-        onDone={(token, blob) => { ls.set(LOCAL_ACCESS_KEY, JSON.stringify(blob)); setAccess(blob); startSession(token); }}
+        onDone={(token, blob) => { ls.set(LOCAL_ACCESS_KEY, JSON.stringify(blob)); updateAccess(blob); startSession(token); }}
       />
     );
   }
@@ -223,7 +238,7 @@ export default function App({ config }) {
   else if (section === 'capitoli') view = <ChapterEditor key={`c-${id}`} {...ctx} id={id} />;
   else if (section === 'settori') view = <SectorsEditor {...ctx} />;
   // «Personalizza la guida» comprende anche le impostazioni di accesso (#/impostazioni ci porta lì)
-  else if (section === 'guida' || section === 'impostazioni') view = <GuideEditor {...ctx} focus={section === 'impostazioni' ? 'p-accesso' : null} access={access} keyExpiry={keyExpiry} onAccessChange={setAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
+  else if (section === 'guida' || section === 'impostazioni') view = <GuideEditor {...ctx} focus={section === 'impostazioni' ? 'p-accesso' : null} access={access} keyExpiry={keyExpiry} onAccessChange={updateAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
   else if (section === 'foto') view = <PhotoLibrary {...ctx} />;
   else view = <RoutesList {...ctx} />;
 
