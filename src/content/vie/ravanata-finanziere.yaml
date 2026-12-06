@@ -74,6 +74,10 @@ descentTrack:
     - 12.62632
   - - 42.60026
     - 12.62648
+alerts:
+  - date: 2026-12-06
+    level: attenzione
+    text: Mi è stata segnalata una variante che parte dai primi fix del secondo tiro con difficoltà da verificare. Fare attenzione a non sbagliare percorso
 sketchParts:
   - photo:
       src: ../../assets/foto/dsc00600.jpg
@@ -207,7 +211,7 @@ pitches:
     grade: IV
     length: 20 m
     bolts: Clessidre
-    desc: Lungo la fessura e poi dritti per rampette fino a sosta su clessidre.
+    desc: Salire la fessura a la destra e poi dritti per rampette fino a sosta su clessidre.
   - num: L4
     grade: II
     length: 40 m
