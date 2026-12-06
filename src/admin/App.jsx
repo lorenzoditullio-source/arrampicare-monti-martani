@@ -15,7 +15,7 @@ import { SectorsEditor } from './components/Sectors.jsx';
 import { GuideEditor } from './components/Guide.jsx';
 import { PhotoLibrary } from './components/PhotoLibrary.jsx';
 import { pruneDrafts } from './lib/drafts.js';
-import { newerAccess, shasAfterCommit } from './lib/session.js';
+import { localAccessCopy, newerAccess, shasAfterCommit } from './lib/session.js';
 
 const SESSION_KEY = 'martani_admin_token';
 const LOCAL_ACCESS_KEY = 'martani_admin_access';
@@ -210,7 +210,7 @@ export default function App({ config }) {
         config={config}
         hasExisting={!!access}
         onCancel={access ? () => setPhase('login') : null}
-        onDone={(token, blob) => { ls.set(LOCAL_ACCESS_KEY, JSON.stringify(blob)); updateAccess(blob); startSession(token); }}
+        onDone={(token, blob) => { ls.set(LOCAL_ACCESS_KEY, JSON.stringify(localAccessCopy(blob, accessRef.current))); updateAccess(blob); startSession(token); }}
       />
     );
   }

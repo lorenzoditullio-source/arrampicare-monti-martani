@@ -331,6 +331,16 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
   await expect(page.locator('[data-total-done]')).toHaveText('1');
   await expect(row.locator('[data-toggle-completed]')).toHaveAttribute('aria-pressed', 'true');
 
+  // «Sostituisci», poi un altro file annullato con Esc: le salite non cambiano
+  await page.setInputFiles('#backup-file', { name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await page.click('#import-dialog button[value="replace"]');
+  await expect(page.locator('[data-total-done]')).toHaveText('1');
+  await page.setInputFiles('#backup-file', { name: 'vuota.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, completed: [], pitches: {} })) });
+  await expect(page.locator('#import-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#import-dialog')).toBeHidden();
+  await expect(page.locator('[data-total-done]')).toHaveText('1');
+
   // Un file sbagliato non cambia nulla
   await page.setInputFiles('#backup-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
   await expect(page.locator('#toast-message')).toContainText('non è una copia');

@@ -8,13 +8,14 @@
 // conservata anche tra una pubblicazione e l'altra): di solito se ne rifà solo uno.
 // Anche i riquadri della mappa scaricati si conservano, per non chiederli ogni volta a
 // OpenTopoMap. Con SKIP_PDF=1 i PDF non si fanno (build più veloce in locale).
+import { fileURLToPath } from 'node:url'; // percorso giusto anche con spazi o accenti
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, rm, copyFile, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join, extname, dirname } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = join(ROOT, 'dist');
 const CACHE = join(ROOT, 'node_modules/.cache/schede-pdf');
 const TILES = join(CACHE, 'riquadri');

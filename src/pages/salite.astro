@@ -2,7 +2,7 @@
 // "Le mie salite": riepilogo delle vie spuntate (salvate solo su questo dispositivo)
 // e copia di sicurezza (esporta / importa un file).
 import Base from '../layouts/Base.astro';
-import { getRoutes, url, gradeBadgeClass } from '../lib/data.js';
+import { getRoutes, scriptJson, url, gradeBadgeClass } from '../lib/data.js';
 import { listClimbs, cragClimbIds } from '../lib/climbs.js';
 import { BANDS } from '../lib/crag.js';
 
@@ -132,7 +132,7 @@ const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: type
     </form>
   </dialog>
 
-  <script type="application/json" id="climbs-data" set:html={JSON.stringify(data)} />
+  <script type="application/json" id="climbs-data" set:html={scriptJson(data)} />
 </Base>
 
 <script>

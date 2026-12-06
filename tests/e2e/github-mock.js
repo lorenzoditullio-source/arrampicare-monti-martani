@@ -1,11 +1,12 @@
 // API GitHub simulata per i test dell'editor: nessuna chiamata reale a GitHub.
 // Parte dai file attuali del repository e tiene in memoria commit, alberi e blob.
+import { fileURLToPath } from 'node:url'; // percorso giusto anche con spazi o accenti
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const TEST_TOKEN = 'github_pat_TEST';
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const sha1 = buf => createHash('sha1').update(buf).digest('hex');
 
 function readDir(dir) {

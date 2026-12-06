@@ -447,6 +447,11 @@ function init() {
   document.querySelectorAll('[data-alert-until]').forEach(el => {
     if (el.dataset.alertUntil < today) el.hidden = true;
   });
+  // Se in un riquadro di avvisi sono scaduti tutti, sparisce anche il titolo
+  document.querySelectorAll('[aria-labelledby="avvisi-title"], section[aria-label="Avvisi sulle condizioni"]').forEach(box => {
+    const items = box.querySelectorAll('a, [role="note"]');
+    if (items.length && [...items].every(el => el.hidden)) box.hidden = true;
+  });
 
   updateCompletedCounters();
   refreshCompletedButtons();

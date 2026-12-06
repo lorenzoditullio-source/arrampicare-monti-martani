@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { getGuide, getRoutes, url } from '../lib/data.js';
+import { getGuide, getRoutes, scriptJson, url } from '../lib/data.js';
 import { listClimbs } from '../lib/climbs.js';
 import VisitCount from '../components/VisitCount.astro';
 import { accentVars, appNameOf, HEADER_COLORS } from '../lib/theme.js';
@@ -77,7 +77,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
   <meta property="og:site_name" content={guide.title} />
   <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
   {guide.googleSiteVerification && <meta name="google-site-verification" content={guide.googleSiteVerification} />}
-  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  {jsonLd && <script type="application/ld+json" set:html={scriptJson(jsonLd)} />}
   <!-- Tema: impostato prima del disegno della pagina per evitare il lampo bianco -->
   <script is:inline>
     (function () {

@@ -127,6 +127,8 @@ export function photoFrame(photo) {
  * Zoom e spostamento ammessi. Dove la foto è più grande della cornice la si sposta fino ai
  * suoi bordi (anche le parti tagliate a zoom 1, es. i lati di una foto larga), senza lasciare
  * vuoti; dove è più piccola (zoom sotto 1) la si sposta dentro la cornice.
+ * Lo spostamento non supera PHOTO_SHIFT_MAX: basta fino a foto larghe 10 volte l'altezza a
+ * zoom 6; oltre, i bordi estremi di un panorama non si raggiungono.
  */
 export function clampFrame({ z, ox, oy }, aspect) {
   const b = photoBox(aspect);

@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { Button, ErrorList, Field, Icon, icons, Section } from './ui.jsx';
 import { decryptSecret, encryptSecret, passwordProblems } from '../lib/crypto.js';
 import { PATHS } from '../lib/content.js';
+import { localAccessCopy } from '../lib/session.js';
 
 const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] min-h-[44px] focus:outline-none focus:border-orange-600';
 
@@ -29,7 +30,7 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
       const token = await decryptSecret(access, current);
       const blob = await encryptSecret(token, pw, { repository: `${config.owner}/${config.repo}`, createdAt: new Date().toISOString() });
       await save({ changes: [{ path: PATHS.accesso, text: JSON.stringify(blob, null, 2) + '\n' }], message: 'Editor: cambiata la password' });
-      try { localStorage.setItem('martani_admin_access', JSON.stringify(blob)); } catch { /* non disponibile */ }
+      try { localStorage.setItem('martani_admin_access', JSON.stringify(localAccessCopy(blob, access))); } catch { /* non disponibile */ }
       onAccessChange(blob);
       setCurrent(''); setPw(''); setPw2('');
       setDone(true);

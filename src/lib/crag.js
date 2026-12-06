@@ -116,3 +116,22 @@ export function cragLength(cragRoutes = [], written = '') {
   if (settori) parts.push(settori.toLowerCase());
   return `${vie} ${vie === 1 ? 'via' : 'vie'}${parts.length ? ` (${parts.join(', ')})` : ''}`;
 }
+
+/** Classi del bollino del grado: verde fino al 6a+, giallo 6b–6c+, rosso dal 7a e progetti */
+export function gradeBadgeClass(grade) {
+  // Grado letto con la stessa scala di grafici e schizzi (francese o UIAA: VII ≈ 6b, IX- ≈ 7b+)
+  const span = gradeSpan(grade);
+  if (span) {
+    if (span[1] >= FRENCH_GRADES.indexOf('7a')) return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (span[1] >= FRENCH_GRADES.indexOf('6b')) return 'bg-amber-50 text-amber-800 border-amber-200';
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  }
+  // Progetti, gradi alpinistici complessivi e gradi non leggibili (N.D.)
+  const g = (grade || '').toLowerCase();
+  if (isProject(grade)) return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (/^\s*n\.?\s*d\.?\s*$/.test(g)) return 'bg-stone-50 text-stone-700 border-stone-200';
+  if (/\b(td|ed)/.test(g)) return 'bg-rose-50 text-rose-700 border-rose-200';
+  if (/\b(d|ad)\b/.test(g)) return 'bg-amber-50 text-amber-800 border-amber-200';
+  if (/\b(f|pd)\b/.test(g)) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-stone-50 text-stone-700 border-stone-200';
+}

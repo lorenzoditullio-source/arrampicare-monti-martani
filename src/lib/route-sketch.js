@@ -35,6 +35,7 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
         style,
         hasPhoto: !!part.photo && !wallShown(part),
         calataStart: calataStartOf(drawnParts, k),
+        idKey: `p${k}`,
         ariaLabel: `Schizzo di ${r.name}${many ? `, ${name}` : ''}`,
         className,
       }),

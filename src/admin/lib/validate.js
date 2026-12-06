@@ -9,7 +9,7 @@ const isNum = v => typeof v === 'number' && !isNaN(v);
 
 export function validateRoute(d, sectorIds, parkingIds = null) {
   const e = [];
-  if (parkingIds && d.parking && !parkingIds.includes(d.parking)) e.push('Il parcheggio scelto non esiste più tra i punti della mappa');
+  if (parkingIds && d.parking && !parkingIds.includes(d.parking)) e.push('Il parcheggio scelto non esiste più tra i punti della mappa: scegline un altro nella pagina «Avvicinamento» della scheda');
   (d.approachTrack || []).forEach((p, i) => {
     if (!Array.isArray(p) || !isNum(p[0]) || !isNum(p[1]) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) e.push(`Sentiero di accesso: il punto ${i + 1} non è valido`);
   });

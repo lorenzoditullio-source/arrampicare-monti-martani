@@ -13,7 +13,13 @@ const isCrag = r.type === 'falesia';
 // Falesia: gradi dalla via più facile alla più difficile; via: grado massimo
 const grade = gradeInfo(r);
 const search = [r.name, r.sectorLabel, grade.label, r.openers, r.summary].join(' ').toLowerCase();
-const alert = activeAlerts(r.alerts)[0];
+const active = activeAlerts(r.alerts);
+// Sulla scheda si vede per primo un avviso di via chiusa, anche se ce n'è uno più recente
+const alert = active.find(a => a.level === 'chiusa') || active[0];
+// Per il filtro «Nascondi le vie chiuse»: fino a quando è chiusa (senza fine: «sempre");
+// il filtro lo confronta con la data di oggi, così un divieto scaduto non nasconde più la via
+const closing = active.filter(a => a.level === 'chiusa');
+const closedUntil = !closing.length ? undefined : closing.some(a => !a.until) ? 'sempre' : closing.map(a => isoDay(a.until)).sort().at(-1);
 // Falesia: le spunte sono sulle singole vie; qui si vede quante ne hai salite
 const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
 ---
@@ -29,6 +35,7 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
   data-grade-min={grade.min ?? ''}
   data-exposure={exposureCardinals(r.exposure).join(' ')}
   data-alert={alert ? alert.level : undefined}
+  data-closed-until={closedUntil}
   data-climb-ids={isCrag ? climbIds.join(' ') : undefined}
   class="relative bg-white hover:border-orange-400 rounded-2xl p-4 border border-stone-200 shadow-2xs transition flex flex-col justify-between"
 >

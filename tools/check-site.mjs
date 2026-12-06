@@ -1,10 +1,11 @@
 // Controllo del sito generato (dist/): eseguito automaticamente da `npm run build`.
 // Verifica che ogni link, immagine, script e foglio di stile interno punti a
 // un file esistente e che i file della PWA siano presenti.
+import { fileURLToPath } from 'node:url'; // percorso giusto anche con spazi o accenti
 import { readdir, readFile, access } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 
-const dist = new URL('../dist/', import.meta.url).pathname;
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const errors = [];
 
 async function walk(dir) {

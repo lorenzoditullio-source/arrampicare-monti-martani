@@ -2,6 +2,13 @@
 // (grado da/a, esposizione, vie chiuse). Lo stato resta nell'indirizzo:
 // ?settore=...&q=...&gmin=7&gmax=12&esp=E,S&nochiuse=1
 import { progress } from './app.js';
+import { localDay } from '../lib/alerts.js';
+
+/** Via chiusa oggi: divieto senza fine o che finisce oggi o dopo (anche con la pagina salvata offline) */
+export const isClosed = (card, today = localDay()) => {
+  const until = card.dataset.closedUntil;
+  return !!until && (until === 'sempre' || until >= today);
+};
 
 export function initRoutesList() {
   const cards = [...document.querySelectorAll('[data-route-card]')];
@@ -51,7 +58,7 @@ export function initRoutesList() {
       const cardExp = (card.dataset.exposure || '').split(' ');
       if (!state.exp.some(e => cardExp.includes(e))) return false;
     }
-    if (state.noClosed && card.dataset.alert === 'chiusa') return false;
+    if (state.noClosed && isClosed(card)) return false;
     return true;
   };
 

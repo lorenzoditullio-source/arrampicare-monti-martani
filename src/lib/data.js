@@ -76,12 +76,12 @@ export function sectorTitle(label = '') {
   return String(label).replace(/^\s*\d+(?:\.\d+)*(?:\s*(?:&|e|-|–)\s*\d+(?:\.\d+)*)*\.?\s+/, '');
 }
 
-export function gradeBadgeClass(grade) {
-  const g = (grade || '').toLowerCase();
-  if (g.startsWith('7') || g.startsWith('8') || g.includes('td')) return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (g.startsWith('6b') || g.startsWith('6c') || g.includes('vi')) return 'bg-amber-50 text-amber-800 border-amber-200';
-  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-}
+// Colore del grado: in crag.js (si prova nei test senza Astro)
+export { gradeBadgeClass } from './crag.js';
+
+/** JSON da mettere dentro un <script>: «<» scritto come \u003c, così un testo con
+ *  «</script>» (nome di una via, un riassunto incollato) non chiude lo script prima del tempo */
+export const scriptJson = data => JSON.stringify(data).replace(/</g, '\\u003c');
 
 // Percorso interno con la base del sito (es. /arrampicare-monti-martani/via/x/)
 export function url(path = '') {

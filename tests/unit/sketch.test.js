@@ -318,7 +318,7 @@ test('disegno della parete fatto a mano: ghiaione e scritte', () => {
   assert.deepEqual(part.wall.zones.map(z => z.kind), ['rock', 'scree']);
   assert.deepEqual(part.wall.labels, [{ x: 120.04, y: 30, text: 'LA ROCCA <b>' }]);
   const svg = renderSketchSvg({ part, style: sketchStyleOf({}), hasPhoto: false });
-  const id = svg.match(/<pattern id="(ghiaione-scuro-\d+)"/)[1];
+  const id = svg.match(/<pattern id="(ghiaione-scuro-[a-z0-9]+)"/)[1];
   assert.ok(svg.includes(`fill="url(#${id})"`));
   assert.match(svg, /data-wall-label="">LA ROCCA &lt;b&gt;<\/text>/);
   assert.doesNotMatch(svg, /<b>/);
@@ -347,6 +347,10 @@ test('foto dello schizzo: zoom al massimo su una foto larga resta dentro il limi
 
 test('ghiaione: ogni disegno ha il suo motivo (più parti nella stessa pagina)', () => {
   const part = normalizePart({ wall: { style: 'classico', zones: [{ kind: 'scree', pts: '10,200 100,200 100,220 10,220' }], lines: [] } });
-  const ids = [1, 2].map(() => renderSketchSvg({ part, style: sketchStyleOf({}) }).match(/<pattern id="([^"]+)"/)[1]);
-  assert.notEqual(ids[0], ids[1]);
+  const idOf = o => renderSketchSvg({ part, style: sketchStyleOf({}), ...o }).match(/<pattern id="([^"]+)"/)[1];
+  // parti diverse della stessa pagina: id diversi
+  assert.notEqual(idOf({ idKey: 'p0' }), idOf({ idKey: 'p1' }));
+  // stesso disegno: stesso id (le schede PDF non si rifanno, l'editor non ridisegna)
+  assert.equal(idOf({ idKey: 'p0' }), idOf({ idKey: 'p0' }));
+  assert.equal(idOf({}), idOf({}));
 });
