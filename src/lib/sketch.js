@@ -226,30 +226,52 @@ function normalizeWall(w) {
 // Formato dello schizzo: parti e aspetto
 // ---------------------------------------------------------------------------
 
+// Linee da disegnare. «feature»: forme della parete lunghe (canale, camino, diedro…),
+// disegnate lungo il tratto come nella simbologia delle guide stampate
 export const LINE_KINDS = {
   via: { label: 'Via', color: null },
   variante: { label: 'Variante', color: '#facc15' },
   discesa: { label: 'Discesa', color: '#60a5fa' },
   fuga: { label: 'Via di fuga', color: '#ef4444' },
+  nascosto: { label: 'Itinerario nascosto', color: null },
+  ferrata: { label: 'Via ferrata', color: null },
+  canale: { label: 'Canale', color: null, feature: true },
+  camino: { label: 'Camino', color: null, feature: true },
+  diedro: { label: 'Diedro', color: null, feature: true },
+  colatoio: { label: 'Colatoio', color: null, feature: true },
+  colata: { label: 'Colata nera', color: null, feature: true },
+  cengia: { label: 'Cengia', color: null, feature: true },
+  placca: { label: 'Placca', color: null, feature: true },
 };
+export const LINE_KIND_KEYS = Object.keys(LINE_KINDS);
 
+// Simboli da mettere con un tocco (misura fissa), con i disegni della simbologia delle guide
 export const MARK_TYPES = {
-  fix: 'Fix / spit',
-  chiodo: 'Chiodo',
+  fix: 'Spit / chiodo resinato',
+  espansione: 'Chiodo cementato o ad espansione',
+  chiodo: "Chiodo normale d'alpinismo",
   staz: 'Sosta attrezzata',
   albsosta: 'Sosta su albero',
-  clessidra: 'Clessidra',
   friend: 'Friend / nut',
-  tetto: 'Tetto',
-  diedro: 'Diedro',
+  clessidra: 'CL clessidra, sasso incastrato, strozzatura',
+  cuneo: 'CN cuneo di legno',
+  spuntone: 'SP spuntone',
+  blocco: 'Blocco incastrato',
   fessura: 'Fessura',
-  camino: 'Camino',
-  cengia: 'Cengia',
+  tetto: 'Tetto',
+  strapiombo: 'Strapiombo',
+  nicchia: 'Nicchia',
+  forcella: 'Forcella',
   albero: 'Albero',
+  mugo: 'Mugo',
+  erba: 'Erba',
 };
+export const MARK_TYPE_KEYS = Object.keys(MARK_TYPES);
+/** Numero di chiodi scritto accanto al simbolo del chiodo («P8»), da 1 a 99 */
+export const markCount = v => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 99 ? Number(v) : undefined);
 
 export const LINE_COLORS = [['Arancione', '#f97316'], ['Giallo', '#facc15'], ['Rosso', '#ef4444'], ['Bianco', '#ffffff']];
-export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, textSize: 3, dotSize: 3, markSize: 3 };
+export const DEFAULT_STYLE = { width: 3, dashed: true, color: '#f97316', byGrade: false, labels: false, pitchBar: false, textSize: 3, dotSize: 3, markSize: 3 };
 const WIDTHS = [1.3, 1.9, 2.6, 3.5, 4.6];
 // Testo, pallini e simboli: misure da -1 (minima) a 5; 3 = normale. Le misure -1 e 0 sono
 // più piccole della vecchia minima (1): gli schizzi già salvati restano uguali.
@@ -299,9 +321,14 @@ export function normalizePart(p = {}) {
     label: p.label || '',
     photo: p.photo && p.photo.src ? p.photo : undefined,
     route: (p.route || []).map(q => [q[0], q[1]]),
-    lines: (p.lines || []).filter(l => l && l.points && l.points.length >= 2).map(l => ({ kind: l.kind, points: l.points.map(q => [q[0], q[1]]) })),
+    lines: (p.lines || []).filter(l => l && l.points && l.points.length >= 2 && LINE_KINDS[l.kind]).map(l => ({ kind: l.kind, points: l.points.map(q => [q[0], q[1]]) })),
     stations: (p.stations || []).map(normalizeStation),
-    marks: (p.marks || []).map(m => ({ x: m.x, y: m.y, type: m.type })),
+    marks: (p.marks || []).filter(m => m && MARK_TYPES[m.type]).map(m => {
+      const o = { x: m.x, y: m.y, type: m.type };
+      const n = m.type === 'chiodo' ? markCount(m.n) : undefined;
+      if (n) o.n = n;
+      return o;
+    }),
     crux: (p.crux || []).map(c => ({ x: c.x, y: c.y, grade: String(c.grade ?? '') })),
     segLabels: normalizeSegLabels(p.segLabels),
     wall: normalizeWall(p.wall),

@@ -1,7 +1,7 @@
 // Disegno SVG dello schizzo di una via: lo stesso codice per la guida (build) e per
 // l'editor (anteprima e area di disegno), così quello che si vede nell'editor è
 // esattamente quello che compare nella scheda.
-import { smoothPath, smoothClosedPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, SKETCH_W, SKETCH_H, WALL_STYLES, WALL_ZONES, parsePts, wallShown } from './sketch.js';
+import { smoothPath, smoothClosedPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, LINE_KIND_KEYS, SKETCH_W, SKETCH_H, WALL_STYLES, WALL_ZONES, parsePts, wallShown } from './sketch.js';
 import { gradeSpan, bandOf } from './crag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,33 +17,177 @@ const dashFor = (w, dashed) => (dashed ? `${n1(w * 2)} ${n1(w * 1.2)}` : '');
 const thinDash = { variante: w => `${n1(w * 0.5)} ${n1(w * 1.2)}`, discesa: w => `${n1(w * 1.8)} ${n1(w * 1.4)}`, fuga: w => `${n1(w * 1.1)} ${n1(w * 1.1)}` };
 
 /**
- * Simbolo in SVG (forme, non caratteri: si vedono uguali su ogni telefono).
- * s = scala (1 nello schizzo, più grande nella legenda).
+ * Simbolo in SVG (forme, non caratteri: si vedono uguali su ogni telefono), con i disegni
+ * della simbologia delle guide stampate. Bianco con bordo scuro: si legge su ogni foto.
+ * s = scala (1 nello schizzo, più grande nella legenda); n = numero di chiodi («P8»).
  */
-export function markSvg(type, x, y, s = 1) {
+export function markSvg(type, x, y, s = 1, n) {
   const W = '#ffffff', K = '#1c1917';
   const g = inner => `<g transform="translate(${n1(x)} ${n1(y)}) scale(${s})" class="sketch-mark" data-mark="${esc(type)}">${inner}</g>`;
   const stroke = (d, w = 1.6) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${n1(w + 1.6)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${W}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Sigla (CL, CN, SP) scritta come nelle relazioni
+  const code = t => `<text y="2.5" text-anchor="middle" font-size="7" font-weight="800" fill="${W}" stroke="${K}" stroke-width="2" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
   switch (type) {
-    case 'fix': return g(`<circle r="2.3" fill="${W}" stroke="${K}" stroke-width="1.1"/>`);
-    case 'chiodo': return g(`<path d="M0 -3 L2.8 2.2 L-2.8 2.2 Z" fill="${W}" stroke="${K}" stroke-width="1.1" stroke-linejoin="round"/>`);
+    // spit / chiodo resinato: croce con l'occhiello
+    case 'fix': return g(stroke('M-2.4 -3 L2.4 3 M2.4 -3 L-2.4 3', 1.2) + `<circle cx="2.6" cy="-3.2" r="1.1" fill="${W}" stroke="${K}" stroke-width="0.8"/>`);
+    // chiodo cementato o ad espansione: testa piena a cuneo
+    case 'espansione': return g(`<path d="M-2.8 3 L-0.6 -0.6 L-1.6 -1.6 L2.8 -3.2 L1.4 1.2 L0.4 0.2 Z" fill="${W}" stroke="${K}" stroke-width="1" stroke-linejoin="round"/>`);
+    // chiodo normale: la «P» del chiodo, con il numero accanto se sono più d'uno
+    case 'chiodo': return g(stroke('M-1.8 4 V-3.6 H0.6 Q2.8 -3.6 2.8 -1.6 Q2.8 0.4 0.6 0.4 H-1.8', 1.2)
+      + (n ? `<text x="4.4" y="2.6" font-size="7" font-weight="800" fill="${W}" stroke="${K}" stroke-width="2" paint-order="stroke" stroke-linejoin="round">${esc(n)}</text>` : ''));
     case 'staz': return g(`${stroke('M-2.6 0 Q0 3 2.6 0', 1)}<circle cx="-2.6" r="1.7" fill="${W}" stroke="${K}" stroke-width="1"/><circle cx="2.6" r="1.7" fill="${W}" stroke="${K}" stroke-width="1"/>`);
     case 'albsosta': return g(`<rect x="-0.7" y="0.5" width="1.4" height="3.2" fill="#78350f"/><circle cy="-1" r="3.2" fill="#4d7c0f" stroke="${W}" stroke-width="0.9"/><circle cx="3.6" cy="2.8" r="1.6" fill="none" stroke="${W}" stroke-width="1.1"/>`);
-    case 'albero': return g(`<rect x="-0.7" y="0.5" width="1.4" height="3.2" fill="#78350f"/><circle cy="-1" r="3.2" fill="#4d7c0f" stroke="${W}" stroke-width="0.9"/>`);
-    case 'clessidra': return g(`<path d="M-2.6 -3.2 H2.6 L-2.6 3.2 H2.6 Z" fill="${W}" stroke="${K}" stroke-width="1" stroke-linejoin="round"/>`);
     case 'friend': return g(`<path d="M0 -3 L3 0 L0 3 L-3 0 Z" fill="${W}" stroke="${K}" stroke-width="1" stroke-linejoin="round"/>`);
-    case 'tetto': return g(stroke('M-6.5 2 Q0 -4.5 6.5 2', 1.7));
-    case 'diedro': return g(stroke('M-3.5 3.5 L0 -3.5 L3.5 3.5', 1.5));
-    case 'fessura': return g(stroke('M0 -5 L1.4 -2.5 L-1.4 0 L1.4 2.5 L0 5', 1.4));
-    case 'camino': return g(stroke('M-1.8 -5 V5 M1.8 -5 V5', 1.4));
-    case 'cengia': return g(stroke('M-6 -1 H6 M-6 1.6 H6', 1.2));
+    case 'clessidra': return g(code('CL'));
+    case 'cuneo': return g(code('CN'));
+    case 'spuntone': return g(code('SP'));
+    // blocco incastrato: il masso tondo
+    case 'blocco': return g(`<circle r="2.9" fill="none" stroke="${K}" stroke-width="2.8"/><circle r="2.9" fill="none" stroke="${W}" stroke-width="1.2"/>`);
+    // fessura: la «S» attraversata da un tratto
+    case 'fessura': return g(stroke('M2.6 -5 L-2.6 5', 0.7) + stroke('M1.6 -4.6 Q-2.6 -2.6 0 -0.2 Q2.6 2.2 -1.6 4.6', 1.2));
+    // tetto: pettine (riga con i dentini)
+    case 'tetto': return g(stroke('M-6 1.8 H6', 1.2) + stroke('M-5 1.8 V-1.6 M-3 1.8 V-1.6 M-1 1.8 V-1.6 M1 1.8 V-1.6 M3 1.8 V-1.6 M5 1.8 V-1.6', 0.7));
+    // strapiombo: conca tratteggiata
+    case 'strapiombo': return g(stroke('M-5.5 -2.2 Q0 7 5.5 -2.2', 1.2) + stroke('M-3.2 -1.8 V1.4 M-1.1 -1.8 V2.6 M1.1 -1.8 V2.6 M3.2 -1.8 V1.4', 0.7));
+    // nicchia: cupola tratteggiata
+    case 'nicchia': return g(stroke('M-5.5 2.8 Q0 -7 5.5 2.8', 1.2) + stroke('M-3.2 2.8 V-0.4 M-1.1 2.8 V-1.8 M1.1 2.8 V-1.8 M3.2 2.8 V-0.4', 0.7));
+    // forcella: due sponde che si toccano
+    case 'forcella': return g(stroke('M-4.2 -4.6 Q-0.4 0 -4.2 4.6 M4.2 -4.6 Q0.4 0 4.2 4.6', 1.2));
+    // albero: abete a rami
+    case 'albero': return g(stroke('M0 5 V-5 M0 -5 L-1.8 -2.6 M0 -5 L1.8 -2.6 M0 -2.6 L-2.8 0.2 M0 -2.6 L2.8 0.2 M0 -0.2 L-3.8 2.8 M0 -0.2 L3.8 2.8', 0.9));
+    // mugo: ciuffo di rami bassi
+    case 'mugo': return g(stroke('M-4.5 3 Q0 -0.6 5 -4 M-4.5 3 Q0.8 0.6 5.5 -1.6 M-4.5 3 Q1.4 2 5.5 1 M-4.5 3 Q1 3.2 5 3.6', 0.8));
+    // erba: fila di «v»
+    case 'erba': return g(stroke('M-6.2 -1.6 L-5.2 1.6 L-4.2 -1.6 M-2.6 -1.6 L-1.6 1.6 L-0.6 -1.6 M1 -1.6 L2 1.6 L3 -1.6 M4.6 -1.6 L5.6 1.6 L6.6 -1.6', 0.9));
     default: return '';
   }
 }
 
-/** Freccia della calata (dentro il cerchio della sosta) */
-const rappelArrow = (x, y) => `<path d="M${n1(x)} ${n1(y - 3)} V${n1(y + 2)} M${n1(x - 2.2)} ${n1(y)} L${n1(x)} ${n1(y + 2.6)} L${n1(x + 2.2)} ${n1(y)}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
-const bolt = (x, y) => `<path d="M${n1(x + 0.8)} ${n1(y - 3)} L${n1(x - 1.6)} ${n1(y + 0.4)} H${n1(x)} L${n1(x - 0.8)} ${n1(y + 3)} L${n1(x + 1.8)} ${n1(y - 0.6)} H${n1(x + 0.2)} Z" fill="#1c1917"/>`;
+// ---------------------------------------------------------------------------
+// Linee lunghe: itinerario nascosto, via ferrata e forme della parete (canale, camino,
+// diedro, colatoio, colata nera, cengia, placca) disegnate lungo il tratto
+// ---------------------------------------------------------------------------
+
+/** Punti ogni «step» unità lungo la spezzata, con la direzione in ogni punto */
+function samplesAlong(points, step) {
+  const out = [];
+  let carry = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1], [bx, by] = points[i];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (!len) continue;
+    const tx = (bx - ax) / len, ty = (by - ay) / len;
+    for (let d = carry; d <= len; d += step) out.push({ x: ax + tx * d, y: ay + ty * d, tx, ty });
+    carry = (carry - len) % step;
+    if (carry < 0) carry += step;
+  }
+  return out;
+}
+
+/** Spezzata spostata di «d» a lato (normale media in ogni vertice) */
+function offsetLine(points, d) {
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [p[0] - ((b[1] - a[1]) / len) * d, p[1] + ((b[0] - a[0]) / len) * d];
+  });
+}
+
+/** Direzione (unitaria) all'inizio e alla fine della spezzata */
+function endDirs(points) {
+  const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  return [dir(points[1], points[0]), dir(points[points.length - 2], points[points.length - 1])];
+}
+
+const ptsPath = pts => `M${pts.map(p => `${n1(p[0])} ${n1(p[1])}`).join(' L')}`;
+
+/**
+ * SVG di una linea secondaria. W = spessore della via, M = misura dei simboli,
+ * routeColor = colore della via (per l'itinerario nascosto).
+ */
+export function lineSvg(kind, points, { W = 2.6, M = 1, routeColor = '#f97316', attrs = '' } = {}) {
+  const Wh = '#ffffff', K = '#1c1917';
+  const pair = (d, w, core = Wh, halo = K, extra = '') => `<path d="${d}" fill="none" stroke="${halo}" stroke-width="${n1(w + 1.5)}" stroke-linecap="round" stroke-linejoin="round"${extra}/><path d="${d}" fill="none" stroke="${core}" stroke-width="${n1(w)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+  const wrap = inner => `<g data-line="${kind}"${attrs}>${inner}</g>`;
+  if (points.length < 2) return '';
+  const smooth = smoothPath(points);
+  if (LINE_KINDS[kind] && thinDash[kind]) {
+    const tw = Math.max(1.4, W * 0.75);
+    return `<path d="${smooth}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="${n1(tw + 1.6)}" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="${smooth}" fill="none" stroke="${LINE_KINDS[kind].color}" stroke-width="${n1(tw)}" stroke-dasharray="${thinDash[kind](tw)}" stroke-linecap="round" stroke-linejoin="round" data-line="${kind}"${attrs}/>`;
+  }
+  switch (kind) {
+    case 'nascosto': {
+      // itinerario nascosto: puntini del colore della via
+      const gap = n1(W * 2);
+      return wrap(`<path d="${smooth}" fill="none" stroke="${K}" stroke-width="${n1(W + 1.6)}" stroke-linecap="round" stroke-dasharray="0 ${gap}"/><path d="${smooth}" fill="none" stroke="${routeColor}" stroke-width="${n1(W)}" stroke-linecap="round" stroke-dasharray="0 ${gap}"/>`);
+    }
+    case 'ferrata': {
+      // via ferrata: cavo sottile con le crocette
+      const c = 1.8 * M;
+      const crosses = samplesAlong(points, 6 * M).slice(1).map(p => `M${n1(p.x - c)} ${n1(p.y)} H${n1(p.x + c)} M${n1(p.x)} ${n1(p.y - c)} V${n1(p.y + c)}`).join(' ');
+      return wrap(pair(smooth, 0.8) + (crosses ? pair(crosses, 0.9) : ''));
+    }
+    case 'canale': return wrap(pair(smoothPath(offsetLine(points, -3.2 * M)), 1.1) + pair(smoothPath(offsetLine(points, 3.2 * M)), 1.1));
+    case 'cengia': return wrap(pair(smoothPath(offsetLine(points, -1.1 * M)), 0.7) + pair(smoothPath(offsetLine(points, 1.1 * M)), 0.7));
+    case 'camino': {
+      // camino: due pareti parallele, svasate alle estremità
+      const L = offsetLine(points, -2.6 * M), R = offsetLine(points, 2.6 * M);
+      const [ds, de] = endDirs(points);
+      const flare = (p, dir, side) => [p[0] + dir[0] * 2.4 * M - dir[1] * side * 2 * M, p[1] + dir[1] * 2.4 * M + dir[0] * side * 2 * M];
+      const lPts = [flare(L[0], ds, -1), ...L, flare(L[L.length - 1], de, 1)];
+      const rPts = [flare(R[0], ds, 1), ...R, flare(R[R.length - 1], de, -1)];
+      return wrap(pair(smoothPath(lPts), 1.1) + pair(smoothPath(rPts), 1.1));
+    }
+    case 'diedro': {
+      // diedro: libro aperto, a punta alle due estremità, con lo spigolo in mezzo
+      const L = offsetLine(points, -3 * M), R = offsetLine(points, 3 * M);
+      const [ds, de] = endDirs(points);
+      const a = points[0], b = points[points.length - 1];
+      const tipS = [a[0] + ds[0] * 3.4 * M, a[1] + ds[1] * 3.4 * M], tipE = [b[0] + de[0] * 3.4 * M, b[1] + de[1] * 3.4 * M];
+      const outline = `M${n1(tipS[0])} ${n1(tipS[1])} ${smoothPath(L).replace(/^M/, 'L')} L${n1(tipE[0])} ${n1(tipE[1])} ${smoothPath(R.slice().reverse()).replace(/^M/, 'L')} Z`;
+      return wrap(pair(outline, 1.1) + pair(smoothPath([tipS, ...points, tipE]), 0.7));
+    }
+    case 'colatoio': {
+      // colatoio: solco con la lisca, le punte verso il basso (dove scende l'acqua)
+      const down = points[points.length - 1][1] >= points[0][1] ? 1 : -1;
+      const arms = samplesAlong(points, 5.5 * M).slice(1).map(p => {
+        const tx = p.tx * down, ty = p.ty * down;
+        const back = 2 * M, side = 2.4 * M;
+        return `M${n1(p.x - tx * back - ty * side)} ${n1(p.y - ty * back + tx * side)} L${n1(p.x)} ${n1(p.y)} L${n1(p.x - tx * back + ty * side)} ${n1(p.y - ty * back - tx * side)}`;
+      }).join(' ');
+      return wrap(pair(smooth, 0.9) + (arms ? pair(arms, 0.7) : ''));
+    }
+    case 'colata': {
+      // colata nera: righe ondulate scure, una accanto all'altra
+      const waves = [-2.6, 0, 2.6].map(off => {
+        const pts = samplesAlong(points, 0.8).map((p, i) => {
+          const w = off * M + Math.sin(i * 0.8) * 0.9 * M;
+          return [p.x - p.ty * w, p.y + p.tx * w];
+        });
+        return pts.length >= 2 ? ptsPath(pts) : '';
+      }).filter(Boolean).join(' ');
+      return wrap(pair(waves, 0.8, K, Wh));
+    }
+    case 'placca': {
+      // placca: riquadro attorno al tratto disegnato
+      const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const pad = 1;
+      return wrap(pair(`M${n1(x0 - pad)} ${n1(y0 - pad)} H${n1(x1 + pad)} V${n1(y1 + pad)} H${n1(x0 - pad)} Z`, 1.1));
+    }
+    default: return '';
+  }
+}
+
+/** Chiave del tiro chiave (dentro il bollino giallo) */
+const keyIcon = (x, y) => `<g transform="translate(${n1(x)} ${n1(y)})"><circle cx="-1.2" cy="-1.6" r="1.6" fill="none" stroke="#1c1917" stroke-width="1"/><path d="M-0.1 -0.4 L1.9 3.4 M1 1.7 L2.4 1 M1.6 2.9 L2.9 2.3" fill="none" stroke="#1c1917" stroke-width="1" stroke-linecap="round"/></g>`;
+
+/** Freccia della calata: esce dal pallino verso il basso, come nelle relazioni stampate */
+const rappelArrow = (x, y) => {
+  const d = `M${n1(x - 2.6)} ${n1(y + 5.4)} Q${n1(x - 5.4)} ${n1(y + 7.6)} ${n1(x - 5)} ${n1(y + 11)} M${n1(x - 7)} ${n1(y + 8.8)} L${n1(x - 5)} ${n1(y + 11)} L${n1(x - 3)} ${n1(y + 8.9)}`;
+  return `<path d="${d}" fill="none" stroke="#1c1917" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-rappel=""/>`;
+};
 
 /** Testo con alone scuro, leggibile su qualsiasi foto */
 function label(x, y, text, { anchor = 'start', size = 9, fill = '#fafaf9', weight = 700, halo = true } = {}) {
@@ -62,7 +206,8 @@ const DIR_V = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1], ne: [1, -1], se: [
 // Larghezza stimata del testo (Inter grassetto: circa 0,58 del corpo per carattere)
 const textWidth = (text, size) => [...String(text)].length * size * 0.58;
 // Ingombro dei simboli (metà larghezza, metà altezza) a scala 1
-const MARK_HALF = { tetto: [6.6, 3.6], cengia: [6.4, 2.6], fessura: [2.2, 5.2], camino: [2.6, 5.2], diedro: [4.2, 4.2], staz: [4.6, 2.6], albsosta: [5.4, 4.8], albero: [3.4, 4.4] };
+const MARK_HALF = { tetto: [6.6, 2.6], fessura: [3, 5.4], staz: [4.6, 2.6], albsosta: [5.4, 4.8], albero: [4.4, 5.6], strapiombo: [6, 4.4], nicchia: [6, 4.4], forcella: [5, 5.4], mugo: [5.8, 4.6], erba: [7.2, 2.4], clessidra: [5, 3.6], cuneo: [5, 3.6], spuntone: [5, 3.6], fix: [3.6, 4.2] };
+const markHalf = m => (m.type === 'chiodo' && m.n ? [4.4 + String(m.n).length * 4, 4.4] : MARK_HALF[m.type] || [3.3, 3.3]);
 
 const ascent = size => size * 0.72;
 const descent = size => size * 0.22;
@@ -115,7 +260,7 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
   const r = 6 * D + 1.2;
   const hard = [
     ...part.stations.map(s => [s.x - r, s.y - r, s.x + r, s.y + r]),
-    ...part.marks.map(m => { const [hx, hy] = MARK_HALF[m.type] || [3.3, 3.3]; return [m.x - hx * M, m.y - hy * M, m.x + hx * M, m.y + hy * M]; }),
+    ...part.marks.map(m => { const [hx, hy] = markHalf(m); return [m.x - hx * M, m.y - hy * M, m.x + hx * M, m.y + hy * M]; }),
     ...part.crux.map(c => { const w = (9 + String(c.grade ?? '').length * 4.6) * T; return [c.x - w / 2, c.y - 5.6 * T, c.x + w / 2, c.y + 5.6 * T]; }),
   ];
   const samples = lineSamples(part);
@@ -222,6 +367,26 @@ export function wallSvg(w, opacity = 1, idKey = '') {
 }
 
 /**
+ * Barra dei tiri di corda: dall'attacco all'ultima sosta, un tratto per tiro (neri e
+ * bianchi alterni), con una tacca a ogni sosta. Sta sul bordo sinistro dello schizzo.
+ */
+export function pitchBarSvg(part) {
+  const att = part.stations.find(s => s.kind === 'attacco');
+  const sostas = part.stations.filter(s => s.kind === 'sosta').sort((a, b) => (a.pitchIndex ?? 1e9) - (b.pitchIndex ?? 1e9) || b.y - a.y);
+  const ys = [...(att ? [att.y] : []), ...sostas.map(s => s.y)];
+  if (ys.length < 2) return '';
+  const x = 3, w = 3, K = '#1c1917';
+  const out = ['<g class="sketch-pitchbar" data-pitchbar="">'];
+  for (let i = 1; i < ys.length; i++) {
+    const top = Math.min(ys[i - 1], ys[i]), h = Math.abs(ys[i] - ys[i - 1]);
+    out.push(`<rect x="${x}" y="${n1(top)}" width="${w}" height="${n1(h)}" fill="${i % 2 ? K : '#ffffff'}" stroke="${K}" stroke-width="0.8"/>`);
+  }
+  for (const y of ys) out.push(`<path d="M${x + w} ${n1(y)} H${x + w + 6}" stroke="${K}" stroke-width="2.2" stroke-linecap="round"/><path d="M${x + w} ${n1(y)} H${x + w + 6}" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>`);
+  out.push('</g>');
+  return out.join('');
+}
+
+/**
  * SVG di una parte dello schizzo.
  * @param {{ part, pitches?: {num, grade, length}[], style, hasPhoto?: boolean, ariaLabel?: string, className?: string }} o
  */
@@ -236,14 +401,15 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   if (wall) out.push(wallSvg(part.wall, wallOpacity, idKey));
   else if (!hasPhoto) out.push('<polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5"/>');
 
-  // Linee secondarie sotto la via
-  for (const kind of ['fuga', 'discesa', 'variante']) {
-    for (const l of part.lines.filter(x => x.kind === kind)) {
-      const d = smoothPath(l.points), tw = Math.max(1.4, W * 0.75);
-      out.push(`<path d="${d}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="${n1(tw + 1.6)}" stroke-linecap="round" stroke-linejoin="round"/>`);
-      out.push(`<path d="${d}" fill="none" stroke="${LINE_KINDS[kind].color}" stroke-width="${n1(tw)}" stroke-dasharray="${thinDash[kind](tw)}" stroke-linecap="round" stroke-linejoin="round" data-line="${kind}"/>`);
-    }
+  // Forme della parete (canale, camino, diedro…), poi le linee secondarie: tutte sotto la via
+  const M = markScale(style);
+  const kinds = [...LINE_KIND_KEYS.filter(k => LINE_KINDS[k].feature), 'fuga', 'discesa', 'variante', 'ferrata', 'nascosto'];
+  for (const kind of kinds) {
+    for (const l of part.lines.filter(x => x.kind === kind)) out.push(lineSvg(kind, l.points, { W, M, routeColor: style.color }));
   }
+
+  // Barra dei tiri di corda a lato: un tratto per tiro, alterni neri e bianchi
+  if (style.pitchBar) out.push(pitchBarSvg(part));
 
   // Via: divisa per tiro (colori per difficoltà e avanzamento) o tutta di un colore
   const { segments, rest } = pitchSegments(part, pitches.length);
@@ -261,13 +427,12 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   // Scritte dei tiri: "L2 · IV+ · 30 m"
   for (const l of labels.filter(x => x.type === 'seg')) out.push(`<g data-seg-label="${l.index}">${labelSvg(l)}</g>`);
 
-  const M = markScale(style);
-  for (const m of part.marks) out.push(markSvg(m.type, m.x, m.y, M));
+  for (const m of part.marks) out.push(markSvg(m.type, m.x, m.y, M, m.n));
 
   for (const c of part.crux) {
     const text = c.grade ? String(c.grade) : '';
     const w = 9 + text.length * 4.6;
-    out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})${T !== 1 ? ` scale(${T})` : ''}"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${bolt(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
+    out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})${T !== 1 ? ` scale(${T})` : ''}"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${keyIcon(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
   }
 
   // Soste: "sei qui" (acceso dalla pagina), cerchio, nome
@@ -304,15 +469,25 @@ export function legendItems(parts, style) {
       ? { key: 'via', label: 'Via: colore del tiro = difficoltà (verde fino al 5c, giallo 6a–6c, blu 7a–7c, rosso dall\'8a)', svg: swatch('#16a34a', style.dashed ? '4 2.4' : '') }
       : { key: 'via', label: 'Via', svg: swatch(style.color, style.dashed ? '4 2.4' : '') });
   }
-  for (const kind of ['variante', 'discesa', 'fuga']) {
-    if (has(p => p.lines.some(l => l.kind === kind))) items.push({ key: kind, label: LINE_KINDS[kind].label, svg: swatch(LINE_KINDS[kind].color, thinDash[kind](2), 2) });
+  // Linee e forme della parete: un pezzetto disegnato come nello schizzo
+  const sample = kind => {
+    const pts = kind === 'placca' ? [[3, 1.5], [19, 8.5]] : [[2, 5], [20, 5]];
+    return `<svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true">${lineSvg(kind, pts, { W: 2, M: 0.6, routeColor: style.color })}</svg>`;
+  };
+  for (const kind of ['variante', 'discesa', 'fuga', 'nascosto', 'ferrata', ...LINE_KIND_KEYS.filter(k => LINE_KINDS[k].feature)]) {
+    if (has(p => p.lines.some(l => l.kind === kind))) items.push({ key: kind, label: LINE_KINDS[kind].label, svg: thinDash[kind] ? swatch(LINE_KINDS[kind].color, thinDash[kind](2), 2) : sample(kind) });
+  }
+  if (style.pitchBar && has(p => p.stations.filter(s => s.kind !== 'calata').length >= 2)) {
+    items.push({ key: 'tiri', label: 'Tiri di corda', svg: '<svg viewBox="0 0 22 10" width="22" height="10" aria-hidden="true"><rect x="1" y="3.5" width="7" height="3" fill="#1c1917" stroke="#1c1917" stroke-width="0.6"/><rect x="8" y="3.5" width="7" height="3" fill="#fff" stroke="#1c1917" stroke-width="0.6"/><rect x="15" y="3.5" width="6" height="3" fill="#1c1917" stroke="#1c1917" stroke-width="0.6"/></svg>' });
   }
   if (has(p => p.stations.some(s => s.kind === 'attacco'))) items.push({ key: 'attacco', label: 'Attacco', svg: dot('#15803d', '#ffffff') });
   if (has(p => p.stations.some(s => s.kind === 'sosta'))) items.push({ key: 'sosta', label: 'Sosta', svg: dot('#1c1917', '#fb923c') });
-  if (has(p => p.stations.some(s => s.kind === 'calata'))) items.push({ key: 'calata', label: 'Calata in doppia', svg: dot('#1e3a8a', '#60a5fa', rappelArrow(0, 0)) });
-  if (has(p => p.crux.length > 0)) items.push({ key: 'crux', label: 'Passo chiave', svg: `<svg viewBox="-8 -6 16 12" width="16" height="12" aria-hidden="true"><rect x="-7" y="-5" width="14" height="10" rx="3" fill="#fde047" stroke="#1c1917"/>${bolt(0, 0)}</svg>` });
+  if (has(p => p.stations.some(s => s.kind === 'calata'))) items.push({ key: 'calata', label: 'Ancoraggio per corda doppia (calata)', svg: `<svg viewBox="-8 -7 16 19" width="14" height="17" aria-hidden="true"><circle r="6" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>${rappelArrow(0, 0)}</svg>` });
+  if (has(p => p.crux.length > 0)) items.push({ key: 'crux', label: 'Tiro chiave', svg: `<svg viewBox="-8 -6 16 12" width="16" height="12" aria-hidden="true"><rect x="-7" y="-5" width="14" height="10" rx="3" fill="#fde047" stroke="#1c1917"/>${keyIcon(0, 0)}</svg>` });
   for (const type of Object.keys(MARK_TYPES)) {
-    if (has(p => p.marks.some(m => m.type === type))) items.push({ key: type, label: MARK_TYPES[type], svg: icon(type) });
+    if (!has(p => p.marks.some(m => m.type === type))) continue;
+    const counted = type === 'chiodo' && has(p => p.marks.some(m => m.type === 'chiodo' && m.n));
+    items.push({ key: type, label: counted ? `${MARK_TYPES[type]} (il numero dice quanti)` : MARK_TYPES[type], svg: icon(type) });
   }
   return items;
 }

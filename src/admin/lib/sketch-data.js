@@ -1,6 +1,6 @@
 // Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
 // operazioni che tengono insieme soste dello schizzo e tiri della relazione.
-import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue } from '../../lib/sketch.js';
+import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue, markCount } from '../../lib/sketch.js';
 
 const r1 = n => Math.round(n * 10) / 10;
 const r2 = n => Math.round(n * 100) / 100;
@@ -39,7 +39,7 @@ export function serializePart(p) {
       return st;
     });
   }
-  if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type }));
+  if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type, ...(m.type === 'chiodo' && markCount(m.n) ? { n: markCount(m.n) } : {}) }));
   if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
   if (p.wall && ((p.wall.zones || []).length || (p.wall.lines || []).length || (p.wall.labels || []).length)) {
     o.wall = { style: p.wall.style === 'scuro' ? 'scuro' : 'classico', detail: p.wall.detail || 2 };
@@ -65,6 +65,7 @@ export function serializeStyle(style) {
   const s = { ...DEFAULT_STYLE, ...style };
   const size = v => Math.min(5, Math.max(1, Math.round(v || 3)));
   const out = { width: size(s.width), dashed: !!s.dashed, color: s.color, byGrade: !!s.byGrade, labels: !!s.labels };
+  if (s.pitchBar) out.pitchBar = true;
   // Dimensioni di testo e soste: scritte solo se diverse dal normale (3)
   if (sizeValue(s.textSize) !== 3) out.textSize = sizeValue(s.textSize);
   if (sizeValue(s.dotSize) !== 3) out.dotSize = sizeValue(s.dotSize);

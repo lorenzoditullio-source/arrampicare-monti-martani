@@ -93,14 +93,16 @@ const LATI = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'] as const;
 // punti del disegno della parete: "x,y x,y …" (unità dello schizzo)
 const puntiParete = z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?( -?\d+(\.\d+)?,-?\d+(\.\d+)?)*$/, 'punti del disegno della parete non validi');
 const offsetEtichetta = z.tuple([z.number().min(-240).max(240), z.number().min(-230).max(230)]);
-const MARCHE = ['fix', 'chiodo', 'staz', 'albsosta', 'clessidra', 'friend', 'tetto', 'diedro', 'fessura', 'camino', 'cengia', 'albero'] as const;
+// Devono coincidere con MARK_TYPES e LINE_KINDS di src/lib/sketch.js (lo controlla un test)
+const MARCHE = ['fix', 'espansione', 'chiodo', 'staz', 'albsosta', 'friend', 'clessidra', 'cuneo', 'spuntone', 'blocco', 'fessura', 'tetto', 'strapiombo', 'nicchia', 'forcella', 'albero', 'mugo', 'erba'] as const;
+const LINEE = ['variante', 'discesa', 'fuga', 'nascosto', 'ferrata', 'canale', 'camino', 'diedro', 'colatoio', 'colata', 'cengia', 'placca'] as const;
 const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   label: z.string().default(''),
   photo: fotoSchizzo(image).optional(),
   // linea della via, dal basso verso l'alto
   route: z.array(punto).default([]),
   // varianti, discesa, via di fuga
-  lines: z.array(z.object({ kind: z.enum(['variante', 'discesa', 'fuga']), points: z.array(punto).min(2) })).default([]),
+  lines: z.array(z.object({ kind: z.enum(LINEE), points: z.array(punto).min(2) })).default([]),
   // attacco, soste (ognuna chiude il tiro pitchIndex, contando da 0) e calate in doppia
   stations: z.array(z.object({
     x: cx, y: cy,
@@ -114,7 +116,8 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
     labelPos: z.enum(LATI).optional(),
     labelAt: offsetEtichetta.optional(),
   })).default([]),
-  marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE) })).default([]),
+  // n: quanti chiodi (solo per il chiodo normale: «P8»)
+  marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE), n: z.number().int().min(1).max(99).optional() })).default([]),
   crux: z.array(z.object({ x: cx, y: cy, grade: z.string().default('') })).default([]),
   // disegno della parete ricavato dalla foto (al posto della foto, se off non è true)
   wall: z.object({
@@ -138,6 +141,8 @@ const aspettoSchizzo = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colore non valido').default('#f97316'),
   byGrade: z.boolean().default(false),
   labels: z.boolean().default(false),
+  // barra dei tiri di corda a lato dello schizzo (tratti alterni neri e bianchi)
+  pitchBar: z.boolean().default(false),
   // dimensione delle scritte e dei pallini delle soste (3 = normale; -1 e 0 = più piccole)
   textSize: z.number().int().min(-1).max(5).default(3),
   dotSize: z.number().int().min(-1).max(5).default(3),

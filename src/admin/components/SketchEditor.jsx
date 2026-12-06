@@ -15,10 +15,10 @@ import { photoChangesFor } from '../lib/photos.js';
 import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
   simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale, sizeValue,
-  markScale, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
+  markScale, markCount, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
   wallShown, parsePts, ptsString, pitchSegments, WALL_ZONE_NAMES, WALL_STYLES,
 } from '../../lib/sketch.js';
-import { renderSketchSvg, legendItems, markSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
+import { renderSketchSvg, legendItems, markSvg, lineSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
@@ -68,9 +68,9 @@ const TOOL_HELP = {
   },
   draw: {
     steps: [
-      'Scegli il tipo di linea: Via, Variante, Discesa o Via di fuga.',
-      'Trascina il dito (o il mouse) lungo la parete, dal basso verso l\'alto: la linea si ammorbidisce da sola.',
-      'Se la via c\'è già, l\'editor chiede se continuarla, tenere la nuova come variante o sostituirla; varianti, discese e vie di fuga invece si aggiungono.',
+      'Scegli il tipo di linea: Via, Variante, Discesa, Via di fuga, Itinerario nascosto o Via ferrata; oppure una forma della parete (canale, camino, diedro, colatoio, colata nera, cengia, placca).',
+      'Trascina il dito (o il mouse) lungo la parete, dal basso verso l\'alto: la linea si ammorbidisce da sola. Le forme della parete si disegnano per tutta la loro lunghezza; per la placca basta un tratto da un angolo all\'altro.',
+      'Se la via c\'è già, l\'editor chiede se continuarla, tenere la nuova come variante o sostituirla; le altre linee invece si aggiungono.',
     ],
     tip: 'Per correggere non serve ridisegnare: passa a «Seleziona» e sposta i punti della linea.',
   },
@@ -91,7 +91,8 @@ const TOOL_HELP = {
   },
   mark: {
     steps: [
-      'Scegli il simbolo: fix, chiodo, clessidra, tetto, cengia…',
+      'Scegli il simbolo: spit, chiodo, clessidra (CL), tetto, strapiombo, albero…',
+      'Per il chiodo normale puoi scrivere quanti sono: sullo schizzo compare «P8».',
       'Tocca lo schizzo dove vuoi metterlo: puoi metterne quanti vuoi.',
       'Per spostarlo, cambiarlo o eliminarlo passa a «Seleziona».',
     ],
@@ -100,7 +101,7 @@ const TOOL_HELP = {
   crux: {
     steps: [
       'Scrivi il grado del passo (facoltativo) oppure sceglilo tra i pulsanti.',
-      'Tocca il punto del passo chiave: compare il riquadro giallo con il fulmine.',
+      'Tocca il punto del passo chiave: compare il riquadro giallo con la chiave.',
     ],
     tip: 'Il passo chiave compare anche nella legenda della scheda.',
   },
@@ -190,7 +191,10 @@ function withLabel(p, t, v) {
   return { ...p, segLabels: v ? rest.concat([{ pitchIndex: t.i, ...(v.at ? { at: v.at } : { pos: v.pos }) }]) : rest };
 }
 const swatch = (color, dash, w = 3) => `<svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path d="M2 5 H24" stroke="${color}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round"/></svg>`;
-const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '') : swatch(LINE_KINDS[k].color, { variante: '1.5 3', discesa: '5 4', fuga: '3 3' }[k], 2.6));
+const THIN = { variante: '1.5 3', discesa: '5 4', fuga: '3 3' };
+const kindSwatch = (k, style) => (k === 'via' ? swatch(style.color, style.dashed ? '5 3' : '')
+  : THIN[k] ? swatch(LINE_KINDS[k].color, THIN[k], 2.6)
+    : `<svg viewBox="0 0 30 16" width="30" height="16" aria-hidden="true"><rect width="30" height="16" rx="3" fill="#78716c"/>${lineSvg(k, k === 'placca' ? [[6, 3.5], [24, 12.5]] : [[3, 8], [27, 8]], { W: 2, M: 0.9, routeColor: style.color })}</svg>`);
 
 /** Soste "sosta" collegate a ogni tiro, in tutte le parti */
 function sosteOf(parts, i) {
@@ -211,6 +215,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [lineKind, setLineKind] = useState('via');
   const [stationKind, setStationKind] = useState('sosta');
   const [markType, setMarkType] = useState('fix');
+  const [markN, setMarkN] = useState('');
   const [cruxGrade, setCruxGrade] = useState('');
   const [follow, setFollow] = useState(true);
   const [snap, setSnap] = useState(true);
@@ -694,7 +699,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     else if (tool === 'station') addStation(p);
     else if (tool === 'rappel') addRappel(p);
     else if (tool === 'mark') {
-      commit(withPart(sk, pi, { ...part, marks: part.marks.concat([{ x: p[0], y: p[1], type: markType }]) }), `${MARK_TYPES[markType]} aggiunto`);
+      const n = markType === 'chiodo' ? markCount(markN) : undefined;
+      commit(withPart(sk, pi, { ...part, marks: part.marks.concat([{ x: p[0], y: p[1], type: markType, ...(n ? { n } : {}) }]) }), `${MARK_TYPES[markType]} aggiunto`);
       setSel({ t: 'mark', i: part.marks.length });
     } else if (tool === 'crux') {
       commit(withPart(sk, pi, { ...part, crux: part.crux.concat([{ x: p[0], y: p[1], grade: cruxGrade.trim() }]) }), `Passo chiave${cruxGrade.trim() ? ` ${cruxGrade.trim()}` : ''} segnato`);
@@ -1295,11 +1301,16 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
           {(['draw', 'station', 'mark', 'crux', 'zone', 'wtext'].includes(tool) || (tool === 'frame' && frame) || (mode === 'parete' && wallLocked)) && (
             <div class="rounded-2xl border border-stone-200 bg-white px-3 py-2 flex flex-col gap-2">
               {tool === 'draw' && (
-                <div role="group" aria-label="Tipo di linea" class="flex flex-wrap gap-1.5">
-                  {Object.keys(LINE_KINDS).map(k => (
-                    <button type="button" aria-pressed={lineKind === k} onClick={() => setLineKind(k)} class={chip(lineKind === k)}>
-                      <span dangerouslySetInnerHTML={{ __html: kindSwatch(k, style) }} />{LINE_KINDS[k].label}
-                    </button>
+                <div class="flex flex-col gap-1.5">
+                  {[['Tipo di linea', k => !LINE_KINDS[k].feature], ['Forme della parete', k => LINE_KINDS[k].feature]].map(([title, pick]) => (
+                    <div role="group" aria-label={title} class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[11px] font-bold text-stone-500 w-full">{title}</span>
+                      {Object.keys(LINE_KINDS).filter(pick).map(k => (
+                        <button type="button" aria-pressed={lineKind === k} onClick={() => setLineKind(k)} class={chip(lineKind === k)}>
+                          <span dangerouslySetInnerHTML={{ __html: kindSwatch(k, style) }} />{LINE_KINDS[k].label}
+                        </button>
+                      ))}
+                    </div>
                   ))}
                 </div>
               )}
@@ -1313,9 +1324,14 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 <div role="group" aria-label="Simbolo" class="grid grid-cols-3 sm:grid-cols-6 gap-1">
                   {Object.entries(MARK_TYPES).map(([k, label]) => (
                     <button type="button" aria-pressed={markType === k} onClick={() => setMarkType(k)} title={label} class={`min-h-[34px] px-1.5 rounded-lg border text-[11px] leading-tight font-bold inline-flex items-center gap-1 text-left ${markType === k ? 'border-stone-900 bg-stone-100 text-stone-900' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`}>
-                      <svg viewBox="-8 -8 16 16" width="18" height="18" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSvg(k, 0, 0, 1.1) }} />{label}
+                      <svg viewBox="-8 -8 16 16" width="18" height="18" aria-hidden="true" class="shrink-0 rounded bg-stone-500" dangerouslySetInnerHTML={{ __html: markSvg(k, 0, 0, 1.1) }} />{label}
                     </button>
                   ))}
+                  {markType === 'chiodo' && (
+                    <label class="col-span-full inline-flex items-center gap-2 text-sm font-bold text-stone-700">Quanti chiodi (facoltativo)
+                      <input type="number" min="1" max="99" inputMode="numeric" value={markN} onInput={e => setMarkN(e.currentTarget.value)} placeholder="es. 8" data-mark-count class="w-20 rounded-lg border border-stone-300 px-2.5 py-2 min-h-[40px] text-sm" />
+                    </label>
+                  )}
                 </div>
               )}
               {tool === 'crux' && (
@@ -1526,6 +1542,13 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                     <select value={part.marks[sel.i]?.type} onChange={e => commit(withPart(sk, pi, { ...part, marks: part.marks.map((m, i) => (i === sel.i ? { ...m, type: e.currentTarget.value } : m)) }), 'Simbolo cambiato')} class="rounded-lg border border-stone-300 px-2 py-2 min-h-[40px] bg-white">
                       {Object.entries(MARK_TYPES).map(([k, l]) => <option value={k}>{l}</option>)}
                     </select>
+                  </label>
+                )}
+                {sel.t === 'mark' && part.marks[sel.i]?.type === 'chiodo' && (
+                  <label class="inline-flex items-center gap-2 text-sm">Quanti
+                    <input type="number" min="1" max="99" inputMode="numeric" value={part.marks[sel.i]?.n ?? ''} data-mark-count-sel
+                      onChange={e => { const n = markCount(e.currentTarget.value); commit(withPart(sk, pi, { ...part, marks: part.marks.map((m, i) => { if (i !== sel.i) return m; const { n: _, ...rest } = m; return n ? { ...rest, n } : rest; }) }), n ? `${n} chiodi` : 'Numero dei chiodi tolto'); }}
+                      class="w-20 rounded-lg border border-stone-300 px-2 py-2 min-h-[40px]" />
                   </label>
                 )}
                 {sel.t === 'crux' && (
@@ -1776,6 +1799,10 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 <button type="button" role="switch" aria-checked={style.byGrade} onClick={() => setStyle({ byGrade: !style.byGrade })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
                   <span>Colora ogni tiro per difficoltà<span class="block text-xs font-normal text-stone-500">verde fino al 5c · giallo 6a–6c · blu 7a–7c · rosso dall'8a</span></span>
                   <span class={sw(style.byGrade)} aria-hidden="true"><span class={knob(style.byGrade)} /></span>
+                </button>
+                <button type="button" role="switch" aria-checked={!!style.pitchBar} data-pitchbar-switch onClick={() => setStyle({ pitchBar: !style.pitchBar })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
+                  <span>Barra dei tiri di corda a lato<span class="block text-xs font-normal text-stone-500">un tratto per tiro, neri e bianchi alterni, come nelle guide stampate</span></span>
+                  <span class={sw(!!style.pitchBar)} aria-hidden="true"><span class={knob(!!style.pitchBar)} /></span>
                 </button>
                 <button type="button" role="switch" aria-checked={style.labels} onClick={() => setStyle({ labels: !style.labels })} class="flex items-center justify-between gap-3 text-left text-sm font-bold text-stone-800">
                   <span>Scrivi tiro, grado e lunghezza sullo schizzo<span class="block text-xs font-normal text-stone-500">es. «L2 · IV+ · 30 m» accanto a ogni tiro</span></span>
