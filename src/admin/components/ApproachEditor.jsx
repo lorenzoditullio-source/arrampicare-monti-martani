@@ -34,7 +34,8 @@ function insertDescentPoint(map, descent, p) {
   return out;
 }
 const attaccoIcon = precise => div(`<div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;width:max-content;cursor:grab"><span style="background:${precise ? '#c2410c' : '#78716c'};color:#fff;font-size:12px;font-weight:800;padding:5px 9px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap">🧗 Attacco${precise ? '' : ' (da segnare)'}</span><span style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid ${precise ? '#c2410c' : '#78716c'}"></span></div>`);
-const parkingIcon = code => div(`<div style="transform:translate(-50%,-50%);background:#1d4ed8;color:#fff;min-width:32px;height:32px;padding:0 4px;box-sizing:border-box;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)">${code}</div>`);
+// Il codice del parcheggio è testo scritto a mano: senza < > & non diventa codice della pagina
+const parkingIcon = code => div(`<div style="transform:translate(-50%,-50%);background:#1d4ed8;color:#fff;min-width:32px;height:32px;padding:0 4px;box-sizing:border-box;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35)">${String(code ?? '').replace(/[<>&"]/g, '')}</div>`);
 
 /**
  * Nuovo punto del sentiero: se il tocco è vicino (25 px) a un tratto della linea,

@@ -318,8 +318,8 @@ test('disegno della parete fatto a mano: ghiaione e scritte', () => {
   assert.deepEqual(part.wall.zones.map(z => z.kind), ['rock', 'scree']);
   assert.deepEqual(part.wall.labels, [{ x: 120.04, y: 30, text: 'LA ROCCA <b>' }]);
   const svg = renderSketchSvg({ part, style: sketchStyleOf({}), hasPhoto: false });
-  assert.match(svg, /<pattern id="ghiaione-scuro"/);
-  assert.match(svg, /fill="url\(#ghiaione-scuro\)"/);
+  const id = svg.match(/<pattern id="(ghiaione-scuro-\d+)"/)[1];
+  assert.ok(svg.includes(`fill="url(#${id})"`));
   assert.match(svg, /data-wall-label="">LA ROCCA &lt;b&gt;<\/text>/);
   assert.doesNotMatch(svg, /<b>/);
   // una parete con le sole scritte si vede e si salva
@@ -331,4 +331,22 @@ test('disegno della parete fatto a mano: ghiaione e scritte', () => {
   const moved = reframePart(part, { z: 1, ox: 0, oy: 0 }, { z: 2, ox: 0, oy: 0 });
   assert.notDeepEqual([moved.wall.labels[0].x, moved.wall.labels[0].y], [part.wall.labels[0].x, part.wall.labels[0].y]);
   assert.equal(moved.wall.labels[0].text, 'LA ROCCA <b>');
+});
+
+test('foto dello schizzo: zoom al massimo su una foto larga resta dentro il limite della pubblicazione', async () => {
+  const { PHOTO_SHIFT_MAX } = await import('../../src/lib/sketch.js');
+  // panorama molto largo, zoom 6 e spostamento fino al bordo
+  const f = clampFrame({ z: 6, ox: -1e6, oy: 1e6 }, 8);
+  assert.ok(Math.abs(f.ox) <= PHOTO_SHIFT_MAX && Math.abs(f.oy) <= PHOTO_SHIFT_MAX);
+  const part = serializePart({ photo: { src: 'x.jpg', zoom: 6, ox: 5000, oy: -5000 }, route: [], lines: [], stations: [], marks: [] });
+  assert.equal(part.photo.ox, PHOTO_SHIFT_MAX);
+  assert.equal(part.photo.oy, -PHOTO_SHIFT_MAX);
+  // il limite di prima (250) bloccava già una foto 4:3 a zoom 6
+  assert.ok(Math.abs(clampFrame({ z: 6, ox: 1e6, oy: 0 }, 4 / 3).ox) > 250);
+});
+
+test('ghiaione: ogni disegno ha il suo motivo (più parti nella stessa pagina)', () => {
+  const part = normalizePart({ wall: { style: 'classico', zones: [{ kind: 'scree', pts: '10,200 100,200 100,220 10,220' }], lines: [] } });
+  const ids = [1, 2].map(() => renderSketchSvg({ part, style: sketchStyleOf({}) }).match(/<pattern id="([^"]+)"/)[1]);
+  assert.notEqual(ids[0], ids[1]);
 });

@@ -3,6 +3,8 @@
 
 export const SKETCH_W = 240;
 export const SKETCH_H = 230;
+/** Spostamento massimo della foto di sfondo, in % della cornice (anche nello schema dei dati) */
+export const PHOTO_SHIFT_MAX = 3000;
 
 /** Curva morbida (Catmull-Rom → Bézier) che passa per tutti i punti. */
 export function smoothPath(points) {
@@ -129,8 +131,8 @@ export function photoFrame(photo) {
 export function clampFrame({ z, ox, oy }, aspect) {
   const b = photoBox(aspect);
   const zz = Math.min(6, Math.max(minPhotoZoom(aspect), z));
-  const mx = Math.abs(zz * b.w - 1) * 50;
-  const my = Math.abs(zz * b.h - 1) * 50;
+  const mx = Math.min(PHOTO_SHIFT_MAX, Math.abs(zz * b.w - 1) * 50);
+  const my = Math.min(PHOTO_SHIFT_MAX, Math.abs(zz * b.h - 1) * 50);
   const r = n => Math.round(n * 100) / 100;
   return { z: r(zz), ox: r(Math.max(-mx, Math.min(mx, ox))) || 0, oy: r(Math.max(-my, Math.min(my, oy))) || 0 };
 }

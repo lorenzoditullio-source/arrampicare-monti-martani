@@ -166,6 +166,17 @@ test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura'
   await expect(page.getByText("C'è una bozza non salvata")).toBeHidden();
 });
 
+test('chiave scaduta durante la sessione: si torna alla password, non alla prima configurazione', async () => {
+  await page.goto('admin/');
+  await page.evaluate(() => sessionStorage.setItem('martani_admin_token', 'github_pat_SCADUTO'));
+  await page.reload();
+  await expect(page.locator('input[type=password]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible();
+  await page.fill('input[type=password]', PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
+});
+
 test('scadenza della chiave: avviso 30 giorni prima', async () => {
   const soon = new Date(Date.now() + 10 * 24 * 3600 * 1000);
   state.tokenExpiration = soon.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
@@ -879,6 +890,28 @@ test('mappa: spostamento di un pin e nuovo punto in un solo commit', async () =>
   expect(state.messages().at(-1)).toMatch(/^Mappa: aggiornati 2 punti/);
 });
 
+test('mappa: parcheggio usato da una via non si elimina; coordinate scritte a mano', async () => {
+  const used = points.find(p => p.data.kind === 'parcheggio' && routes.some(r => r.data.parking === p.id));
+  test.skip(!used, 'nessun parcheggio collegato a una via');
+  await page.goto('admin/#/mappa');
+  await page.locator('nav[aria-label="Elenco dei punti"] button', { hasText: used.data.title.slice(0, 20) }).click();
+  await expect(page.locator('[data-parking-in-use]')).toContainText('Lo usano come parcheggio');
+  await expect(page.getByRole('button', { name: 'Elimina questo punto' })).toBeDisabled();
+  // Non diventa un settore (l'avviso si chiude da solo nei test)
+  await page.getByRole('group', { name: 'Tipo di punto' }).getByRole('button', { name: 'Settore' }).click();
+  await expect(page.getByRole('group', { name: 'Tipo di punto' }).getByRole('button', { name: 'Parcheggio' })).toHaveAttribute('aria-pressed', 'true');
+  // Latitudine scritta tasto per tasto: il punto e lo zero non spariscono
+  const lat = page.locator('aside label:has-text("Latitudine") input');
+  await lat.fill('');
+  await lat.pressSequentially('42.6050');
+  await expect(lat).toHaveValue('42.6050');
+  await lat.fill('');
+  await lat.pressSequentially('42,61');
+  await expect(lat).toHaveValue('42,61');
+  await expect(page.getByText('Spostato da')).toBeVisible();
+  await page.goto('admin/#/vie'); // le modifiche si lasciano (conferma accettata)
+});
+
 test('capitolo: testo, anteprima Markdown e salvataggio', async () => {
   const ch = chapters[0];
   await page.goto(`admin/#/capitoli/${ch.id}`);
@@ -933,6 +966,7 @@ test('settori: nuovo settore, eliminazione solo se non usato', async () => {
 
 test('cambio password e nuovo accesso', async () => {
   await page.goto('admin/#/impostazioni');
+  const oldBlob = await page.evaluate(() => localStorage.getItem('martani_admin_access'));
   await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
   await page.locator('input[autocomplete="new-password"]').nth(0).fill(NEW_PASSWORD);
   await page.locator('input[autocomplete="new-password"]').nth(1).fill(NEW_PASSWORD);
@@ -943,6 +977,15 @@ test('cambio password e nuovo accesso', async () => {
   await page.click('button:has-text("Entra")');
   await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('heading', { name: '6 · Accesso e sicurezza' })).toBeVisible();
+  // Ricaricando prima che la pubblicazione arrivi il sito serve ancora il file vecchio:
+  // vale la copia nuova del dispositivo, e la nuova password funziona
+  await context.route('**/admin/accesso.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: oldBlob }));
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await page.fill('input[type=password]', NEW_PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 60_000 });
+  await context.route('**/admin/accesso.json', r => r.fulfill({ status: 404, body: '' }));
 });
 
 test('smartphone: editor senza scorrimento orizzontale', async ({ browser }) => {

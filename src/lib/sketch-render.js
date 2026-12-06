@@ -180,6 +180,8 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
 
 const labelSvg = l => `${l.leader ? `<path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/><path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="${l.fill}" stroke-width="0.7" stroke-linecap="round"/>` : ''}${label(l.x, l.y, l.text, { anchor: l.anchor, size: l.size, fill: l.fill })}`;
 
+let patternSeq = 0; // per gli id dei motivi del ghiaione
+
 /**
  * Disegno della parete (zone e linee) al posto della foto. opacity < 1: nell'editor, per
  * vedere la foto sotto e ricalcare.
@@ -193,8 +195,10 @@ export function wallSvg(w, opacity = 1) {
     const d = zone(k);
     if (!d) continue;
     if (k === 'scree') {
-      // ghiaione: fondo chiaro a puntini (motivo con un nome per stile: lo stesso in più schizzi)
-      const id = `ghiaione-${w.style === 'scuro' ? 'scuro' : 'classico'}`;
+      // ghiaione: fondo chiaro a puntini
+      // Id unico per ogni disegno: con più parti nella pagina, url(#id) userebbe il primo,
+      // che nelle parti nascoste (display:none) Chrome non dipinge
+      const id = `ghiaione-${w.style === 'scuro' ? 'scuro' : 'classico'}-${++patternSeq}`;
       out.push(`<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${C.scree}"/><circle cx="1.3" cy="1.4" r="0.55" fill="${C.dots}"/><circle cx="3.8" cy="3.6" r="0.45" fill="${C.dots}"/></pattern></defs>`);
       out.push(`<path d="${d}" fill="url(#${id})" fill-rule="evenodd" stroke="${C.inner}" stroke-width="0.6" stroke-dasharray="1.6 1.2" stroke-linejoin="round" data-wall="scree"/>`);
     } else if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);
