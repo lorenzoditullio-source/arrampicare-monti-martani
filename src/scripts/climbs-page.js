@@ -108,6 +108,8 @@ export function initClimbsPage() {
     dialog.querySelector('[data-import-file]').textContent = file.name;
     dialog.querySelector('[data-import-summary]').innerHTML =
       `Contiene <strong>${inGuide.length} ${inGuide.length === 1 ? 'salita' : 'salite'}</strong>: <strong>${nuove} ${nuove === 1 ? 'nuova' : 'nuove'}</strong>, ${inGuide.length - nuove} già presenti qui.`;
+    // Chiudendo con Esc o «indietro» la scelta resta quella dell'import precedente: si azzera
+    dialog.returnValue = '';
     dialog.showModal();
   });
   dialog?.addEventListener('close', () => {

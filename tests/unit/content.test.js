@@ -61,6 +61,9 @@ test('foto usate e non usate: schede, schizzi, testo dei capitoli, settori, cope
   const store2 = { ...store, photos: ['via.jpg', 'lavia.jpg'], vie: [{ id: 'v', data: { name: 'Via Uno', photo: { src: P + 'lavia.jpg' } } }], capitoli: [], settori: [], guida: null };
   assert.deepEqual([...photoUsage(store2).keys()], ['lavia.jpg']);
   assert.deepEqual(unusedPhotos(store2), ['via.jpg']);
+  // nome seguito da altri caratteri (immagine HTML nel testo, elenco con virgole): usata
+  const store3 = { ...store2, vie: [], capitoli: [{ id: 'c', data: { title: 'Storia' }, body: `<img src=${P}via.jpg> e ${P}lavia.jpg, altre` }] };
+  assert.deepEqual(unusedPhotos(store3), []);
 });
 
 test('bozze più vecchie di 30 giorni tolte dal dispositivo, le altre restano', async () => {

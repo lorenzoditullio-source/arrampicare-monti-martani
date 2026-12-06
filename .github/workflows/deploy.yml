@@ -49,12 +49,22 @@ jobs:
 
       # Le schede in PDF già fatte (e i riquadri della mappa) si riusano: di solito si
       # rifà solo il PDF della scheda cambiata. Si creano con Google Chrome del runner.
+      # Si riprende la copia più recente; dopo la build se ne salva una nuova solo se
+      # qualche PDF è cambiato (anche senza modifiche ai file: un avviso scaduto, una
+      # mappa completata), altrimenti lo stesso PDF si rifarebbe a ogni pubblicazione.
       - name: Cache delle schede in PDF
-        uses: actions/cache@v4
+        id: pdf-cache
+        uses: actions/cache/restore@v4
         with:
           path: node_modules/.cache/schede-pdf
           key: schede-pdf-${{ hashFiles('src/**', 'tools/make-pdfs.mjs', 'package-lock.json') }}
-          restore-keys: schede-pdf-
+          restore-keys: |
+            schede-pdf-${{ hashFiles('src/**', 'tools/make-pdfs.mjs', 'package-lock.json') }}-
+            schede-pdf-
+
+      - name: Impronta delle schede in PDF prima della build
+        id: pdf-before
+        run: echo "sum=$(find node_modules/.cache/schede-pdf -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       # Le foto già ottimizzate nelle pubblicazioni precedenti non vengono rielaborate
       - name: Cache delle foto ottimizzate
@@ -79,6 +89,19 @@ jobs:
           # Repository in cui l'editor (/admin/) salva le modifiche
           PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
 
+      - name: Le schede in PDF sono cambiate?
+        run: |
+          after=$(find node_modules/.cache/schede-pdf -type f -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)
+          echo "changed=$([ "$after" != "${{ steps.pdf-before.outputs.sum }}" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+        id: pdf-after
+
+      - name: Cache delle schede in PDF (salvataggio)
+        if: steps.pdf-after.outputs.changed == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.cache/schede-pdf
+          key: schede-pdf-${{ hashFiles('src/**', 'tools/make-pdfs.mjs', 'package-lock.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Test unitari
         run: npm run test:unit
 
@@ -90,9 +113,10 @@ jobs:
         run: |
           full=true
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            # Il confronto di GitHub elenca al massimo 300 file: oltre, nel dubbio, tutti i test
             if files=$(gh api "repos/${{ github.repository }}/compare/${{ github.event.before }}...${{ github.sha }}" --jq '.files[].filename') && [ -n "$files" ]; then
               echo "$files"
-              if ! echo "$files" | grep -qvE '^(src/content/|src/assets/foto/|public/admin/accesso\.json$)'; then full=false; fi
+              if [ "$(echo "$files" | wc -l)" -lt 300 ] && ! echo "$files" | grep -qvE '^(src/content/|src/assets/foto/|public/admin/accesso\.json$)'; then full=false; fi
             fi
           fi
           echo "Test nel browser: $full"

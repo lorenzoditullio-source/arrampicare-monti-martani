@@ -180,13 +180,14 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
 
 const labelSvg = l => `${l.leader ? `<path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#1c1917" stroke-width="1.8" stroke-linecap="round"/><path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="${l.fill}" stroke-width="0.7" stroke-linecap="round"/>` : ''}${label(l.x, l.y, l.text, { anchor: l.anchor, size: l.size, fill: l.fill })}`;
 
-let patternSeq = 0; // per gli id dei motivi del ghiaione
+// Impronta breve di un testo (FNV-1a): stessa entrata, stesso risultato in ogni build
+const shortHash = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 
 /**
  * Disegno della parete (zone e linee) al posto della foto. opacity < 1: nell'editor, per
  * vedere la foto sotto e ricalcare.
  */
-export function wallSvg(w, opacity = 1) {
+export function wallSvg(w, opacity = 1, idKey = '') {
   const C = WALL_STYLES[w.style] || WALL_STYLES.classico;
   const zone = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
   const out = [`<g class="sketch-wall"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="${C.bg}"/>`];
@@ -196,9 +197,10 @@ export function wallSvg(w, opacity = 1) {
     if (!d) continue;
     if (k === 'scree') {
       // ghiaione: fondo chiaro a puntini
-      // Id unico per ogni disegno: con più parti nella pagina, url(#id) userebbe il primo,
-      // che nelle parti nascoste (display:none) Chrome non dipinge
-      const id = `ghiaione-${w.style === 'scuro' ? 'scuro' : 'classico'}-${++patternSeq}`;
+      // Id diverso per ogni disegno: con più parti nella pagina, url(#id) userebbe il primo,
+      // che nelle parti nascoste (display:none) Chrome non dipinge. Viene dal disegno stesso
+      // (e dalla parte), così non cambia fra una build e l'altra né a ogni tasto nell'editor
+      const id = `ghiaione-${w.style === 'scuro' ? 'scuro' : 'classico'}-${shortHash(`${idKey}|${d}`)}`;
       out.push(`<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="${C.scree}"/><circle cx="1.3" cy="1.4" r="0.55" fill="${C.dots}"/><circle cx="3.8" cy="3.6" r="0.45" fill="${C.dots}"/></pattern></defs>`);
       out.push(`<path d="${d}" fill="url(#${id})" fill-rule="evenodd" stroke="${C.inner}" stroke-width="0.6" stroke-dasharray="1.6 1.2" stroke-linejoin="round" data-wall="scree"/>`);
     } else if (k === 'veg') out.push(`<path d="${d}" fill="${C.veg}" fill-rule="evenodd" stroke="${C.edge}" stroke-width="0.6" stroke-linejoin="round" data-wall="veg"/>`);
@@ -223,7 +225,7 @@ export function wallSvg(w, opacity = 1) {
  * SVG di una parte dello schizzo.
  * @param {{ part, pitches?: {num, grade, length}[], style, hasPhoto?: boolean, ariaLabel?: string, className?: string }} o
  */
-export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0, wallOpacity = 1 }) {
+export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0, wallOpacity = 1, idKey = '' }) {
   const W = lineWidth(style);
   const T = textScale(style); // scritte
   const D = dotScale(style); // pallini delle soste
@@ -231,7 +233,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   out.push(`<svg viewBox="0 0 ${SKETCH_W} ${SKETCH_H}" preserveAspectRatio="none" role="img" aria-label="${esc(ariaLabel)}" class="${esc(className)}" font-family="Inter, system-ui, sans-serif">`);
   // Sfondo: disegno della parete, foto (fuori dall'SVG) oppure parete stilizzata
   const wall = wallShown(part);
-  if (wall) out.push(wallSvg(part.wall, wallOpacity));
+  if (wall) out.push(wallSvg(part.wall, wallOpacity, idKey));
   else if (!hasPhoto) out.push('<polygon points="15,220 45,35 195,20 225,220" fill="#292524" stroke="#44403c" stroke-width="1.5"/>');
 
   // Linee secondarie sotto la via

@@ -150,8 +150,9 @@ export function photoUsage(store) {
     ...(store.guida ? [['Copertina della guida', JSON.stringify(store.guida.data)]] : []),
   ];
   for (const name of store.photos) {
-    // Il nome intero del file, non un pezzo di un altro nome (via.jpg non è in lavia.jpg)
-    const re = new RegExp(`(^|[/"'(\\s])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|["')\\s?#])`);
+    // Il nome intero del file, non un pezzo di un altro nome (via.jpg non è in lavia.jpg):
+    // prima e dopo, niente che possa far parte di un nome di file
+    const re = new RegExp(`(^|[^A-Za-z0-9._-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9._-])`);
     for (const [where, text] of items) {
       if (re.test(text)) {
         if (!usage.has(name)) usage.set(name, []);

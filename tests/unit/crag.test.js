@@ -65,3 +65,19 @@ test('sviluppo di una falesia calcolato dall\'elenco vie', async () => {
   assert.equal(cragLength([{ name: 'A' }], ''), '1 via');
   assert.equal(cragLength([], 'Settore monotiri'), 'Settore monotiri');
 });
+
+test('colore del grado: anche i gradi UIAA (VII, IX-) e i progetti', async () => {
+  const { gradeBadgeClass } = await import('../../src/lib/crag.js');
+  const color = g => gradeBadgeClass(g).split(' ')[0];
+  assert.equal(color('6a'), 'bg-emerald-50');
+  assert.equal(color('6b'), 'bg-amber-50');
+  assert.equal(color('6b+/6c'), 'bg-amber-50');
+  assert.equal(color('7a'), 'bg-rose-50');
+  assert.equal(color('VI'), 'bg-emerald-50');
+  assert.equal(color('VII'), 'bg-amber-50');
+  assert.equal(color('VIII+'), 'bg-rose-50');
+  assert.equal(color('IX-'), 'bg-rose-50');
+  assert.equal(color('Progetto'), 'bg-rose-50');
+  assert.equal(color('TD+'), 'bg-rose-50');
+  assert.equal(color('N.D.'), 'bg-stone-50');
+});
