@@ -206,6 +206,54 @@ test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', 
   await context.setOffline(false);
 });
 
+test('offline con la rete che cade: download interrotto, doppio tocco, errori del server, pagine nuove', async ({ page, context }) => {
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // pagina controllata dal service worker
+  const photos = await page.evaluate(async () => (await (await fetch('offline-images.json')).json()));
+  test.skip(photos.length < 2, 'servono almeno due foto');
+  // Una foto non arriva (rete caduta proprio lì); si conta quante volte si chiedono i riquadri
+  const lost = photos[1];
+  await context.route(url => url.pathname === lost, r => r.abort('internetdisconnected'));
+  let tileRequests = 0;
+  // solo le richieste del download (fetch), non i riquadri della mappa mostrata in pagina
+  page.on('request', req => { if (req.resourceType() === 'fetch' && /tile\.opentopomap\.org|arcgisonline\.com/.test(req.url())) tileRequests++; });
+  // Doppio tocco: parte un solo download
+  await page.locator('#offline-photos-btn').dblclick();
+  await expect(page.locator('#offline-photos-label')).toHaveText(/Completa la copia offline \(1 file mancanti\)/, { timeout: 90_000 });
+  await expect(page.locator('#offline-label')).toHaveText('Offline parziale');
+  const tilesTotal = await page.evaluate(async () => (await (await fetch('offline-tiles.json')).json()).length);
+  expect(tileRequests).toBeLessThanOrEqual(tilesTotal);
+  // La foto mancante non è stata sostituita da un'altra misura della stessa foto
+  const stored = await page.evaluate(async u => !!(await (await caches.open('martani-images-v2')).match(new URL(u, location.href).href)), lost);
+  expect(stored).toBe(false);
+  await page.click('#offline-status-badge');
+  await expect(page.locator('#offline-dialog [data-offline-photos]')).toHaveText(`${photos.length - 1}/${photos.length}`);
+  await page.locator('#offline-dialog form button').click();
+  await context.unroute(url => url.pathname === lost);
+
+  // Errore momentaneo del server: si vede la copia salvata, non la pagina d'errore
+  const r = routes[0];
+  await context.route(new RegExp(`/via/${r.id}/$`), route => route.fulfill({ status: 503, body: 'Servizio non disponibile' }));
+  await page.goto(`via/${r.id}/`);
+  await expect(page.locator('h1')).toHaveText(r.data.name);
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, rt => rt.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
+  await context.route(/goatcounter\.com|gc\.zgo\.at/, rt => rt.abort());
+
+  // Una pagina di una versione più nuova arrivata dalla rete non sostituisce la copia salvata
+  // (i suoi CSS e script non sarebbero nella copia offline)
+  await context.route(new RegExp(`/via/${r.id}/$`), route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>x</title><h1>Versione nuova</h1><link rel="stylesheet" href="_astro/non-esiste.css">' }));
+  await page.goto(`via/${r.id}/`);
+  await expect(page.locator('h1')).toHaveText('Versione nuova');
+  await context.unroute(new RegExp(`/via/${r.id}/$`));
+  await context.setOffline(true);
+  await page.goto(`via/${r.id}/`);
+  await expect(page.locator('h1')).toHaveText(r.data.name);
+  await expect(page.locator('header.site-header')).toHaveCSS('background-color', 'rgb(28, 25, 23)');
+  await context.setOffline(false);
+});
+
 test('tema scuro: selettore automatico → scuro → chiaro, ricordato', async ({ page }) => {
   await page.goto('./');
   const html = page.locator('html');

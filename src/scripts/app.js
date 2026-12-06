@@ -210,15 +210,20 @@ document.addEventListener('progress-changed', refreshCompletedButtons);
 // =====================================================================
 const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con integrations/sw-template.js
 const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // idem
-const pwa = { swReady: false, photos: [], photosCached: 0, tiles: [], tilesCached: 0, downloading: false, installPrompt: null, persisted: null, usageMB: null };
+const pwa = { swReady: false, photos: [], photosCached: 0, tiles: [], tilesCached: 0, listsLoaded: false, downloading: false, installPrompt: null, persisted: null, usageMB: null };
 
-// Liste di foto e riquadri di mappa da scaricare (salvate anche nella copia offline)
+// Liste di foto e riquadri di mappa da scaricare (salvate anche nella copia offline).
+// listsLoaded: vero solo se sono arrivate davvero (una guida può non avere foto)
 async function loadOfflineLists() {
-  const get = async name => { try { const r = await fetch(`${BASE}${name}`); return r.ok ? await r.json() : []; } catch (e) { return []; } };
-  [pwa.photos, pwa.tiles] = await Promise.all([get('offline-images.json'), get('offline-tiles.json')]);
+  const get = async name => { try { const r = await fetch(`${BASE}${name}`); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const [photos, tiles] = await Promise.all([get('offline-images.json'), get('offline-tiles.json')]);
+  pwa.photos = photos || [];
+  pwa.tiles = tiles || [];
+  pwa.listsLoaded = photos !== null && tiles !== null;
 }
 
-const offlineComplete = () => pwa.photos.length > 0 && pwa.photosCached >= pwa.photos.length && pwa.tilesCached >= pwa.tiles.length;
+const offlineComplete = () => pwa.listsLoaded && pwa.photos.length + pwa.tiles.length > 0
+  && pwa.photosCached >= pwa.photos.length && pwa.tilesCached >= pwa.tiles.length;
 
 function downloadLabel() {
   if (!('caches' in window)) return '📥 Copia offline non supportata da questo browser';
@@ -237,8 +242,8 @@ function refreshOfflineUi() {
     if (ok !== undefined) el.dataset.ok = String(ok);
   });
   set('[data-offline-pages]', pwa.swReady ? '✓ Salvate' : navigator.onLine ? '⏳ In preparazione' : '—', pwa.swReady);
-  set('[data-offline-photos]', `${pwa.photosCached}/${pwa.photos.length}`, pwa.photos.length > 0 && pwa.photosCached >= pwa.photos.length);
-  set('[data-offline-tiles]', `${pwa.tilesCached}/${pwa.tiles.length}`, pwa.tilesCached >= pwa.tiles.length);
+  set('[data-offline-photos]', `${pwa.photosCached}/${pwa.photos.length}`, pwa.listsLoaded && pwa.photosCached >= pwa.photos.length);
+  set('[data-offline-tiles]', `${pwa.tilesCached}/${pwa.tiles.length}`, pwa.listsLoaded && pwa.tilesCached >= pwa.tiles.length);
   set('[data-offline-persist]', pwa.persisted === null ? '—' : pwa.persisted ? '✓ Sì' : 'No', !!pwa.persisted);
   set('[data-offline-usage]', pwa.usageMB === null ? '—' : `${pwa.usageMB} MB`);
   document.querySelectorAll('[data-offline-ios-hint]').forEach(el => { el.hidden = !(isIOS() && !isStandalone()); });
@@ -247,6 +252,8 @@ function refreshOfflineUi() {
 
 async function countCachedOffline() {
   if (!('caches' in window)) return refreshOfflineUi();
+  // Durante un download i numeri li tiene il download stesso: contarli qui li sommerebbe due volte
+  if (pwa.downloading) return refreshOfflineUi();
   try {
     const count = async (name, list) => {
       const cache = await caches.open(name);
@@ -284,19 +291,27 @@ async function downloadAll() {
   }
   if (pwa.downloading) return;
   if (!navigator.onLine) { showToast('Serve una connessione: riprova quando sei online'); return; }
-  if (!pwa.photos.length && !pwa.tiles.length) await loadOfflineLists();
+  // Subito «occupato», prima di ogni attesa: un doppio tocco non fa partire due download
   pwa.downloading = true;
-  let failed = 0;
   refreshOfflineUi();
+  let failed = 0;
+  let full = false; // memoria del telefono piena
+  let broken = false; // copia offline non disponibile (navigazione privata, spazio bloccato)
   const fetchInto = async (cache, url, init) => {
     const abs = new URL(url, location.href).href;
     if (await cache.match(abs)) return true;
     const resp = await fetch(abs, init);
     if (!resp.ok) throw new Error(String(resp.status));
-    await cache.put(abs, resp);
+    try {
+      await cache.put(abs, resp);
+    } catch (e) {
+      if (e && e.name === 'QuotaExceededError') full = true;
+      throw e;
+    }
     return true;
   };
   try {
+    if (!pwa.listsLoaded) await loadOfflineLists();
     const photoCache = await caches.open(IMAGE_CACHE);
     pwa.photosCached = 0;
     for (const u of pwa.photos) {
@@ -314,13 +329,18 @@ async function downloadAll() {
       }
     };
     await Promise.all([worker(), worker()]);
+  } catch (e) {
+    broken = true;
   } finally {
     pwa.downloading = false;
     await requestPersistence();
+    // Numeri veri, contati nella copia salvata
+    await countCachedOffline();
   }
-  showToast(failed
-    ? `Salvati ${pwa.photosCached + pwa.tilesCached} file, ${failed} non riusciti: riprova con una connessione migliore`
-    : 'Foto e mappe disponibili offline ✓');
+  if (broken) showToast('Questo browser non permette di salvare la guida (navigazione privata o spazio bloccato)');
+  else if (full) showToast('Memoria del telefono piena: libera spazio e riprova');
+  else if (failed) showToast(`Salvati ${pwa.photosCached + pwa.tilesCached} file, ${failed} non riusciti: riprova con una connessione migliore`);
+  else showToast('Foto e mappe disponibili offline ✓');
 }
 
 function updateOnlineIndicator() {
@@ -483,6 +503,12 @@ function init() {
   loadOfflineLists().then(countCachedOffline);
 
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  // In sviluppo (astro dev) niente service worker: uno rimasto da «astro preview» sullo
+  // stesso indirizzo servirebbe file vecchi
+  if (import.meta.env.DEV) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    return;
+  }
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register(`${BASE}sw.js`, { scope: BASE })
     .then(reg => reg.update().catch(() => {}))
@@ -492,7 +518,8 @@ function init() {
     refreshOfflineUi();
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) showToast('Guida aggiornata alla nuova versione ✓');
+    // La pagina già aperta resta quella di prima: la nuova versione si vede da quella successiva
+    if (hadController) showToast('Nuova versione della guida pronta: la vedi dalla prossima pagina che apri');
   });
 }
 

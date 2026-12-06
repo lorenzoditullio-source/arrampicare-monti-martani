@@ -56,12 +56,14 @@ export default function serviceWorker() {
         // File raggiungibili dalle pagine pubbliche (HTML → CSS/JS → import/url):
         // così il codice usato solo dall'editor (/admin/) non finisce nella copia offline.
         const reachable = new Set();
+        // Un link con un «%» isolato non deve fermare la build: si prende com'è
+        const decode = u => { try { return decodeURI(u); } catch { return u; } };
         const toRel = (ref, from) => {
           const clean = ref.split('#')[0].split('?')[0].replace(/&amp;/g, '&');
-          if (!clean || /^(https?:|data:|mailto:|tel:|javascript:)/.test(clean)) return null;
-          if (clean.startsWith(base)) return decodeURI(clean.slice(base.length));
+          if (!clean || /^(https?:|data:|mailto:|tel:|javascript:|geo:)/.test(clean)) return null;
+          if (clean.startsWith(base)) return decode(clean.slice(base.length));
           if (clean.startsWith('/')) return null;
-          return posix.normalize(posix.join(posix.dirname(from), decodeURI(clean)));
+          return posix.normalize(posix.join(posix.dirname(from), decode(clean)));
         };
         const queue = files.filter(p => p.endsWith('.html'));
         while (queue.length) {
@@ -112,22 +114,25 @@ export default function serviceWorker() {
         // (per contare cosa è già salvato): entrano nella copia offline
         core.push(base + 'offline-images.json');
         if (files.includes('offline-tiles.json')) core.push(base + 'offline-tiles.json');
+        // Un indirizzo ripetuto farebbe fallire l'installazione (cache.addAll)
+        const coreList = [...new Set(core)];
         hash.update(JSON.stringify(images));
 
         // Anche una modifica al solo modello del service worker cambia la versione
         const template = await readFile(new URL('./sw-template.js', import.meta.url), 'utf8');
         hash.update(template);
         const version = hash.digest('hex').slice(0, 12);
+        // Funzioni al posto del testo: un «$» in un nome di file non viene interpretato
         const sw = template
-          .replace('__VERSION__', version)
-          .replace('__BASE__', JSON.stringify(base))
-          .replace('__CORE_ASSETS__', JSON.stringify(core, null, 2));
+          .replace('__VERSION__', () => version)
+          .replace('__BASE__', () => JSON.stringify(base))
+          .replace('__CORE_ASSETS__', () => JSON.stringify(coreList, null, 2));
         await writeFile(join(root, 'sw.js'), sw);
         await writeFile(join(root, 'offline-images.json'), JSON.stringify(images));
 
         const mb = b => (b / 1024 / 1024).toFixed(1) + ' MB';
         const tiles = files.includes('offline-tiles.json') ? JSON.parse(await readFile(join(root, 'offline-tiles.json'), 'utf8')).length : 0;
-        logger.info(`sw.js v${version}: ${core.length} file in precache (${mb(coreBytes)}), ${images.length} foto scaricabili (${mb(imageBytes)}), ${tiles} riquadri di mappa`);
+        logger.info(`sw.js v${version}: ${coreList.length} file in precache (${mb(coreBytes)}), ${images.length} foto scaricabili (${mb(imageBytes)}), ${tiles} riquadri di mappa`);
       },
     },
   };
