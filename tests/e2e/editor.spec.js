@@ -298,10 +298,11 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   const map = page.locator('[data-approach-editor-map]');
   await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
-  // Tre punti del sentiero
+  // Tre punti del sentiero, aggiunti a quelli che la via ha già (dipende dai dati veri)
+  const had = r.data.approachTrack?.length || 0;
   await page.getByRole('button', { name: /Disegna sentiero|Sentiero di accesso/ }).click();
   for (const [fx, fy] of [[0.12, 0.88], [0.22, 0.8], [0.3, 0.9]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-  await expect(page.locator('[data-track-count]')).toHaveText('3');
+  await expect(page.locator('[data-track-count]')).toHaveText(String(had + 3));
   await expect(page.locator('[data-track-distance]')).not.toHaveText('—');
   // Attacco nel punto esatto: si tocca un punto libero della mappa (sopra un segnaposto o
   // una linea il tocco non sposta l'attacco; dove siano dipende dai dati della via)
@@ -331,7 +332,7 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   // Dopo il salvataggio: il sentiero esatto si apre in Mapy.cz dal file GPX pubblicato
   await expect(page.locator('[data-try-mapy-track]')).toHaveAttribute('href', new RegExp(`^https://mapy\\.com/fnc/v1/gpx\\?url=https%3A%2F%2F.+gpx%2F${r.id}\\.gpx$`));
   let y = yamlOf(`src/content/vie/${r.id}.yaml`);
-  expect(y.approachTrack).toHaveLength(3);
+  expect(y.approachTrack).toHaveLength(had + 3);
   expect(y.approachTime).toBe('15 min');
   expect(y.gps.lat).not.toBe(r.data.gps.lat);
   expect(y.parking).toBe(r.data.parking);
@@ -340,7 +341,7 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   const [la, ln] = [y.gps.lat, y.gps.lng];
   const trkpts = Array.from({ length: 60 }, (_, i) => `<trkpt lat="${(la - 0.003 + i * 0.00005).toFixed(6)}" lon="${(ln - 0.002 + (i % 3) * 0.000002).toFixed(6)}"/>`).join('');
   await page.setInputFiles('[data-gpx-input]', { name: 'registrata.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
-  await expect(page.locator('[data-track-count]')).not.toHaveText('3');
+  await expect(page.locator('[data-track-count]')).not.toHaveText(String(had + 3));
   const n = Number(await page.locator('[data-track-count]').textContent());
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThan(60);
