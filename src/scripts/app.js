@@ -250,17 +250,23 @@ function refreshOfflineUi() {
   updateOnlineIndicator();
 }
 
+// Ogni conteggio (e ogni download) ha un numero: un conteggio superato da uno più nuovo
+// o da un download partito nel frattempo non sovrascrive i numeri
+let countRun = 0;
 async function countCachedOffline() {
   if (!('caches' in window)) return refreshOfflineUi();
   // Durante un download i numeri li tiene il download stesso: contarli qui li sommerebbe due volte
   if (pwa.downloading) return refreshOfflineUi();
+  const run = ++countRun;
   try {
     const count = async (name, list) => {
       const cache = await caches.open(name);
       const hits = await Promise.all(list.map(u => cache.match(new URL(u, location.href).href)));
       return hits.filter(Boolean).length;
     };
-    [pwa.photosCached, pwa.tilesCached] = await Promise.all([count(IMAGE_CACHE, pwa.photos), count(OFFLINE_TILE_CACHE, pwa.tiles)]);
+    const counts = await Promise.all([count(IMAGE_CACHE, pwa.photos), count(OFFLINE_TILE_CACHE, pwa.tiles)]);
+    if (run !== countRun || pwa.downloading) return refreshOfflineUi();
+    [pwa.photosCached, pwa.tilesCached] = counts;
   } catch (e) { /* Cache API non disponibile */ }
   await refreshStorageInfo();
   refreshOfflineUi();
@@ -293,6 +299,7 @@ async function downloadAll() {
   if (!navigator.onLine) { showToast('Serve una connessione: riprova quando sei online'); return; }
   // Subito «occupato», prima di ogni attesa: un doppio tocco non fa partire due download
   pwa.downloading = true;
+  countRun++; // un conteggio già in corso non tocca più i numeri del download
   refreshOfflineUi();
   let failed = 0;
   let full = false; // memoria del telefono piena
@@ -312,9 +319,15 @@ async function downloadAll() {
   };
   try {
     if (!pwa.listsLoaded) await loadOfflineLists();
+    if (!pwa.listsLoaded) {
+      // Elenco di foto o mappe non arrivato: niente «tutto salvato» falso (il finally riconta)
+      showToast('Elenco dei file da scaricare non disponibile: riprova con una connessione migliore');
+      return;
+    }
     const photoCache = await caches.open(IMAGE_CACHE);
     pwa.photosCached = 0;
     for (const u of pwa.photos) {
+      if (full) break; // memoria piena: inutile scaricare il resto
       try { await fetchInto(photoCache, u); pwa.photosCached++; } catch (e) { failed++; }
       refreshOfflineUi();
     }
@@ -322,7 +335,7 @@ async function downloadAll() {
     pwa.tilesCached = 0;
     const queue = pwa.tiles.slice();
     const worker = async () => {
-      while (queue.length) {
+      while (queue.length && !full) {
         const u = queue.shift();
         try { await fetchInto(tileCache, u, { mode: 'cors' }); pwa.tilesCached++; } catch (e) { failed++; }
         refreshOfflineUi();
@@ -466,6 +479,11 @@ function init() {
   const today = localDay();
   document.querySelectorAll('[data-alert-until]').forEach(el => {
     if (el.dataset.alertUntil < today) el.hidden = true;
+  });
+  // Scheda di una via: chiusura scaduta, si vede l'avviso di riserva (se ancora valido)
+  document.querySelectorAll('[data-alert-fallback]').forEach(el => {
+    const main = el.parentElement.querySelector('[data-alert-badge]');
+    if (main?.hidden && !(el.dataset.alertUntil < today)) el.hidden = false;
   });
   // Se in un riquadro di avvisi sono scaduti tutti, sparisce anche il titolo
   document.querySelectorAll('[aria-labelledby="avvisi-title"], section[aria-label="Avvisi sulle condizioni"]').forEach(box => {

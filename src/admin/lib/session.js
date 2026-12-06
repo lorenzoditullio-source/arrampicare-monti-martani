@@ -5,14 +5,21 @@
  * Dopo un cambio di password (o una nuova configurazione) la copia locale porta «replaces»:
  * il file pubblicato che sostituisce. Finché il sito serve ancora quel file (la pubblicazione
  * richiede minuti) vale la copia locale; appena il file pubblicato è un altro (quello nuovo,
- * o uno cambiato da un altro dispositivo) vale il pubblicato. Nessun confronto di date:
- * gli orologi dei dispositivi possono sbagliare.
+ * o uno cambiato da un altro dispositivo) vale il pubblicato.
+ * Una copia senza «replaces» (salvata da versioni precedenti dell'editor, o creata quando
+ * il file pubblicato non si riusciva a leggere) si confronta con la data di creazione.
+ * Una copia di un'altra guida (stesso indirizzo, altro repository) non vale mai.
  */
-export function newerAccess(published, local) {
+export function newerAccess(published, local, repository) {
+  const otherGuide = blob => !!(blob?.repository && repository && blob.repository !== repository);
+  if (otherGuide(local)) local = null;
   if (!published) return local || null;
   if (!local) return published;
   if (local.repository && published.repository && local.repository !== published.repository) return published;
-  return local.replaces && local.replaces === published.data ? local : published;
+  if (local.replaces) return local.replaces === published.data ? local : published;
+  if (local.data === published.data) return published;
+  const t = blob => Date.parse(blob.createdAt || '') || 0;
+  return t(local) > t(published) ? local : published;
 }
 
 /** Copia da tenere sul dispositivo per un nuovo file di accesso che sostituisce «previous».

@@ -80,4 +80,10 @@ test('colore del grado: anche i gradi UIAA (VII, IX-) e i progetti', async () =>
   assert.equal(color('Progetto'), 'bg-rose-50');
   assert.equal(color('TD+'), 'bg-rose-50');
   assert.equal(color('N.D.'), 'bg-stone-50');
+  // grado dei tiri + grado complessivo: vale il più difficile dei due
+  assert.equal(color('VI+ (TD+)'), 'bg-rose-50');
+  assert.equal(color('V (D)'), 'bg-amber-50');
+  assert.equal(color('6b (PD)'), 'bg-amber-50');
+  assert.equal(color('5c ed A0'), 'bg-emerald-50');
+  assert.equal(color('pd'), 'bg-emerald-50');
 });

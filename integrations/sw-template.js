@@ -17,11 +17,15 @@
 // =====================================================================
 const VERSION = '__VERSION__';
 const BASE = __BASE__;
-// La copia delle pagine porta anche il percorso della guida: due guide pubblicate dallo
-// stesso account (stesso indirizzo github.io) non si cancellano a vicenda le copie
-const SLUG = BASE.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
-const CORE_PREFIX = `martani-core-${SLUG}-`;
+// La copia delle pagine porta anche il percorso della guida, scritto per intero: due guide
+// pubblicate dallo stesso account (stesso indirizzo github.io) non si cancellano a vicenda
+// le copie, nemmeno con percorsi simili ('/martani/' e '/martani-sud/')
+const CORE_PREFIX = `martani-core:${BASE}:`;
 const CORE_CACHE = CORE_PREFIX + VERSION;
+const isCore = k => k.startsWith('martani-core');
+// Nome usato dalla versione precedente di questo service worker, per la stessa guida
+const OLD_SLUG = BASE.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
+const OLD_CORE = new RegExp(`^martani-core-${OLD_SLUG}-[0-9a-f]{12}$`);
 const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con src/scripts/app.js
 const TILE_CACHE = 'martani-tiles-v2';
 const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // deve coincidere con src/scripts/app.js
@@ -42,20 +46,26 @@ self.addEventListener('install', event => {
   );
 });
 
-// Cache di versioni precedenti di questo service worker, da togliere
-const LEGACY = k => k === 'martani-tiles-v1' || k === 'martani-images-v1' || /^martani-core-[0-9a-f]{12}$/.test(k);
+// Cache di versioni precedenti di questo service worker, da togliere: copie delle pagine
+// senza percorso della guida e foto/mappe/schede con un nome che non si usa più
+const CURRENT = [IMAGE_CACHE, TILE_CACHE, OFFLINE_TILE_CACHE, PDF_CACHE];
+const LEGACY = k => /^martani-core-[0-9a-f]{12}$/.test(k)
+  || (/^martani-(images|tiles|pdf)-/.test(k) && !CURRENT.includes(k));
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
+  const activated = (async () => {
     // Delle copie delle pagine di questa guida si tiene anche la versione precedente: le
     // pagine già aperte prima dell'aggiornamento continuano a trovare i loro CSS e script
     const keys = await caches.keys();
-    const mine = keys.filter(k => k.startsWith(CORE_PREFIX) && k !== CORE_CACHE);
+    const mine = keys.filter(k => k !== CORE_CACHE && (k.startsWith(CORE_PREFIX) || OLD_CORE.test(k)));
     const previous = await previousCore(mine);
     await Promise.all(keys.filter(k => LEGACY(k) || (mine.includes(k) && k !== previous)).map(k => caches.delete(k)));
     await self.clients.claim();
-    await pruneOfflineCaches();
-  })());
+  })();
+  event.waitUntil(activated);
+  // La pulizia di foto e mappe dopo l'attivazione: le pagine aperte non la aspettano
+  // (se il browser la interrompe, si rifà al prossimo aggiornamento)
+  activated.then(pruneOfflineCaches, () => {});
 });
 
 // La versione precedente è quella attiva fino a ora: l'ultima creata fra le altre
@@ -66,36 +76,49 @@ async function previousCore(names) {
     return r ? Date.parse(r.headers.get('date') || '') || 0 : 0;
   };
   const times = await Promise.all(names.map(stamp));
-  return names[times.indexOf(Math.max(...times))];
+  // A pari data vale l'ultima creata (caches.keys() le elenca in ordine di creazione)
+  let best = 0;
+  times.forEach((t, i) => { if (t >= times[best]) best = i; });
+  return names[best];
 }
 
 // Foto e mappe che nessuna pagina usa più (foto cambiate, ricodificate o tolte; riquadri
 // fuori dalla nuova lista) lasciano posto: altrimenti lo spazio occupato cresce a ogni
 // aggiornamento. Restano le foto in lista e le altre misure delle stesse foto.
+// Foto e mappe stanno in cache comuni a tutte le guide dello stesso indirizzo: si tiene
+// tutto ciò che è nelle liste di una qualunque guida installata (della nostra solo la
+// versione nuova, delle altre ogni copia trovata).
 async function pruneOfflineCaches() {
   try {
-    const core = await caches.open(CORE_CACHE);
-    const list = async name => { const r = await core.match(BASE + name, { ignoreVary: true }); return r ? r.json() : null; };
-    const [photos, tiles] = await Promise.all([list('offline-images.json'), list('offline-tiles.json')]);
-    if (photos) {
-      const exact = new Set(photos.map(u => new URL(u, self.location.origin).pathname));
-      const prefixes = new Set([...exact].map(photoPrefix).filter(Boolean));
+    const photos = new Set();
+    const tiles = new Set();
+    const own = new Set(); // liste trovate nella nostra versione nuova
+    for (const name of await caches.keys()) {
+      if (!isCore(name) || (name !== CORE_CACHE && (name.startsWith(CORE_PREFIX) || OLD_CORE.test(name)))) continue;
+      const cache = await caches.open(name);
+      for (const req of await cache.keys()) {
+        const path = new URL(req.url).pathname;
+        const target = path.endsWith('/offline-images.json') ? photos : path.endsWith('/offline-tiles.json') ? tiles : null;
+        if (!target) continue;
+        const r = await cache.match(req, { ignoreVary: true });
+        const list = r ? await r.json() : null;
+        if (!Array.isArray(list)) continue;
+        list.forEach(u => target.add(target === photos ? new URL(u, self.location.origin).pathname : u));
+        if (name === CORE_CACHE) own.add(target);
+      }
+    }
+    // Senza la nostra lista non si cancella niente di quel tipo
+    if (own.has(photos)) {
+      const prefixes = new Set([...photos].map(photoPrefix).filter(Boolean));
       const images = await caches.open(IMAGE_CACHE);
       for (const req of await images.keys()) {
         const path = new URL(req.url).pathname;
-        if (!path.startsWith(BASE)) continue; // foto di un'altra guida sullo stesso indirizzo
-        if (!exact.has(path) && !prefixes.has(photoPrefix(path))) await images.delete(req);
+        if (!photos.has(path) && !prefixes.has(photoPrefix(path))) await images.delete(req);
       }
     }
-    if (tiles) {
-      const wanted = new Set(tiles);
+    if (own.has(tiles)) {
       const offline = await caches.open(OFFLINE_TILE_CACHE);
-      // Solo se la lista ha qualche riquadro in comune: i riquadri sono uguali per tutte le
-      // guide della zona, e un'altra guida sullo stesso indirizzo potrebbe averne altri
-      const keys = await offline.keys();
-      if (keys.some(k => wanted.has(k.url))) {
-        for (const req of keys) if (!wanted.has(req.url)) await offline.delete(req);
-      }
+      for (const req of await offline.keys()) if (!tiles.has(req.url)) await offline.delete(req);
     }
   } catch (e) { /* si riprova al prossimo aggiornamento */ }
 }
@@ -176,7 +199,7 @@ async function cacheFirstAstro(req) {
   const own = await caches.match(req, { cacheName: CORE_CACHE, ignoreVary: true });
   if (own) return own;
   for (const name of await caches.keys()) {
-    if (!name.startsWith(CORE_PREFIX) || name === CORE_CACHE) continue;
+    if (!(name.startsWith(CORE_PREFIX) || OLD_CORE.test(name)) || name === CORE_CACHE) continue;
     const hit = await (await caches.open(name)).match(req, { ignoreVary: true });
     if (hit) return hit;
   }

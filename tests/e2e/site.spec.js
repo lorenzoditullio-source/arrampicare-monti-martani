@@ -214,7 +214,8 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   test.skip(photos.length < 2, 'servono almeno due foto');
   // Una foto non arriva (rete caduta proprio lì); si conta quante volte si chiedono i riquadri
   const lost = photos[1];
-  await context.route(url => url.pathname === lost, r => r.abort('internetdisconnected'));
+  const isLost = url => url.pathname === lost; // stessa funzione per route e unroute
+  await context.route(isLost, r => r.abort('internetdisconnected'));
   let tileRequests = 0;
   // solo le richieste del download (fetch), non i riquadri della mappa mostrata in pagina
   page.on('request', req => { if (req.resourceType() === 'fetch' && /tile\.opentopomap\.org|arcgisonline\.com/.test(req.url())) tileRequests++; });
@@ -230,7 +231,7 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   await page.click('#offline-status-badge');
   await expect(page.locator('#offline-dialog [data-offline-photos]')).toHaveText(`${photos.length - 1}/${photos.length}`);
   await page.locator('#offline-dialog form button').click();
-  await context.unroute(url => url.pathname === lost);
+  await context.unroute(isLost);
 
   // Errore momentaneo del server: si vede la copia salvata, non la pagina d'errore
   const r = routes[0];
@@ -383,6 +384,11 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
   await page.setInputFiles('#backup-file', { name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
   await page.click('#import-dialog button[value="replace"]');
   await expect(page.locator('[data-total-done]')).toHaveText('1');
+  // Come i browser che con Esc lasciano la scelta precedente (Chrome la azzera da solo):
+  // Esc chiude senza toccare returnValue, così il test vede se la pagina la azzera
+  await page.evaluate(() => {
+    document.addEventListener('cancel', e => { e.preventDefault(); e.target.close(); }, true);
+  });
   await page.setInputFiles('#backup-file', { name: 'vuota.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, completed: [], pitches: {} })) });
   await expect(page.locator('#import-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
