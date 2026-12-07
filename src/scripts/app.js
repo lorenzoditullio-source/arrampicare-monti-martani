@@ -6,6 +6,8 @@
 // =====================================================================
 
 import { initVisitCounts } from './visit-count.js';
+import { initNews } from './news.js';
+import { flushReports } from './report.js';
 import { localDay } from '../lib/alerts.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -474,6 +476,8 @@ function initTheme() {
 function init() {
   if (redirectLegacyHash()) return;
   initTheme();
+  initNews();
+  flushReports();
 
   // Avvisi scaduti dopo l'ultima pubblicazione: nascosti senza aspettare una nuova build
   const today = localDay();

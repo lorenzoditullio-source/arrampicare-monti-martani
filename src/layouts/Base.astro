@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import { getGuide, getRoutes, scriptJson, url } from '../lib/data.js';
+import { getGuide, getRoutes, getNews, scriptJson, url } from '../lib/data.js';
+import { newsHtml } from '../lib/news.js';
 import { listClimbs } from '../lib/climbs.js';
 import VisitCount from '../components/VisitCount.astro';
 import { accentVars, appNameOf, HEADER_COLORS } from '../lib/theme.js';
@@ -20,6 +21,8 @@ interface Props {
 
 const guide = await getGuide();
 const routes = await getRoutes();
+// Ultima novità: compare una volta a chi torna sulla guida (src/scripts/news.js)
+const news = (await getNews())[0];
 // Vie spuntabili: vie lunghe e singole vie delle falesie
 const climbs = listClimbs(routes);
 const { title, description, active = null, image, jsonLd, reportSubject } = Astro.props;
@@ -189,7 +192,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap gap-2">
             {reportHref && (
-              <a href={reportHref} class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold hover:border-orange-500 no-underline">
+              <a href={reportHref} data-report-link class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold hover:border-orange-500 no-underline">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
                 Segnala un errore
               </a>
@@ -198,6 +201,9 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3m.1 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               Come si usa
             </a>
+            {news && (
+              <a href={url('novita/')} class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-800 font-bold hover:border-orange-500 no-underline">Novità</a>
+            )}
             {guide.donationUrl && show.donations && (
               <a href={guide.donationUrl} target="_blank" rel="noopener noreferrer" data-donate class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-orange-700 hover:bg-orange-800 text-white font-bold no-underline">
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.5 5c2 0 3.5 1.1 4.5 2.5C12 6.1 13.5 5 15.5 5 19 5 21.1 8.5 19.6 11.8 17.5 16.4 12 21 12 21z" /></svg>
@@ -254,6 +260,26 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
         <p data-offline-ios-hint hidden class="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-900">Su iPhone e iPad <strong>installa la guida sulla Home</strong>: altrimenti Safari cancella i dati del sito, salite comprese, dopo 7 giorni senza usarla. <a href={url('aiuto/#installa')} class="font-bold underline">Come fare</a></p>
       </div>
     </dialog>
+
+
+    <!-- Novità dell'ultimo aggiornamento (una volta sola, a chi aveva già usato la guida) -->
+    {news && (
+      <dialog id="news-dialog" data-news={news.version} aria-labelledby="news-dialog-title" class="news-dialog rounded-3xl p-0 w-[min(92vw,460px)] backdrop:bg-stone-900/60 bg-white text-stone-900">
+        <div class="p-5 flex flex-col gap-3">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">La guida è stata aggiornata · {news.version}</p>
+            <h2 id="news-dialog-title" class="text-lg font-extrabold leading-tight mt-1">{news.title}</h2>
+          </div>
+          <ul class="flex flex-col gap-2 text-sm text-stone-700 leading-relaxed list-disc pl-5">
+            {news.items.map(t => <li set:html={newsHtml(t)} />)}
+          </ul>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <form method="dialog" class="flex-1"><button data-news-ok class="w-full text-sm font-extrabold text-white bg-orange-600 hover:bg-orange-500 rounded-xl px-4 py-3">Ho capito</button></form>
+            <a href={url('aiuto/')} data-news-help class="flex-1 text-center text-sm font-bold text-stone-800 border border-stone-300 rounded-xl px-4 py-3 no-underline hover:border-orange-500">Come si usa</a>
+          </div>
+        </div>
+      </dialog>
+    )}
 
     <!-- Lightbox foto a schermo intero -->
     <div id="photo-lightbox" role="dialog" aria-modal="true" aria-label="Foto ingrandita" class="hidden fixed inset-0 bg-stone-950/95 z-50 flex flex-col justify-between px-4 sm:px-6 lightbox-safe fade-in">

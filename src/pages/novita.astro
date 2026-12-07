@@ -1,0 +1,26 @@
+---
+// «Novità»: tutti gli aggiornamenti della guida, dal più recente (src/content/novita/)
+import Base from '../layouts/Base.astro';
+import { getNews, url } from '../lib/data.js';
+import { newsHtml } from '../lib/news.js';
+import { formatDate } from '../lib/alerts.js';
+
+const news = await getNews();
+---
+<Base title="Novità" active={null} description="Gli aggiornamenti della guida: nuove funzioni e schede migliorate.">
+  <div class="fade-in px-4 pt-5 pb-10 max-w-3xl mx-auto w-full flex flex-col gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Novità</h1>
+      <p class="text-xs text-stone-500 mt-0.5">Cosa è cambiato negli ultimi aggiornamenti. Per sapere come si usa ogni funzione, vedi <a href={url('aiuto/')} class="font-bold text-orange-700 underline">Come si usa</a>.</p>
+    </div>
+    {news.map((n, i) => (
+      <article data-news-entry class:list={['bg-white rounded-3xl p-5 border shadow-2xs', i === 0 ? 'border-orange-300' : 'border-stone-200']}>
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">{n.version} · {formatDate(n.date)}</p>
+        <h2 class="text-lg font-extrabold text-stone-900 leading-tight mt-1 mb-3">{n.title}</h2>
+        <ul class="flex flex-col gap-2 text-sm text-stone-700 leading-relaxed list-disc pl-5">
+          {n.items.map(t => <li set:html={newsHtml(t)} />)}
+        </ul>
+      </article>
+    ))}
+  </div>
+</Base>

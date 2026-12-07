@@ -286,6 +286,9 @@ const guida = defineCollection({
     tagline: testo,
     mapCenter: z.object({ lat: z.number(), lng: z.number(), zoom: z.number().int().min(1).max(18) }),
     bibliography: z.array(z.string()).default([]),
+    // Indirizzo del servizio che riceve le segnalazioni dal modulo «Segnala un problema»
+    // (vedi worker/segnalazioni/LEGGIMI.md): vuoto = modulo nascosto, resta l'email
+    reportsUrl: z.union([z.string().url().startsWith('https://'), z.literal('')]).default(''),
     // Indirizzo a cui arrivano le segnalazioni degli utenti (pulsante "Segnala un errore")
     contactEmail: z.union([z.string().email(), z.literal('')]).default(''),
     // Link per le donazioni (es. https://paypal.me/nome): vuoto = pulsante nascosto
@@ -319,4 +322,17 @@ const guida = defineCollection({
   }),
 });
 
-export const collections = { settori, punti, vie, capitoli, guida };
+// Novità della guida: una scheda per ogni aggiornamento, mostrata una volta a chi torna
+// a usare la guida e nella pagina «Novità». Una voce con `requires: segnalazioni` compare
+// solo se il modulo delle segnalazioni è attivo (indirizzo nella guida).
+const novita = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/novita' }),
+  schema: z.object({
+    version: testo,
+    date: z.coerce.date(),
+    title: testo,
+    items: z.array(z.union([testo, z.object({ text: testo, requires: z.enum(['segnalazioni']) })])).min(1),
+  }),
+});
+
+export const collections = { settori, punti, vie, capitoli, guida, novita };

@@ -401,3 +401,40 @@ html[data-header='chiaro']:not([data-theme='dark']) .site-header .hover\:bg-ston
 html[data-header='chiaro']:not([data-theme='dark']) .site-header .hover\:bg-stone-800\/60:hover { background-color: #f5f5f4; }
 html[data-header='chiaro']:not([data-theme='dark']) .site-header .border-stone-700 { border-color: #d6d3d1; }
 html[data-header='chiaro']:not([data-theme='dark']) .site-header .text-orange-400 { color: rgb(var(--acc-700)); }
+
+/* --- Sole sulla parete (scheda): barra dall'alba al tramonto --------------- */
+.sun-bar { position: relative; height: 1.6rem; border-radius: 0.6rem; background: #d6d3d1; overflow: hidden; }
+.sun-seg { position: absolute; top: 0; bottom: 0; background: #fbbf24; }
+.sun-now { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #1c1917; border-radius: 2px; }
+.sun-days button { font-size: 12px; font-weight: 700; padding: 0.35rem 0.7rem; min-height: 32px; border-radius: 999px; background: #f5f5f4; color: #44403c; }
+.sun-days button[aria-pressed='true'] { background: #1c1917; color: #fff; }
+html[data-theme='dark'] .sun-bar { background: #44403c; }
+html[data-theme='dark'] .sun-now { background: #fafaf9; }
+html[data-theme='dark'] .sun-days button { background: #292524; color: #d6d3d1; }
+html[data-theme='dark'] .sun-days button[aria-pressed='true'] { background: #fafaf9; color: #1c1917; }
+
+/* --- Elenco: filtri attivi come etichette ------------------------------------ */
+.filter-chip { font-size: 12.5px; font-weight: 700; min-height: 36px; padding: 0.35rem 0.8rem; border-radius: 999px; background: #1c1917; color: #fff; border: 1px solid #1c1917; }
+.filter-chip-clear { background: #fff; color: rgb(var(--acc-800)); border-color: rgb(var(--acc-300)); }
+html[data-theme='dark'] .filter-chip { background: #f5f5f4; color: #1c1917; border-color: #f5f5f4; }
+html[data-theme='dark'] .filter-chip-clear { background: transparent; color: rgb(var(--acc-300)); border-color: rgb(var(--acc-700)); }
+
+/* --- Modulo «Segnala un problema» ------------------------------------------- */
+.report-dialog { margin-bottom: 0; max-height: 92dvh; }
+@media (min-width: 640px) { .report-dialog { margin-bottom: auto; } }
+.report-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.report-type:has(input:checked) { border-color: rgb(var(--acc-600)); background: rgb(var(--acc-50)); }
+html[data-theme='dark'] .report-type:has(input:checked) { background: rgb(var(--acc-800) / 0.25); }
+.news-dialog { max-height: 90dvh; }
+
+/* --- Modalità «In parete»: testo grande, alto contrasto ---------------------- */
+.wall-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; background: #1c1917; color: #fafaf9; }
+.wall-dialog::backdrop { background: #1c1917; }
+.wall-inner { box-sizing: border-box; min-height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.wall-grade { font-family: ui-monospace, monospace; font-size: 1.75rem; font-weight: 800; padding: 2px 12px; border-radius: 12px; background: #fafaf9; color: #1c1917; }
+.wall-btn, .wall-btn-ghost, .wall-done { min-height: 56px; border-radius: 16px; font-weight: 800; font-size: 1.05rem; }
+.wall-btn { background: #44403c; color: #fafaf9; }
+.wall-btn:disabled { opacity: .35; }
+.wall-btn-ghost { min-height: 44px; padding: 0 16px; border: 1px solid #57534e; color: #fafaf9; font-size: .9rem; }
+.wall-done { width: 100%; min-height: 64px; background: rgb(var(--acc-600)); color: #fff; font-size: 1.2rem; }
+.wall-done.is-done { background: #059669; }

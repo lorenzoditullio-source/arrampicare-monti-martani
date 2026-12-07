@@ -1,0 +1,11 @@
+# Novità della versione 2.3 (compaiono una volta a chi torna sulla guida)
+version: v. 2.3
+date: 2026-12-07
+title: Meteo, sole sulla parete e segnalazioni
+items:
+  - "**Meteo** dei prossimi 3 giorni nella Home e in ogni scheda, con un consiglio per la giornata. Senza rete resta l'ultima previsione scaricata."
+  - "**Sole sulla parete**: in ogni scheda vedi a che ora arriva e se ne va il sole, oggi, a giugno e a dicembre."
+  - "**Elenco più comodo**: ordina le schede per distanza da te, sole adesso, avvicinamento, grado o bellezza. I filtri attivi sono etichette che togli con un tocco."
+  - "**Modalità «In parete»** per le vie lunghe: schermo sempre acceso, testo grande e un tiro alla volta."
+  - text: "**Segnala un problema**: chiodo mancante, sentiero franato, roccia bagnata? Raccontalo dalla scheda, anche con una foto. Non servono email né account."
+    requires: segnalazioni
