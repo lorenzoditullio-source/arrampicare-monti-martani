@@ -37,6 +37,10 @@ export const apostropheCaption = (() => {
 /** Una falesia con l'elenco vie e gradi leggibili (per il grafico "Vie per grado") */
 export const cragWithRoutes = routes.find(r => r.data.type === 'falesia' && cragStats(r.data.cragRoutes));
 
+/** Una falesia con almeno due settori (scritti nelle vie o salvati) */
+export const cragWithSectors = routes.find(r => r.data.type === 'falesia'
+  && new Set([...(r.data.cragSectors || []).map(s => s.name), ...(r.data.cragRoutes || []).map(c => c.sectorTag).filter(Boolean)]).size >= 2);
+
 /** Schede con la mappa dell'avvicinamento: con il parcheggio, con attacco preciso o solo indicativo */
 const parkOf = d => points.find(p => p.id === d.parking)?.data;
 export const approachOf = r => approachInfo({ gps: r.data.gps || {}, parking: parkOf(r.data), track: r.data.approachTrack || [], points: points.map(p => p.data) });

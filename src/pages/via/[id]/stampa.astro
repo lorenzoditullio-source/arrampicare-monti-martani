@@ -9,6 +9,7 @@ import { getImage } from 'astro:assets';
 import { getRoutes, getGuide, getApproach, url, sectorTitle } from '../../../lib/data.js';
 import { buildRouteSketch } from '../../../lib/route-sketch.js';
 import { gradeInfo, cragLength } from '../../../lib/crag.js';
+import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../../lib/crag-sectors.js';
 import { activeAlerts, ALERT_LEVELS, formatDate } from '../../../lib/alerts.js';
 import { iconPaths } from '../../../lib/icons.js';
 import { formatDistance } from '../../../lib/approach.js';
@@ -38,6 +39,7 @@ const approachMap = approach.show ? {
   precise: approach.precise,
   line: approach.line,
   descent: approach.descent,
+  sectors: approach.sectors || [],
 } : null;
 const alerts = activeAlerts(r.alerts);
 // Foto principale: per le falesie, o per le vie senza schizzo. In JPEG come le foto
@@ -71,13 +73,24 @@ const approachLine = [
 ].filter(Boolean).join(' · ');
 const buildDate = new Date().toLocaleDateString('it-IT');
 // Falesie con molte vie: l'elenco va su due colonne affiancate
-const cragList = isCrag ? r.cragRoutes : [];
-const cragHalves = cragList.length > 12 ? [cragList.slice(0, Math.ceil(cragList.length / 2)), cragList.slice(Math.ceil(cragList.length / 2))] : [cragList];
+// Con i settori: un titolo per settore (con esposizione, tempo e coordinate) e le vie numerate
+const sectorList = isCrag ? cragSectorList(r) : [];
+const withSectors = showSectors(sectorList);
+const sectorInfo = s => [s.exposure, s.sun && `sole ${s.sun}`, s.approachTime && `${s.approachTime} dal parcheggio`, sectorHasGps(s) && `${s.gps.lat.toFixed(5)}, ${s.gps.lng.toFixed(5)}`].filter(Boolean).join(' · ');
+type PrintRow = { head?: any; c?: any; num?: number | null };
+const cragList: PrintRow[] = !isCrag ? [] : withSectors
+  ? sectorList.flatMap(s => [{ head: s }, ...s.routes.map(x => ({ c: x.route, num: x.num }))])
+  : r.cragRoutes.map(c => ({ c }));
+// Le due colonne si dividono a metà; un titolo di settore non resta in fondo a una colonna da solo
+let cut = Math.ceil(cragList.length / 2);
+if (cragList[cut - 1]?.head) cut--;
+const cragHalves = isCrag && r.cragRoutes.length > 12 ? [cragList.slice(0, cut), cragList.slice(cut)] : [cragList];
 // Didascalia della mappa: solo ciò che c'è davvero
 const mapCaption = [
   approach.line.length > 1 && 'arancione: sentiero di accesso',
   approach.descent.length > 1 && 'blu tratteggiato: discesa',
   approach.attacco && !approach.precise && 'cerchio tratteggiato: zona dell\'attacco',
+  (approach.sectors || []).length > 0 && 'cerchi numerati: settori',
 ].filter(Boolean).join(' · ');
 ---
 <!doctype html>
@@ -196,10 +209,14 @@ const mapCaption = [
             <table class="ps-table">
               <thead><tr><th aria-label="Salita"></th><th>Via</th><th>Grado</th><th>m</th><th>Bellezza</th></tr></thead>
               <tbody>
-                {half.map(c => (
+                {half.map(({ head, c, num }) => head ? (
+                  <tr class="ps-sector-row">
+                    <td colspan="5"><strong>{head.num ? `${head.num} · ` : ''}{head.name}</strong> <span class="ps-small">({head.routes.length}){sectorInfo(head) && ` — ${sectorInfo(head)}`}</span>{head.approach && <span class="ps-small ps-block">{head.approach}</span>}</td>
+                  </tr>
+                ) : (
                   <tr>
                     <td><span class="ps-box" aria-hidden="true"></span></td>
-                    <td>{c.name}{c.sectorTag && <span class="ps-small"> · {c.sectorTag}</span>}</td>
+                    <td>{num && <span class="ps-num">{num}</span>}{c.name}{!withSectors && c.sectorTag && <span class="ps-small"> · {c.sectorTag}</span>}</td>
                     <td class="ps-mono">{c.grade}</td>
                     <td>{c.meters && c.meters !== '-' ? String(c.meters).replace(/\s*m$/, '') : ''}</td>
                     <td class="ps-mono">{c.stars}</td>

@@ -18,6 +18,14 @@ const attaccoIcon = L.divIcon({
   iconSize: [0, 0],
   iconAnchor: [0, 0],
 });
+// Settore della falesia: cerchio col numero; quello scelto è arancione e ha il nome accanto
+// (i settori sono vicini: con tutti i nomi la mappa diventerebbe illeggibile)
+const sectorIcon = (s, on) => L.divIcon({
+  className: '',
+  html: `<div style="transform:translate(-14px,-14px);display:flex;align-items:center;gap:4px;width:max-content;cursor:pointer"><span style="width:28px;height:28px;border-radius:99px;background:${on ? '#ea580c' : '#1c1917'};color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)">${esc(s.num)}</span>${on ? `<span style="background:rgba(255,255,255,.95);color:#1c1917;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)">${esc(s.name)}</span>` : ''}</div>`,
+  iconSize: [0, 0],
+  iconAnchor: [0, 0],
+});
 const meIcon = L.divIcon({
   className: '',
   html: '<div style="width:16px;height:16px;border-radius:99px;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 2px rgba(37,99,235,.35),0 2px 6px rgba(0,0,0,.35)"></div>',
@@ -57,6 +65,21 @@ export function drawApproach(map, data) {
       bounds.push([data.attacco[0] - dLat, data.attacco[1] - dLng], [data.attacco[0] + dLat, data.attacco[1] + dLng]);
     }
     bounds.push(data.attacco);
+  }
+
+  // Falesie: un segnaposto numerato per settore. Toccandolo la scheda mostra il settore
+  // (evento «crag-sector-pick»); il settore scelto diventa arancione («crag-sector-shown»).
+  const pins = new Map();
+  for (const s of data.sectors || []) {
+    const m = L.marker(s.at, { icon: sectorIcon(s, false), title: `Settore ${s.num}: ${s.name}`, keyboard: false, zIndexOffset: 500 }).addTo(map);
+    m.on('click', () => document.dispatchEvent(new CustomEvent('crag-sector-pick', { detail: s.key })));
+    pins.set(s.key, { m, s });
+    bounds.push(s.at);
+  }
+  if (pins.size) {
+    document.addEventListener('crag-sector-shown', e => {
+      for (const [key, { m, s }] of pins) m.setIcon(sectorIcon(s, key === e.detail)).setZIndexOffset(key === e.detail ? 800 : 500);
+    });
   }
 
   return bounds;

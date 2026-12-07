@@ -3,7 +3,8 @@
 import { test, expect, devices } from '@playwright/test';
 import YAML from 'yaml';
 import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.js';
-import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, routeWithZone } from './content.js';
+import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, cragWithSectors, routeWithZone } from './content.js';
+import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { cragStats } from '../../src/lib/crag.js';
 
 test.describe.configure({ mode: 'serial' });
@@ -326,6 +327,43 @@ test('falesia: gradi calcolati dall\'elenco, senza grado massimo nel file', asyn
   expect(y.gradeMax).toBeUndefined();
   expect(y.gradeObbl).toBeUndefined();
   expect(y.cragRoutes.at(-1)).toMatchObject({ name: 'Via di prova 9a', grade: '9a' });
+});
+
+test('falesia: settori rinominati (anche nelle vie), posizione sulla mappa ed esposizione', async () => {
+  const r = cragWithSectors;
+  test.skip(!r, 'nessuna falesia con settori');
+  const sectors = cragSectorList(r.data).filter(s => !s.other);
+  const first = sectors[0];
+  await page.goto(`admin/#/vie/${r.id}`);
+  const section = page.locator('section:has(h2:has-text("Settori della falesia"))');
+  await expect(section.locator('h2')).toContainText(`(${sectors.length})`);
+  const cards = section.locator('[data-sector-editor]');
+  await expect(cards).toHaveCount(sectors.length);
+  const card = cards.first();
+  await expect(card).toContainText(`${first.routes.length} ${first.routes.length === 1 ? 'via' : 'vie'}: 1 ${first.routes[0].route.name}`);
+  // Nome cambiato: si conferma uscendo dal campo e cambia anche nelle vie
+  await card.getByLabel('Nome del settore').fill('Settore di prova');
+  await card.getByLabel('Nome del settore').press('Enter');
+  await expect(page.locator('#crag-sector-names option[value="Settore di prova"]')).toHaveCount(1);
+  // Un nome già usato non si accetta
+  if (sectors.length > 1) {
+    await cards.nth(1).getByLabel('Nome del settore').fill('settore di PROVA');
+    await cards.nth(1).getByLabel('Nome del settore').press('Enter');
+    await expect(cards.nth(1).getByLabel('Nome del settore')).toHaveValue(sectors[1].name);
+  }
+  await card.locator('label:has-text("Esposizione") input').fill('Nord');
+  await card.getByRole('button', { name: 'Segna sulla mappa' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Scegli il punto sulla mappa' });
+  await dialog.locator('.leaflet-container').click({ position: { x: 200, y: 160 } });
+  await dialog.getByRole('button', { name: 'Usa questo punto' }).click();
+  await expect(card).toContainText('Cambia sulla mappa');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.cragSectors[0]).toMatchObject({ name: 'Settore di prova', exposure: 'Nord' });
+  expect(typeof y.cragSectors[0].gps.lat).toBe('number');
+  expect(y.cragSectors.map(s => s.name)).toEqual(['Settore di prova', ...sectors.slice(1).map(s => s.name)]);
+  expect(y.cragRoutes.filter(c => c.sectorTag === 'Settore di prova')).toHaveLength(first.routes.length);
+  expect(y.cragRoutes.some(c => c.sectorTag === first.name)).toBe(false);
 });
 
 test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salvati', async () => {

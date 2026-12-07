@@ -11,7 +11,8 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from 
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
 import { formatDistance } from '../../lib/approach.js';
-import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength } from '../../lib/crag.js';
+import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength, cragStats, rangeLabel } from '../../lib/crag.js';
+import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../lib/crag-sectors.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 import { OVERALL_NAMES, overallClass, beautyValue, starsText, checkedText } from '../../lib/route-info.js';
 
@@ -74,6 +75,25 @@ const barMax = crag ? Math.max(...crag.bars.map(b => b.count)) : 0;
 // Grado di una via dell'elenco per grafico e filtro ("6b+/6c" conta come 6c, i progetti a parte)
 const cragIndex = cr => cragRouteIndex(cr.grade) ?? '';
 const cragBand = cr => cragRouteBand(cr.grade);
+// Settori della falesia: pulsanti, scheda del settore, vie raggruppate e numerate
+// (da sinistra a destra) e segnaposto sulla mappa. Vedi src/lib/crag-sectors.js
+const sectorList = isCrag ? cragSectorList(r) : [];
+const withSectors = showSectors(sectorList);
+const sectors = withSectors ? sectorList.map(s => {
+  const stats = cragStats(s.routes.map(x => x.route));
+  return {
+    ...s,
+    range: stats ? rangeLabel(stats) : '',
+    ids: s.routes.map(x => climbIds[x.index]).filter(Boolean),
+    gpsText: sectorHasGps(s) ? `${s.gps.lat.toFixed(5)}, ${s.gps.lng.toFixed(5)}` : '',
+    facts: [['🧭', s.exposure], ['☀️', s.sun && `Sole ${s.sun}`], ['🥾', s.approachTime && `${s.approachTime} dal parcheggio`]].filter(f => f[1]),
+  };
+}) : [];
+// Righe dell'elenco: con i settori, un titolo per settore e le sue vie numerate
+type CragRow = { head?: any; cr?: any; i?: number; num?: number | null; sector?: any };
+const cragRows: CragRow[] = withSectors
+  ? sectors.flatMap(s => [{ head: s }, ...s.routes.map(x => ({ cr: x.route, i: x.index, num: x.num, sector: s }))])
+  : (r.cragRoutes || []).map((cr, i) => ({ cr, i }));
 const guide = await getGuide();
 
 // Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
@@ -193,6 +213,59 @@ const gearFacts = r.type === 'multipitch' ? ([
       {checkedOn && <p data-checked-on class="mt-3 text-[11px] text-stone-500">Informazioni verificate il {checkedOn}</p>}
     </div>
 
+    {withSectors && (
+      <section data-crag-sectors aria-labelledby="sectors-title" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs mb-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <h2 id="sectors-title" class="text-base font-extrabold text-stone-900">Settori ({sectors.filter(s => !s.other).length})</h2>
+          <span class="text-[11px] text-stone-500">Tocca un settore per vedere dove si trova e le sue vie</span>
+        </div>
+        <div role="group" aria-label="Settori della falesia" class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+          {sectors.map(s => (
+            <button type="button" data-sector-btn={s.key} data-sector-name={s.name} aria-pressed="false" class="sector-btn grid grid-cols-[1.75rem_minmax(0,1fr)] sm:grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 sm:gap-2.5 text-left rounded-2xl border px-2.5 sm:px-3 py-2 sm:py-2.5">
+              <span class="sector-num w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[13px] sm:text-sm font-extrabold" aria-hidden="true">{s.num ?? '·'}</span>
+              <span class="min-w-0">
+                <span class="block font-extrabold text-[13px] sm:text-sm text-stone-900 truncate">{s.name}</span>
+                <span class="block text-[11px] text-stone-500 truncate">{s.routes.length} {s.routes.length === 1 ? 'via' : 'vie'}<span class="sm:hidden">{s.range && ` · ${s.range}`}</span><span class="hidden sm:inline">{[s.exposure, s.approachTime].filter(Boolean).map(t => ` · ${t}`).join('')}</span></span>
+                {s.ids.length > 0 && <span data-progress-of={s.ids.join(' ')} class="sector-progress sm:hidden block text-[10px] font-bold text-stone-500" title="Vie salite"><span data-progress-text>0/{s.ids.length}</span> salite</span>}
+              </span>
+              <span class="hidden sm:flex flex-col items-end gap-0.5">
+                {s.range && <span class="font-mono text-[11px] font-extrabold text-stone-700 whitespace-nowrap">{s.range}</span>}
+                {s.ids.length > 0 && <span data-progress-of={s.ids.join(' ')} class="sector-progress text-[10px] font-bold text-stone-500 whitespace-nowrap" title="Vie salite"><span data-progress-text>0/{s.ids.length}</span></span>}
+              </span>
+            </button>
+          ))}
+        </div>
+        {sectors.map(s => (
+          <div data-sector-card={s.key} hidden class="mt-4 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+              <h3 class="text-sm font-extrabold text-stone-900">{s.num ? `${s.num} · ` : ''}{s.name}</h3>
+              <span class="text-[11px] font-bold text-stone-500">{s.routes.length} {s.routes.length === 1 ? 'via' : 'vie'}{s.range && ` · ${s.range}`}</span>
+            </div>
+            {s.facts.length > 0 && (
+              <ul class="flex flex-wrap gap-1.5 mb-2">
+                {s.facts.map(([icon, text]) => <li class="text-[11px] font-bold text-stone-700 bg-white border border-stone-200 rounded-lg px-2 py-1"><span aria-hidden="true">{icon}</span> {text}</li>)}
+              </ul>
+            )}
+            {s.approach && <p class="text-xs sm:text-sm text-stone-700 leading-relaxed mb-2">{s.approach}</p>}
+            {s.photo && (
+              <Photo image={s.photo.src} caption={s.photo.caption} alt={`Settore ${s.name}`} width={800} sizes="(min-width: 1024px) 720px, 100vw" class="mb-2" captionClass="text-[11px] text-stone-500 mt-1.5" imgClass="w-full h-auto rounded-xl" />
+            )}
+            {s.gpsText && (
+              <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+                <span class="font-mono text-[11px] font-bold text-stone-700">{s.gpsText}</span>
+                <span class="shrink-0 flex items-center gap-3">
+                  <button type="button" data-sector-map={s.key} class="text-[11px] font-bold text-stone-700 hover:underline">Sulla mappa</button>
+                  <button type="button" data-copy={s.gpsText} data-copy-message="Coordinate del settore copiate!" class="text-[11px] font-bold text-orange-700 hover:underline">Copia</button>
+                  <a href={mapsDirectionsUrl(s.gps.lat, s.gps.lng)} target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-700 hover:underline">Naviga ↗</a>
+                </span>
+              </div>
+            )}
+            {!s.facts.length && !s.approach && !s.photo && !s.gpsText && <p class="text-[11px] text-stone-500">Le vie del settore sono nell'elenco qui sotto.</p>}
+          </div>
+        ))}
+      </section>
+    )}
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div class="lg:col-span-5 space-y-4">
         {r.photo && (
@@ -286,7 +359,10 @@ const gearFacts = r.type === 'multipitch' ? ([
           <div class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
             <div class="flex items-center justify-between gap-2 mb-3 min-h-9">
               <h2 class="text-base font-extrabold text-stone-900"><span data-crag-title data-title-all={`Elenco Vie della Falesia (${r.cragRoutes.length})`}>Elenco Vie della Falesia ({r.cragRoutes.length})</span></h2>
-              <button type="button" data-crag-clear hidden class="text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2">✕ Tutti i gradi</button>
+              <span class="flex flex-wrap justify-end gap-1.5">
+                {withSectors && <button type="button" data-sector-clear hidden class="text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2">✕ Tutti i settori</button>}
+                <button type="button" data-crag-clear hidden class="text-xs font-bold text-orange-800 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2">✕ Tutti i gradi</button>
+              </span>
             </div>
             {climbIds.length > 0 && (
               <button type="button" data-crag-todo aria-pressed="false" class="w-full flex items-center justify-between gap-2 text-xs font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 mb-2">
@@ -306,8 +382,10 @@ const gearFacts = r.type === 'multipitch' ? ([
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-stone-100">
-                    {r.cragRoutes.map((cr, i) => (
-                      <tr class="hover:bg-stone-50" data-crag-row={cragIndex(cr)} data-climb-id={climbIds[i]} data-name={cr.name} data-grade={cr.grade}>
+                    {cragRows.map(({ head, cr, i, num, sector }) => head ? (
+                      <tr data-sector-head={head.key} class="sector-head"><td colspan="5" class="pt-4 pb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-stone-500">{head.num ? `${head.num} · ` : ''}{head.name} <span class="font-bold normal-case tracking-normal text-stone-400">({head.routes.length})</span></td></tr>
+                    ) : (
+                      <tr class="hover:bg-stone-50" data-crag-row={cragIndex(cr)} data-sector={sector?.key} data-climb-id={climbIds[i]} data-name={cr.name} data-grade={cr.grade}>
                         <td class="py-1.5 pr-2">
                           <button
                             type="button"
@@ -322,8 +400,13 @@ const gearFacts = r.type === 'multipitch' ? ([
                           ><span data-label></span></button>
                         </td>
                         <td class="py-2.5 pr-2">
-                          <div class="font-bold text-stone-900">{cr.name}</div>
-                          {cr.sectorTag && <div class="text-[10px] text-stone-400">{cr.sectorTag}</div>}
+                          <div class="flex items-center gap-2">
+                            {num && <span class:list={['crag-num shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold band-badge', cragBand(cr) ? `band-${cragBand(cr).key}` : 'bg-stone-100 text-stone-600']} title={`Via numero ${num} del settore, da sinistra`}>{num}</span>}
+                            <div class="min-w-0">
+                              <div class="font-bold text-stone-900">{cr.name}</div>
+                              {!withSectors && cr.sectorTag && <div class="text-[10px] text-stone-400">{cr.sectorTag}</div>}
+                            </div>
+                          </div>
                         </td>
                         <td class="py-2.5 px-2">{cragBand(cr)
                           ? <span class:list={['inline-flex items-center gap-1 font-mono font-bold px-2 py-0.5 rounded-md band-badge whitespace-nowrap', `band-${cragBand(cr).key}`]}><span class="w-1.5 h-1.5 rounded-full band-dot" aria-hidden="true"></span>{cr.grade}</span>
