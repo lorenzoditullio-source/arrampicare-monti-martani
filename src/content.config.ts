@@ -63,6 +63,9 @@ const viaFalesia = z.object({
   meters: z.string().default('-'),
   stars: z.string().default(''),
   sectorTag: z.string().optional(),
+  // Linea della via sulla foto del suo settore: punti [x, y] in millesimi della foto,
+  // dal piede alla catena (vedi src/lib/topo.js)
+  topo: z.array(z.tuple([z.number().min(0).max(1000), z.number().min(0).max(1000)])).min(2).optional(),
 });
 
 const puntoSchizzo = z.object({

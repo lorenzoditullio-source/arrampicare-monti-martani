@@ -2,6 +2,7 @@
 // nell'ordine abituale. In un modulo a parte così i test lo usano senza l'interfaccia.
 import { cragLength, cragStats } from '../../lib/crag.js';
 import { serializeSectors } from '../../lib/crag-sectors.js';
+import { cleanTopo } from '../../lib/topo.js';
 import { routeSketchParts, serializeStyle } from './sketch-data.js';
 import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES, beautyValue } from '../../lib/route-info.js';
 
@@ -80,6 +81,8 @@ export function buildRouteData(d) {
     out.cragRoutes = (d.cragRoutes || []).map(c => {
       const r = { name: c.name, grade: c.grade, meters: c.meters || '-', stars: c.stars || '' };
       if (c.sectorTag && c.sectorTag.trim()) r.sectorTag = c.sectorTag.trim();
+      const topo = cleanTopo(c.topo);
+      if (topo.length) r.topo = topo;
       return r;
     });
     // Settori con posizione, dati e foto (solo se servono: vedi serializeSectors)

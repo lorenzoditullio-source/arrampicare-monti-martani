@@ -7,6 +7,8 @@ import { Button, Field, Icon, icons, Repeater, TextArea, TextInput } from './ui.
 import { PhotoField } from './PhotoPicker.jsx';
 import { GpsPickerDialog } from './GpsPicker.jsx';
 import { cragSectorList, hasGps, sectorKey } from '../../lib/crag-sectors.js';
+import { cleanTopo } from '../../lib/topo.js';
+import { TopoEditorDialog } from './TopoEditor.jsx';
 
 const FIELDS = ['name', 'gps', 'exposure', 'sun', 'approachTime', 'approach', 'photo'];
 const pick = s => Object.fromEntries(FIELDS.filter(k => s[k] !== undefined).map(k => [k, s[k]]));
@@ -36,6 +38,7 @@ export function SectorNamesList({ draft }) {
 
 export function CragSectorsEditor({ gh, store, draft, set }) {
   const [gpsFor, setGpsFor] = useState(null);
+  const [topoFor, setTopoFor] = useState(null);
   const list = cragSectorList(draft).filter(s => !s.other);
   const items = list.map(s => ({ ...pick(s), _key: s.key, _routes: s.routes }));
   const routes = draft.cragRoutes || [];
@@ -111,9 +114,18 @@ export function CragSectorsEditor({ gh, store, draft, set }) {
               {hasGps(s) && <Button onClick={() => upd({ ...s, gps: undefined })}>Togli</Button>}
             </div>
             <PhotoField gh={gh} store={store} label="Foto del settore" value={s.photo} onChange={v => upd({ ...s, photo: v })} />
+            {s.photo?.src ? (
+              <div class="flex flex-wrap items-center gap-3">
+                <Button variant="dark" onClick={() => setTopoFor(s._key)} data-topo-open={s._key}><Icon d={icons.route} size={16} />Disegna le vie sulla foto</Button>
+                <span class="text-xs text-stone-500">{s._routes.filter(x => cleanTopo(x.route.topo).length).length} di {s._routes.length} vie disegnate</span>
+              </div>
+            ) : s._routes.length > 0 && <p class="text-xs text-stone-500">Con la foto del settore puoi disegnare le vie numerate, come nelle guide di carta.</p>}
           </div>
         )}
       />
+      {topoFor !== null && (
+        <TopoEditorDialog gh={gh} draft={draft} sectorKey={topoFor} onChange={next => set({ cragRoutes: next })} onClose={() => setTopoFor(null)} />
+      )}
       {target && (
         <GpsPickerDialog
           lat={target.gps?.lat}
