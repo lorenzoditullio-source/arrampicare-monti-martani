@@ -115,6 +115,12 @@ Ogni campo vuoto disattiva la funzione corrispondente (si possono anche spegnere
 
 - **Segnala un errore**: il pulsante in fondo a ogni pagina apre l'email dell'utente con
   oggetto e link alla scheda già compilati. Le segnalazioni arrivano all'indirizzo indicato.
+- **Segnala un problema** (modulo nella scheda, con foto e coda senza rete): serve un piccolo
+  servizio gratuito su Cloudflare che apre una issue GitHub per ogni segnalazione. Istruzioni
+  passo passo in [`worker/segnalazioni/LEGGIMI.md`](worker/segnalazioni/LEGGIMI.md); poi
+  incolla il suo indirizzo in **Indirizzo del servizio segnalazioni**. Le segnalazioni si
+  gestiscono nell'editor, voce **Segnalazioni** (pubblica come avviso, correggi, archivia).
+  Finché il campo è vuoto il modulo resta nascosto.
 - **Sostieni la guida**: incolla il tuo link PayPal.me (es. `https://paypal.me/tuonome`),
   Satispay, Ko-fi o simili; compare un pulsante in fondo alle pagine.
 - **Statistiche anonime** con [GoatCounter](https://www.goatcounter.com) (gratuito per progetti
@@ -140,6 +146,15 @@ Ogni campo vuoto disattiva la funzione corrispondente (si possono anche spegnere
   2. scegli la verifica **Tag HTML**, copia solo il valore di `content="…"` nel campo
      dell'editor e salva; dopo la pubblicazione premi **Verifica**;
   3. in **Sitemap** invia `sitemap-index.xml`.
+
+## Novità per gli utenti
+
+Ogni aggiornamento importante ha un file in `src/content/novita/` (es. `2026-12-v2-3.yaml`):
+versione, data, titolo e un elenco di frasi brevi (`**grassetto**` permesso). Chi aveva già
+usato la guida vede il riassunto **una volta sola** alla prima apertura dopo l'aggiornamento;
+tutte le novità sono nella pagina `/novita/`. Una voce con `requires: segnalazioni` compare solo
+quando il modulo delle segnalazioni è attivo. Ricorda di aggiornare anche l'**Edizione** in
+`src/content/guida/info.yaml`.
 
 ## Aggiornare la guida senza editor
 
@@ -288,6 +303,9 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/admin/`, `src/pages/admin/` | Editor (Preact): accesso cifrato, client GitHub, moduli, mappa, schizzo |
 | `src/lib/sketch.js`, `src/lib/sketch-render.js` | Geometria e disegno SVG dello schizzo, gli stessi per guida ed editor |
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
+| `src/lib/sun.js`, `src/lib/weather.js`, `src/lib/sorting.js` | Sole sulla parete, meteo Open-Meteo, ordinamento dell'elenco |
+| `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
+| `worker/segnalazioni/` | Servizio Cloudflare delle segnalazioni (non fa parte del sito) |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |
 | `tools/` | Generatore di icone, controllo del sito |

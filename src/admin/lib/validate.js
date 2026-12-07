@@ -123,6 +123,7 @@ export function validateGuide(d) {
   if (!isNum(c.lat) || !isNum(c.lng)) e.push('Centro mappa non valido');
   if (!isNum(c.zoom) || !Number.isInteger(c.zoom) || c.zoom < 1 || c.zoom > 18) e.push('Zoom della mappa: un numero intero tra 1 e 18');
   if (d.contactEmail && !EMAIL_RE.test(d.contactEmail)) e.push('Email per le segnalazioni non valida');
+  if (d.reportsUrl && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(d.reportsUrl)) e.push('L\'indirizzo del servizio segnalazioni deve iniziare con https://');
   if (d.donationUrl && !/^https?:\/\/\S+$/.test(d.donationUrl)) e.push('Il link per le donazioni deve iniziare con https://');
   if (d.appName && d.appName.length > 30) e.push('Nome dell\'app troppo lungo: al massimo 30 caratteri (sotto l\'icona del telefono si vede poco)');
   if (d.description && d.description.length > 300) e.push('Descrizione breve troppo lunga: al massimo 300 caratteri');

@@ -62,7 +62,7 @@ const TYPES = [
     </div>
 
     <label class="flex flex-col gap-1.5 text-sm font-extrabold">
-      <span>Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo, non compare sul sito</span></span>
+      <span>Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo, non compare nella scheda</span></span>
       <input name="name" maxlength="60" autocomplete="given-name" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal min-h-[44px]" />
     </label>
     <!-- Campo trappola per i programmi che riempiono i moduli da soli: le persone non lo vedono -->
@@ -70,7 +70,7 @@ const TYPES = [
 
     <p data-report-error role="alert" hidden class="text-sm font-bold text-rose-700"></p>
     <button type="submit" data-report-submit class="w-full text-base font-extrabold text-white bg-orange-600 hover:bg-orange-500 disabled:opacity-60 rounded-2xl px-4 py-3.5">Invia segnalazione</button>
-    <p class="text-[11px] text-stone-500 leading-relaxed -mt-2">Senza rete la segnalazione resta sul telefono e parte da sola appena torna il campo. Non servono email né account.</p>
+    <p class="text-[11px] text-stone-500 leading-relaxed -mt-2">Senza rete la segnalazione resta sul telefono e parte da sola appena torna il campo. Non servono email né account. Le segnalazioni sono archiviate in modo pubblico su GitHub: non scrivere dati personali.</p>
   </form>
   <div data-report-done hidden class="p-6 flex flex-col gap-3 text-center">
     <p class="text-4xl" aria-hidden="true">✓</p>

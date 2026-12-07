@@ -138,6 +138,18 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
       return commit.sha;
     },
 
+    /** Issue aperte con un'etichetta (le segnalazioni dal modulo della guida), dalla più recente */
+    async listIssues(label, state = 'open') {
+      const list = await request(`/issues?labels=${encodeURIComponent(label)}&state=${state}&per_page=100&sort=created&direction=desc`);
+      return list.filter(i => !i.pull_request);
+    },
+
+    /** Chiude una issue, con un commento facoltativo */
+    async closeIssue(number, comment = '') {
+      if (comment) await request(`/issues/${number}/comments`, { method: 'POST', body: { body: comment } });
+      return request(`/issues/${number}`, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
+    },
+
     /** Stato della pubblicazione (GitHub Actions) per un commit. */
     async publishStatus(sha) {
       const r = await request(`/actions/runs?head_sha=${sha}&per_page=5`);

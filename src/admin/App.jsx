@@ -14,6 +14,7 @@ import { ChaptersList, ChapterEditor } from './components/Chapters.jsx';
 import { SectorsEditor } from './components/Sectors.jsx';
 import { GuideEditor } from './components/Guide.jsx';
 import { PhotoLibrary } from './components/PhotoLibrary.jsx';
+import { ReportsQueue } from './components/Reports.jsx';
 import { pruneDrafts } from './lib/drafts.js';
 import { localAccessCopy, newerAccess, shasAfterCommit } from './lib/session.js';
 
@@ -43,6 +44,7 @@ const NAV = [
   { key: 'capitoli', label: 'Capitoli', icon: icons.book },
   { key: 'settori', label: 'Settori', icon: icons.grid },
   { key: 'foto', label: 'Foto', icon: icons.photo },
+  { key: 'segnalazioni', label: 'Segnalazioni', icon: icons.inbox },
   { key: 'guida', label: 'Personalizza la guida', icon: icons.gear },
 ];
 
@@ -56,6 +58,7 @@ export default function App({ config }) {
   const [route, setRoute] = useState(parseHash());
   const [publish, setPublish] = useState(null); // { sha, state, url, message }
   const [toast, setToast] = useState('');
+  const [reportCount, setReportCount] = useState(undefined);
   const dirty = useRef(false);
   const lastHash = useRef(location.hash);
   // Copia sempre aggiornata dell'accesso: startSession può essere chiamata dal primo
@@ -240,6 +243,7 @@ export default function App({ config }) {
   // «Personalizza la guida» comprende anche le impostazioni di accesso (#/impostazioni ci porta lì)
   else if (section === 'guida' || section === 'impostazioni') view = <GuideEditor {...ctx} focus={section === 'impostazioni' ? 'p-accesso' : null} access={access} keyExpiry={keyExpiry} onAccessChange={updateAccess} onReconfigure={() => setPhase('setup')} onLogout={logout} />;
   else if (section === 'foto') view = <PhotoLibrary {...ctx} />;
+  else if (section === 'segnalazioni') view = <ReportsQueue {...ctx} onCount={setReportCount} />;
   else view = <RoutesList {...ctx} />;
 
   return (
@@ -270,7 +274,7 @@ export default function App({ config }) {
         <nav aria-label="Sezioni dell'editor" class="hidden lg:flex w-60 shrink-0 flex-col gap-1 bg-white border-r border-stone-200 p-3">
           <div class="text-[11px] font-bold tracking-wider uppercase text-stone-500 px-2.5 py-2">Contenuti</div>
           {NAV.map(n => {
-            const count = { vie: store.vie.length, mappa: store.punti.length, capitoli: store.capitoli.length, settori: store.settori.length, foto: store.photos.length }[n.key];
+            const count = { vie: store.vie.length, mappa: store.punti.length, capitoli: store.capitoli.length, settori: store.settori.length, foto: store.photos.length, segnalazioni: reportCount }[n.key];
             const on = section === n.key || (n.key === 'guida' && section === 'impostazioni');
             return (
               <a href={`#/${n.key}`} aria-current={on ? 'page' : undefined} class={`flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm no-underline ${on ? 'bg-orange-50 text-orange-900 font-bold' : 'text-stone-700 font-semibold hover:bg-stone-100'}`}>

@@ -5,7 +5,13 @@ import { getGuide, url } from '../lib/data.js';
 import { iconPaths } from '../lib/icons.js';
 
 const guide = await getGuide();
+// Il modulo «Segnala un problema» c'è solo se il servizio delle segnalazioni è configurato
+const reportsOn = !!guide.reportsUrl && guide.sections.report !== false;
 const sections = [
+  { id: 'oggi', icon: '🏠', title: 'La Home: com\'è oggi', items: [
+    'In cima alla Home, <strong>«Oggi»</strong> riassume quello che serve prima di partire: il <strong>meteo dei prossimi 3 giorni</strong> sulla zona, gli <strong>avvisi</strong> attivi (vie chiuse, chiodatura, sentieri) e l\'ultima <strong>novità</strong> della guida.',
+    'Da lì vai subito a <strong>«Le mie salite»</strong> o a <strong>«Vicino a me»</strong>, che apre l\'elenco con le vie più vicine a dove sei.',
+  ] },
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',
     'Per avere anche <strong>foto, schizzi e mappe dei sentieri</strong>, premi <strong>«Scarica tutto per l\'offline»</strong> (nella Home o toccando il bollino in alto) quando sei sotto Wi-Fi: circa 11 MB.',
@@ -19,6 +25,19 @@ const sections = [
     'Dalla <strong>mappa</strong> nella Home: tocca un segnaposto e poi «Vedi schede» per le vie di quel settore, oppure «Naviga» per arrivare al parcheggio.',
     'Da <strong>Elenco</strong>: scegli il settore, cerca per nome oppure usa i pulsanti Multipitch, Falesie, Classiche facili, Trad.',
     'In <strong>«Filtri avanzati»</strong> scegli il grado da… a… e l\'esposizione (sole al mattino, al pomeriggio…). Il filtro resta nell\'indirizzo: puoi condividerlo.',
+    'I filtri attivi compaiono come <strong>etichette</strong> sopra l\'elenco: tocca la ✕ di un\'etichetta per toglierlo, oppure «Togli tutti».',
+    'Con <strong>«Ordina»</strong> scegli come mettere in fila le schede: ordine della guida, <strong>più vicine a me</strong>, <strong>al sole adesso</strong> (più ore di sole da ora a sera), avvicinamento più breve, grado, bellezza o nome.',
+    '<strong>«Più vicine a me»</strong> chiede la posizione al telefono solo in quel momento e scrive su ogni scheda quanti km mancano (in linea d\'aria). La posizione non viene salvata né inviata.',
+    'Su ogni scheda dell\'elenco vedi anche <strong>avvicinamento</strong>, <strong>esposizione</strong> e, quando si sa, <strong>quando batte il sole oggi</strong>.',
+    'Se i filtri non trovano niente, la guida ti dice <strong>quale filtro togliere</strong> per ritrovare più vie.',
+    'L\'elenco <strong>si ricorda</strong> filtri e ordine per qualche ora: se apri una scheda e torni indietro, ritrovi tutto com\'era.',
+  ] },
+  { id: 'meteo', icon: '🌤️', title: 'Sole e meteo sulla parete', items: [
+    'Nelle schede con il punto dell\'attacco c\'è la parte <strong>«Sole e meteo»</strong>. La barra gialla mostra le ore in cui il <strong>sole batte sulla parete</strong>, dall\'alba al tramonto. Il segno verticale è l\'ora attuale.',
+    'Con i pulsanti <strong>Oggi · Estate · Inverno</strong> confronti le stagioni: utile per scegliere una parete fresca d\'estate o al sole d\'inverno.',
+    'Il calcolo usa <strong>l\'esposizione della parete e la posizione del sole</strong>: è indicativo, perché non tiene conto di montagne vicine, alberi o nuvole.',
+    'Il <strong>meteo all\'attacco</strong> mostra 3 giorni: tempo, temperature, probabilità di pioggia e vento, con un consiglio in una riga. Le previsioni sono di Open-Meteo.',
+    'Senza rete vedi l\'ultima previsione scaricata, con l\'ora in cui era aggiornata.',
   ] },
   { id: 'via', icon: '🧗', title: 'La scheda di una via lunga', items: [
     'In alto trovi grado, sviluppo, numero di tiri, esposizione e tempi in una riga. Sul telefono i pulsanti <strong>Schizzo · Tiri · Discesa · Mappa · Materiale</strong> portano subito alla parte che ti serve.',
@@ -30,7 +49,15 @@ const sections = [
     '<strong>«Apri il sentiero in Mapy.cz»</strong> importa in Mapy.cz i sentieri esatti disegnati nella guida, accesso e discesa (serve un account Mapy.cz gratuito); senza sentiero disegnato Mapy.cz calcola il percorso a piedi fino all\'attacco. <strong>«Al parcheggio»</strong> ti porta in auto; la <strong>traccia GPX</strong> (accesso e, se disegnata, discesa) si apre in qualsiasi app.',
     'Le <strong>coordinate</strong> dell\'attacco si copiano o si aprono con «Naviga» nell\'app delle mappe.',
     '<strong>«Segna come salita»</strong> la aggiunge alle tue salite. <strong>«Condividi»</strong> manda il link a un compagno.',
+    '<strong>«In parete»</strong> mostra un tiro alla volta, scritto grande, con lo schermo sempre acceso: vedi <a href="#parete" class="font-bold underline">«In parete: un tiro alla volta»</a>.',
     'Il pulsante con la <strong>stampante</strong>, accanto a «Condividi», prepara la scheda da portare in parete, su carta o in PDF: vedi <a href="#stampa" class="font-bold underline">«Stampare la scheda o salvarla in PDF»</a>.',
+  ] },
+  { id: 'parete', icon: '⛰️', title: 'In parete: un tiro alla volta', items: [
+    'Nelle vie lunghe tocca <strong>«In parete»</strong>, in alto nella scheda. Si apre una vista scura con testo grande, leggibile anche al sole e con i guanti.',
+    'Vedi <strong>un tiro alla volta</strong>: nome, grado, lunghezza, protezioni, descrizione e la sosta dove arrivi. Passa al tiro prima o dopo con i due pulsanti grandi in basso.',
+    '<strong>«Segna il tiro come salito»</strong> lo spunta, come nella scheda, e passa da solo al tiro dopo. Riaprendo «In parete» riparti dal primo tiro non ancora salito.',
+    'Finché la vista è aperta <strong>lo schermo resta acceso</strong>. Se il telefono non lo permette, la guida te lo dice: allunga lo spegnimento automatico nelle impostazioni.',
+    '«Vedi sullo schizzo» chiude la vista e ti porta allo schizzo con il tiro evidenziato.',
   ] },
   { id: 'falesia', icon: '🪨', title: 'La scheda di una falesia', items: [
     'In cima i <strong>gradi dalla via più facile alla più difficile</strong>.',
@@ -56,7 +83,14 @@ const sections = [
     '<strong>Avvisi</strong>: se una via è chiusa o ha un problema (chiodatura, sentiero) lo vedi in rosso o giallo sulla scheda e nell\'elenco.',
     '<strong>Tema scuro</strong>: il pulsante con il cerchio in alto passa da automatico a scuro a chiaro.',
     '<strong>Segnala un errore</strong> (in fondo a ogni pagina): scrivi cosa non va in una relazione, arriva direttamente a chi cura la guida.',
+    `<strong>Novità</strong>: quando la guida viene aggiornata, alla prima apertura compare un riquadro con il riassunto delle modifiche (una volta sola). Tutti gli aggiornamenti sono nella pagina <a href="${url('novita/')}" class="font-bold underline">Novità</a>, con il link anche in fondo a ogni pagina.`,
   ] },
+  ...(reportsOn ? [{ id: 'segnala', icon: '⚠️', title: 'Segnalare un problema su una via', items: [
+    'In fondo a ogni scheda tocca <strong>«Segnala un problema su questa via»</strong>. Scegli cosa hai trovato (chiodi o soste, roccia instabile, sentiero, errore nella scheda, condizioni), indica il tiro o la via se lo sai e racconta in poche parole.',
+    'Puoi aggiungere <strong>fino a 3 foto</strong>: il telefono le rimpicciolisce prima di inviarle. Il nome è facoltativo. Non servono email né account.',
+    '<strong>Senza campo</strong> la segnalazione resta sul telefono e parte da sola appena torna la rete.',
+    'Chi cura la guida la legge e, se è confermata, la pubblica come <strong>avviso</strong> nella scheda. Le segnalazioni sono archiviate in modo pubblico: non scrivere dati personali.',
+  ] }] : []),
 ];
 ---
 <Base title="Come si usa" active={null} description={`Come installare ${guide.shortTitle} sulla Home del telefono e come usare la guida, anche offline.`}>

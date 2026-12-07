@@ -1,0 +1,148 @@
+// Test delle novità v. 2.3: «Oggi» nella Home, sole e meteo, elenco ordinabile con etichette
+// dei filtri, «In parete», riquadro delle novità.
+import { test, expect, devices } from '@playwright/test';
+import { routes, routeWithPitches, guide } from './content.js';
+import { exposureAzimuth } from '../../src/lib/sun.js';
+
+const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
+test.use({ ...iphone, timezoneId: 'Europe/Rome' });
+
+const isoDay = offset => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() + offset * 86400000));
+const FORECAST = {
+  daily: {
+    time: [isoDay(0), isoDay(1), isoDay(2)],
+    weather_code: [0, 63, 95],
+    temperature_2m_max: [18, 14, 12],
+    temperature_2m_min: [6, 7, 5],
+    precipitation_probability_max: [5, 70, 90],
+    wind_speed_10m_max: [10, 15, 30],
+  },
+};
+let forecastCalls = 0;
+
+test.beforeEach(async ({ context, page }) => {
+  forecastCalls = 0;
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at/, r => r.abort());
+  await context.route(/api\.open-meteo\.com/, r => { forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
+  page.on('pageerror', e => { throw e; });
+});
+
+test('home: «Oggi» con meteo di 3 giorni, consiglio e novità', async ({ page }) => {
+  await page.goto('./');
+  const today = page.locator('[data-today]');
+  await expect(today).toContainText(`Oggi ai ${guide.shortTitle}`);
+  await expect(today.locator('.weather-day')).toHaveCount(3);
+  await expect(today.locator('.weather-day').first()).toContainText('Oggi');
+  await expect(today.locator('.weather-day').nth(1)).toContainText('Domani');
+  await expect(today.locator('[data-weather-advice]')).toContainText('Buone condizioni');
+  await expect(today).toContainText('Previsioni Open-Meteo');
+  await expect(today.locator('a[href$="novita/"]')).toBeVisible();
+  // Seconda apertura: la previsione arriva dal telefono, senza chiederla di nuovo
+  await page.reload();
+  await expect(today.locator('.weather-day')).toHaveCount(3);
+  expect(forecastCalls).toBe(1);
+});
+
+test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', async ({ page }) => {
+  const r = routes.find(x => Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null);
+  test.skip(!r, 'nessuna scheda con punto e esposizione');
+  await page.goto(`via/${r.id}/`);
+  const sun = page.locator('[data-sun]');
+  await expect(sun).toBeVisible();
+  await expect(sun.locator('[data-sun-text]')).toHaveText(/^Oggi: (al sole|in ombra)/);
+  await expect(sun.locator('[data-sun-ticks]')).toContainText('alba');
+  await sun.locator('[data-sun-day-btn="inverno"]').click();
+  await expect(sun.locator('[data-sun-day-btn="inverno"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sun.locator('[data-sun-text]')).toHaveText(/^Il 21 dicembre:/);
+  await expect(page.locator('[data-sun-fact]').first()).toBeVisible();
+  await expect(page.locator('#sole-meteo .weather-day')).toHaveCount(3);
+  await expect(page.locator('#sole-meteo')).toContainText('vento');
+});
+
+test('elenco: ordina per nome, etichette dei filtri, suggerimento e stato ricordato', async ({ page }) => {
+  await page.goto('vie/');
+  const visible = page.locator('[data-route-card]:visible');
+  await page.selectOption('#routes-sort', 'nome');
+  await expect(page).toHaveURL(/ordina=nome/);
+  const names = routes.map(x => x.data.name).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), 'it'));
+  await expect(visible.first().locator('h2')).toHaveText(names[0]);
+
+  // Filtro Multipitch: compare come etichetta, che lo toglie
+  await page.locator('[data-filter="multipitch"]').click();
+  const chip = page.locator('#active-filters .filter-chip', { hasText: 'Multipitch' });
+  await expect(chip).toBeVisible();
+  await expect(visible).toHaveCount(routes.filter(x => x.data.type === 'multipitch').length);
+
+  // Ricordato: si apre una scheda, si torna all'elenco senza parametri
+  await page.goto('vie/');
+  await expect(page).toHaveURL(/ordina=nome/);
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(visible).toHaveCount(routes.length);
+
+  // Nessun risultato: la guida suggerisce quale filtro togliere
+  await page.fill('#routes-search', 'zzzqqq');
+  await expect(page.locator('#routes-empty')).toBeVisible();
+  await expect(page.locator('#routes-suggest')).toBeVisible();
+  await page.locator('#routes-suggest').click();
+  await expect(visible).toHaveCount(routes.length);
+});
+
+test('elenco: «Più vicine a me» con la posizione del telefono', async ({ page, context }) => {
+  const withGps = routes.filter(x => Number.isFinite(x.data.gps?.lat));
+  test.skip(withGps.length < 2, 'servono almeno due schede con il punto');
+  await context.grantPermissions(['geolocation']);
+  const near = withGps[withGps.length - 1].data.gps;
+  await context.setGeolocation({ latitude: near.lat, longitude: near.lng });
+  await page.goto('vie/');
+  await page.selectOption('#routes-sort', 'vicino');
+  const first = page.locator('[data-route-card]:visible').first();
+  await expect(first.locator('[data-card-distance]')).toBeVisible();
+  await expect(first.locator('[data-card-distance]')).toHaveText(/📍 \d/);
+});
+
+test('In parete: un tiro alla volta, spunta e passa al tiro dopo', async ({ page }) => {
+  test.skip(!routeWithPitches, 'nessuna via con più tiri');
+  const n = routeWithPitches.data.pitches.length;
+  await page.goto(`via/${routeWithPitches.id}/`);
+  await page.locator('[data-wall-open]').click();
+  const dialog = page.locator('#wall-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-wall-count]')).toHaveText(`Tiro 1 di ${n}`);
+  await expect(dialog.locator('[data-wall-num]')).toHaveText(routeWithPitches.data.pitches[0].num);
+  await expect(dialog.locator('[data-wall-prev]')).toBeDisabled();
+  await dialog.locator('[data-wall-done]').click();
+  await expect(dialog.locator('[data-wall-count]')).toHaveText(`Tiro 2 di ${n}`);
+  await expect(page.locator('[data-pitch-toggle="0"]')).toHaveAttribute('aria-pressed', 'true');
+  await dialog.locator('[data-wall-prev]').click();
+  await expect(dialog.locator('[data-wall-done]')).toHaveText('✓ Tiro salito');
+  await dialog.locator('[data-wall-close]').click();
+  await expect(dialog).toBeHidden();
+  // Riaprendo si riparte dal primo tiro non salito
+  await page.locator('[data-wall-open]').click();
+  await expect(dialog.locator('[data-wall-count]')).toHaveText(`Tiro 2 di ${n}`);
+});
+
+test('novità: riquadro una volta sola per chi aveva già la guida, pagina Novità', async ({ page }) => {
+  // Prima visita: nessun riquadro
+  await page.goto('./');
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#news-dialog')).toBeHidden();
+  // Chi aveva una versione precedente lo vede alla prima apertura dopo l'aggiornamento
+  await page.evaluate(() => localStorage.setItem('martani_news_seen', 'v. 2.2'));
+  await page.reload();
+  const dialog = page.locator('#news-dialog');
+  await expect(dialog).toBeVisible({ timeout: 5000 });
+  await expect(dialog).toContainText('La guida è stata aggiornata');
+  await dialog.locator('[data-news-ok]').click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(dialog).toBeHidden();
+
+  await page.goto('novita/');
+  await expect(page.locator('h1')).toHaveText('Novità');
+  await expect(page.locator('[data-news-entry]').first()).toContainText('Meteo, sole sulla parete');
+  // Senza servizio delle segnalazioni la voce del modulo non compare
+  if (!guide.reportsUrl) await expect(page.locator('[data-news-entry]').first()).not.toContainText('Segnala un problema');
+});

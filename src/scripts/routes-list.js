@@ -1,6 +1,6 @@
 // Elenco vie: settore, ricerca, tipo, solo salite, filtri avanzati (grado da/a, esposizione,
 // vie chiuse, difficoltà complessiva, bellezza) e ordinamento. Lo stato resta nell'indirizzo:
-// ?settore=...&q=...&gmin=7&gmax=12&esp=E,S&nochiuse=1&dc=AD,D&stelle=3&ordina=vicino
+// ?settore=...&q=...&tipo=multipitch&gmin=7&gmax=12&esp=E,S&nochiuse=1&dc=AD,D&stelle=3&ordina=vicino
 // e sul telefono (gli ultimi filtri tornano riaprendo l'elenco entro 12 ore).
 // I filtri attivi sono etichette da togliere con un tocco; se nessuna scheda passa i filtri
 // si propone di togliere quello che ne fa tornare di più.
@@ -51,7 +51,7 @@ export function initRoutesList() {
   const state = {
     sector: [...select.options].some(o => o.value === params.get('settore')) ? params.get('settore') : 'all',
     q: params.get('q') || '',
-    filter: 'all',
+    filter: filterBtns.some(b => b.dataset.filter === params.get('tipo')) ? params.get('tipo') : 'all',
     onlyCompleted: false,
     gmin: num(params.get('gmin')),
     gmax: num(params.get('gmax')),
@@ -224,6 +224,7 @@ export function initRoutesList() {
     const p = new URLSearchParams();
     if (state.sector !== 'all') p.set('settore', state.sector);
     if (state.q.trim()) p.set('q', state.q.trim());
+    if (state.filter !== 'all') p.set('tipo', state.filter);
     if (state.gmin !== null) p.set('gmin', state.gmin);
     if (state.gmax !== null) p.set('gmax', state.gmax);
     if (state.exp.length) p.set('esp', state.exp.join(','));
