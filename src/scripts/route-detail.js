@@ -73,17 +73,29 @@ export function initGradeChart() {
   const todoBtn = document.querySelector('[data-crag-todo]');
   const empty = document.querySelector('[data-crag-empty]');
   const summary = document.querySelector('[data-crag-summary]');
+  // Settori: pulsanti, scheda del settore scelto, titoli nell'elenco, segnaposto sulla mappa
+  const sectorBtns = [...document.querySelectorAll('[data-sector-btn]')];
+  const sectorCards = [...document.querySelectorAll('[data-sector-card]')];
+  const sectorHeads = [...document.querySelectorAll('[data-sector-head]')];
+  const sectorClear = document.querySelector('[data-sector-clear]');
   let selected = null;
+  let sector = null;
   let todoOnly = false;
   const isDone = row => progress.isCompleted(row.dataset.climbId);
 
   function apply() {
     let shown = 0;
     for (const row of rows) {
-      const hide = (selected !== null && row.dataset.cragRow !== selected) || (todoOnly && isDone(row));
+      const hide = (selected !== null && row.dataset.cragRow !== selected) || (todoOnly && isDone(row))
+        || (sector !== null && row.dataset.sector !== sector);
       row.hidden = hide;
       if (!hide) shown++;
     }
+    // Titolo di un settore: nascosto se non resta nessuna sua via
+    for (const head of sectorHeads) head.hidden = !rows.some(r => !r.hidden && r.dataset.sector === head.dataset.sectorHead);
+    for (const btn of sectorBtns) btn.setAttribute('aria-pressed', String(btn.dataset.sectorBtn === sector));
+    for (const card of sectorCards) card.hidden = card.dataset.sectorCard !== sector;
+    if (sectorClear) sectorClear.hidden = sector === null;
     for (const bar of bars) {
       const on = bar.dataset.gradeBar === selected;
       bar.setAttribute('aria-pressed', String(on));
@@ -100,7 +112,9 @@ export function initGradeChart() {
       bar.setAttribute('aria-label', `${base}: ${done} salite su ${of.length}`);
     }
     const label = bars.find(b => b.dataset.gradeBar === selected)?.dataset.gradeLabel;
-    if (title) title.textContent = selected === null ? title.dataset.titleAll : `${label} (${shown})`;
+    const sectorName = sectorBtns.find(b => b.dataset.sectorBtn === sector)?.dataset.sectorName;
+    const parts = [sectorName, label].filter(Boolean);
+    if (title) title.textContent = parts.length ? `${parts.join(' · ')} (${shown})` : title.dataset.titleAll;
     if (clear) clear.hidden = selected === null;
     if (todoBtn) todoBtn.setAttribute('aria-pressed', String(todoOnly));
     if (empty) empty.hidden = shown > 0 || !rows.length;
@@ -123,6 +137,23 @@ export function initGradeChart() {
     apply();
   }));
   clear?.addEventListener('click', () => { selected = null; apply(); });
+  const pickSector = key => {
+    sector = key;
+    apply();
+    document.dispatchEvent(new CustomEvent('crag-sector-shown', { detail: sector }));
+  };
+  sectorBtns.forEach(btn => btn.addEventListener('click', () => pickSector(sector === btn.dataset.sectorBtn ? null : btn.dataset.sectorBtn)));
+  sectorClear?.addEventListener('click', () => pickSector(null));
+  // Segnaposto toccato sulla mappa: si mostra il settore e la pagina sale fino alla sua scheda
+  document.addEventListener('crag-sector-pick', e => {
+    pickSector(e.detail);
+    const card = sectorCards.find(c => c.dataset.sectorCard === e.detail);
+    card?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  // «Sulla mappa»: la pagina scende fino alla mappa dell'avvicinamento
+  document.querySelectorAll('[data-sector-map]').forEach(b => b.addEventListener('click', () => {
+    document.querySelector('[data-approach]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
   todoBtn?.addEventListener('click', () => { todoOnly = !todoOnly; apply(); });
   document.addEventListener('progress-changed', apply);
   apply();

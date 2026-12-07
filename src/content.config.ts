@@ -239,6 +239,21 @@ const vie = defineCollection({
         // gradeMax serve solo se l'elenco è vuoto (es. "N.D." per una falesia dismessa).
         gradeMax: z.string().default(''),
         cragRoutes: z.array(viaFalesia).default([]),
+        // Settori della falesia (facoltativi): posizione, esposizione, sole, tempo dal
+        // parcheggio, indicazioni e foto. Le vie li indicano con sectorTag (stesso nome).
+        // I settori scritti solo nelle vie compaiono lo stesso (vedi src/lib/crag-sectors.js).
+        cragSectors: z.array(z.object({
+          name: testo,
+          gps: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).optional(),
+          exposure: z.string().default(''),
+          sun: z.string().default(''), // ore di sole, es. «fino alle 13»
+          approachTime: z.string().default(''), // dal parcheggio, es. «12 min»
+          approach: z.string().default(''), // come arrivare al settore
+          photo: foto(image).optional(),
+        })).default([]).refine(
+          list => new Set(list.map(s => s.name.trim().toLowerCase())).size === list.length,
+          'Due settori della falesia hanno lo stesso nome',
+        ),
       }),
     ]);
   },

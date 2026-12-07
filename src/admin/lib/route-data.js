@@ -1,6 +1,7 @@
 // Dati di una scheda (via o falesia) come si scrivono nel file YAML, con i campi
 // nell'ordine abituale. In un modulo a parte così i test lo usano senza l'interfaccia.
 import { cragLength, cragStats } from '../../lib/crag.js';
+import { serializeSectors } from '../../lib/crag-sectors.js';
 import { routeSketchParts, serializeStyle } from './sketch-data.js';
 import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES, beautyValue } from '../../lib/route-info.js';
 
@@ -78,9 +79,12 @@ export function buildRouteData(d) {
   } else {
     out.cragRoutes = (d.cragRoutes || []).map(c => {
       const r = { name: c.name, grade: c.grade, meters: c.meters || '-', stars: c.stars || '' };
-      if (c.sectorTag) r.sectorTag = c.sectorTag;
+      if (c.sectorTag && c.sectorTag.trim()) r.sectorTag = c.sectorTag.trim();
       return r;
     });
+    // Settori con posizione, dati e foto (solo se servono: vedi serializeSectors)
+    const sectors = serializeSectors(d.cragSectors || [], out.cragRoutes);
+    if (sectors.length) out.cragSectors = sectors;
   }
   return out;
 }

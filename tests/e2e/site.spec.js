@@ -2,9 +2,10 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { overallClass } from '../../src/lib/route-info.js';
-import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
+import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, cragWithSectors, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
+import { cragSectorList } from '../../src/lib/crag-sectors.js';
 
 // Una scheda è nell'intervallo se ha almeno un grado tra min e max (le falesie hanno un intervallo)
 const inRange = (d, min, max) => { const g = gradeInfo(d); return g.max !== null && g.max >= min && g.min <= max; };
@@ -374,6 +375,33 @@ test('falesia: gradi dalla più facile alla più difficile e grafico che filtra 
   await page.click('[data-crag-clear]');
   await expect(rows).toHaveCount(r.data.cragRoutes.length);
   await expect(page.locator('[data-crag-clear]')).toBeHidden();
+});
+
+test('falesia: settori con vie numerate, filtro dell\'elenco e scheda del settore', async ({ page }) => {
+  test.skip(!cragWithSectors, 'nessuna falesia con settori');
+  const r = cragWithSectors;
+  const sectors = cragSectorList(r.data).filter(s => !s.other);
+  await page.goto(`via/${r.id}/`);
+  const btns = page.locator('[data-sector-btn]');
+  await expect(btns).toHaveCount(cragSectorList(r.data).length);
+  // Titoli dei settori nell'elenco e vie numerate da 1 dentro ogni settore
+  await expect(page.locator('[data-sector-head]')).toHaveCount(cragSectorList(r.data).length);
+  const s = sectors[1] || sectors[0];
+  const rowsOf = page.locator(`[data-crag-row][data-sector="${s.key}"]`);
+  await expect(rowsOf.first().locator('.crag-num')).toHaveText('1');
+  await expect(rowsOf.last().locator('.crag-num')).toHaveText(String(s.routes.length));
+  // Toccando il settore restano solo le sue vie e compare la sua scheda
+  await page.click(`[data-sector-btn="${s.key}"]`);
+  await expect(page.locator(`[data-sector-btn="${s.key}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-crag-row]:visible')).toHaveCount(s.routes.length);
+  await expect(page.locator(`[data-sector-card="${s.key}"]`)).toBeVisible();
+  await expect(page.locator('[data-crag-title]')).toHaveText(`${s.name} (${s.routes.length})`);
+  // Spunta: il settore conta le vie salite
+  await rowsOf.first().locator('[data-toggle-completed]').click();
+  await expect(page.locator(`[data-sector-btn="${s.key}"] [data-progress-text]:visible`)).toHaveText(`1/${s.routes.length}`);
+  await page.click('[data-sector-clear]');
+  await expect(page.locator('[data-crag-row]:visible')).toHaveCount(r.data.cragRoutes.length);
+  await expect(page.locator('[data-sector-card]:visible')).toHaveCount(0);
 });
 
 test('falesia: i progetti hanno una barra rossa nel grafico', async ({ page }) => {

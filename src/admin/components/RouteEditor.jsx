@@ -15,6 +15,8 @@ import { renderSketchSvg } from '../../lib/sketch-render.js';
 import { pitchMapping, remapStations } from '../lib/sketch-data.js';
 import { cragLength, cragStats, gradeInfo } from '../../lib/crag.js';
 import { GradeChart, GradeRange } from './GradeChart.jsx';
+import { CragSectorsEditor, SectorNamesList } from './CragSectors.jsx';
+import { cragSectorList } from '../../lib/crag-sectors.js';
 import { parseYamlFile } from '../lib/content.js';
 import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
 import { RoutePreviewDialog } from './Preview.jsx';
@@ -72,7 +74,8 @@ function approachSummary(d, store) {
 
 export function routePhotoNames(d) {
   const sketch = sketchParts(d).map(p => p.photo);
-  return [...new Set([d.photo, ...(d.gallery || []), ...sketch].filter(f => f && f.src).map(f => photoName(f.src)))];
+  const sectors = d.type === 'falesia' ? (d.cragSectors || []).map(s => s.photo) : [];
+  return [...new Set([d.photo, ...(d.gallery || []), ...sketch, ...sectors].filter(f => f && f.src).map(f => photoName(f.src)))];
 }
 
 /** Una parte dello schizzo disegnata come nella guida (stesso SVG) */
@@ -359,10 +362,14 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                     <Field label="Grado"><TextInput mono value={c.grade} onInput={v => upd({ ...c, grade: v })} /></Field>
                     <Field label="Metri"><TextInput value={c.meters} onInput={v => upd({ ...c, meters: v })} /></Field>
                     <Field label="Bellezza" hint="Es. +++"><TextInput mono value={c.stars} onInput={v => upd({ ...c, stars: v })} /></Field>
-                    <Field label="Settore della falesia (facoltativo)" class="col-span-2 md:col-span-5"><TextInput value={c.sectorTag} onInput={v => upd({ ...c, sectorTag: v || undefined })} /></Field>
+                    <Field label="Settore (facoltativo)" class="col-span-2 md:col-span-5" hint="Scegli dall'elenco o scrivine uno nuovo"><TextInput list="crag-sector-names" value={c.sectorTag} onInput={v => upd({ ...c, sectorTag: v || undefined })} /></Field>
                   </div>
                 )}
               />
+              <SectorNamesList draft={draft} />
+            </Section>
+            <Section title={`Settori della falesia (${cragSectorList(draft).filter(s => !s.other).length})`}>
+              <CragSectorsEditor gh={gh} store={store} draft={draft} set={set} />
             </Section>
             </>
           )}

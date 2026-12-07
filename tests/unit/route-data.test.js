@@ -118,3 +118,13 @@ test('dati in più della scheda: scritti solo se compilati', () => {
   assert.equal(falesia.overallGrade, undefined);
   assert.equal(falesia.rope, undefined);
 });
+
+test('falesia: i settori con dati si salvano dopo le vie, quelli senza dati no', () => {
+  const base = { type: 'falesia', name: 'F', cragRoutes: [{ name: 'A', grade: '6a', sectorTag: ' Uno ' }, { name: 'B', grade: '6b', sectorTag: 'Due' }] };
+  const plain = buildRouteData({ ...base, cragSectors: [{ name: 'Uno' }, { name: 'Due' }] });
+  assert.equal(plain.cragSectors, undefined);
+  assert.equal(plain.cragRoutes[0].sectorTag, 'Uno');
+  const out = buildRouteData({ ...base, cragSectors: [{ name: 'Uno', gps: { lat: 42.61, lng: 12.59 }, sun: 'mattino', _key: 'uno' }, { name: 'Due' }] });
+  assert.deepEqual(out.cragSectors, [{ name: 'Uno', gps: { lat: 42.61, lng: 12.59 }, sun: 'mattino' }, { name: 'Due' }]);
+  assert.deepEqual(Object.keys(out).slice(-2), ['cragRoutes', 'cragSectors']);
+});

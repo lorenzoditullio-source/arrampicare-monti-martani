@@ -1,6 +1,7 @@
 // Funzioni di accesso ai contenuti (usate solo in fase di build).
 import { getCollection, getEntry } from 'astro:content';
 import { approachInfo } from './approach.js';
+import { cragSectorList, hasGps } from './crag-sectors.js';
 
 const byOrder = (a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id);
 
@@ -98,5 +99,11 @@ export async function getApproach(route) {
   const d = route.data;
   const points = (await getCollection('punti')).map(p => ({ id: p.id, ...p.data }));
   const parking = d.parking ? points.find(p => p.id === d.parking) : null;
-  return approachInfo({ gps: d.gps, parking, track: d.approachTrack, points, descent: d.descentTrack || [] });
+  const info = approachInfo({ gps: d.gps, parking, track: d.approachTrack, points, descent: d.descentTrack || [] });
+  // Falesie: un segnaposto numerato per ogni settore con la posizione
+  info.sectors = d.type === 'falesia'
+    ? cragSectorList(d).filter(s => !s.other && hasGps(s)).map(s => ({ num: s.num, name: s.name, key: s.key, at: [s.gps.lat, s.gps.lng] }))
+    : [];
+  if (info.sectors.length) info.show = true;
+  return info;
 }
