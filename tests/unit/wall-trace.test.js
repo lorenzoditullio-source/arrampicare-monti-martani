@@ -152,3 +152,36 @@ test('disegno della parete nello schizzo: al posto della foto, nel file e quando
   assert.deepEqual(p0, [-100, 285]);
   assert.equal(ptsString([[1.234, 5.678]]), '1.2,5.7');
 });
+
+test('foto e disegno insieme: cosa si vede nella guida e con cosa si apre', async () => {
+  const { wallMode, wallStart, partInView, wallDrawn } = await import('../../src/lib/sketch.js');
+  const wall = { zones: [{ kind: 'rock', pts: '10,200 120,20 230,200' }], lines: [] };
+  const photo = { src: 'x.jpg', zoom: 1 };
+  const P = (w, ph = photo) => normalizePart({ photo: ph, route: [[10, 10], [20, 20]], wall: { ...wall, ...w } });
+  assert.equal(wallMode(P({})), 'disegno');
+  assert.equal(wallMode(P({ off: true })), 'foto');
+  assert.equal(wallMode(P({ show: 'entrambi' })), 'entrambi');
+  // senza foto «entrambi» non ha senso: resta il disegno
+  assert.equal(wallMode(P({ show: 'entrambi' }, null)), 'disegno');
+  assert.equal(wallMode(normalizePart({ photo, wall: { zones: [], lines: [] } })), 'none');
+  assert.equal(wallDrawn(P({})), true);
+  // si apre sulla foto, salvo start: disegno
+  assert.equal(wallStart(P({ show: 'entrambi' })), 'foto');
+  assert.equal(wallShown(P({ show: 'entrambi' })), false);
+  assert.equal(wallShown(P({ show: 'entrambi', start: 'disegno' })), true);
+  // le due viste: stesso tracciato, sfondo diverso
+  const both = P({ show: 'entrambi' });
+  const onPhoto = renderSketchSvg({ part: partInView(both, 'foto'), style: sketchStyleOf({}), hasPhoto: true });
+  const drawing = renderSketchSvg({ part: partInView(both, 'disegno'), style: sketchStyleOf({}), hasPhoto: false });
+  assert.ok(!onPhoto.includes('sketch-wall'));
+  assert.match(drawing, /class="sketch-wall"/);
+  assert.equal(wallMode(partInView(both, 'foto')), 'foto');
+  // nel file: show e start si scrivono; start solo insieme a «entrambi»
+  assert.deepEqual(
+    (({ off, show, start }) => ({ off, show, start }))(serializePart({ ...both, wall: { ...both.wall, start: 'disegno' } }).wall),
+    { off: undefined, show: 'entrambi', start: 'disegno' },
+  );
+  assert.equal(serializePart({ ...P({}), wall: { ...P({}).wall, start: 'disegno' } }).wall.start, undefined);
+  // riletto dal file resta uguale
+  assert.equal(wallMode(normalizePart(serializePart(both))), 'entrambi');
+});

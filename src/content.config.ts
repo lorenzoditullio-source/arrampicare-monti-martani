@@ -120,11 +120,15 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   // n: quanti chiodi (solo per il chiodo normale: «P8»)
   marks: z.array(z.object({ x: cx, y: cy, type: z.enum(MARCHE), n: z.number().int().min(1).max(99).optional() })).default([]),
   crux: z.array(z.object({ x: cx, y: cy, grade: z.string().default('') })).default([]),
-  // disegno della parete ricavato dalla foto (al posto della foto, se off non è true)
+  // disegno della parete ricavato dalla foto: al posto della foto (normale), nascosto (off: true)
+  // oppure insieme alla foto con un tasto per passare dall'una all'altro (show: entrambi;
+  // start: disegno = la scheda si apre sul disegno invece che sulla foto)
   wall: z.object({
     style: z.enum(['classico', 'scuro']).default('classico'),
     detail: z.number().int().min(1).max(3).default(2),
     off: z.boolean().optional(),
+    show: z.enum(['entrambi']).optional(),
+    start: z.enum(['disegno']).optional(),
     zones: z.array(z.object({ kind: z.enum(['veg', 'rock', 'mid', 'dark', 'scree']), pts: puntiParete })).default([]),
     lines: z.array(puntiParete).default([]),
     labels: z.array(z.object({ x: z.number(), y: z.number(), text: testo })).default([]),

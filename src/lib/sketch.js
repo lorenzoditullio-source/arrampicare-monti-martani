@@ -204,8 +204,31 @@ export const parsePts = str => String(str || '').trim().split(/\s+/).filter(Bool
   .map(p => p.split(',').map(Number)).filter(p => p.length === 2 && p.every(Number.isFinite));
 export const ptsString = pts => pts.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(' ');
 
-/** Lo schizzo mostra il disegno della parete al posto della foto */
-export const wallShown = part => !!(part?.wall && !part.wall.off && (part.wall.zones.length || part.wall.lines.length || part.wall.labels?.length));
+/** La parte ha un disegno della parete (zone, linee o scritte) */
+export const wallDrawn = part => !!(part?.wall && (part.wall.zones.length || part.wall.lines.length || part.wall.labels?.length));
+
+/**
+ * Cosa si vede nella guida: 'disegno' (al posto della foto), 'foto' (disegno nascosto),
+ * 'entrambi' (foto e disegno con un tasto per passare dall'una all'altro) o 'none' (niente disegno).
+ */
+export function wallMode(part) {
+  if (!wallDrawn(part)) return 'none';
+  if (part.wall.show === 'entrambi' && part.photo) return 'entrambi';
+  return part.wall.off ? 'foto' : 'disegno';
+}
+/** Con foto e disegno: la vista con cui si apre la scheda */
+export const wallStart = part => (part?.wall?.start === 'disegno' ? 'disegno' : 'foto');
+
+/** Lo schizzo mostra (all'apertura) il disegno della parete al posto della foto */
+export const wallShown = part => {
+  const m = wallMode(part);
+  return m === 'disegno' || (m === 'entrambi' && wallStart(part) === 'disegno');
+};
+
+/** La parte vista sulla foto o sul disegno (per disegnare le due viste di «entrambi») */
+export const partInView = (part, view) => (part?.wall
+  ? { ...part, wall: { ...part.wall, show: undefined, start: undefined, off: view === 'foto' } }
+  : part);
 
 function normalizeWall(w) {
   if (!w || (!Array.isArray(w.zones) && !Array.isArray(w.lines))) return undefined;
@@ -219,6 +242,8 @@ function normalizeWall(w) {
       .map(l => ({ x: Number(l.x), y: Number(l.y), text: String(l.text).trim() })),
   };
   if (w.off) o.off = true;
+  if (w.show === 'entrambi') o.show = 'entrambi';
+  if (w.start === 'disegno') o.start = 'disegno';
   return o;
 }
 

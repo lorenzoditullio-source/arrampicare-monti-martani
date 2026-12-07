@@ -674,18 +674,33 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
     if (erased) break;
   }
   expect(erased).toBe(true);
-  // «Mostra la foto»: il disegno resta salvato ma lo schizzo riprende la foto
-  await page.click('button:has-text("Mostra la foto")');
+  // Nella guida: foto e disegno insieme, appena fatto il disegno su una foto
+  if (!hadWall) expect(w0.show).toBe('entrambi');
+  const guide = page.locator('[data-guide-view]');
+  // «Qui stai vedendo: Foto»: solo nell'editor, la guida non cambia
+  await guide.getByRole('group', { name: 'Stai vedendo' }).getByRole('button', { name: /Foto/ }).click();
   await expect(canvas.locator('g.sketch-wall')).toHaveCount(0);
   await expect(canvas.locator('img')).toHaveCount(1);
   await expect(page.locator('[aria-label="Strumento"] button:has-text("Gomma")')).toBeDisabled();
+  // «Solo la foto»: il disegno resta salvato ma nella guida non si vede
+  await guide.getByRole('radio', { name: /Solo la foto/ }).check();
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   y = yamlOf(`src/content/vie/${r.id}.yaml`);
   const w1 = y.sketchParts[0].wall;
   expect(w1.off).toBe(true);
+  expect(w1.show).toBeUndefined();
   expect(w1.zones.length + w1.lines.length).toBeLessThan(before);
-  // e di nuovo il disegno
-  await page.click('button:has-text("Mostra il disegno")');
+  // «Foto e disegno», aperta sul disegno
+  await guide.getByRole('radio', { name: /Foto e disegno/ }).check();
+  await guide.getByRole('group', { name: 'La scheda si apre con' }).getByRole('button', { name: 'Disegno' }).click();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const w2 = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].wall;
+  expect(w2).toMatchObject({ show: 'entrambi', start: 'disegno' });
+  expect(w2.off).toBeUndefined();
+  // Modalità Parete con la foto in vista: «Vedi il disegno» la riporta sul disegno
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
+  await guide.getByRole('group', { name: 'Stai vedendo' }).getByRole('button', { name: /Foto/ }).click();
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Parete' }).click();
   await expect(canvas.locator('g.sketch-wall')).toHaveCount(1);
   await page.click('button:has-text("↶ Annulla")');
   await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();

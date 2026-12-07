@@ -16,13 +16,14 @@ const [owner, repo] = (import.meta.env.PUBLIC_GITHUB_REPOSITORY || 'lorenzoditul
 
 // Anteprime ottimizzate di tutte le foto già presenti
 const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/foto/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG}', { eager: true });
-const photos: Record<string, { thumb: string; large: string; width: number; height: number }> = {};
+const photos: Record<string, { thumb: string; large: string; full: string; width: number; height: number }> = {};
 for (const [path, mod] of Object.entries(files)) {
   const name = path.split('/').pop()!;
   const img = mod.default;
   const thumb = await getImage({ src: img, width: Math.min(360, img.width), format: 'webp', quality: 65 });
   const large = await getImage({ src: img, width: Math.min(1400, img.width), format: 'webp', quality: 75 });
-  photos[name] = { thumb: thumb.src, large: large.src, width: img.width, height: img.height };
+  // full: la foto originale, per disegnare il tracciato alla massima risoluzione nell'editor dello schizzo
+  photos[name] = { thumb: thumb.src, large: large.src, full: img.src, width: img.width, height: img.height };
 }
 
 const config = {

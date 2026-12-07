@@ -146,6 +146,39 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
   await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-done/);
 });
 
+test('schizzo con foto e disegno: tasto per passare dall\'una all\'altro, anche a tutto schermo, ricordato', async ({ page }) => {
+  const r = multipitch.find(x => (x.data.sketchParts || []).some(p => p.photo && p.wall?.show === 'entrambi' && ((p.wall.zones || []).length || (p.wall.lines || []).length)));
+  test.skip(!r, 'Nessuna via con foto e disegno insieme');
+  const k = r.data.sketchParts.filter(p => p.photo || (p.route || []).length || (p.stations || []).length).findIndex(p => p.wall?.show === 'entrambi');
+  const start = r.data.sketchParts.find(p => p.wall?.show === 'entrambi').wall.start === 'disegno' ? 'disegno' : 'foto';
+  const other = start === 'foto' ? 'disegno' : 'foto';
+  await page.goto(`via/${r.id}/`);
+  if (k > 0) await page.click(`[data-sketch-tab="${k}"]`);
+  const fig = page.locator(`[data-sketch-part="${k}"]`);
+  const sw = page.locator('[data-sketch] [data-sketch-view-switch]');
+  await expect(sw.locator(`[data-sketch-view-btn="${start}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(fig.locator(`[data-sketch-view="${start}"]`)).toBeVisible();
+  await expect(fig.locator(`[data-sketch-view="${other}"]`)).toBeHidden();
+  await sw.locator(`[data-sketch-view-btn="${other}"]`).click();
+  await expect(fig.locator(`[data-sketch-view="${other}"]`)).toBeVisible();
+  await expect(fig.locator(`[data-sketch-view="${start}"]`)).toBeHidden();
+  await expect(fig.locator('[data-sketch-view="disegno"] g.sketch-wall')).toHaveCount(1);
+  // A tutto schermo: stessa vista e stesso tasto
+  await page.click('[data-sketch-full-open]');
+  const full = page.locator('[data-sketch-full]');
+  await expect(full.locator('[data-sketch-full-view]')).toBeVisible();
+  await expect(full.locator(`[data-sketch-full-canvas] [data-sketch-view="${other}"]`)).toBeVisible();
+  await full.locator(`[data-sketch-full-view] [data-sketch-view-btn="${start}"]`).click();
+  await expect(full.locator(`[data-sketch-full-canvas] [data-sketch-view="${start}"]`)).toBeVisible();
+  await full.locator('[data-sketch-full-close]').click();
+  await expect(fig.locator(`[data-sketch-view="${start}"]`)).toBeVisible();
+  // La scelta resta quando si riapre la scheda
+  await sw.locator(`[data-sketch-view-btn="${other}"]`).click();
+  await page.reload();
+  if (k > 0) await page.click(`[data-sketch-tab="${k}"]`);
+  await expect(fig.locator(`[data-sketch-view="${other}"]`)).toBeVisible();
+});
+
 test('vecchi link, introduzione e pagina 404', async ({ page }) => {
   const last = routes[routes.length - 1];
   await page.goto(`./#/via/${last.id}`);

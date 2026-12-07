@@ -47,8 +47,10 @@ export function paintSketch(root, st, open = new Set(), k = 1) {
  * grandi il doppio, non quattro volte. I valori di partenza restano negli attributi.
  */
 function scaleDrawing(root, k) {
-  const svg = root.querySelector('svg');
-  if (!svg) return;
+  // Con foto e disegno insieme ci sono due SVG (uno per vista): si sistemano entrambi
+  for (const svg of root.querySelectorAll('svg')) scaleSvg(svg, k);
+}
+function scaleSvg(svg, k) {
   for (const el of svg.children) {
     if (el.tagName === 'path' && !el.hasAttribute('data-seg')) {
       const w = Number(el.getAttribute('stroke-width'));
@@ -75,6 +77,27 @@ function scaleDrawing(root, k) {
   }
 }
 
+// Foto e disegno insieme: la vista scelta resta per le altre vie (solo su questo dispositivo)
+const VIEW_KEY = 'martani-sketch-view';
+const readView = () => { try { const v = localStorage.getItem(VIEW_KEY); return v === 'foto' || v === 'disegno' ? v : null; } catch { return null; } };
+const saveView = v => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* memoria non disponibile */ } };
+
+/** Mostra la vista scelta (foto o disegno) nelle parti dello schizzo dentro root che le hanno tutte e due */
+export function showView(root, view) {
+  root.querySelectorAll('[data-sketch-view]').forEach(l => { l.hidden = l.dataset.sketchView !== view; });
+}
+const pressView = (sw, view) => sw?.querySelectorAll('[data-sketch-view-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sketchViewBtn === view)));
+
+/** Foto alla massima risoluzione (a tutto schermo): si scarica e poi sostituisce quella normale */
+function loadHires(root) {
+  root.querySelectorAll('img[data-hires]').forEach(img => {
+    const big = new Image();
+    big.decoding = 'async';
+    big.onload = () => { if (img.isConnected) img.src = big.src; };
+    big.src = img.dataset.hires;
+  });
+}
+
 export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
   const section = document.querySelector('[data-sketch]');
   if (!section) return { refresh() {} };
@@ -83,7 +106,26 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
   const tabs = [...section.querySelectorAll('[data-sketch-tab]')];
   const hereText = section.querySelector('[data-sketch-here]');
   const legendDone = section.querySelector('[data-legend="saliti"]');
+  const viewSwitch = section.querySelector('[data-sketch-view-switch]');
+  const viewRow = section.querySelector('[data-sketch-view-row]');
   let active = 0;
+  // Vista scelta da chi legge (ricordata); senza scelta ogni parte si apre come deciso nell'editor
+  let pref = readView();
+  if (pref) showView(section, pref);
+  const viewOf = fig => (fig?.dataset.sketchBoth ? pref || fig.dataset.sketchBoth : null);
+  const syncSwitch = () => {
+    const fig = parts[active];
+    if (viewRow) viewRow.hidden = !fig?.dataset.sketchBoth;
+    pressView(viewSwitch, viewOf(fig));
+  };
+  function setView(v) {
+    pref = v;
+    saveView(v);
+    showView(section, v);
+    syncSwitch();
+    full.setView(v);
+  }
+  viewSwitch?.querySelectorAll('[data-sketch-view-btn]').forEach(b => b.addEventListener('click', () => setView(b.dataset.sketchViewBtn)));
 
   const state = () => {
     const done = new Set();
@@ -104,6 +146,7 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
       t.tabIndex = i === k ? 0 : -1;
       if (i === k && focus) t.focus();
     });
+    syncSwitch();
   }
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => select(i));
@@ -145,17 +188,20 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
     if (k > 0) select(k);
   }
 
-  const full = initFullscreen({ section, parts: () => parts[active], pitchData, pitchText, routeId, state, openPitch });
+  const full = initFullscreen({ section, parts: () => parts[active], pitchData, pitchText, routeId, state, openPitch, viewOf, setView });
+  syncSwitch();
   return { refresh };
 }
 
 // ---------------------------------------------------------------------------
 // Tutto schermo
 // ---------------------------------------------------------------------------
-function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, openPitch }) {
+function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, openPitch, viewOf, setView: chooseView }) {
   const dialog = document.querySelector('[data-sketch-full]');
   const openBtn = section.querySelector('[data-sketch-full-open]');
-  if (!dialog || !openBtn) return { refresh() {} };
+  if (!dialog || !openBtn) return { refresh() {}, setView() {} };
+  const fullView = dialog.querySelector('[data-sketch-full-view]');
+  fullView?.querySelectorAll('[data-sketch-view-btn]').forEach(b => b.addEventListener('click', () => chooseView(b.dataset.sketchViewBtn)));
   const stage = dialog.querySelector('[data-sketch-full-stage]');
   const canvas = dialog.querySelector('[data-sketch-full-canvas]');
   const title = dialog.querySelector('[data-sketch-full-title]');
@@ -271,6 +317,11 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     canvas.replaceChildren(...[...fig.children].map(n => n.cloneNode(true)));
     canvas.querySelectorAll('img').forEach(img => { img.loading = 'eager'; });
     canvas.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    loadHires(canvas);
+    if (fullView) {
+      fullView.hidden = !fig.dataset.sketchBoth;
+      if (fig.dataset.sketchBoth) { showView(canvas, viewOf(fig)); pressView(fullView, viewOf(fig)); }
+    }
     title.textContent = fig.dataset.sketchTitle || '';
     ownPitches = (fig.dataset.sketchPitches || '').split(' ').filter(Boolean).map(Number).filter(i => pitchData[i]);
     selected = -1; lastK = 0;
@@ -359,5 +410,13 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     } else lastTap = { t: now, x, y };
   }
 
-  return { refresh };
+  return {
+    refresh,
+    setView(v) {
+      if (!dialog.open) return;
+      showView(canvas, v);
+      pressView(fullView, v);
+      lastK = 0; render();
+    },
+  };
 }
