@@ -366,6 +366,61 @@ test('falesia: settori rinominati (anche nelle vie), posizione sulla mappa ed es
   expect(y.cragRoutes.some(c => c.sectorTag === first.name)).toBe(false);
 });
 
+test('falesia: vie disegnate e numerate sulla foto del settore', async () => {
+  const r = cragWithSectors;
+  test.skip(!r, 'nessuna falesia con settori');
+  await page.goto(`admin/#/vie/${r.id}`);
+  const section = page.locator('section:has(h2:has-text("Settori della falesia"))');
+  const card = section.locator('[data-sector-editor]').first();
+  // Foto del settore dalla libreria, poi il disegno
+  if (!(await card.locator('[data-topo-open]').count())) {
+    await card.locator('button:has-text("Scegli dalla libreria")').click();
+    await page.getByRole('dialog', { name: 'Scegli una foto' }).locator('button:has(img)').first().click();
+  }
+  await card.locator('[data-topo-open]').click();
+  const dialog = page.getByRole('dialog', { name: /^Vie sulla foto/ });
+  await expect(dialog).toBeVisible();
+  const draw = dialog.locator('[data-topo-draw]');
+  // Aspetta la foto: le proporzioni del disegno sono le sue
+  await expect.poll(() => dialog.locator('[data-topo-canvas] img').evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  await page.waitForTimeout(200);
+  // Prima via: tre punti dal piede alla catena, poi uno tolto e rimesso
+  await dialog.locator('[data-topo-pick]').first().click();
+  const box = await draw.boundingBox();
+  await draw.click({ position: { x: box.width * 0.2, y: box.height * 0.9 } });
+  await draw.click({ position: { x: box.width * 0.25, y: box.height * 0.5 } });
+  await draw.click({ position: { x: box.width * 0.22, y: box.height * 0.1 } });
+  await expect(dialog.locator('[data-topo-point]')).toHaveCount(3);
+  await dialog.getByRole('button', { name: "Togli l'ultimo punto" }).click();
+  await expect(dialog.locator('[data-topo-point]')).toHaveCount(2);
+  // Un punto si sposta trascinandolo
+  const p1 = await dialog.locator('[data-topo-point="1"]').boundingBox();
+  await page.mouse.move(p1.x + p1.width / 2, p1.y + p1.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.15, { steps: 5 });
+  await page.mouse.up();
+  await expect(dialog.locator('[data-topo-point]')).toHaveCount(2);
+  await expect(dialog).toContainText('1 di');
+  // Seconda via
+  await dialog.getByRole('button', { name: 'Via successiva →' }).click();
+  await draw.click({ position: { x: box.width * 0.6, y: box.height * 0.95 } });
+  await draw.click({ position: { x: box.width * 0.62, y: box.height * 0.2 } });
+  await expect(dialog).toContainText('2 di');
+  await dialog.getByRole('button', { name: 'Fatto' }).click();
+  await expect(card).toContainText('2 di');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  const first = cragSectorList(y).filter(s => !s.other)[0];
+  const lines = first.routes.map(x => x.route.topo).filter(Boolean);
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toHaveLength(2);
+  // Il piede è in basso (y grande), la catena è stata spostata in alto a destra
+  expect(lines[0][0][1]).toBeGreaterThan(800);
+  expect(lines[0][1][0]).toBeGreaterThan(260);
+  expect(lines[0][1][1]).toBeLessThan(250);
+  expect(y.cragSectors[0].photo.src).toMatch(/assets\/foto\//);
+});
+
 test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salvati', async () => {
   const r = routeWithZone || routes.find(x => x.data.gps?.lat);
   await page.goto(`admin/#/vie/${r.id}/avvicinamento`);

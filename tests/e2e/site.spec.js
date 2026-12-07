@@ -6,6 +6,7 @@ import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
+import { topoLines } from '../../src/lib/topo.js';
 
 // Una scheda è nell'intervallo se ha almeno un grado tra min e max (le falesie hanno un intervallo)
 const inRange = (d, min, max) => { const g = gradeInfo(d); return g.max !== null && g.max >= min && g.min <= max; };
@@ -402,6 +403,31 @@ test('falesia: settori con vie numerate, filtro dell\'elenco e scheda del settor
   await page.click('[data-sector-clear]');
   await expect(page.locator('[data-crag-row]:visible')).toHaveCount(r.data.cragRoutes.length);
   await expect(page.locator('[data-sector-card]:visible')).toHaveCount(0);
+});
+
+test('falesia: foto del settore con le vie numerate, collegate all\'elenco e a tutto schermo', async ({ page }) => {
+  const found = routes.filter(x => x.data.type === 'falesia').flatMap(x => cragSectorList(x.data).filter(s => s.photo && topoLines(s).length).map(s => ({ r: x, s })))[0];
+  test.skip(!found, 'nessun settore con vie disegnate sulla foto');
+  const { r, s } = found;
+  const lines = topoLines(s);
+  await page.goto(`via/${r.id}/`);
+  await page.click(`[data-sector-btn="${s.key}"]`);
+  const fig = page.locator(`[data-topo="${s.key}"]`);
+  await expect(fig).toBeVisible();
+  await expect(fig.locator('[data-topo-route]')).toHaveCount(lines.length);
+  await expect(fig.locator('.topo-num-text').first()).toHaveText(String(lines[0].num));
+  // Numero toccato: si accende la riga della via
+  await fig.locator(`[data-topo-route="${lines[0].index}"] .topo-num`).click();
+  await expect(page.locator(`[data-crag-index="${lines[0].index}"]`)).toHaveClass(/is-topo-on/);
+  // Via spuntata: grigia anche sulla foto
+  await page.locator(`[data-crag-index="${lines[0].index}"] [data-toggle-completed]`).click();
+  await expect(fig.locator(`[data-topo-route="${lines[0].index}"]`)).toHaveClass(/is-done/);
+  // Tutto schermo e ritorno
+  await fig.locator('[data-topo-full]').click();
+  await expect(page.locator('.topo-figure.is-full')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.topo-figure.is-full')).toHaveCount(0);
+  await expect(page.locator(`[data-sector-card="${s.key}"] [data-topo]`)).toBeVisible();
 });
 
 test('falesia: i progetti hanno una barra rossa nel grafico', async ({ page }) => {

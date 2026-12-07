@@ -22,7 +22,9 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
 - **Settori delle falesie**: posizione sulla mappa, esposizione, sole, tempo dal parcheggio,
   indicazioni e foto di ogni settore; i settori scritti nelle vie compaiono da soli, cambiare
   il nome di un settore lo cambia nelle sue vie. Nella guida ogni settore ha un segnaposto
-  numerato sulla mappa e le sue vie sono numerate da sinistra a destra.
+  numerato sulla mappa e le sue vie sono numerate da sinistra a destra. Sulla foto del settore
+  si disegnano le vie (si sceglie la via e si tocca la foto dal piede alla catena): nella guida
+  la foto mostra le vie numerate e colorate per grado, collegate all'elenco.
 - **Schizzo della via**: linea della via, varianti, discesa e via di fuga disegnate a mano libera,
   poi correggibili aggiungendo, spostando e togliendo punti; la linea si aggancia alle soste
   (passa esattamente dal pallino e lo segue quando lo sposti), con una verifica a vista;
@@ -172,7 +174,8 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
      ombra, vegetazione e ghiaione, `lines` e `labels` con le scritte); `sketchStyle` per l'aspetto della linea;
      `descentTrack` per il sentiero di discesa sulla mappa (punti `[lat, lng]`).
      Conviene usare l'editor
-   - per le falesie: `season`, `altitude` e `cragRoutes` (con `sectorTag`, il settore della via);
+   - per le falesie: `season`, `altitude` e `cragRoutes` (con `sectorTag`, il settore della via,
+     e `topo`, la linea della via sulla foto del settore: vedi `src/lib/topo.js`);
      `cragSectors` facoltativo per i dati dei settori (`name`, `gps`, `exposure`, `sun`,
      `approachTime`, `approach`, `photo`): vedi `src/lib/crag-sectors.js`
 3. Per una foto: caricala in `src/assets/foto/` e scrivi

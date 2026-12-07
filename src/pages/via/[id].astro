@@ -13,6 +13,7 @@ import { getGuide, getApproach } from '../../lib/data.js';
 import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength, cragStats, rangeLabel } from '../../lib/crag.js';
 import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../lib/crag-sectors.js';
+import { topoLines, renderTopoSvg } from '../../lib/topo.js';
 import { cragClimbIds } from '../../lib/climbs.js';
 import { OVERALL_NAMES, overallClass, beautyValue, starsText, checkedText } from '../../lib/route-info.js';
 
@@ -79,16 +80,26 @@ const cragBand = cr => cragRouteBand(cr.grade);
 // (da sinistra a destra) e segnaposto sulla mappa. Vedi src/lib/crag-sectors.js
 const sectorList = isCrag ? cragSectorList(r) : [];
 const withSectors = showSectors(sectorList);
-const sectors = withSectors ? sectorList.map(s => {
+const sectors = withSectors ? await Promise.all(sectorList.map(async s => {
   const stats = cragStats(s.routes.map(x => x.route));
+  // Foto del settore con le vie disegnate e numerate (vedi src/lib/topo.js)
+  const lines = s.photo ? topoLines(s) : [];
+  const topo = lines.length ? {
+    img: await getImage({ src: s.photo.src, width: Math.min(1600, s.photo.src.width), format: 'webp', quality: 78 }),
+    aspect: s.photo.src.width / s.photo.src.height,
+    svg: renderTopoSvg({ aspect: s.photo.src.width / s.photo.src.height, lines, ids: climbIds, label: `Vie del settore ${s.name} sulla foto` }),
+    missing: s.routes.length - lines.length,
+    w: Math.min(1600, s.photo.src.width),
+  } : null;
   return {
+    topo,
     ...s,
     range: stats ? rangeLabel(stats) : '',
     ids: s.routes.map(x => climbIds[x.index]).filter(Boolean),
     gpsText: sectorHasGps(s) ? `${s.gps.lat.toFixed(5)}, ${s.gps.lng.toFixed(5)}` : '',
     facts: [['🧭', s.exposure], ['☀️', s.sun && `Sole ${s.sun}`], ['🥾', s.approachTime && `${s.approachTime} dal parcheggio`]].filter(f => f[1]),
   };
-}) : [];
+})) : [];
 // Righe dell'elenco: con i settori, un titolo per settore e le sue vie numerate
 type CragRow = { head?: any; cr?: any; i?: number; num?: number | null; sector?: any };
 const cragRows: CragRow[] = withSectors
@@ -247,7 +258,19 @@ const gearFacts = r.type === 'multipitch' ? ([
               </ul>
             )}
             {s.approach && <p class="text-xs sm:text-sm text-stone-700 leading-relaxed mb-2">{s.approach}</p>}
-            {s.photo && (
+            {s.topo && (
+              <figure data-topo={s.key} class="topo-figure mb-2">
+                <div class="topo-box rounded-xl overflow-hidden" style={`--ar:${s.topo.aspect.toFixed(4)}`}>
+                  <img src={s.topo.img.src} width={s.topo.w} height={Math.round(s.topo.w / s.topo.aspect)} alt={`Settore ${s.name}`} loading="lazy" decoding="async" class="block w-full h-auto" />
+                  <Fragment set:html={s.topo.svg} />
+                  <button type="button" data-topo-full aria-pressed="false" class="topo-full-btn"><span data-topo-full-label>⤢ Ingrandisci</span></button>
+                </div>
+                <figcaption class="text-[11px] text-stone-500 mt-1.5">
+                  Tocca un numero per trovare la via nell'elenco{s.topo.missing > 0 && ` · ${s.topo.missing} ${s.topo.missing === 1 ? 'via non ancora disegnata' : 'vie non ancora disegnate'}`}{s.photo.caption && ` · ${s.photo.caption}`}
+                </figcaption>
+              </figure>
+            )}
+            {s.photo && !s.topo && (
               <Photo image={s.photo.src} caption={s.photo.caption} alt={`Settore ${s.name}`} width={800} sizes="(min-width: 1024px) 720px, 100vw" class="mb-2" captionClass="text-[11px] text-stone-500 mt-1.5" imgClass="w-full h-auto rounded-xl" />
             )}
             {s.gpsText && (
@@ -385,7 +408,7 @@ const gearFacts = r.type === 'multipitch' ? ([
                     {cragRows.map(({ head, cr, i, num, sector }) => head ? (
                       <tr data-sector-head={head.key} class="sector-head"><td colspan="5" class="pt-4 pb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-stone-500">{head.num ? `${head.num} · ` : ''}{head.name} <span class="font-bold normal-case tracking-normal text-stone-400">({head.routes.length})</span></td></tr>
                     ) : (
-                      <tr class="hover:bg-stone-50" data-crag-row={cragIndex(cr)} data-sector={sector?.key} data-climb-id={climbIds[i]} data-name={cr.name} data-grade={cr.grade}>
+                      <tr class="hover:bg-stone-50" data-crag-row={cragIndex(cr)} data-sector={sector?.key} data-crag-index={i} data-climb-id={climbIds[i]} data-name={cr.name} data-grade={cr.grade}>
                         <td class="py-1.5 pr-2">
                           <button
                             type="button"
@@ -666,9 +689,10 @@ const gearFacts = r.type === 'multipitch' ? ([
 </Base>
 
 <script>
-  import { initRouteDetail, initGradeChart } from '../../scripts/route-detail.js';
+  import { initRouteDetail, initGradeChart, initTopo } from '../../scripts/route-detail.js';
   import { initApproachMap } from '../../scripts/approach-map.js';
   initRouteDetail();
   initGradeChart();
+  initTopo();
   initApproachMap();
 </script>

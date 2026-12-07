@@ -158,3 +158,71 @@ export function initGradeChart() {
   document.addEventListener('progress-changed', apply);
   apply();
 }
+
+// Falesia: foto dei settori con le vie numerate. Toccando una via sulla foto si accende
+// la sua riga nell'elenco (e viceversa); le vie salite diventano grigie; «Ingrandisci»
+// mostra la foto a tutto schermo.
+export function initTopo() {
+  const figures = [...document.querySelectorAll('[data-topo]')];
+  if (!figures.length) return;
+  const routes = [...document.querySelectorAll('[data-topo-route]')];
+  const rows = [...document.querySelectorAll('[data-crag-index]')];
+  let on = null;
+
+  const paintDone = () => routes.forEach(g => g.classList.toggle('is-done', !!g.dataset.climbId && progress.isCompleted(g.dataset.climbId)));
+  const select = (index, from) => {
+    on = on === index ? null : index;
+    routes.forEach(g => g.classList.toggle('is-on', g.dataset.topoRoute === on));
+    document.querySelectorAll('.topo-svg').forEach(svg => svg.classList.toggle('has-sel', on !== null && !!svg.querySelector(`[data-topo-route="${on}"]`)));
+    rows.forEach(r => r.classList.toggle('is-topo-on', r.dataset.cragIndex === on));
+    if (on === null) return;
+    if (from === 'topo') {
+      const row = rows.find(r => r.dataset.cragIndex === on && !r.hidden);
+      if (row && !document.querySelector('.topo-figure.is-full')) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      const fig = figures.find(f => !f.closest('[hidden]') && f.querySelector(`[data-topo-route="${on}"]`));
+      fig?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+  routes.forEach(g => {
+    g.addEventListener('click', () => select(g.dataset.topoRoute, 'topo'));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(g.dataset.topoRoute, 'topo'); } });
+  });
+  // Riga dell'elenco toccata (non la spunta): si accende la via sulla foto, se la foto è aperta
+  rows.forEach(r => r.addEventListener('click', e => {
+    if (e.target.closest('button, a')) return;
+    const visible = routes.some(g => g.dataset.topoRoute === r.dataset.cragIndex && !g.closest('[hidden]'));
+    if (visible) select(r.dataset.cragIndex, 'row');
+  }));
+
+  // Tutto schermo
+  // La foto passa in fondo alla pagina mentre è a tutto schermo (la pagina ha un'animazione
+  // che altrimenti la terrebbe dentro la scheda) e poi torna al suo posto
+  const spots = new Map();
+  const close = fig => {
+    spots.get(fig)?.replaceWith(fig);
+    spots.delete(fig);
+    fig.classList.remove('is-full');
+    document.documentElement.classList.remove('topo-lock');
+    const btn = fig.querySelector('[data-topo-full]');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.querySelector('[data-topo-full-label]').textContent = '⤢ Ingrandisci';
+  };
+  figures.forEach(fig => fig.querySelector('[data-topo-full]')?.addEventListener('click', () => {
+    if (fig.classList.contains('is-full')) { close(fig); return; }
+    const spot = document.createComment('topo');
+    fig.replaceWith(spot);
+    spots.set(fig, spot);
+    document.body.append(fig);
+    fig.classList.add('is-full');
+    document.documentElement.classList.add('topo-lock');
+    const btn = fig.querySelector('[data-topo-full]');
+    btn.setAttribute('aria-pressed', 'true');
+    btn.querySelector('[data-topo-full-label]').textContent = '✕ Chiudi';
+  }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') figures.filter(f => f.classList.contains('is-full')).forEach(close); });
+
+  document.addEventListener('progress-changed', paintDone);
+  paintDone();
+}
+
