@@ -8,7 +8,6 @@ name: Fashion V
 openers: Carlo Capuano e altri (2010)
 gradeMax: VI+
 gradeObbl: V+
-overallGrade: TD+
 difficultyLevel: difficile
 length: 110 m
 pitchesCount: 3
@@ -18,10 +17,22 @@ exposure: Est
 climbTime: 2h 30m
 descentTime: 30 min
 gear: NDA (friend, nut, cordini)
+overallGrade: TD+
+commitment: II
+boltScale: R2
+wallHeight: "110"
+season: Primavera, autunno e inverno
+firstAscentYear: 2010
+rope: 2 x 50 m
+belays: Fix
+retreat: È possibile fare le doppie dalle soste
+beauty: 3
+rock: Ottima a tratti un po’ sporca dalla vegetazione
+checkedOn: 2026-12-07
 gps:
   lat: 42.60045
   lng: 12.62854
-  note: Parete Austeri — Destra targa
+  note: Parete Austeri
 parking: park-1
 gallery:
   - src: ../../assets/foto/912057091-3382242128648226-4734665335334902250-n.jpg
@@ -30,8 +41,10 @@ gallery:
     caption: Sul secondo tiro - foto Pino Calandrella
   - src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
     caption: Panoramica delle vie - Fashion V è la 10
-summary: Ripercorre la prima parte del "Naso dell'Indiano" (Lepri-Nobili 1978) per poi deviare a sinistra su una placca verticale tecnica.
-approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco presso una clessidra con cordino poco a destra della targa Austeri.
+  - src: ../../assets/foto/img-0029.jpg
+    caption: "Alla seconda sosta pulizia dei vecchi cordoni "
+summary: Ripercorre la prima parte del "Naso dell'Indiano" (Lepri-Nobili 1978) per poi deviare a sinistra su una bellissima placca verticale tecnica.
+approach: Come per la Parete Austeri (20 minuti dal Santuario Madonna dell'Ulivo), attacco presso una clessidra con cordino poco a destra della targa Austeri. (Bollo rosso triangolare)
 descent: Dal terrazzo finale doppia di 30 m su albero nel canalone opposto e discesa per tracce di sentiero.
 approachTime: 20 min
 approachTrack:
@@ -128,14 +141,14 @@ pitches:
     grade: IV
     length: 40 m
     bolts: Clessidra + trad
-    desc: Placche facili fino a una placca verticale nera chiusa da un tettino a sinistra; non andare a destra verso la catena ma proseguire per salti fino alla sosta.
+    desc: Salire per placche facili fino a una placca verticale nera chiusa da un tettino a sinistra; non andare a destra verso la catena ma proseguire dritto per salti fino alla sosta.
   - num: L2
     grade: VI+
     length: 30 m
     bolts: Chiodi + Fix
-    desc: Placca verticale leggermente a sinistra (chiodi), poi a destra sul grande masso sporgente (Naso dell'Indiano) e in verticale fino alla fessura in alto a sinistra (sosta su albero).
+    desc: Proseguire in verticale fino ad un terrazzino (chiodi), poi a destra sul grande masso sporgente (Naso dell'Indiano), salire in verticale e poi leggermente a destra 2 fix e chiodo poi la parete appoggia fino alla (sosta su albero).
   - num: L3
-    grade: III
+    grade: IV
     length: 40 m
     bolts: Alpinistica
     desc: A destra per facile placca fino a una cengia, superare la paretina sopra (attenzione roccia poco solida) fino al terrazzo delle doppie.
