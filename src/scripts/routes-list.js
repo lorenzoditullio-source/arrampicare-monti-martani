@@ -1,8 +1,9 @@
 // Filtri dell'elenco vie: settore, ricerca, tipo, solo salite e filtri avanzati
 // (grado da/a, esposizione, vie chiuse). Lo stato resta nell'indirizzo:
-// ?settore=...&q=...&gmin=7&gmax=12&esp=E,S&nochiuse=1
+// ?settore=...&q=...&gmin=7&gmax=12&esp=E,S&nochiuse=1&dc=AD,D&stelle=3
 import { progress } from './app.js';
 import { closedOn } from '../lib/alerts.js';
+import { OVERALL_CLASSES, BEAUTY_MAX, matchesInfoFilter } from '../lib/route-info.js';
 
 /** Via chiusa oggi (anche con la pagina salvata offline: si confronta con la data di oggi) */
 const isClosed = card => closedOn(card.dataset.closedUntil);
@@ -21,6 +22,8 @@ export function initRoutesList() {
   const gradeMax = document.getElementById('grade-max');
   const expBtns = [...document.querySelectorAll('[data-exposure-filter]')];
   const hideClosed = document.getElementById('hide-closed');
+  const overallBtns = [...document.querySelectorAll('[data-overall-filter]')];
+  const beautyMin = document.getElementById('beauty-min');
   const advCount = document.getElementById('advanced-count');
   const advanced = document.getElementById('advanced-filters');
 
@@ -35,14 +38,17 @@ export function initRoutesList() {
     gmax: num(params.get('gmax')),
     exp: (params.get('esp') || '').split(',').filter(x => ['N', 'E', 'S', 'O'].includes(x)),
     noClosed: params.get('nochiuse') === '1',
+    dc: (params.get('dc') || '').split(',').filter(x => OVERALL_CLASSES.includes(x)),
+    stars: Math.min(BEAUTY_MAX, Math.max(0, parseInt(params.get('stelle'), 10) || 0)),
   };
   select.value = state.sector;
   search.value = state.q;
   if (gradeMin) gradeMin.value = state.gmin ?? '';
   if (gradeMax) gradeMax.value = state.gmax ?? '';
   if (hideClosed) hideClosed.checked = state.noClosed;
+  if (beautyMin) beautyMin.value = state.stars ? String(state.stars) : '';
 
-  const advancedActive = () => (state.gmin !== null) + (state.gmax !== null) + (state.exp.length > 0) + state.noClosed;
+  const advancedActive = () => (state.gmin !== null) + (state.gmax !== null) + (state.exp.length > 0) + state.noClosed + (state.dc.length > 0) + (state.stars > 0);
   if (advanced && advancedActive()) advanced.open = true;
 
   const matchesAdvanced = card => {
@@ -56,7 +62,8 @@ export function initRoutesList() {
       if (!state.exp.some(e => cardExp.includes(e))) return false;
     }
     if (state.noClosed && isClosed(card)) return false;
-    return true;
+    // Difficoltà complessiva e bellezza: le schede senza questi dati non passano il filtro
+    return matchesInfoFilter({ overall: card.dataset.overall, beauty: card.dataset.beauty }, { classes: state.dc, minStars: state.stars });
   };
 
   // Via lunga salita, oppure falesia con almeno una via salita
@@ -82,6 +89,8 @@ export function initRoutesList() {
     if (state.gmax !== null) p.set('gmax', state.gmax);
     if (state.exp.length) p.set('esp', state.exp.join(','));
     if (state.noClosed) p.set('nochiuse', '1');
+    if (state.dc.length) p.set('dc', state.dc.join(','));
+    if (state.stars) p.set('stelle', state.stars);
     const qs = p.toString();
     history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : ''));
   }
@@ -117,6 +126,12 @@ export function initRoutesList() {
       b.className = 'px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold border ' +
         (on ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200');
     });
+    overallBtns.forEach(b => {
+      const on = state.dc.includes(b.dataset.overallFilter);
+      b.setAttribute('aria-pressed', String(on));
+      b.className = 'px-3 py-2 min-h-[44px] rounded-xl text-xs font-bold border ' +
+        (on ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200');
+    });
     if (advCount) advCount.textContent = advancedActive() ? `(${advancedActive()} attivi)` : '';
     syncUrl();
   }
@@ -126,7 +141,8 @@ export function initRoutesList() {
   filterBtns.forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.filter; apply(); }));
   onlyBtn.addEventListener('click', () => { state.onlyCompleted = !state.onlyCompleted; apply(); });
   document.getElementById('routes-reset')?.addEventListener('click', () => {
-    Object.assign(state, { sector: 'all', q: '', filter: 'all', onlyCompleted: false, gmin: null, gmax: null, exp: [], noClosed: false });
+    Object.assign(state, { sector: 'all', q: '', filter: 'all', onlyCompleted: false, gmin: null, gmax: null, exp: [], noClosed: false, dc: [], stars: 0 });
+    if (beautyMin) beautyMin.value = '';
     if (gradeMin) gradeMin.value = '';
     if (gradeMax) gradeMax.value = '';
     if (hideClosed) hideClosed.checked = false;
@@ -142,8 +158,15 @@ export function initRoutesList() {
     state.exp = state.exp.includes(k) ? state.exp.filter(x => x !== k) : state.exp.concat([k]);
     apply();
   }));
+  overallBtns.forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.overallFilter;
+    state.dc = state.dc.includes(k) ? state.dc.filter(x => x !== k) : state.dc.concat([k]);
+    apply();
+  }));
+  beautyMin?.addEventListener('change', () => { state.stars = parseInt(beautyMin.value, 10) || 0; apply(); });
   document.getElementById('advanced-reset')?.addEventListener('click', () => {
-    Object.assign(state, { gmin: null, gmax: null, exp: [], noClosed: false });
+    Object.assign(state, { gmin: null, gmax: null, exp: [], noClosed: false, dc: [], stars: 0 });
+    if (beautyMin) beautyMin.value = '';
     if (gradeMin) gradeMin.value = '';
     if (gradeMax) gradeMax.value = '';
     if (hideClosed) hideClosed.checked = false;

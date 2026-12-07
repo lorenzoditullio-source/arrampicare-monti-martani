@@ -7,7 +7,9 @@ sectorLabel: Penna della Rocca — Parete Austeri
 name: Via Austeri
 openers: Silvano Lepri e Paolo Nobili (1976, rettifica C. Capuano)
 gradeMax: V+
-gradeObbl: D+ / R2
+gradeObbl: ''
+overallGrade: D+
+boltScale: R2
 difficultyLevel: medio
 length: 105 m
 pitchesCount: 4

@@ -91,3 +91,30 @@ test('sentiero di discesa salvato solo per le vie lunghe, arrotondato', () => {
   assert.equal(buildRouteData({ type: 'multipitch', pitches: [], descentTrack: [] }).descentTrack, undefined);
   assert.equal(buildRouteData({ type: 'falesia', cragRoutes: [], descentTrack: [[1, 1], [2, 2]] }).descentTrack, undefined);
 });
+
+test('dati in più della scheda: scritti solo se compilati', () => {
+  const vuota = buildRouteData({ type: 'multipitch', pitches: [], overallGrade: '', commitment: undefined, beauty: undefined, rope: '  ', checkedOn: '' });
+  for (const k of ['overallGrade', 'commitment', 'boltScale', 'beauty', 'wallHeight', 'firstAscentYear', 'rope', 'belays', 'rock', 'retreat', 'checkedOn', 'altitude', 'season']) {
+    assert.equal(k in vuota, false, k);
+  }
+  const piena = buildRouteData({
+    type: 'multipitch', pitches: [], overallGrade: 'D+', commitment: 'III', boltScale: 'R2', beauty: 4, wallHeight: '150 m',
+    altitude: '800 m', season: 'primavera', firstAscentYear: 1976, rope: ' 2 × 60 m ', belays: 'a fix', rock: 'calcare', retreat: 'in doppia', checkedOn: '2026-05-01',
+  });
+  assert.deepEqual(
+    { overallGrade: piena.overallGrade, commitment: piena.commitment, boltScale: piena.boltScale, beauty: piena.beauty, wallHeight: piena.wallHeight, altitude: piena.altitude, season: piena.season, firstAscentYear: piena.firstAscentYear, rope: piena.rope, belays: piena.belays, rock: piena.rock, retreat: piena.retreat, checkedOn: piena.checkedOn },
+    { overallGrade: 'D+', commitment: 'III', boltScale: 'R2', beauty: 4, wallHeight: '150 m', altitude: '800 m', season: 'primavera', firstAscentYear: 1976, rope: '2 × 60 m', belays: 'a fix', rock: 'calcare', retreat: 'in doppia', checkedOn: '2026-05-01' },
+  );
+  // Valori non ammessi dallo schema: non si scrivono (la pubblicazione non si blocca)
+  const strana = buildRouteData({ type: 'multipitch', pitches: [], overallGrade: 'XX', beauty: 7, firstAscentYear: 12 });
+  assert.equal(strana.overallGrade, undefined);
+  assert.equal(strana.beauty, undefined);
+  assert.equal(strana.firstAscentYear, undefined);
+  // Falesia: bellezza, roccia e data di verifica sì; i dati delle vie lunghe no
+  const falesia = buildRouteData({ type: 'falesia', cragRoutes: [], beauty: 3, rock: 'calcare', checkedOn: '2026-01-02', overallGrade: 'D', rope: '70 m' });
+  assert.equal(falesia.beauty, 3);
+  assert.equal(falesia.rock, 'calcare');
+  assert.equal(falesia.checkedOn, '2026-01-02');
+  assert.equal(falesia.overallGrade, undefined);
+  assert.equal(falesia.rope, undefined);
+});

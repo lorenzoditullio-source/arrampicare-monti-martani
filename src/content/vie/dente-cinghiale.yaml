@@ -7,7 +7,8 @@ sectorLabel: Penna della Rocca — Parete Est
 name: Dente del Cinghiale
 openers: Sconosciuti
 gradeMax: IV
-gradeObbl: AD+
+gradeObbl: ''
+overallGrade: AD+
 difficultyLevel: facile
 length: 150 m
 pitchesCount: 5

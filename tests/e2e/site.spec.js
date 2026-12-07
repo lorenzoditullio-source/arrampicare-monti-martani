@@ -1,7 +1,8 @@
 // Test del sito pubblico (smartphone): navigazione, filtri, schede, offline.
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
+import { overallClass } from '../../src/lib/route-info.js';
+import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 
@@ -285,6 +286,38 @@ test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ pag
   await page.reload();
   await expect(visible).toHaveCount(withWest);
   await expect(page.locator('#advanced-count')).toContainText('attivi');
+  await page.click('#advanced-reset');
+  await expect(visible).toHaveCount(routes.length);
+});
+
+test('difficoltà complessiva: nella scheda, sulla card e nel filtro dell\'elenco', async ({ page }) => {
+  const withOverall = multipitch.filter(r => r.data.overallGrade);
+  test.skip(!withOverall.length, 'Nessuna via con la difficoltà complessiva');
+  const r = withOverall[0];
+  await page.goto(`via/${r.id}/`);
+  await expect(page.locator('header [data-overall]')).toContainText(r.data.overallGrade);
+  // Campi vuoti: non compaiono (niente «—»)
+  if (!r.data.beauty) await expect(page.locator('[data-beauty]')).toHaveCount(0);
+  if (!r.data.checkedOn) await expect(page.locator('[data-checked-on]')).toHaveCount(0);
+  await expect(page.locator('#materiale dd', { hasText: /^—$/ })).toHaveCount(0);
+  if (!r.data.rope) await expect(page.locator('#materiale dt', { hasText: 'Corda' })).toHaveCount(0);
+
+  const cls = overallClass(r.data.overallGrade);
+  const expected = routes.filter(x => x.data.type === 'multipitch' && overallClass(x.data.overallGrade) === cls).length;
+  await page.goto('vie/');
+  await expect(page.locator(`[data-route-card][data-route-id="${r.id}"]`)).toContainText(r.data.overallGrade);
+  await page.locator('#advanced-filters summary').click();
+  await page.click(`[data-overall-filter="${cls}"]`);
+  const visible = page.locator('[data-route-card]:not([data-hidden])');
+  await expect(visible).toHaveCount(expected);
+  await expect(page).toHaveURL(new RegExp(`dc=${cls}`));
+  await page.reload();
+  await expect(visible).toHaveCount(expected);
+  await expect(page.locator('[data-overall-filter="' + cls + '"]')).toHaveAttribute('aria-pressed', 'true');
+  // Stelle minime: solo le schede con il voto
+  await page.selectOption('#beauty-min', '1');
+  await expect(visible).toHaveCount(routes.filter(x => x.data.beauty && overallClass(x.data.overallGrade) === cls && x.data.type === 'multipitch').length);
+  await expect(page).toHaveURL(/stelle=1/);
   await page.click('#advanced-reset');
   await expect(visible).toHaveCount(routes.length);
 });

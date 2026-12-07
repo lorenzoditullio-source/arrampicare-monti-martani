@@ -7,7 +7,9 @@ sectorLabel: Penna della Rocca — Parete Austeri
 name: Via delle Placche
 openers: S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti (1979-85)
 gradeMax: VI
-gradeObbl: TD / R2
+gradeObbl: ''
+overallGrade: TD
+boltScale: R2
 difficultyLevel: medio
 length: 110 m
 pitchesCount: 3
