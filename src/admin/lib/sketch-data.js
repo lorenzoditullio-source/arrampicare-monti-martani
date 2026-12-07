@@ -44,6 +44,8 @@ export function serializePart(p) {
   if (p.wall && ((p.wall.zones || []).length || (p.wall.lines || []).length || (p.wall.labels || []).length)) {
     o.wall = { style: p.wall.style === 'scuro' ? 'scuro' : 'classico', detail: p.wall.detail || 2 };
     if (p.wall.off) o.wall.off = true;
+    if (p.wall.show === 'entrambi') o.wall.show = 'entrambi';
+    if (p.wall.show === 'entrambi' && p.wall.start === 'disegno') o.wall.start = 'disegno';
     o.wall.zones = (p.wall.zones || []).map(z => ({ kind: z.kind, pts: z.pts }));
     o.wall.lines = (p.wall.lines || []).slice();
     const labels = (p.wall.labels || []).filter(l => String(l.text ?? '').trim());

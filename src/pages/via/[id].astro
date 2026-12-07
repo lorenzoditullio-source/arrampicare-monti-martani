@@ -546,6 +546,10 @@ const gearFacts = r.type === 'multipitch' ? ([
         <div class="sketch-full-top">
           <button type="button" data-sketch-full-close class="sketch-full-btn">✕ Chiudi</button>
           <span id="sketch-full-title" data-sketch-full-title class="sketch-full-chip truncate"></span>
+          <div role="group" aria-label="Vista dello schizzo" data-sketch-view-switch data-sketch-full-view hidden class="sketch-view">
+            <button type="button" data-sketch-view-btn="foto" aria-pressed="true">📷 Foto</button>
+            <button type="button" data-sketch-view-btn="disegno" aria-pressed="false">✏️ Disegno</button>
+          </div>
         </div>
         <div class="sketch-full-zoom" role="group" aria-label="Ingrandimento">
           <button type="button" data-sketch-zoom="in" aria-label="Ingrandisci">+</button>

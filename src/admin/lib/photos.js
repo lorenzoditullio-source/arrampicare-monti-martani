@@ -1,9 +1,11 @@
 // Foto nell'editor: anteprime e caricamento di nuove immagini.
 
-const MAX_SIDE = 2400;     // lato massimo salvato nel repository
-const JPEG_QUALITY = 0.85;
+// Lato massimo salvato nel repository: alto, perché sulle foto si disegnano i tracciati e a
+// tutto schermo si ingrandiscono. Il sito ne ricava comunque versioni leggere per le pagine.
+const MAX_SIDE = 4000;
+const JPEG_QUALITY = 0.9;
 
-// Anteprime già ottimizzate dalla build: { "nome.jpg": { thumb, large } }
+// Anteprime già ottimizzate dalla build: { "nome.jpg": { thumb, large, full } } (full = originale)
 let built = {};
 export function setBuiltPhotos(map) { built = map || {}; }
 
@@ -43,8 +45,9 @@ function loadImage(file) {
 }
 
 /**
- * Prepara una foto scelta dall'utente: la ridimensiona (max 2400 px) e la
- * converte in JPEG. Restituisce il nome con cui verrà salvata.
+ * Prepara una foto scelta dall'utente: la ridimensiona (max 4000 px) e la converte in JPEG.
+ * Si ricodifica sempre: così si tolgono i dati nascosti del telefono (posizione GPS, modello),
+ * che finirebbero pubblici nel repository. Restituisce il nome con cui verrà salvata.
  */
 export async function preparePhoto(file, takenNames) {
   if (!/^image\//.test(file.type)) throw new Error('Scegli un file immagine (JPG, PNG o WebP)');

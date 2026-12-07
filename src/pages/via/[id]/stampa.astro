@@ -129,6 +129,11 @@ const mapCaption = [
               {s.photo && <img src={s.photo.img.src} alt="" style={s.photo.style} />}
               <Fragment set:html={s.svg} />
             </div>
+            {s.wallSvg && (<>
+              <p class="ps-small ps-view-cap">Tracciato sulla foto</p>
+              <div class="ps-sketch-frame ps-sketch-wall"><Fragment set:html={s.wallSvg} /></div>
+              <p class="ps-small ps-view-cap">Schizzo</p>
+            </>)}
           </figure>
         ))}
         {rs.legend.length > 0 && (

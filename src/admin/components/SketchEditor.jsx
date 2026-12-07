@@ -16,7 +16,7 @@ import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
   simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale, sizeValue,
   markScale, markCount, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
-  wallShown, parsePts, ptsString, pitchSegments, WALL_ZONE_NAMES, WALL_STYLES,
+  wallShown, wallDrawn, wallMode, wallStart, partInView, parsePts, ptsString, pitchSegments, WALL_ZONE_NAMES, WALL_STYLES,
 } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, lineSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
@@ -256,6 +256,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const [wallDialog, setWallDialog] = useState(false);
   const [photoUnder, setPhotoUnder] = useState(false);
   const [wallAlpha, setWallAlpha] = useState(0.7);
+  // Vista nell'editor (foto o disegno della parete), parte per parte: non cambia cosa si vede nella guida
+  const [peeks, setPeeks] = useState({});
   // Riquadro «Come si usa» aperto o chiuso (ricordato sul dispositivo)
   const [showHelp, setShowHelp] = useState(() => { try { return localStorage.getItem(HELP_KEY) === '1'; } catch { return false; } });
   const toggleHelp = () => setShowHelp(v => { try { localStorage.setItem(HELP_KEY, v ? '0' : '1'); } catch { /* storage non disponibile */ } return !v; });
@@ -294,6 +296,12 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   }
 
   const part = sk.parts[pi] || sk.parts[0];
+  // Cosa mostra l'editor: la vista scelta qui (Foto / Disegno), altrimenti quella con cui si apre la guida
+  const guideView = wallMode(part);
+  const edView = wallDrawn(part) ? (peeks[pi] || (wallShown(part) ? 'disegno' : 'foto')) : null;
+  const viewPart = edView ? partInView(part, edView) : part;
+  const showWall = edView === 'disegno';
+  const wallLocked = edView === 'foto';
   const pitches = sk.pitches;
   const style = sk.style;
   const many = sk.parts.length > 1;
@@ -691,9 +699,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     }
     if (g.moved) return;
     const p = toSketch(e);
-    if (mode === 'parete' && wallLocked && tool !== 'wselect') { setStatus('Il disegno della parete è nascosto: «Mostra il disegno» nella scheda «Foto e parete»'); return; }
+    if (mode === 'parete' && wallLocked && tool !== 'wselect') { setStatus('Qui stai vedendo la foto: tocca «Disegno» in «Stai vedendo» per correggere il disegno della parete'); return; }
     if (tool === 'erase') eraseAt(p);
-    else if (tool === 'wselect') { setSel(wallShown(part) ? wallHit(p) : null); setConfirmDel(null); }
+    else if (tool === 'wselect') { setSel(showWall ? wallHit(p) : null); setConfirmDel(null); }
     else if (tool === 'tree') addTree(p);
     else if (tool === 'wtext') addWallText(p);
     else if (tool === 'station') addStation(p);
@@ -863,7 +871,10 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   // --- Disegno della parete ------------------------------------------------------------------
   function useWall(wall) {
     const apply = () => {
-      commit(withPart(sk, pi, { ...part, wall }), 'Disegno della parete pronto: correggilo con gli strumenti «Parete», oppure torna alla foto');
+      // Con la foto: nella guida si vedranno foto e disegno (con il tasto per passare dall'una all'altro)
+      const keep = part.wall ? { off: part.wall.off, show: part.wall.show, start: part.wall.start } : (part.photo ? { show: 'entrambi' } : {});
+      commit(withPart(sk, pi, { ...part, wall: { ...wall, ...keep } }), part.photo && !part.wall ? 'Disegno della parete pronto: nella guida si vedranno foto e disegno' : 'Disegno della parete pronto: correggilo con gli strumenti «Parete»');
+      setPeek('disegno');
       setWallDialog(false);
       setPhotoUnder(false);
       setAsk(null);
@@ -882,14 +893,28 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       actions: [{ label: 'Togli la foto', tone: 'danger', run: () => { commit(withPart(sk, pi, { ...part, photo: undefined }), 'Foto di sfondo tolta'); if (tool === 'frame') setTool('select'); setAsk(null); } }],
     });
   }
-  function toggleWall() {
-    const off = wallShown(part);
-    commit(withPart(sk, pi, { ...part, wall: { ...part.wall, off } }), off ? (part.photo ? 'Lo schizzo mostra la foto (il disegno resta salvato)' : 'Disegno della parete nascosto') : 'Lo schizzo mostra il disegno della parete');
-    if (off && tool === 'erase') setTool('wselect');
+  /** Cosa si vede nella guida: foto e disegno, solo la foto (disegno nascosto) o solo il disegno */
+  function setGuideView(m) {
+    const w = { ...part.wall };
+    delete w.off; delete w.show;
+    if (m === 'foto') w.off = true;
+    if (m === 'entrambi') w.show = 'entrambi';
+    else delete w.start;
+    const msg = { entrambi: 'Nella guida: foto e disegno, con il tasto per passare dall\'una all\'altro', foto: part.photo ? 'Nella guida: solo la foto (il disegno resta salvato)' : 'Nella guida: disegno della parete nascosto', disegno: 'Nella guida: solo il disegno della parete' }[m];
+    commit(withPart(sk, pi, { ...part, wall: w }), msg);
+  }
+  function setStartView(v) {
+    const w = { ...part.wall };
+    if (v === 'disegno') w.start = 'disegno'; else delete w.start;
+    commit(withPart(sk, pi, { ...part, wall: w }), v === 'disegno' ? 'La scheda si apre sul disegno' : 'La scheda si apre sulla foto');
+  }
+  function setPeek(v) {
+    setPeeks(o => ({ ...o, [pi]: v }));
+    if (v === 'foto' && tool === 'erase') setTool('wselect');
   }
   /** Gomma: toglie la linea della parete più vicina, oppure la zona più piccola sotto il dito */
   function eraseAt([x, y]) {
-    if (!wallShown(part)) return;
+    if (!showWall) return;
     const w = part.wall;
     const li = (w.labels || []).findIndex(l => Math.abs(l.x - x) <= l.text.length * 2.2 + 2 && Math.abs(l.y - y) <= 5);
     if (li !== -1) { commit(withPart(sk, pi, { ...part, wall: { ...w, labels: w.labels.filter((_, i) => i !== li) } }), 'Scritta tolta'); return; }
@@ -1010,11 +1035,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
   // --- Disegno della parete fatto a mano (modalità «Parete») -----------------------------------
   const wallOf = p => ({ style: 'classico', detail: 2, ...(p.wall || {}), zones: p.wall?.zones || [], lines: p.wall?.lines || [], labels: p.wall?.labels || [] });
-  const wallLocked = !!(part.wall && part.wall.off);
-  /** Nuovo disegno della parete (si vede al posto della foto) */
+  /** Nuovo disegno della parete (cosa si vede nella guida resta com'era) */
   function setWall(w, message, select) {
     const next = { ...w };
-    delete next.off;
     commit(withPart(sk, pi, { ...part, wall: next }), message);
     if (select !== undefined) setSel(select);
   }
@@ -1091,13 +1114,12 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     setSel(null);
     setDraft(null);
     setConfirmDel(null);
-    if (m === 'parete') setTab('parete');
+    if (m === 'parete') { setTab('parete'); if (wallDrawn(part)) setPeek('disegno'); }
   }
 
   // --- Vista ---------------------------------------------------------------------------------
   const calataStart = calataStartOf(sk.parts, pi);
-  const showWall = wallShown(part);
-  const svg = renderSketchSvg({ part, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
+  const svg = renderSketchSvg({ part: viewPart, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
   const legend = legendItems(sk.parts, style);
   // Etichette come le disegna la guida: per selezionarle, trascinarle e sceglierne il lato
   const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart });
@@ -1187,7 +1209,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     : <span aria-hidden="true" class="w-[18px] h-[18px] rounded border border-stone-900 shrink-0" style={`background:${wallColors[k]}`} />);
   const photoLayer = (cls = '') => part.photo && (!showWall || photoUnder) && (
     <span class={`absolute inset-0 overflow-hidden pointer-events-none ${cls}`}>
-      <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="large" style={sketchPhotoStyle(part.photo, aspect)} onAspect={noteAspect(photoName(part.photo.src))} />
+      <PhotoThumb gh={gh} name={photoName(part.photo.src)} size="full" style={sketchPhotoStyle(part.photo, aspect)} onAspect={noteAspect(photoName(part.photo.src))} />
     </span>
   );
   // Lente: posizione rispetto alla cornice dello schizzo
@@ -1286,7 +1308,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 const disabled = (t.key === 'frame' && !part.photo) || (t.key === 'erase' && !showWall) || (mode === 'parete' && wallLocked && t.key !== 'wselect');
                 return (
                   <button type="button" aria-pressed={tool === t.key} disabled={disabled} aria-keyshortcuts={t.kbd}
-                    title={disabled ? (t.key === 'frame' ? 'Scegli prima una foto di sfondo' : wallLocked ? 'Il disegno della parete è nascosto: «Mostra il disegno» nella scheda «Foto e parete»' : 'Prima disegna la parete') : `${t.label} (tasto ${t.kbd})`}
+                    title={disabled ? (t.key === 'frame' ? 'Scegli prima una foto di sfondo' : wallLocked ? 'Qui stai vedendo la foto: passa al disegno per correggerlo' : 'Prima disegna la parete') : `${t.label} (tasto ${t.kbd})`}
                     onClick={() => pickTool(t.key)}
                     class={`relative min-h-[52px] px-1 rounded-xl border text-[11.5px] leading-tight font-bold flex flex-col items-center justify-center gap-0.5 disabled:opacity-40 ${tool === t.key ? 'bg-stone-900 border-stone-900 text-white' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}`}>
                     <span aria-hidden="true" class="text-base leading-none">{t.glyph}</span>{t.label}
@@ -1376,8 +1398,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
               )}
               {mode === 'parete' && wallLocked && (
                 <div class="flex flex-wrap items-center gap-2 text-sm text-stone-700">
-                  <span>Lo schizzo mostra la foto: il disegno della parete è nascosto.</span>
-                  <Button onClick={toggleWall}>Mostra il disegno</Button>
+                  <span>Qui stai vedendo la foto: il disegno della parete non si vede.</span>
+                  <Button onClick={() => setPeek('disegno')}>Vedi il disegno</Button>
                 </div>
               )}
             </div>
@@ -1832,9 +1854,32 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                   <h3 class="text-sm font-extrabold">Disegno della parete</h3>
                   <div class="flex flex-wrap gap-2">
                     {part.photo && <Button onClick={() => setWallDialog(true)}>✎ {part.wall ? 'Rifai il disegno della parete' : 'Disegna la parete dalla foto'}</Button>}
-                    {part.wall && <Button onClick={toggleWall}>{showWall ? (part.photo ? 'Mostra la foto' : 'Nascondi il disegno') : 'Mostra il disegno'}</Button>}
                     {mode !== 'parete' && <Button onClick={() => switchMode('parete')}>Correggi a mano</Button>}
                   </div>
+                  {wallDrawn(part) && (
+                    <div data-guide-view class="flex flex-col gap-2 rounded-xl border border-stone-200 p-3">
+                      <span class="text-[13px] font-bold text-stone-700">Nella guida si vede</span>
+                      {(part.photo
+                        ? [['entrambi', 'Foto e disegno', 'Con il tasto per passare dall\'una all\'altro'], ['foto', 'Solo la foto', 'Il disegno resta salvato ma non si vede'], ['disegno', 'Solo il disegno', 'La foto resta nella libreria']]
+                        : [['disegno', 'Il disegno della parete', 'Al posto della parete stilizzata'], ['foto', 'La parete stilizzata', 'Il disegno resta salvato ma non si vede']]
+                      ).map(([v, label, hint]) => (
+                        <label class={`flex items-start gap-2.5 rounded-xl border px-3 py-2 cursor-pointer ${guideView === v ? 'border-orange-500 bg-orange-50' : 'border-stone-200'}`}>
+                          <input type="radio" name={`guide-view-${pi}`} value={v} checked={guideView === v} onChange={() => setGuideView(v)} class="w-[18px] h-[18px] mt-0.5 accent-orange-600" />
+                          <span><span class="block text-sm font-bold text-stone-900">{label}</span><span class="block text-xs text-stone-500">{hint}</span></span>
+                        </label>
+                      ))}
+                      {guideView === 'entrambi' && (
+                        <div role="group" aria-label="La scheda si apre con" class="flex items-center gap-2 text-sm"><span class="font-bold text-stone-700">Si apre con</span>
+                          {[['foto', 'Foto'], ['disegno', 'Disegno']].map(([v, l]) => <button type="button" aria-pressed={wallStart(part) === v} onClick={() => setStartView(v)} class={chip(wallStart(part) === v)}>{l}</button>)}
+                        </div>
+                      )}
+                      {part.photo && (
+                        <div role="group" aria-label="Stai vedendo" class="flex items-center gap-2 text-sm border-t border-stone-100 pt-2"><span class="font-bold text-stone-700">Qui stai vedendo</span>
+                          {[['foto', '📷 Foto'], ['disegno', '✏️ Disegno']].map(([v, l]) => <button type="button" aria-pressed={edView === v} onClick={() => setPeek(v)} class={chip(edView === v)}>{l}</button>)}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {showWall && (
                     <div role="group" aria-label="Stile del disegno" class="flex items-center gap-2 text-sm"><span class="font-bold text-stone-700">Stile</span>
                       {['classico', 'scuro'].map(s => <button type="button" aria-pressed={(part.wall.style || 'classico') === s} onClick={() => setWall({ ...wallOf(part), style: s }, `Stile del disegno: ${s}`)} class={chip((part.wall.style || 'classico') === s)}>{s === 'classico' ? 'Classico' : 'Scuro'}</button>)}
@@ -1852,7 +1897,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                           <input type="range" min="0.15" max="1" step="0.05" value={wallAlpha} onInput={e => setWallAlpha(Number(e.currentTarget.value))} class="w-32 accent-orange-700" />
                         </label>
                       )}
-                      <span class="text-xs text-stone-500">La foto sotto si vede solo qui: nella guida compare solo il disegno.</span>
+                      <span class="text-xs text-stone-500">La foto sotto si vede solo qui, per ricalcare: nella guida non sta sotto il disegno.</span>
                     </div>
                   )}
                 </section>

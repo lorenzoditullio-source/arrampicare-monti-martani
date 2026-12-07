@@ -62,7 +62,7 @@ export function PhotoLibraryDialog({ gh, photos, onPick, onClose }) {
           <Button variant="primary" onClick={() => fileRef.current.click()} disabled={busy}>
             <Icon d={icons.camera} size={16} />{busy ? 'Preparo la foto…' : 'Scatta o carica una foto'}
           </Button>
-          <span class="text-xs text-stone-500 self-center">Le foto vengono ridotte a 2400 px prima del salvataggio.</span>
+          <span class="text-xs text-stone-500 self-center">Le foto si salvano fino a 4000 px (senza i dati GPS del telefono): carica l'originale, non una copia ridotta.</span>
           {error && <p role="alert" class="w-full text-sm text-rose-800">{error}</p>}
         </div>
         <div class="overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">

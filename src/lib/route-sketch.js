@@ -1,7 +1,7 @@
 // Schizzo di una via lunga pronto per le pagine (scheda e scheda da stampare): parti con
 // foto ottimizzata e SVG, legenda, calate, tiri di ogni parte. Gira solo durante la build.
 import { getImage } from 'astro:assets';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments, wallShown } from './sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments, wallShown, wallMode, wallStart, partInView } from './sketch.js';
 import { renderSketchSvg, legendItems } from './sketch-render.js';
 
 // forPrint: foto in JPEG (nei PDF le WebP diventano immagini non compresse, 10 volte più pesanti)
@@ -18,27 +18,43 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       .filter(i => i < pitches.length).sort((a, b) => a - b);
     const range = own.length ? (own.length === 1 ? pitchName(own[0]) : `${pitchName(own[0])}–${pitchName(own[own.length - 1])}`) : '';
     const name = part.label || `Parte ${k + 1}`;
+    // Foto e disegno insieme: due viste dello stesso schizzo, con un tasto per passare dall'una all'altra
+    const both = wallMode(part) === 'entrambi';
+    const showPhoto = !!part.photo && (both || !wallShown(part));
+    const photoSrc = part.photo?.src;
+    const svgOf = (p, hasPhoto, key) => renderSketchSvg({
+      part: p,
+      pitches,
+      style,
+      hasPhoto,
+      calataStart: calataStartOf(drawnParts, k),
+      idKey: key,
+      ariaLabel: `Schizzo di ${r.name}${many ? `, ${name}` : ''}${both ? (hasPhoto ? ' (sulla foto)' : ' (disegno)') : ''}`,
+      className,
+    });
     return {
       name,
       tab: part.label || (range ? `${name} · ${range}` : name),
       title: many ? `${r.name} · ${name} di ${drawnParts.length}` : r.name,
       pitches: own,
-      // Con il disegno della parete la foto non serve (resta nel file, per l'editor)
-      photo: part.photo && !wallShown(part)
-        ? { img: await getImage(forPrint
-          ? { src: part.photo.src, width: Math.min(1000, part.photo.src.width), format: 'jpeg', quality: 72 }
-          : { src: part.photo.src, width: Math.min(1200, part.photo.src.width), format: 'webp', quality: 72 }), style: sketchPhotoStyle(part.photo, part.photo.src.width / part.photo.src.height) }
+      // Con il solo disegno della parete la foto non serve (resta nel file, per l'editor)
+      photo: showPhoto
+        ? {
+          img: await getImage(forPrint
+            ? { src: photoSrc, width: Math.min(1000, photoSrc.width), format: 'jpeg', quality: 72 }
+            : { src: photoSrc, width: Math.min(1200, photoSrc.width), format: 'webp', quality: 72 }),
+          // A tutto schermo (con la rete) la foto alla massima risoluzione, per ingrandire
+          // senza sgranare: non entra nel download per l'offline (lì resta quella sopra)
+          hires: !forPrint && photoSrc.width > 1200
+            ? (await getImage({ src: photoSrc, width: Math.min(3200, photoSrc.width), format: 'webp', quality: 80 })).src
+            : undefined,
+          style: sketchPhotoStyle(part.photo, photoSrc.width / photoSrc.height),
+        }
         : null,
-      svg: renderSketchSvg({
-        part,
-        pitches,
-        style,
-        hasPhoto: !!part.photo && !wallShown(part),
-        calataStart: calataStartOf(drawnParts, k),
-        idKey: `p${k}`,
-        ariaLabel: `Schizzo di ${r.name}${many ? `, ${name}` : ''}`,
-        className,
-      }),
+      svg: both ? svgOf(partInView(part, 'foto'), true, `p${k}`) : svgOf(part, !!part.photo && !wallShown(part), `p${k}`),
+      // Seconda vista (solo con foto e disegno insieme): il disegno della parete
+      wallSvg: both ? svgOf(partInView(part, 'disegno'), false, `p${k}w`) : null,
+      start: both ? wallStart(part) : null,
     };
   }));
   // Nome della sosta alla fine di ogni tiro (dallo schizzo, se c'è)
