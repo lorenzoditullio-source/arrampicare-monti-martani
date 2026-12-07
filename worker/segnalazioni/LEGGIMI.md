@@ -1,0 +1,85 @@
+# Servizio delle segnalazioni
+
+Il pulsante **«Segnala un problema»** nelle schede manda quello che scrive chi arrampica
+(testo, punto della via, fino a 3 foto) a questo piccolo servizio. Il servizio lo trasforma in
+una *issue* di GitHub con l'etichetta `segnalazione`. Nell'editor (`/admin/`), alla voce
+**Segnalazioni**, le leggi e decidi:
+
+- **Pubblica come avviso**: si apre la scheda con un avviso già scritto. Lo rileggi e lo salvi.
+- **Correggi la scheda**: per sistemare un dato sbagliato.
+- **Archivia**: la segnalazione sparisce dall'elenco.
+
+Sul sito non compare niente finché non lo pubblichi tu.
+
+Il servizio gira su **Cloudflare Workers**. Il piano gratuito basta: comprende 100.000
+richieste al giorno. Si mette in funzione una volta sola, in circa 15 minuti, tutto dal browser.
+Finché non è pronto, il modulo resta nascosto e sul sito c'è solo il pulsante per l'email.
+
+## 1. La chiave GitHub del servizio
+
+Al servizio serve una chiave tutta sua, diversa da quella dell'editor.
+
+1. Su GitHub apri **Settings → Developer settings → Personal access tokens → Fine-grained tokens**
+   e premi **Generate new token**.
+2. **Token name**: `segnalazioni guida`. **Expiration**: un anno.
+3. **Repository access**: *Only select repositories*, poi scegli solo il repository della guida.
+4. **Permissions → Repository permissions**:
+   - **Issues**: *Read and write* (per aprire le segnalazioni);
+   - **Contents**: *Read and write* (per salvare le foto nel ramo `segnalazioni`).
+5. Premi **Generate token** e copia la chiave (comincia con `github_pat_`). Non la vedrai più.
+
+> La chiave resta solo dentro Cloudflare, tra i segreti: non va scritta nel repository, né nel
+> codice, né nei messaggi.
+
+## 2. Il servizio su Cloudflare
+
+1. Crea un account gratuito su <https://dash.cloudflare.com/sign-up> (basta un'email).
+2. Nel menu a sinistra scegli **Compute (Workers) → Workers & Pages**, poi **Create** →
+   **Create Worker** (il modello «Hello World» va bene).
+3. Nome: `segnalazioni-guida`. Premi **Deploy**.
+4. Premi **Edit code**. Cancella tutto il codice che c'è e incolla il contenuto del file
+   `worker.js` di questa cartella. Premi **Deploy**.
+5. Torna alla pagina del Worker → **Settings → Variables and Secrets** e aggiungi:
+
+   | Tipo   | Nome             | Valore |
+   |--------|------------------|--------|
+   | Text   | `REPO`           | `utente/nome-repository`, es. `lorenzoditullio-source/arrampicare-monti-martani` |
+   | Text   | `ALLOWED_ORIGIN` | l'indirizzo del sito senza percorso, es. `https://lorenzoditullio-source.github.io` |
+   | Secret | `GITHUB_TOKEN`   | la chiave del punto 1 |
+
+   Premi **Deploy** (o **Save**).
+6. Copia l'indirizzo del Worker, quello che finisce con `.workers.dev`. Aprendolo nel browser
+   deve comparire «Servizio segnalazioni attivo.».
+
+Chi preferisce il terminale può fare tutto da questa cartella: modifica `wrangler.toml` e lancia
+`npx wrangler deploy`, poi `npx wrangler secret put GITHUB_TOKEN`.
+
+## 3. Accendere il modulo sul sito
+
+1. Nell'editor apri **Personalizza la guida → 5 · Crediti, contatti e statistiche**.
+2. Incolla l'indirizzo del Worker in **Indirizzo del servizio segnalazioni** e salva.
+3. Dopo la pubblicazione, che richiede pochi minuti, in fondo a ogni scheda compare
+   **«Segnala un problema su questa via»**. Nelle «Novità» compare anche la voce del modulo.
+
+## 4. La chiave dell'editor
+
+Per **archiviare** le segnalazioni dall'editor, la chiave GitHub dell'editor deve avere anche
+il permesso **Issues: Read and write**. Per aggiungerlo:
+
+1. Su GitHub apri la chiave (Fine-grained tokens) e premi **Edit**.
+2. Aggiungi il permesso e salva. La chiave resta la stessa: non serve configurarla di nuovo.
+
+Per leggere le segnalazioni non serve, perché il repository è pubblico.
+
+## Come funziona, in breve
+
+- **Foto**: si rimpiccioliscono sul telefono (lato lungo 1280 px) prima di partire. Il servizio
+  le salva nel ramo `segnalazioni`, cartella `foto/`. Quel ramo non pubblica il sito.
+- **Senza rete**: la segnalazione resta sul telefono e parte da sola appena torna il campo.
+- **Protezioni contro i programmi automatici**:
+  - accetta solo richieste dal sito della guida (`ALLOWED_ORIGIN`);
+  - c'è un campo trappola invisibile;
+  - accetta al massimo 6 segnalazioni ogni 10 minuti dallo stesso indirizzo;
+  - controlla la lunghezza del testo e il numero e la dimensione delle foto.
+- **Privacy**: il nome è facoltativo. Le issue di un repository pubblico sono visibili a tutti,
+  quindi il modulo non chiede email né altri dati personali.

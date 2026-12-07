@@ -11,6 +11,15 @@ export async function getGuide() {
   return entry.data;
 }
 
+/** Novità della guida, dalla più recente; le voci che dipendono da funzioni spente sono tolte */
+export async function getNews() {
+  const guide = await getGuide();
+  const on = { segnalazioni: !!guide.reportsUrl && guide.sections.report };
+  return (await getCollection('novita'))
+    .map(n => ({ id: n.id, ...n.data, items: n.data.items.filter(i => typeof i === 'string' || on[i.requires]).map(i => (typeof i === 'string' ? i : i.text)) }))
+    .sort((a, b) => b.date - a.date || b.id.localeCompare(a.id));
+}
+
 export async function getSectors() {
   return (await getCollection('settori')).sort(byOrder);
 }

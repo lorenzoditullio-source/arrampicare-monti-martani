@@ -36,6 +36,8 @@ export function createGitHubMock() {
     cancelNextCommit: false,
     /** Scadenza della chiave comunicata nelle risposte (stringa come quella di GitHub) */
     tokenExpiration: null,
+    /** Issue del repository (segnalazioni): { number, title, body, labels, state, created_at, comments: [] } */
+    issues: [],
     get head() { return head; },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
     buffer(path) { return commits.get(head).files.get(path) || null; },
@@ -117,6 +119,24 @@ export function createGitHubMock() {
       if (!c || c.parent !== head) return json({ message: 'Update is not a fast forward' }, 422);
       head = body.sha;
       return json({ object: { sha: head } });
+    }
+    if (method === 'GET' && p === '/issues') {
+      const label = url.searchParams.get('labels');
+      const want = url.searchParams.get('state') || 'open';
+      return json(state.issues.filter(i => i.state === want && (!label || i.labels.includes(label)))
+        .map(i => ({ ...i, html_url: `https://github.com/esempio/issues/${i.number}`, labels: i.labels.map(name => ({ name })) })));
+    }
+    if (method === 'POST' && (m = /^\/issues\/(\d+)\/comments$/.exec(p))) {
+      const issue = state.issues.find(i => i.number === Number(m[1]));
+      if (!issue) return json({ message: 'Not Found' }, 404);
+      issue.comments.push(JSON.parse(req.postData()).body);
+      return json({ id: issue.comments.length }, 201);
+    }
+    if (method === 'PATCH' && (m = /^\/issues\/(\d+)$/.exec(p))) {
+      const issue = state.issues.find(i => i.number === Number(m[1]));
+      if (!issue) return json({ message: 'Not Found' }, 404);
+      Object.assign(issue, { state: JSON.parse(req.postData()).state });
+      return json(issue);
     }
     if (method === 'GET' && p === '/actions/runs') {
       const sha = url.searchParams.get('head_sha') || head;

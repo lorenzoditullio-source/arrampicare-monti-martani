@@ -1,0 +1,39 @@
+---
+// Riquadro della scheda «Sole e meteo»: ore di sole sulla parete (stima dall'esposizione)
+// e meteo dei prossimi 3 giorni all'attacco. Si riempie nel browser
+// (src/scripts/sun.js e src/scripts/weather.js). Senza coordinate non compare.
+import { exposureAzimuth } from '../lib/sun.js';
+
+interface Props { lat?: number; lng?: number; exposure?: string; class?: string }
+const { lat, lng, exposure = '', class: cls = '' } = Astro.props;
+const hasPlace = Number.isFinite(lat) && Number.isFinite(lng);
+const az = exposureAzimuth(exposure);
+const hasSun = hasPlace && az !== null;
+---
+{hasPlace && (
+  <section id="sole-meteo" aria-labelledby="sole-meteo-title" class:list={['bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs scroll-mt-32', cls]}>
+    <h2 id="sole-meteo-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">{hasSun ? 'Sole e meteo' : 'Meteo'}</h2>
+    <div class:list={['grid gap-5', hasSun && 'md:grid-cols-2']}>
+      {hasSun && (
+        <div data-sun data-lat={lat} data-lng={lng} data-az={az} hidden>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <h3 class="text-sm font-extrabold text-stone-900">Sole sulla parete</h3>
+            <div role="group" aria-label="Giorno" class="sun-days flex gap-1">
+              <button type="button" data-sun-day-btn="oggi" aria-pressed="true">Oggi</button>
+              <button type="button" data-sun-day-btn="estate" aria-pressed="false">Giugno</button>
+              <button type="button" data-sun-day-btn="inverno" aria-pressed="false">Dicembre</button>
+            </div>
+          </div>
+          <p data-sun-text class="text-sm font-bold text-stone-800 mb-2"></p>
+          <div data-sun-bar role="img" class="sun-bar"></div>
+          <div data-sun-ticks class="flex justify-between text-[11px] text-stone-500 mt-1"></div>
+          <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposure}) e dalla data: non tiene conto di alberi e montagne vicine.</p>
+        </div>
+      )}
+      <div data-weather data-lat={lat} data-lng={lng}>
+        <h3 class="text-sm font-extrabold text-stone-900 mb-2">Meteo all'attacco</h3>
+        <div data-weather-body><p class="text-xs text-stone-500">Carico le previsioni…</p></div>
+      </div>
+    </div>
+  </section>
+)}

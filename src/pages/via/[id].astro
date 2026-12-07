@@ -5,6 +5,8 @@ import Photo from '../../components/Photo.astro';
 import SketchBox from '../../components/SketchBox.astro';
 import ApproachBlock from '../../components/ApproachBlock.astro';
 import VisitCount from '../../components/VisitCount.astro';
+import SunWeather from '../../components/SunWeather.astro';
+import ReportForm from '../../components/ReportForm.astro';
 import { getImage } from 'astro:assets';
 import { buildRouteSketch } from '../../lib/route-sketch.js';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from '../../lib/data.js';
@@ -106,6 +108,18 @@ const cragRows: CragRow[] = withSectors
   ? sectors.flatMap(s => [{ head: s }, ...s.routes.map(x => ({ cr: x.route, i: x.index, num: x.num, sector: s }))])
   : (r.cragRoutes || []).map((cr, i) => ({ cr, i }));
 const guide = await getGuide();
+// Punto per sole e meteo: l'attacco, altrimenti il parcheggio
+// Segnalazioni: modulo nella scheda solo se il servizio è configurato (vedi worker/segnalazioni)
+const reportsOn = !!guide.reportsUrl && guide.sections.report !== false;
+const reportPlaces = !reportsOn ? [] : isCrag
+  ? cragRows.filter(x => x.cr).map(x => `${x.num ?? (x.i ?? 0) + 1}. ${x.cr.name}${x.cr.grade ? ` ${x.cr.grade}` : ''}`)
+  : [...r.pitches.map(p => `${p.num} · ${p.grade}`), 'Discesa', 'Avvicinamento'];
+// Modalità «In parete»: i tiri uno alla volta
+const wallPitches = r.type === 'multipitch' ? r.pitches.map((p, idx) => ({
+  num: p.num, grade: p.grade, length: p.length || '', bolts: p.bolts || '', desc: p.desc || '',
+  sosta: idx < r.pitches.length - 1 ? pitchEnd(idx) : '',
+})) : [];
+const place = hasGps ? { lat: r.gps.lat, lng: r.gps.lng } : approach.parking ? { lat: approach.parking.at[0], lng: approach.parking.at[1] } : null;
 
 // Anteprima nelle condivisioni (WhatsApp, Telegram…): foto della via in JPEG 1200×630
 const sharePhoto = r.photo?.src ?? allParts.find(p => p.photo)?.photo?.src ?? r.gallery[0]?.src;
@@ -134,7 +148,7 @@ const jsonLd = {
     ...(r.length ? [{ '@type': 'PropertyValue', name: 'Sviluppo', value: lengthText }] : []),
   ],
 };
-const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Stagione', r.season], ['Quota / Avv.', r.altitude], ['Roccia', r.rock]].filter(f => f[1]);
+const facts = [[crag ? 'Vie' : 'Sviluppo', lengthText], ['Esposizione', r.exposure], ['Avvicinamento', r.approachTime && (/^\d+$/.test(r.approachTime.trim()) ? `${r.approachTime.trim()} min` : r.approachTime)], ['Stagione', r.season], ['Quota / Avv.', r.altitude], ['Roccia', r.rock]].filter(f => f[1]);
 // Vie lunghe: blocco «Materiale e chiodatura» (le voci vuote non compaiono)
 const openersText = r.type === 'multipitch' && r.firstAscentYear ? [r.openers, r.firstAscentYear].filter(Boolean).join(' · ') : r.openers;
 const gearFacts = r.type === 'multipitch' ? ([
@@ -220,9 +234,15 @@ const gearFacts = r.type === 'multipitch' ? ([
             <dd class="font-extrabold text-stone-900 mt-0.5">{value}</dd>
           </div>
         ))}
+        <div data-sun-fact hidden class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+          <dt class="text-[10px] font-bold uppercase text-amber-800">Sole oggi</dt>
+          <dd data-sun-fact-value class="font-extrabold text-stone-900 mt-0.5"></dd>
+        </div>
       </dl>
       {checkedOn && <p data-checked-on class="mt-3 text-[11px] text-stone-500">Informazioni verificate il {checkedOn}</p>}
     </div>
+
+    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} class="mb-5" />
 
     {withSectors && (
       <section data-crag-sectors aria-labelledby="sectors-title" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs mb-5">
@@ -468,7 +488,12 @@ const gearFacts = r.type === 'multipitch' ? ([
         </div>
         {r.summary && <p class="mt-3 text-sm sm:text-base text-stone-700 leading-relaxed max-w-3xl">{r.summary}</p>}
       </div>
-      <div class="flex gap-2 w-full sm:w-auto">
+      <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+        {wallPitches.length > 0 && (
+          <button type="button" data-wall-open title="Un tiro alla volta, scritto grande, con lo schermo sempre acceso" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-sm font-extrabold text-white bg-stone-900 hover:bg-stone-700 px-4 min-h-[44px] rounded-xl">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-10 4 6 2-3 6 7H3z" /></svg>In parete
+          </button>
+        )}
         <button type="button" data-share data-share-title={r.name} data-share-text={`${r.name} (${grade.label}) — Monti Martani`} title="Condividi il link a questa scheda" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 text-sm font-bold text-stone-700 hover:text-stone-900 bg-white px-4 min-h-[44px] rounded-xl border border-stone-200">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -518,6 +543,12 @@ const gearFacts = r.type === 'multipitch' ? ([
             <dd class="mt-1 text-sm sm:text-base font-extrabold text-stone-900">{value}</dd>
           </div>
         ))}
+        <div data-sun-fact hidden class="bg-white px-3.5 py-3 min-w-0">
+          <dt class="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-amber-700">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d={FACT_ICONS.sun} /></svg>Sole oggi
+          </dt>
+          <dd data-sun-fact-value class="mt-1 text-sm sm:text-base font-extrabold text-stone-900"></dd>
+        </div>
       </dl>
     )}
 
@@ -527,6 +558,7 @@ const gearFacts = r.type === 'multipitch' ? ([
       <a href="#discesa">Discesa</a>
       {hasArrivare && <a href="#arrivare">{hasDescentTrack ? 'Mappa' : 'Come arrivare'}</a>}
       {(gearFacts.length > 0 || checkedOn) && <a href="#materiale">Materiale</a>}
+      {place && <a href="#sole-meteo">Meteo</a>}
     </nav>
 
     <div class="flex flex-wrap gap-6 items-start">
@@ -615,6 +647,8 @@ const gearFacts = r.type === 'multipitch' ? ([
       </section>
     )}
 
+    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} class="mt-5" />
+
     {(gearFacts.length > 0 || checkedOn) && (
     <section id="materiale" aria-labelledby="materiale-title" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs mt-5 scroll-mt-32">
       <h2 id="materiale-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">Materiale e chiodatura</h2>
@@ -671,6 +705,44 @@ const gearFacts = r.type === 'multipitch' ? ([
       </dialog>
     )}
 
+    {reportsOn && (
+      <section aria-label="Segnala un problema" class="mt-6 bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-extrabold text-stone-900">Hai trovato qualcosa che non va?</p>
+          <p class="text-xs text-stone-600">Chiodi mancanti, roccia instabile, sentiero cambiato, un errore nella scheda: anche con una foto.</p>
+        </div>
+        <button type="button" data-report-open class="shrink-0 inline-flex items-center gap-1.5 text-sm font-extrabold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-4 min-h-[44px] rounded-xl">⚠️ Segnala un problema su questa via</button>
+      </section>
+    )}
+    {reportsOn && <ReportForm url={guide.reportsUrl} routeId={route.id} routeName={r.name} places={reportPlaces} />}
+
+    {wallPitches.length > 0 && (
+      <dialog id="wall-dialog" data-pitches={JSON.stringify(wallPitches)} aria-labelledby="wall-num" class="wall-dialog">
+        <div class="wall-inner">
+          <div class="flex items-center justify-between gap-3">
+            <span data-wall-count class="text-sm font-bold opacity-80"></span>
+            <button type="button" data-wall-close class="wall-btn-ghost">✕ Chiudi</button>
+          </div>
+          <div class="flex-1 flex flex-col justify-center gap-4 py-4">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h2 id="wall-num" data-wall-num class="text-5xl font-extrabold tracking-tight"></h2>
+              <span data-wall-grade class="wall-grade"></span>
+            </div>
+            <p data-wall-meta class="text-xl font-bold opacity-90"></p>
+            <p data-wall-desc class="text-xl leading-relaxed"></p>
+            <p data-wall-sosta class="text-base font-bold opacity-80"></p>
+            {sketch.length > 0 && <button type="button" data-wall-sketch class="wall-btn-ghost self-start">Vedi sullo schizzo</button>}
+          </div>
+          <button type="button" data-wall-done aria-pressed="false" class="wall-done"></button>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <button type="button" data-wall-prev class="wall-btn">← Tiro prima</button>
+            <button type="button" data-wall-next class="wall-btn"></button>
+          </div>
+          <p data-wall-awake class="text-xs opacity-70 mt-3 text-center"></p>
+        </div>
+      </dialog>
+    )}
+
     <nav class="mt-8 grid grid-cols-2 gap-3 text-xs" aria-label="Schede vicine">
       {prev ? (
         <a href={url(`via/${prev.id}/`)} class="bg-white rounded-2xl border border-stone-200 p-3 hover:border-orange-400 transition">
@@ -691,7 +763,15 @@ const gearFacts = r.type === 'multipitch' ? ([
 <script>
   import { initRouteDetail, initGradeChart, initTopo } from '../../scripts/route-detail.js';
   import { initApproachMap } from '../../scripts/approach-map.js';
+  import { initSun } from '../../scripts/sun.js';
+  import { initWeather } from '../../scripts/weather.js';
+  import { initWallMode } from '../../scripts/wall-mode.js';
+  import { initReportForm } from '../../scripts/report.js';
   initRouteDetail();
+  initSun();
+  initWeather();
+  initWallMode();
+  initReportForm();
   initGradeChart();
   initTopo();
   initApproachMap();

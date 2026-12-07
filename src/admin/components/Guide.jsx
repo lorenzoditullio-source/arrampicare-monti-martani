@@ -230,6 +230,9 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
               <Field label="Email per le segnalazioni" hint="Riceve i messaggi del pulsante «Segnala un errore». Vuoto = pulsante nascosto.">
                 <TextInput value={data.contactEmail} onInput={v => set({ contactEmail: v.trim() })} type="email" />
               </Field>
+              <Field label="Indirizzo del servizio segnalazioni" hint="Il servizio Cloudflare del modulo «Segnala un problema» (istruzioni in worker/segnalazioni/LEGGIMI.md), es. https://segnalazioni-guida.nome.workers.dev. Vuoto = modulo nascosto, resta solo l'email.">
+                <TextInput value={data.reportsUrl || ''} onInput={v => set({ reportsUrl: v.trim() })} type="url" placeholder="https://…workers.dev" />
+              </Field>
               <Field label="Link per le donazioni" hint="Es. https://paypal.me/tuonome. Vuoto = pulsante «Sostieni la guida» nascosto.">
                 <TextInput value={data.donationUrl} onInput={v => set({ donationUrl: v.trim() })} type="url" />
               </Field>

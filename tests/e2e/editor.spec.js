@@ -6,6 +6,7 @@ import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.j
 import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, cragWithSectors, routeWithZone } from './content.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { cragStats } from '../../src/lib/crag.js';
+import { validate, issueBody } from '../../worker/segnalazioni/worker.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -1172,6 +1173,45 @@ test('foto: pulizia delle foto non usate (si può tenerne qualcuna)', async () =
   expect(state.messages().at(-1)).toContain('Tolte foto non usate');
   // le foto usate dalle schede non si toccano
   await expect(page.locator('figcaption:has-text("Non usata")')).toHaveCount(1);
+});
+
+test('completezza delle schede: lista di controllo e «Meno complete prima»', async () => {
+  const r = routeWithPitches;
+  await page.goto(`admin/#/vie/${r.id}`);
+  const box = page.locator('[data-completeness]');
+  await expect(box.locator('[data-completeness-score]')).toHaveText(new RegExp(`^\\d+ su 10$`));
+  await page.goto('admin/#/vie');
+  await page.selectOption('[data-routes-order]', 'complete');
+  const scores = await page.locator('[data-score]').allTextContents();
+  const nums = scores.map(t => Number(t.replace(/[^\d/]/g, '').split('/')[0]));
+  expect(nums).toEqual([...nums].sort((a, b) => a - b));
+});
+
+test('segnalazioni: elenco, pubblica come avviso, archivia', async () => {
+  const r = routeWithPitches;
+  const { report } = validate({ v: 1, route: r.id, routeName: r.data.name, type: 'chiodi', where: 'L1', text: 'Manca la piastrina del secondo spit', name: 'Anna', photos: [] });
+  state.issues.push({ number: 41, title: 'x', body: issueBody(report, [], 'esempio/guida'), labels: ['segnalazione'], state: 'open', created_at: '2026-12-07T10:00:00Z', comments: [] });
+  state.issues.push({ number: 42, title: 'issue scritta a mano', body: 'Non viene dal modulo', labels: ['segnalazione'], state: 'open', created_at: '2026-12-06T10:00:00Z', comments: [] });
+  await page.goto('admin/#/segnalazioni');
+  const item = page.locator('[data-report="41"]');
+  await expect(item).toContainText(r.data.name);
+  await expect(item).toContainText('Chiodi o soste · L1');
+  await expect(page.locator('[data-report]')).toHaveCount(1);
+  await item.getByRole('button', { name: /Manca la piastrina/ }).click();
+  await item.getByRole('button', { name: 'Pubblica come avviso' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/vie/${r.id}$`));
+  await expect(page.locator('[data-prefill-alert]')).toBeVisible();
+  const box = page.locator('section:has(h2:has-text("Avvisi sulle condizioni"))');
+  await expect(box.locator('label:has-text("Testo dell\'avviso") textarea').first()).toHaveValue('Chiodi o soste (L1): Manca la piastrina del secondo spit');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(yamlOf(`src/content/vie/${r.id}.yaml`).alerts[0]).toMatchObject({ level: 'attenzione', text: 'Chiodi o soste (L1): Manca la piastrina del secondo spit' });
+
+  await page.goto('admin/#/segnalazioni');
+  await page.locator('[data-report="41"] > button').click();
+  await page.locator('[data-report="41"]').getByRole('button', { name: 'Archivia' }).click();
+  await expect(page.locator('[data-report]')).toHaveCount(0);
+  expect(state.issues.find(i => i.number === 41)).toMatchObject({ state: 'closed' });
+  expect(state.issues.find(i => i.number === 41).comments).toHaveLength(1);
 });
 
 test('nessun errore JavaScript durante i test', async () => {

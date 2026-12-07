@@ -6,6 +6,8 @@ import { ALERT_LEVELS, activeAlerts, closedUntil as closedUntilOf, isoDay } from
 import { exposureCardinals } from '../lib/grades.js';
 import { gradeInfo, cragLength } from '../lib/crag.js';
 import { cragClimbIds } from '../lib/climbs.js';
+import { exposureAzimuth } from '../lib/sun.js';
+import { parseMinutes } from '../lib/sorting.js';
 
 interface Props { route: CollectionEntry<'vie'> }
 const { route } = Astro.props;
@@ -28,6 +30,11 @@ const climbIds = isCrag ? cragClimbIds(route.id, r.cragRoutes) : [];
 // Vie lunghe: accanto al grado massimo la difficoltà complessiva (es. «VI+ · TD+»)
 const overall = r.type === 'multipitch' ? r.overallGrade : undefined;
 const badgeLabel = overall ? `${grade.label} · ${overall}` : grade.label;
+// Dati pratici per ordinare e per la riga sotto il riassunto
+const hasGps = Number.isFinite(r.gps.lat) && Number.isFinite(r.gps.lng);
+const az = exposureAzimuth(r.exposure);
+const approachMin = parseMinutes(r.approachTime);
+const exposureShort = r.exposure.split(/[(/]/)[0].trim();
 const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiva ${overall} (${OVERALL_NAMES[overallClass(overall)]})` : '';
 ---
 <article
@@ -46,6 +53,11 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
   data-overall={r.type === 'multipitch' && r.overallGrade ? r.overallGrade : undefined}
   data-beauty={beautyValue(r.beauty) || undefined}
   data-climb-ids={isCrag ? climbIds.join(' ') : undefined}
+  data-name={r.name.toLowerCase()}
+  data-lat={hasGps ? r.gps.lat : undefined}
+  data-lng={hasGps ? r.gps.lng : undefined}
+  data-az={az ?? undefined}
+  data-approach-min={approachMin ?? undefined}
   class="relative bg-white hover:border-orange-400 rounded-2xl p-4 border border-stone-200 shadow-2xs transition flex flex-col justify-between"
 >
   <div>
@@ -72,7 +84,13 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
         {ALERT_LEVELS[fallback.level].icon} {fallback.text}
       </p>
     )}
-    <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-3">{r.summary}</p>
+    <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-2">{r.summary}</p>
+    <p data-card-facts class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-stone-600 mb-3">
+      <span data-card-distance hidden class="text-stone-900 font-extrabold"></span>
+      {approachMin !== null && <span title="Avvicinamento"><span aria-hidden="true">🥾</span> {approachMin} min</span>}
+      {exposureShort && <span title="Esposizione"><span aria-hidden="true">🧭</span> {exposureShort}</span>}
+      <span data-card-sun hidden class="text-amber-700"></span>
+    </p>
   </div>
 
   <div class="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">

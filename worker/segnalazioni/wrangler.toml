@@ -1,0 +1,11 @@
+# Configurazione per pubblicare il servizio con «npx wrangler deploy» (facoltativo:
+# si può anche incollare worker.js dal sito di Cloudflare, vedi LEGGIMI.md).
+name = "segnalazioni-guida"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Da cambiare con i vostri valori
+REPO = "lorenzoditullio-source/arrampicare-monti-martani"
+ALLOWED_ORIGIN = "https://lorenzoditullio-source.github.io"
+# GITHUB_TOKEN non va qui: si aggiunge come segreto con «npx wrangler secret put GITHUB_TOKEN»

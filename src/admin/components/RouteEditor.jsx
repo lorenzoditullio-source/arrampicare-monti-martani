@@ -1,5 +1,5 @@
 // Modifica (o creazione) di una via / falesia.
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { useRef } from 'preact/hooks';
@@ -8,6 +8,8 @@ import { GpsPickerDialog } from './GpsPicker.jsx';
 import { gradeColors } from './RoutesList.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { localDay } from '../../lib/alerts.js';
+import { takePrefill } from '../lib/reports.js';
+import { completeness } from '../../lib/completeness.js';
 import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { sketchParts, sketchStyleOf, sketchPhotoStyle, wallShown } from '../../lib/sketch.js';
@@ -117,6 +119,14 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const [gpsOpen, setGpsOpen] = useState(false);
   const [preview, setPreview] = useState(false);
   const [restored, setRestored] = useState(null);
+  // Avviso proposto dalla scheda «Segnalazioni» («Pubblica come avviso»)
+  const [prefill] = useState(() => (entry ? takePrefill(entry.id) : null));
+  useEffect(() => {
+    if (!prefill) return;
+    setDraftState(d => ({ ...d, alerts: [prefill.alert, ...(d.alerts || [])] }));
+    setDirty(true);
+    setTimeout(() => document.getElementById('avvisi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }, []);
   // Bozza automatica sul dispositivo
   const draftKey = `vie/${entry ? entry.id : 'nuova'}`;
   const initial = useRef(JSON.stringify(draft));
@@ -205,6 +215,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
       </div>
 
       {errors.length > 0 && <div class="mb-4"><ErrorList errors={errors} /></div>}
+      <Completeness draft={draft} id={entry?.id} />
       {savedDraft && (
         <div class="mb-4">
           <DraftBanner
@@ -237,7 +248,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             </div>
           </Section>
 
-          <Section title="Difficoltà e dati tecnici">
+          <Section title="Difficoltà e dati tecnici" anchor="e-tecnici">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {multi ? (
                 <>
@@ -310,7 +321,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             </div>
           </Section>
 
-          <Section title="Descrizione e avvicinamento" actions={<Button variant="blue" onClick={() => setGpsOpen(true)}><Icon d={icons.pin} size={16} />Scegli il punto sulla mappa</Button>}>
+          <Section title="Descrizione e avvicinamento" anchor="e-descr" actions={<Button variant="blue" onClick={() => setGpsOpen(true)}><Icon d={icons.pin} size={16} />Scegli il punto sulla mappa</Button>}>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Field label="Descrizione breve" class="sm:col-span-3" hint="Appare nell'elenco e in cima alla scheda"><TextArea value={draft.summary} onInput={v => set({ summary: v })} /></Field>
               <Field label="Latitudine"><NumberInput value={draft.gps?.lat} onChange={v => set({ gps: { ...draft.gps, lat: v } })} /></Field>
@@ -348,7 +359,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                 <GradeChart cragRoutes={draft.cragRoutes} />
               </Section>
             )}
-            <Section title={`Vie della falesia (${(draft.cragRoutes || []).length})`}>
+            <Section anchor="e-vie" title={`Vie della falesia (${(draft.cragRoutes || []).length})`}>
               <Repeater
                 items={draft.cragRoutes || []}
                 onChange={v => set({ cragRoutes: v })}
@@ -395,7 +406,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             </Section>
           )}
 
-          <Section title="Avvisi sulle condizioni">
+          <Section title="Avvisi sulle condizioni" anchor="avvisi">
+            {prefill && <p data-prefill-alert class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in cima un avviso preso dalla segnalazione. <strong>Rileggilo e correggilo</strong> (il testo è di chi l'ha scritta), poi salva. Dopo, archivia la segnalazione.</p>}
             <p class="text-sm text-stone-600 mb-3">Compaiono in evidenza sulla scheda, nell'elenco e nella home: chiodatura rifatta, sentiero franato, divieti per nidificazione… Con una data di fine spariscono da soli.</p>
             <Repeater
               items={draft.alerts || []}
@@ -415,7 +427,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
             />
           </Section>
 
-          <Section title="Foto">
+          <Section title="Foto" anchor="e-foto">
             <div class="flex flex-col gap-5">
               <PhotoField gh={gh} store={store} label="Foto principale" value={draft.photo} onChange={v => set({ photo: v })} />
               <div class="flex flex-col gap-2">
@@ -494,5 +506,37 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
         />
       )}
     </div>
+  );
+}
+
+/** Lista di controllo: cosa manca alla scheda. Tocca una voce per andare al campo. */
+function Completeness({ draft, id }) {
+  const c = completeness(draft);
+  const full = c.done === c.total;
+  const go = item => {
+    if (item.page) { if (id) location.hash = `#/vie/${encodeURIComponent(id)}/${item.page}`; return; }
+    document.getElementById(item.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  return (
+    <details data-completeness class={`mb-4 rounded-2xl border p-4 ${full ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-stone-200'}`} open={!full && c.done < c.total - 3}>
+      <summary class="cursor-pointer flex flex-wrap items-center gap-3 text-sm font-extrabold">
+        <span>Scheda completa: <span data-completeness-score>{c.done} su {c.total}</span></span>
+        <span class="flex-1 min-w-[120px] max-w-xs h-2 rounded-full bg-stone-200 overflow-hidden" aria-hidden="true"><span class={`block h-full rounded-full ${full ? 'bg-emerald-600' : 'bg-orange-600'}`} style={`width:${Math.round(c.done / c.total * 100)}%`} /></span>
+        {!full && <span class="font-semibold text-stone-500">Manca: {c.missing.map(m => m.label.toLowerCase()).join(', ')}</span>}
+      </summary>
+      <ul class="mt-3 grid sm:grid-cols-2 gap-1.5">
+        {c.items.map(item => (
+          <li>
+            <button type="button" onClick={() => go(item)} disabled={!!item.page && !id} class="w-full text-left flex items-center gap-2 rounded-xl px-3 py-2 min-h-[40px] text-sm hover:bg-stone-100 disabled:opacity-60">
+              <span aria-hidden="true" class={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold ${item.done ? 'bg-emerald-600 text-white' : 'border-2 border-stone-300'}`}>{item.done ? '✓' : ''}</span>
+              <span class={item.done ? 'text-stone-500' : 'font-bold text-stone-900'}>{item.label}</span>
+              <span class="sr-only">{item.done ? ' (fatto)' : ' (manca)'}</span>
+              {item.page && <span class="ml-auto text-xs text-stone-400">{item.page === 'schizzo' ? 'Schizzo →' : 'Mappa →'}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-2 text-[11px] text-stone-500">Sono le informazioni che servono di più a chi va ad arrampicare: con queste la scheda mostra sole, meteo, distanza e tempi, e si può ordinare nell'elenco.</p>
+    </details>
   );
 }

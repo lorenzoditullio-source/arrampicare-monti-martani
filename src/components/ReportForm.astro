@@ -1,0 +1,81 @@
+---
+// Modulo «Segnala un problema» della scheda: tipo, punto della via, racconto, fino a 3 foto
+// e nome facoltativo. Si invia al servizio delle segnalazioni (guide.reportsUrl, vedi
+// worker/segnalazioni/LEGGIMI.md); senza rete resta sul telefono e parte da sola.
+// Script: src/scripts/report.js
+interface Props { url: string; routeId: string; routeName: string; places: string[] }
+const { url, routeId, routeName, places } = Astro.props;
+const TYPES = [
+  ['chiodi', 'Chiodi o soste'],
+  ['roccia', 'Roccia instabile'],
+  ['sentiero', 'Sentiero o parcheggio'],
+  ['errore', 'Errore nella scheda'],
+  ['condizioni', 'Condizioni (bagnato, erba…)'],
+  ['altro', 'Altro'],
+];
+---
+<dialog id="report-dialog" data-report-url={url} aria-labelledby="report-title" class="report-dialog rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,520px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <form data-report-form class="p-5 flex flex-col gap-4" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="report-title" class="text-lg font-extrabold leading-tight">Segnala un problema</h2>
+        <p class="text-sm text-stone-600 mt-0.5">Su <strong class="text-stone-900">{routeName}</strong>. Lo legge chi cura la guida prima di pubblicarlo.</p>
+      </div>
+      <button type="button" data-report-close class="shrink-0 w-10 h-10 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+    <input type="hidden" name="route" value={routeId} />
+    <input type="hidden" name="routeName" value={routeName} />
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-sm font-extrabold mb-2">Cosa hai trovato?</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {TYPES.map(([v, label], i) => (
+          <label class="report-type flex items-center gap-2 rounded-xl border border-stone-300 px-3 py-2.5 text-[13px] font-bold min-h-[44px]">
+            <input type="radio" name="type" value={v} required checked={i === 0} class="accent-orange-700 w-4 h-4" /> {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    {places.length > 0 && (
+      <label class="flex flex-col gap-1.5 text-sm font-extrabold">
+        <span>Dove? <span class="font-normal text-xs text-stone-500">facoltativo</span></span>
+        <select name="where" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal min-h-[44px]">
+          <option value="">Tutta la via / non so</option>
+          {places.map(p => <option value={p}>{p}</option>)}
+        </select>
+      </label>
+    )}
+
+    <label class="flex flex-col gap-1.5 text-sm font-extrabold">
+      Racconta
+      <textarea name="text" required minlength="5" maxlength="2000" rows="4" placeholder="Es. manca la piastrina del secondo spit dopo la sosta" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal"></textarea>
+    </label>
+
+    <div class="flex flex-col gap-2">
+      <span class="text-sm font-extrabold">Foto <span class="font-normal text-xs text-stone-500">facoltative, fino a 3</span></span>
+      <div data-report-thumbs class="flex flex-wrap gap-2"></div>
+      <label class="self-start inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-stone-300 px-4 py-2.5 text-sm font-bold text-stone-700 cursor-pointer min-h-[44px]">
+        <input type="file" name="photos" accept="image/*" multiple class="sr-only" data-report-photos />
+        ＋ Aggiungi foto
+      </label>
+    </div>
+
+    <label class="flex flex-col gap-1.5 text-sm font-extrabold">
+      <span>Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo, non compare nella scheda</span></span>
+      <input name="name" maxlength="60" autocomplete="given-name" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal min-h-[44px]" />
+    </label>
+    <!-- Campo trappola per i programmi che riempiono i moduli da soli: le persone non lo vedono -->
+    <div aria-hidden="true" class="report-trap"><label>Sito web <input name="sito" tabindex="-1" autocomplete="off" /></label></div>
+
+    <p data-report-error role="alert" hidden class="text-sm font-bold text-rose-700"></p>
+    <button type="submit" data-report-submit class="w-full text-base font-extrabold text-white bg-orange-600 hover:bg-orange-500 disabled:opacity-60 rounded-2xl px-4 py-3.5">Invia segnalazione</button>
+    <p class="text-[11px] text-stone-500 leading-relaxed -mt-2">Senza rete la segnalazione resta sul telefono e parte da sola appena torna il campo. Non servono email né account. Le segnalazioni sono archiviate in modo pubblico su GitHub: non scrivere dati personali.</p>
+  </form>
+  <div data-report-done hidden class="p-6 flex flex-col gap-3 text-center">
+    <p class="text-4xl" aria-hidden="true">✓</p>
+    <h2 class="text-lg font-extrabold" data-report-done-title>Grazie!</h2>
+    <p class="text-sm text-stone-600" data-report-done-text></p>
+    <button type="button" data-report-close class="mx-auto text-sm font-extrabold text-white bg-stone-900 rounded-xl px-6 py-3">Chiudi</button>
+  </div>
+</dialog>

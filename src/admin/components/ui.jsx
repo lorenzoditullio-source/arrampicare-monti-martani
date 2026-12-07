@@ -176,6 +176,7 @@ export const icons = {
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   external: 'M14 4h6v6M20 4l-10 10M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
 };
 
 /** Lista ripetibile con aggiungi / riordina / elimina. */
