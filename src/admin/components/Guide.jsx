@@ -236,8 +236,8 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
               <Field label="Link per le donazioni" hint="Es. https://paypal.me/tuonome. Vuoto = pulsante «Sostieni la guida» nascosto.">
                 <TextInput value={data.donationUrl} onInput={v => set({ donationUrl: v.trim() })} type="url" />
               </Field>
-              <Field label="Codice GoatCounter (statistiche)" hint="Il codice scelto su goatcounter.com, es. monti-martani. Puoi anche incollare l'indirizzo delle statistiche (https://monti-martani.goatcounter.com) o il codice da inserire nel sito: l'editor tiene solo il codice. Vuoto = statistiche disattivate.">
-                <TextInput value={data.goatcounter} onInput={v => set({ goatcounter: goatcounterCode(v) })} placeholder="monti-martani" />
+              <Field label="Codice GoatCounter (statistiche)" hint="Il codice scelto su goatcounter.com, es. mia-guida. Puoi anche incollare l'indirizzo delle statistiche (https://mia-guida.goatcounter.com) o il codice da inserire nel sito: l'editor tiene solo il codice. Vuoto = statistiche disattivate.">
+                <TextInput value={data.goatcounter} onInput={v => set({ goatcounter: goatcounterCode(v) })} placeholder="mia-guida" />
               </Field>
               <Field label="Codice di verifica Google Search Console" hint="Solo il valore content del meta tag google-site-verification." class="sm:col-span-2">
                 <TextInput value={data.googleSiteVerification} onInput={v => set({ googleSiteVerification: v.trim() })} />

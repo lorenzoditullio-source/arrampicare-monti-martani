@@ -5,6 +5,7 @@ import { Button, ErrorList, Field, Icon, icons, Section } from './ui.jsx';
 import { decryptSecret, encryptSecret, passwordProblems } from '../lib/crypto.js';
 import { PATHS } from '../lib/content.js';
 import { localAccessCopy } from '../lib/session.js';
+import { storeKey } from '../../lib/store.js';
 
 const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] min-h-[44px] focus:outline-none focus:border-orange-600';
 
@@ -33,7 +34,7 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
       // In memoria si tiene la stessa copia del dispositivo (con «replaces»): serve a un
       // secondo cambio di password prima che il sito si aggiorni
       const copy = localAccessCopy(blob, access);
-      try { localStorage.setItem('martani_admin_access', JSON.stringify(copy)); } catch { /* non disponibile */ }
+      try { localStorage.setItem(storeKey('admin_access'), JSON.stringify(copy)); } catch { /* non disponibile */ }
       onAccessChange(copy);
       setCurrent(''); setPw(''); setPw2('');
       setDone(true);

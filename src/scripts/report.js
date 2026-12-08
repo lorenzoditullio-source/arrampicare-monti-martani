@@ -4,8 +4,9 @@
 // del servizio): se serve si abbassa la qualità, poi la misura. Se manca la rete la segnalazione resta in coda e parte alla prossima apertura
 // della guida con il campo, o appena torna la connessione.
 import { loadStored, storeJSON, showToast } from './app.js';
+import { storeKey } from '../lib/store.js';
 
-const QUEUE = 'martani_report_queue';
+const QUEUE = storeKey('report_queue');
 const MAX_PHOTOS = 3;
 const MAX_SIDE = 2048;
 const MAX_CHARS = 1_350_000;   // base64 di ~1 MB: sotto il limite del servizio (worker.js)

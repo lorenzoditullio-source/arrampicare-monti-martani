@@ -1,8 +1,7 @@
 // Test nel browser del sito e dell'editor (npm run test:e2e).
 // In GitHub Actions girano dopo la build e prima della pubblicazione.
 import { defineConfig, devices } from '@playwright/test';
-
-const base = process.env.BASE_PATH || '/arrampicare-monti-martani/';
+import { base } from './site-config.mjs';   // stesso percorso della build
 const port = 4329;
 
 export default defineConfig({

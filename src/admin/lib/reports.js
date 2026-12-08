@@ -1,5 +1,6 @@
 // Segnalazioni di chi arrampica: lettura delle issue aperte dal servizio
 // worker/segnalazioni (etichetta «segnalazione», dati in un commento nascosto).
+import { storeKey } from '../../lib/store.js';
 export const REPORT_LABEL = 'segnalazione';
 export const REPORT_TYPES = {
   chiodi: 'Chiodi o soste',
@@ -11,7 +12,7 @@ export const REPORT_TYPES = {
 };
 /** Ramo dove il servizio salva le foto delle segnalazioni */
 export const REPORT_BRANCH = 'segnalazioni';
-const PREFILL_KEY = 'martani_admin_prefill_alert';
+const PREFILL_KEY = storeKey('admin_prefill_alert');
 
 /** Dati di una issue di segnalazione; null se non viene dal modulo della guida */
 export function parseReport(issue, repo) {

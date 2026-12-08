@@ -3,17 +3,22 @@ import { defineConfig } from 'astro/config';
 import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import serviceWorker from './integrations/service-worker.mjs';
-
-// Indirizzo di pubblicazione. Con GitHub Pages "di progetto" il sito sta in
-// https://<utente>.github.io/<repository>/ : SITE e BASE_PATH si possono
-// cambiare dal workflow (es. per un dominio personalizzato usare BASE_PATH=/).
-const site = process.env.SITE_URL || 'https://lorenzoditullio-source.github.io';
-const base = process.env.BASE_PATH || '/arrampicare-monti-martani/';
+// Indirizzo di pubblicazione e identificativo della guida, ricavati dal repository
+// (vedi site-config.mjs). SITE_URL e BASE_PATH si possono cambiare dal workflow
+// (es. per un dominio personalizzato usare BASE_PATH=/).
+import { site, base, repository, storageId } from './site-config.mjs';
 
 export default defineConfig({
   site,
   base,
   trailingSlash: 'ignore',
+  vite: {
+    define: {
+      // Prefisso dei dati salvati sul telefono (src/lib/store.js) e repository dell'editor
+      __GUIDE_STORE__: JSON.stringify(storageId),
+      __GUIDE_REPOSITORY__: JSON.stringify(repository),
+    },
+  },
   build: { format: 'directory' },
   image: {
     // Le foto vengono ottimizzate in fase di build (WebP ridimensionati)
@@ -24,6 +29,6 @@ export default defineConfig({
     preact(),
     // sitemap-index.xml per Google: tutte le pagine pubbliche, senza editor, 404 e schede da stampare
     sitemap({ filter: page => !/\/(admin|404|stampa)\/?$/.test(new URL(page).pathname) && !new URL(page).pathname.includes('/admin/') }),
-    serviceWorker(),
+    serviceWorker({ storageId }),
   ],
 });

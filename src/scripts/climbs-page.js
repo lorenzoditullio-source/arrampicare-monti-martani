@@ -2,8 +2,9 @@
 import { progress, loadStored, storeJSON, showToast } from './app.js';
 import { FRENCH_GRADES } from '../lib/grades.js';
 import { backupFile, parseBackup, mergeProgress, backupFileName } from '../lib/backup.js';
+import { storeKey } from '../lib/store.js';
 
-const LAST_BACKUP = 'martani_last_backup';
+const LAST_BACKUP = storeKey('last_backup');
 
 export function initClimbsPage() {
   const dataEl = document.getElementById('climbs-data');

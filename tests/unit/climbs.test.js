@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import YAML from 'yaml';
 import { slugName, cragClimbIds, listClimbs } from '../../src/lib/climbs.js';
 import { backupFile, backupFileName, parseBackup, mergeProgress } from '../../src/lib/backup.js';
+import { STORE } from '../../src/lib/store.js';
 
 test('identificativi delle vie di una falesia', () => {
   assert.equal(slugName("L'anello di Sandokan"), 'l-anello-di-sandokan');
@@ -27,7 +28,7 @@ test('vie lunghe e vie delle falesie della guida: identificativi unici', () => {
 
 test('copia di sicurezza: file, lettura, unione', () => {
   const d = new Date(2026, 10, 30, 12);
-  assert.equal(backupFileName(d), 'salite-monti-martani-2026-11-30.json');
+  assert.equal(backupFileName(d), `salite-${STORE}-2026-11-30.json`);
   const file = backupFile({ completed: ['a', 'f/x'], pitches: { a_0: true } }, d);
   const back = parseBackup(JSON.stringify(file));
   assert.deepEqual(back, { completed: ['a', 'f/x'], pitches: { a_0: true } });

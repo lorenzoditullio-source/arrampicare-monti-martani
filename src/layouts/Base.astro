@@ -6,6 +6,7 @@ import { listClimbs } from '../lib/climbs.js';
 import VisitCount from '../components/VisitCount.astro';
 import { accentVars, appNameOf, HEADER_COLORS } from '../lib/theme.js';
 import { iconPaths } from '../lib/icons.js';
+import { storeKey } from '../lib/store.js';
 
 interface Props {
   title?: string;
@@ -82,10 +83,10 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
   {guide.googleSiteVerification && <meta name="google-site-verification" content={guide.googleSiteVerification} />}
   {jsonLd && <script type="application/ld+json" set:html={scriptJson(jsonLd)} />}
   <!-- Tema: impostato prima del disegno della pagina per evitare il lampo bianco -->
-  <script is:inline>
+  <script is:inline define:vars={{ themeKey: storeKey('theme') }}>
     (function () {
       var pref = 'auto';
-      try { pref = localStorage.getItem('martani_theme') || 'auto'; } catch (e) {}
+      try { pref = localStorage.getItem(themeKey) || 'auto'; } catch (e) {}
       var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.documentElement.dataset.themePref = pref;

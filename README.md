@@ -319,6 +319,18 @@ Il workflow pubblica su GitHub Pages a ogni push su `main`.
 Impostazione richiesta (una volta): **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 Con un dominio personalizzato indirizzo e percorso vengono ricavati automaticamente.
 
+### Usare il codice per un'altra guida
+
+Indirizzo del sito, repository dell'editor e nomi dei dati salvati sul telefono si ricavano da
+soli dal repository (`site-config.mjs`): una copia in un altro repository funziona senza
+cambiare il codice.
+
+- **`guida.config.json`** → `storageId`: il prefisso dei dati sul telefono (spunte, tema, copie
+  offline). Due guide pubblicate dallo stesso indirizzo `utente.github.io` devono averne uno
+  diverso, perché lì il telefono tiene i dati insieme. Se il file manca si usa il nome del
+  repository. Questa guida usa `martani`, il nome di sempre.
+  **Non cambiarlo dopo la pubblicazione**: chi usa la guida perderebbe spunte e preferenze.
+
 ## Licenza
 
 Creative Commons CC0 1.0 Universal — vedi `LICENSE`.

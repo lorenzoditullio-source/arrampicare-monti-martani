@@ -486,7 +486,7 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
 
   // Esporta: scarica il file e segna la data della copia
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
-  expect(download.suggestedFilename()).toMatch(/^salite-monti-martani-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^salite-martani-\d{4}-\d{2}-\d{2}\.json$/);
   const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
   expect(file.completed).toContain(v.id);
   await expect(page.locator('[data-backup-status]')).toContainText('Ultima copia');
