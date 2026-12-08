@@ -14,4 +14,4 @@ La sezione meridionale dei Martani, compresa tra Rocca San Zenone e Cesi, presen
 
 Un ringraziamento va a tutti coloro che hanno contribuito con materiale fotografico e informazioni, in particolare Bruno Spina, Pino Calandrella, Stefano Cudini, Carlo Capuano, Daniele Ceccarini, Marco Principi, Andrea Leonardi e Alessandro Pasquantonio.
 
-Licenza & Contatti: Quest'opera è soggetta alla licenza Creative Commons CC0 pubblico dominio. L'arrampicata è uno sport pericoloso e potenzialmente mortale; l'autore non si assume responsabilità per eventuali inesattezze. Per suggerimenti e aggiornamenti: lorenzoditullio@gmail.com.
+Licenza & Contatti: i testi di quest'opera sono soggetti alla licenza Creative Commons Attribuzione – Non commerciale 4.0 (CC BY-NC 4.0): puoi riutilizzarli e modificarli citando l'autore, ma non a scopo di lucro. Le foto restano dei rispettivi autori, indicati nelle didascalie. L'arrampicata è uno sport pericoloso e potenzialmente mortale; l'autore non si assume responsabilità per eventuali inesattezze. Per suggerimenti e aggiornamenti: lorenzoditullio@gmail.com.

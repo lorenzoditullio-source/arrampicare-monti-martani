@@ -3,6 +3,7 @@
 import Base from '../layouts/Base.astro';
 import { getGuide, url } from '../lib/data.js';
 import { iconPaths } from '../lib/icons.js';
+import { appNameOf } from '../lib/theme.js';
 
 const guide = await getGuide();
 // Il modulo «Segnala un problema» c'è solo se il servizio delle segnalazioni è configurato
@@ -125,7 +126,7 @@ const sections = [
             <span class="install-key"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0-12l-4 4m4-4l4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg></span>
             in basso (su iPad in alto).</li>
           <li>Scorri e tocca <strong>«Aggiungi alla schermata Home»</strong> <span class="install-key">＋</span>. Se non lo vedi, tocca «Modifica azioni» in fondo e aggiungilo.</li>
-          <li>Lascia il nome «Martani» e tocca <strong>«Aggiungi»</strong>.</li>
+          <li>Lascia il nome «{appNameOf(guide)}» e tocca <strong>«Aggiungi»</strong>.</li>
         </ol>
       </div>
       <div role="tabpanel" id="panel-android" aria-labelledby="tab-android" data-install-panel="android" hidden>

@@ -333,4 +333,8 @@ cambiare il codice.
 
 ## Licenza
 
-Creative Commons CC0 1.0 Universal — vedi `LICENSE`.
+- **Codice** (sito, editor, strumenti): Creative Commons CC0 1.0 Universal, pubblico dominio —
+  vedi `LICENSE`.
+- **Testi della guida** (cartella `src/content/`): Creative Commons Attribuzione – Non
+  commerciale 4.0 (CC BY-NC 4.0) — vedi `LICENSE-CONTENUTI.md`.
+- **Foto** (`src/assets/foto/`): dei rispettivi autori, indicati nelle didascalie.

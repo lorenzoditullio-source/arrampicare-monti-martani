@@ -69,7 +69,7 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await page.goto('vie/');
   await page.locator(`[data-route-card][data-route-id="${r.id}"] h2 a`).click();
   await expect(page).toHaveURL(new RegExp(`via/${r.id}/$`));
-  await expect(page).toHaveTitle(`${r.data.name} (${r.data.gradeMax}) — Monti Martani`);
+  await expect(page).toHaveTitle(`${r.data.name} (${r.data.gradeMax}) — ${guide.shortTitle}`);
   // Relazione a percorso: attacco, tutti i tiri con la descrizione, discesa
   await expect(page.locator('[data-pitch]')).toHaveCount(r.data.pitches.length);
   await expect(page.locator('[data-descent]')).toBeVisible();
@@ -362,7 +362,7 @@ test('falesia: gradi dalla più facile alla più difficile e grafico che filtra 
   const r = cragWithRoutes;
   const stats = cragStats(r.data.cragRoutes);
   await page.goto(`via/${r.id}/`);
-  await expect(page).toHaveTitle(`${r.data.name} (${rangeLabel(stats)}) — Monti Martani`);
+  await expect(page).toHaveTitle(`${r.data.name} (${rangeLabel(stats)}) — ${guide.shortTitle}`);
   await expect(page.locator('[data-crag-range]')).toContainText(stats.easiest.name);
   await expect(page.locator('[data-crag-range]')).toContainText(stats.hardest.name);
   await expect(page.locator('[data-grade-bar]')).toHaveCount(stats.bars.length);
@@ -657,7 +657,7 @@ test('intestazione: condividi la guida con un amico (link della home con la camp
   expect(u.pathname).toBe(new URL(page.url()).pathname.replace(/via\/.*$/, ''));
   expect(u.searchParams.get('utm_campaign')).toBe('passaparola');
   expect(u.searchParams.get('utm_source')).toBe('amico');
-  expect(shared[0].text).toContain('Monti Martani');
+  expect(shared[0].text).toContain(guide.shortTitle);
   // senza condivisione del telefono il link si copia
   await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
   await btn.click();
