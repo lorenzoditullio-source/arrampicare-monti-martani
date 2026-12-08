@@ -8,6 +8,7 @@ import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes,
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { cragStats } from '../../src/lib/crag.js';
 import { validate, issueBody } from '../../worker/segnalazioni/worker.js';
+import { storageId } from '../../site-config.mjs';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -197,7 +198,7 @@ test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura'
 
 test('chiave scaduta durante la sessione: si torna alla password, non alla prima configurazione', async () => {
   await page.goto('admin/');
-  await page.evaluate(() => sessionStorage.setItem('martani_admin_token', 'github_pat_SCADUTO'));
+  await page.evaluate(k => sessionStorage.setItem(k, 'github_pat_SCADUTO'), `${storageId}_admin_token`);
   await page.reload();
   await expect(page.locator('input[type=password]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Entra' })).toBeVisible();
@@ -483,31 +484,34 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
 });
 
 test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () => {
-  const r = multipitch.find(x => x.data.gps?.lat) || multipitch[0];
+  // meglio una via senza discesa disegnata: i clic non cadono sui punti che ci sono già
+  const r = multipitch.find(x => x.data.gps?.lat && !(x.data.descentTrack || []).length) || multipitch.find(x => x.data.gps?.lat) || multipitch[0];
   await page.goto(`admin/#/vie/${r.id}/avvicinamento`);
   await expect(page.getByRole('heading', { name: 'Avvicinamento e discesa sulla mappa' })).toBeVisible();
   const map = page.locator('[data-approach-editor-map]');
   await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
+  // la via può avere già un sentiero di discesa: si contano i punti aggiunti
+  const before = (r.data.descentTrack || []).length;
   await page.getByRole('button', { name: /Sentiero di discesa/ }).click();
   for (const [fx, fy] of [[0.6, 0.2], [0.68, 0.4], [0.62, 0.62], [0.5, 0.8]]) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-  await expect(page.locator('[data-descent-count]')).toHaveText('4');
+  await expect(page.locator('[data-descent-count]')).toHaveText(String(before + 4));
   await expect(page.locator('[data-descent-distance]')).not.toHaveText('—');
   // Il sentiero di accesso non cambia
   const accessBefore = await page.locator('[data-track-count]').textContent();
   // Un punto tolto
   await page.getByRole('button', { name: '↶ Annulla' }).click();
-  await expect(page.locator('[data-descent-count]')).toHaveText('3');
+  await expect(page.locator('[data-descent-count]')).toHaveText(String(before + 3));
   await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   const y = yamlOf(`src/content/vie/${r.id}.yaml`);
-  expect(y.descentTrack).toHaveLength(3);
+  expect(y.descentTrack).toHaveLength(before + 3);
   expect(state.messages().at(-1)).toMatch(/^Avvicinamento e discesa aggiornati/);
   // Discesa da un GPX registrato
   const [la, ln] = y.descentTrack[0];
   const trkpts = Array.from({ length: 40 }, (_, i) => `<trkpt lat="${(la - i * 0.00006).toFixed(6)}" lon="${(ln + (i % 4) * 0.00004).toFixed(6)}"/>`).join('');
   await page.setInputFiles('[data-gpx-input]', { name: 'discesa.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
-  await expect(page.locator('[data-descent-count]')).not.toHaveText('3');
+  await expect(page.locator('[data-descent-count]')).not.toHaveText(String(before + 3));
   await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
 });
 
@@ -807,7 +811,9 @@ test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', 
   await page.goto(`admin/#/vie/${r.id}/schizzo`);
   await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
   await page.click('[aria-label="Strumento"] button:has-text("Seleziona")');
+  await panel('Tiri');   // il pannello ricorda l'ultima scheda aperta
   const cards = page.locator('[data-pitch-card]');
+  await expect(cards.first()).toBeVisible();   // count() non aspetta che l'elenco dei tiri compaia
   const n = await cards.count();
   const linked = page.locator('[data-station-handle]');
   // Una sosta collegata a un tiro: Canc → "Sosta e tiro"
@@ -1079,7 +1085,7 @@ test('conflitto: una modifica fatta altrove non viene sovrascritta', async () =>
   await page.goto(`admin/#/vie/${r.id}`);
   await expect(page.locator('h1')).toHaveText(r.data.name);
   state.externalEdit(path, state.file(path) + '\n# modificato su GitHub\n');
-  await page.locator('label:has-text("Esposizione") input').fill('Esposizione di prova');
+  await page.getByRole('region', { name: 'Difficoltà e dati tecnici' }).getByLabel('Esposizione').fill('Esposizione di prova');
   await page.locator('button:has-text("Salva e pubblica")').first().click();
   await expect(page.getByText("modificato da un'altra parte")).toBeVisible();
   expect(state.file(path)).toContain('# modificato su GitHub');
@@ -1114,7 +1120,7 @@ test('settori: nuovo settore, eliminazione solo se non usato', async () => {
 
 test('cambio password e nuovo accesso', async () => {
   await page.goto('admin/#/impostazioni');
-  const oldBlob = await page.evaluate(() => localStorage.getItem('martani_admin_access'));
+  const oldBlob = await page.evaluate(k => localStorage.getItem(k), `${storageId}_admin_access`);
   await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
   await page.locator('input[autocomplete="new-password"]').nth(0).fill(NEW_PASSWORD);
   await page.locator('input[autocomplete="new-password"]').nth(1).fill(NEW_PASSWORD);
@@ -1143,7 +1149,7 @@ test('smartphone: editor senza scorrimento orizzontale', async ({ browser }) => 
   const mp = await m.newPage();
   mp.on('pageerror', e => errors.push(e.message));
   await mp.goto('admin/');
-  await mp.evaluate(a => localStorage.setItem('martani_admin_access', a), state.file('public/admin/accesso.json'));
+  await mp.evaluate(([k, a]) => localStorage.setItem(k, a), [`${storageId}_admin_access`, state.file('public/admin/accesso.json')]);
   await mp.reload();
   await mp.fill('input[type=password]', NEW_PASSWORD);
   await mp.click('button:has-text("Entra")');

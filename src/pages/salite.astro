@@ -2,9 +2,10 @@
 // "Le mie salite": riepilogo delle vie spuntate (salvate solo su questo dispositivo)
 // e copia di sicurezza (esporta / importa un file).
 import Base from '../layouts/Base.astro';
-import { getRoutes, scriptJson, url, gradeBadgeClass } from '../lib/data.js';
+import { getRoutes, getGuide, scriptJson, url, gradeBadgeClass } from '../lib/data.js';
 import { listClimbs, cragClimbIds } from '../lib/climbs.js';
 import { BANDS } from '../lib/crag.js';
+const guide = await getGuide();
 
 const routes = await getRoutes();
 const climbs = listClimbs(routes);
@@ -18,7 +19,7 @@ const long = climbs.filter(c => c.kind === 'via').map(c => {
 // Dati per i conteggi nel browser (fascia di colore e grado di ogni via)
 const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: typeof c.index === 'number' ? c.index : null, grade: c.grade, name: c.name }));
 ---
-<Base title="Le mie salite" active="climbs" description="Le vie che hai salito nei Monti Martani, salvate sul tuo dispositivo, con copia di sicurezza.">
+<Base title="Le mie salite" active="climbs" description={`Le vie che hai salito (${guide.shortTitle}), salvate sul tuo dispositivo, con copia di sicurezza.`}>
   <div class="fade-in px-4 pt-5 pb-10 max-w-3xl mx-auto w-full flex flex-col gap-4">
     <div>
       <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Le mie salite</h1>

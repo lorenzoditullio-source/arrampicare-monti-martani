@@ -22,8 +22,10 @@ export const sectors = load('settori', '.yaml');
 
 export const countBy = (pred) => routes.filter(r => pred(r.data)).length;
 export const multipitch = routes.filter(r => r.data.type === 'multipitch');
-/** Una via con almeno due tiri (per i test dei tiri) */
-export const routeWithPitches = multipitch.find(r => r.data.pitches.length >= 2);
+/** Una via con almeno due tiri (per i test dei tiri). Se possibile non la prima via lunga:
+ *  il primo test dello schizzo ne ridisegna la linea e le soste. */
+export const routeWithPitches = multipitch.find((r, i) => i > 0 && r.data.pitches.length >= 2)
+  || multipitch.find(r => r.data.pitches.length >= 2);
 /** Una via lunga con lo schizzo e almeno due soste collegate ai tiri (per i test dello schizzo) */
 export const routeWithSketch = multipitch.find(r => (r.data.sketchParts?.[0]?.stations || []).filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).length >= 2);
 /** Una foto la cui didascalia contiene un apostrofo (per il test della lightbox) */
@@ -48,5 +50,10 @@ export const routeWithMapy = routes.find(r => approachOf(r).mapyUrl);
 /** Una via lunga con il sentiero di discesa disegnato (se c'è) */
 export const routeWithDescent = routes.find(r => (r.data.descentTrack || []).length > 1);
 export const routeWithZone = routes.find(r => r.data.parking && approachOf(r).attacco && !approachOf(r).precise);
+
+/** Novità della guida, dalla più recente */
+export const news = readdirSync(dir('novita')).filter(f => f.endsWith('.yaml'))
+  .map(f => YAML.parse(readFileSync(new URL(f, dir('novita')), 'utf8')))
+  .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
 export const guide = YAML.parse(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));

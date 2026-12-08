@@ -1,10 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import RouteCard from '../../components/RouteCard.astro';
-import { getRoutes, getSectors } from '../../lib/data.js';
+import { getRoutes, getSectors, getGuide } from '../../lib/data.js';
 import { FRENCH_GRADES } from '../../lib/grades.js';
 import { gradeInfo } from '../../lib/crag.js';
 import { OVERALL_CLASSES, OVERALL_NAMES, BEAUTY_MAX } from '../../lib/route-info.js';
+const guide = await getGuide();
 import { SORTS } from '../../lib/sorting.js';
 
 const routes = await getRoutes();
@@ -23,12 +24,12 @@ const filters = [
   { key: 'trad', label: 'Alpinistiche / Trad' },
 ];
 ---
-<Base title="Elenco vie e falesie" active="routes" description={`Elenco delle ${routes.length} vie multipitch e falesie dei Monti Martani con gradi, sviluppo e relazioni.`}>
+<Base title="Elenco vie e falesie" active="routes" description={`Elenco delle ${routes.length} vie multipitch e falesie (${guide.shortTitle}) con gradi, sviluppo e relazioni.`}>
   <div class="fade-in px-4 pt-5 pb-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
       <div>
         <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Elenco Vie e Falesie</h1>
-        <p class="text-xs text-stone-500" aria-live="polite"><span id="routes-count">{routes.length}</span> schede trovate nei Monti Martani</p>
+        <p class="text-xs text-stone-500" aria-live="polite"><span id="routes-count">{routes.length}</span> schede trovate</p>
       </div>
       <label class="sr-only" for="sector-select">Settore</label>
       <select id="sector-select" class="bg-white border border-stone-300 text-stone-800 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500">
