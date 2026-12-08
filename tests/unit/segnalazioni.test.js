@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validate, issueBody } from '../../worker/segnalazioni/worker.js';
-import { parseReport, alertFromReport } from '../../src/admin/lib/reports.js';
+import { parseReport, alertFromReport, captionFromReport, reportPhotoFileName } from '../../src/admin/lib/reports.js';
 import { completeness } from '../../src/lib/completeness.js';
 
 const JPEG = '/9j/4AAQSkZJRgABAQ==';
@@ -49,6 +49,11 @@ test('servizio ed editor: la issue si rilegge uguale', () => {
   assert.equal(a.level, 'attenzione');
   assert.equal(a.date, '2026-12-07');
   assert.match(a.text, /^Chiodi o soste \(L2 · 6a\): Riga uno/);
+  // foto da usare nella scheda e da cancellare archiviando
+  assert.deepEqual(r.photoPaths, ['foto/2026-12-07-via-austeri-abc-1.jpg']);
+  assert.equal(captionFromReport(r), 'Chiodi o soste (L2 · 6a)');
+  assert.equal(captionFromReport({ ...r, where: '' }), 'Chiodi o soste');
+  assert.equal(reportPhotoFileName(r, 0), 'segnalazione-via-austeri-2026-12-07-1.jpg');
 });
 
 test('completezza: conta le 10 voci, diverse per vie lunghe e falesie', () => {

@@ -2,6 +2,7 @@
 // I passi sono in sequenza e condividono la stessa sessione del browser.
 import { test, expect, devices } from '@playwright/test';
 import YAML from 'yaml';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.js';
 import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, cragWithSectors, routeWithZone } from './content.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
@@ -1209,9 +1210,52 @@ test('segnalazioni: elenco, pubblica come avviso, archivia', async () => {
   await page.goto('admin/#/segnalazioni');
   await page.locator('[data-report="41"] > button').click();
   await page.locator('[data-report="41"]').getByRole('button', { name: 'Archivia' }).click();
+  const confirmBox = page.locator('[data-report="41"] [data-archive-confirm]');
+  await expect(confirmBox).toBeVisible();
+  await expect(confirmBox.locator('input[type="checkbox"]')).toHaveCount(0); // senza foto non c'è la scelta
+  await confirmBox.getByRole('button', { name: 'Archivia' }).click();
   await expect(page.locator('[data-report]')).toHaveCount(0);
   expect(state.issues.find(i => i.number === 41)).toMatchObject({ state: 'closed' });
   expect(state.issues.find(i => i.number === 41).comments).toHaveLength(1);
+});
+
+test('segnalazioni: foto nella galleria della scheda e cancellate archiviando', async () => {
+  const r = routeWithPitches;
+  const jpeg = readFileSync(new URL(`../../src/assets/foto/${readdirSync(new URL('../../src/assets/foto/', import.meta.url)).find(f => f.endsWith('.jpg'))}`, import.meta.url));
+  const paths = ['foto/2026-12-07-10-00-00-prova-abcde-1.jpg', 'foto/2026-12-07-10-00-00-prova-abcde-2.jpg'];
+  state.seedBranch('segnalazioni', { [paths[0]]: jpeg, [paths[1]]: jpeg, 'foto/altra.jpg': jpeg });
+  const { report } = validate({ v: 1, route: r.id, routeName: r.data.name, type: 'roccia', where: 'L2', text: 'Blocco instabile a metà tiro', photos: [] });
+  state.issues.push({ number: 51, title: 'x', body: issueBody(report, paths, 'esempio/guida', new Date('2026-12-07T10:00:00Z')), labels: ['segnalazione'], state: 'open', created_at: '2026-12-07T10:00:00Z', comments: [] });
+  const galleryBefore = yamlOf(`src/content/vie/${r.id}.yaml`).gallery || [];
+
+  await page.goto('admin/#/vie'); // il test prima finisce già sulle segnalazioni: così l'elenco si ricarica
+  await page.goto('admin/#/segnalazioni');
+  const item = page.locator('[data-report="51"]');
+  await page.locator('[data-report="51"] > button').click();
+  await expect(item.locator('[data-report-photo]')).toHaveCount(2);
+  await item.locator('[data-report-photo="0"]').getByRole('button', { name: 'Metti nella galleria della scheda' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/vie/${r.id}$`));
+  await expect(page.locator('[data-prefill-photo]')).toBeVisible();
+  await expect(page.locator('[data-prefill-alert]')).toHaveCount(0);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const gallery = yamlOf(`src/content/vie/${r.id}.yaml`).gallery;
+  expect(gallery).toHaveLength(galleryBefore.length + 1);
+  const added = gallery[gallery.length - 1];
+  expect(added.caption).toBe('Roccia instabile (L2)');
+  expect(added.src).toMatch(new RegExp(`segnalazione-${r.id}-2026-12-07-1\\.jpg$`));
+  expect(state.buffer(`src/assets/foto/${added.src.split('/').pop()}`)).not.toBeNull();
+
+  await page.goto('admin/#/segnalazioni');
+  await page.locator('[data-report="51"] > button').click();
+  await page.locator('[data-report="51"]').getByRole('button', { name: 'Archivia' }).click();
+  const confirmBox = page.locator('[data-report="51"] [data-archive-confirm]');
+  await expect(confirmBox.locator('input[type="checkbox"]')).toBeChecked();
+  await confirmBox.getByRole('button', { name: 'Archivia' }).click();
+  await expect(page.locator('[data-report]')).toHaveCount(0);
+  await expect.poll(() => state.branchFiles('segnalazioni')).toEqual(['foto/altra.jpg']);
+  expect(state.issues.find(i => i.number === 51).comments[0]).toContain('Foto cancellate');
+  // La copia nella guida resta
+  expect(state.buffer(`src/assets/foto/${added.src.split('/').pop()}`)).not.toBeNull();
 });
 
 test('nessun errore JavaScript durante i test', async () => {

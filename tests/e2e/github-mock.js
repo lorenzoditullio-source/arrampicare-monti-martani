@@ -31,6 +31,8 @@ export function createGitHubMock() {
   const date = () => new Date(Date.UTC(2026, 0, 1, 10, counter)).toISOString();
 
   const cancelled = new Set();
+  // Rami diversi da main (es. «segnalazioni» con le foto): nome → commit
+  const branches = new Map();
   const state = {
     /** Se true, la pubblicazione del prossimo commit risulterà annullata (sostituita) */
     cancelNextCommit: false,
@@ -39,6 +41,14 @@ export function createGitHubMock() {
     /** Issue del repository (segnalazioni): { number, title, body, labels, state, created_at, comments: [] } */
     issues: [],
     get head() { return head; },
+    /** Crea un altro ramo con questi file: { percorso: Buffer } */
+    seedBranch(name, files) {
+      const id = `c${counter++}`;
+      commits.set(id, { files: new Map(Object.entries(files)), parent: null, message: `Ramo ${name}`, date: date() });
+      branches.set(name, id);
+    },
+    /** File presenti su un altro ramo */
+    branchFiles(name) { return [...commits.get(branches.get(name)).files.keys()]; },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
     buffer(path) { return commits.get(head).files.get(path) || null; },
     messages() { const out = []; for (let c = head; c; c = commits.get(c).parent) out.unshift(commits.get(c).message); return out.slice(1); },
@@ -70,13 +80,17 @@ export function createGitHubMock() {
     let m;
     if (method === 'GET' && p === '') return json({ permissions: { push: true }, private: false, default_branch: 'main' });
     if (method === 'GET' && p === '/git/ref/heads/main') return json({ object: { sha: head } });
+    if (method === 'GET' && (m = /^\/git\/ref\/heads\/(.+)$/.exec(p))) {
+      const b = branches.get(decodeURIComponent(m[1]));
+      return b ? json({ object: { sha: b } }) : json({ message: 'Not Found' }, 404);
+    }
     if (method === 'GET' && (m = /^\/git\/trees\/(.+)$/.exec(p))) {
       return json({ tree: [...commits.get(m[1]).files].map(([path, b]) => ({ path, type: 'blob', sha: sha1(b) })) });
     }
     if (method === 'GET' && (m = /^\/git\/commits\/(.+)$/.exec(p))) return json({ tree: { sha: `t-${m[1]}` } });
     if (method === 'GET' && (m = /^\/contents\/(.+)$/.exec(p))) {
       const ref = url.searchParams.get('ref');
-      const at = commits.has(ref) ? ref : head;
+      const at = commits.has(ref) ? ref : branches.get(ref) || head;
       const file = commits.get(at).files.get(decodeURI(m[1]));
       if (!file) return json({ message: 'Not Found' }, 404);
       return route.fulfill({ status: 200, headers: cors, body: file });
@@ -120,6 +134,15 @@ export function createGitHubMock() {
       head = body.sha;
       return json({ object: { sha: head } });
     }
+    if (method === 'PATCH' && (m = /^\/git\/refs\/heads\/(.+)$/.exec(p)) && branches.has(decodeURIComponent(m[1]))) {
+      const name = decodeURIComponent(m[1]);
+      const body = JSON.parse(req.postData());
+      const c = commits.get(body.sha);
+      if (!c || c.parent !== branches.get(name)) return json({ message: 'Update is not a fast forward' }, 422);
+      c.pending = false;
+      branches.set(name, body.sha);
+      return json({ object: { sha: body.sha } });
+    }
     if (method === 'GET' && p === '/issues') {
       const label = url.searchParams.get('labels');
       const want = url.searchParams.get('state') || 'open';
@@ -146,12 +169,22 @@ export function createGitHubMock() {
     return json({ message: `Non simulato: ${method} ${p}` }, 404);
   }
 
-  return { handle, state };
+  // Indirizzi raw.githubusercontent.com/<utente>/<repo>/<ramo>/<percorso> (foto delle segnalazioni)
+  async function raw(route) {
+    const [, , , ref, ...rest] = new URL(route.request().url()).pathname.split('/');
+    const id = branches.get(ref) || (ref === 'main' ? head : null);
+    const file = id && commits.get(id).files.get(decodeURIComponent(rest.join('/')));
+    if (!file) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: file });
+  }
+
+  return { handle, raw, state };
 }
 
 /** Collega il GitHub simulato e blocca i tasselli delle mappe (nessuna rete nei test). */
 export async function useMockedServices(context, mock) {
   await context.route('https://api.github.com/**', mock.handle);
+  await context.route('https://raw.githubusercontent.com/**', mock.raw);
   // Il file di accesso vero del sito non viene usato: ogni test parte dalla configurazione
   await context.route('**/admin/accesso.json', r => r.fulfill({ status: 404, body: '' }));
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: Buffer.alloc(0) }));
