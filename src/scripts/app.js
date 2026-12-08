@@ -9,6 +9,7 @@ import { initVisitCounts } from './visit-count.js';
 import { initNews } from './news.js';
 import { flushReports } from './report.js';
 import { localDay } from '../lib/alerts.js';
+import { storeKey, storeCache } from '../lib/store.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -30,11 +31,11 @@ export function storeJSON(key, value) {
 // Stesse chiavi della versione 2.2: i progressi già salvati restano validi
 export const progress = {
   completed: (() => {
-    const v = loadStored('martani_completed', [], ['martani_v21_completed']);
+    const v = loadStored(storeKey('completed'), [], [storeKey('v21_completed')]);
     return Array.isArray(v) ? v : [];
   })(),
   pitches: (() => {
-    const v = loadStored('martani_pitches', {}, ['martani_v21_pitches']);
+    const v = loadStored(storeKey('pitches'), {}, [storeKey('v21_pitches')]);
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   })(),
   isCompleted(id) { return this.completed.includes(id); },
@@ -60,8 +61,8 @@ export const progress = {
     this.save();
   },
   save() {
-    storeJSON('martani_completed', this.completed);
-    storeJSON('martani_pitches', this.pitches);
+    storeJSON(storeKey('completed'), this.completed);
+    storeJSON(storeKey('pitches'), this.pitches);
     updateCompletedCounters();
     document.dispatchEvent(new CustomEvent('progress-changed'));
   },
@@ -210,8 +211,8 @@ document.addEventListener('progress-changed', refreshCompletedButtons);
 // =====================================================================
 // PWA
 // =====================================================================
-const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con integrations/sw-template.js
-const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // idem
+const IMAGE_CACHE = storeCache('images-v2'); // deve coincidere con integrations/sw-template.js
+const OFFLINE_TILE_CACHE = storeCache('tiles-offline-v1'); // idem
 const pwa = { swReady: false, photos: [], photosCached: 0, tiles: [], tilesCached: 0, listsLoaded: false, downloading: false, installPrompt: null, persisted: null, usageMB: null };
 
 // Liste di foto e riquadri di mappa da scaricare (salvate anche nella copia offline).
@@ -447,7 +448,7 @@ function redirectLegacyHash() {
 
 // --- Tema chiaro / scuro ----------------------------------------------------------
 // Preferenza: auto (segue il telefono) → scuro → chiaro. Salvata sul dispositivo.
-const THEME_KEY = 'martani_theme';
+const THEME_KEY = storeKey('theme');
 const THEME_LABEL = { auto: 'automatico', dark: 'scuro', light: 'chiaro' };
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -510,11 +511,11 @@ function init() {
 
   // Invito a installare nella Home (chiudibile, non torna più)
   const banner = document.getElementById('install-banner');
-  if (banner && !isStandalone() && !loadStored('martani_install_banner_closed', false)) {
+  if (banner && !isStandalone() && !loadStored(storeKey('install_banner_closed'), false)) {
     banner.hidden = false;
     banner.querySelector('[data-install-banner-close]')?.addEventListener('click', () => {
       banner.hidden = true;
-      storeJSON('martani_install_banner_closed', true);
+      storeJSON(storeKey('install_banner_closed'), true);
     });
   }
 

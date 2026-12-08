@@ -127,6 +127,6 @@ export function validateGuide(d) {
   if (d.donationUrl && !/^https?:\/\/\S+$/.test(d.donationUrl)) e.push('Il link per le donazioni deve iniziare con https://');
   if (d.appName && d.appName.length > 30) e.push('Nome dell\'app troppo lungo: al massimo 30 caratteri (sotto l\'icona del telefono si vede poco)');
   if (d.description && d.description.length > 300) e.push('Descrizione breve troppo lunga: al massimo 300 caratteri');
-  if (d.goatcounter && !/^[a-z0-9-]+$/.test(d.goatcounter)) e.push('Codice GoatCounter non valido: scrivi il codice scelto su goatcounter.com (es. monti-martani) oppure incolla l\'indirizzo delle tue statistiche');
+  if (d.goatcounter && !/^[a-z0-9-]+$/.test(d.goatcounter)) e.push('Codice GoatCounter non valido: scrivi il codice scelto su goatcounter.com (es. mia-guida) oppure incolla l\'indirizzo delle tue statistiche');
   return e;
 }

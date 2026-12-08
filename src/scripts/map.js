@@ -36,7 +36,7 @@ function popupHtml(p) {
 }
 
 export function initMap() {
-  const el = document.getElementById('martani-map');
+  const el = document.getElementById('guide-map');
   if (!el) return;
   const data = JSON.parse(el.dataset.map);
   const calibrating = new URLSearchParams(location.search).has('calibra');

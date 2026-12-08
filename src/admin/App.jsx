@@ -17,9 +17,10 @@ import { PhotoLibrary } from './components/PhotoLibrary.jsx';
 import { ReportsQueue } from './components/Reports.jsx';
 import { pruneDrafts } from './lib/drafts.js';
 import { localAccessCopy, newerAccess, shasAfterCommit } from './lib/session.js';
+import { storeKey } from '../lib/store.js';
 
-const SESSION_KEY = 'martani_admin_token';
-const LOCAL_ACCESS_KEY = 'martani_admin_access';
+const SESSION_KEY = storeKey('admin_token');
+const LOCAL_ACCESS_KEY = storeKey('admin_access');
 
 const ss = {
   get: k => { try { return sessionStorage.getItem(k); } catch { return null; } },

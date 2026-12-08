@@ -20,6 +20,7 @@ import {
 } from '../../lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, lineSvg, pitchColor, layoutSketchLabels } from '../../lib/sketch-render.js';
 import { meters, pitchesTotal, remapStations } from '../lib/sketch-data.js';
+import { storeKey } from '../../lib/store.js';
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
 const r1 = n => Math.round(n * 10) / 10;
@@ -158,7 +159,7 @@ const TOOL_HELP = {
     tip: 'Ogni parte di una via lunga ha la sua inquadratura, anche con una foto diversa.',
   },
 };
-const HELP_KEY = 'martani_sketch_help';
+const HELP_KEY = storeKey('sketch_help');
 // Nome delle modifiche fatte trascinando (per l'elenco delle ultime modifiche)
 const MOVED = { station: 'Sosta spostata', mark: 'Simbolo spostato', crux: 'Passo chiave spostato', vertex: 'Punto della linea spostato', label: 'Etichetta spostata', zvertex: 'Contorno della zona corretto', wvertex: 'Linea della parete corretta', wlabel: 'Scritta spostata' };
 // Gomma: zona che contiene il punto (pari-dispari) e sua area

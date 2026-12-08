@@ -76,13 +76,14 @@ test('bozze più vecchie di 30 giorni tolte dal dispositivo, le altre restano', 
     removeItem: k => mem.delete(k),
   };
   const { pruneDrafts } = await import('../../src/admin/lib/drafts.js');
+  const { storeKey } = await import('../../src/lib/store.js');
   const now = Date.parse('2026-12-03T10:00:00Z');
-  localStorage.setItem('martani_draft:vecchia', JSON.stringify({ value: 1, savedAt: '2026-10-01T10:00:00Z' }));
-  localStorage.setItem('martani_draft:recente', JSON.stringify({ value: 2, savedAt: '2026-11-25T10:00:00Z' }));
-  localStorage.setItem('martani_draft:rotta', '{');
+  localStorage.setItem(storeKey('draft:vecchia'), JSON.stringify({ value: 1, savedAt: '2026-10-01T10:00:00Z' }));
+  localStorage.setItem(storeKey('draft:recente'), JSON.stringify({ value: 2, savedAt: '2026-11-25T10:00:00Z' }));
+  localStorage.setItem(storeKey('draft:rotta'), '{');
   localStorage.setItem('altro', 'resta');
   assert.equal(pruneDrafts(30, now), 2);
-  assert.deepEqual([...mem.keys()].sort(), ['altro', 'martani_draft:recente']);
+  assert.deepEqual([...mem.keys()].sort(), ['altro', storeKey('draft:recente')]);
   delete globalThis.localStorage;
 });
 

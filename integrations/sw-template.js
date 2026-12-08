@@ -1,5 +1,5 @@
 // =====================================================================
-// Service worker della guida "Arrampicare nei Monti Martani"
+// Service worker della guida
 // FILE GENERATO a ogni build da integrations/service-worker.mjs
 // (il modello è integrations/sw-template.js): non modificarlo in dist/.
 //
@@ -17,20 +17,22 @@
 // =====================================================================
 const VERSION = '__VERSION__';
 const BASE = __BASE__;
+// Identificativo della guida (site-config.mjs): prefisso di tutte le copie salvate
+const STORE = __STORE__;
 // La copia delle pagine porta anche il percorso della guida, scritto per intero: due guide
 // pubblicate dallo stesso account (stesso indirizzo github.io) non si cancellano a vicenda
-// le copie, nemmeno con percorsi simili ('/martani/' e '/martani-sud/')
-const CORE_PREFIX = `martani-core:${BASE}:`;
+// le copie, nemmeno con percorsi simili ('/guida/' e '/guida-sud/')
+const CORE_PREFIX = `${STORE}-core:${BASE}:`;
 const CORE_CACHE = CORE_PREFIX + VERSION;
-const isCore = k => k.startsWith('martani-core');
+const isCore = k => k.startsWith(`${STORE}-core`);
 // Nome usato dalla versione precedente di questo service worker, per la stessa guida
 const OLD_SLUG = BASE.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'root';
-const OLD_CORE = new RegExp(`^martani-core-${OLD_SLUG}-[0-9a-f]{12}$`);
-const IMAGE_CACHE = 'martani-images-v2'; // deve coincidere con src/scripts/app.js
-const TILE_CACHE = 'martani-tiles-v2';
-const OFFLINE_TILE_CACHE = 'martani-tiles-offline-v1'; // deve coincidere con src/scripts/app.js
+const OLD_CORE = new RegExp(`^${STORE}-core-${OLD_SLUG}-[0-9a-f]{12}$`);
+const IMAGE_CACHE = `${STORE}-images-v2`; // deve coincidere con src/scripts/app.js
+const TILE_CACHE = `${STORE}-tiles-v2`;
+const OFFLINE_TILE_CACHE = `${STORE}-tiles-offline-v1`; // deve coincidere con src/scripts/app.js
 const MAX_TILES = 400;
-const PDF_CACHE = 'martani-pdf-v1';
+const PDF_CACHE = `${STORE}-pdf-v1`;
 const MAX_PDF = 15;
 // Con campo scarso: dopo 2 secondi senza risposta si usa la copia salvata
 const NETWORK_TIMEOUT_MS = 2000;
@@ -49,8 +51,8 @@ self.addEventListener('install', event => {
 // Cache di versioni precedenti di questo service worker, da togliere: copie delle pagine
 // senza percorso della guida e foto/mappe/schede con un nome che non si usa più
 const CURRENT = [IMAGE_CACHE, TILE_CACHE, OFFLINE_TILE_CACHE, PDF_CACHE];
-const LEGACY = k => /^martani-core-[0-9a-f]{12}$/.test(k)
-  || (/^martani-(images|tiles|pdf)-/.test(k) && !CURRENT.includes(k));
+const LEGACY = k => new RegExp(`^${STORE}-core-[0-9a-f]{12}$`).test(k)
+  || (new RegExp(`^${STORE}-(images|tiles|pdf)-`).test(k) && !CURRENT.includes(k));
 
 self.addEventListener('activate', event => {
   const activated = (async () => {

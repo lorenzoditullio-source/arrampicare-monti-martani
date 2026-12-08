@@ -1,8 +1,9 @@
 // Bozze automatiche: le modifiche non ancora salvate restano sul dispositivo,
 // così non si perdono se il browser si chiude o il telefono si blocca.
 import { useEffect, useRef } from 'preact/hooks';
+import { storeKey } from '../../lib/store.js';
 
-const PREFIX = 'martani_draft:';
+const PREFIX = storeKey('draft:');
 
 export function loadDraft(key) {
   try {

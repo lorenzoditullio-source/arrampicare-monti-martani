@@ -11,8 +11,8 @@ import { iconPaths } from '../../lib/icons.js';
 const guide = await getGuide();
 const icons = iconPaths(guide);
 
-// Repository: ricavato dal workflow (owner/nome), con valore predefinito
-const [owner, repo] = (import.meta.env.PUBLIC_GITHUB_REPOSITORY || 'lorenzoditullio-source/arrampicare-monti-martani').split('/');
+// Repository: ricavato dal workflow (owner/nome) o, in locale, da git (site-config.mjs)
+const [owner, repo] = (import.meta.env.PUBLIC_GITHUB_REPOSITORY || __GUIDE_REPOSITORY__).split('/');
 
 // Anteprime ottimizzate di tutte le foto già presenti
 const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/foto/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG}', { eager: true });

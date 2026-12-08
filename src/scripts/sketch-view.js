@@ -1,6 +1,7 @@
 // Schizzo nella scheda di una via lunga: parti, tiri saliti colorati, "sei qui" e
 // schizzo a tutto schermo (due dita per ingrandire, trascina per spostare).
 import { progress } from './app.js';
+import { storeCache } from '../lib/store.js';   // nome storico con il trattino
 
 const DONE_COLOR = '#d6d3d1';
 const SELECTED_COLOR = '#facc15';
@@ -78,7 +79,7 @@ function scaleSvg(svg, k) {
 }
 
 // Foto e disegno insieme: la vista scelta resta per le altre vie (solo su questo dispositivo)
-const VIEW_KEY = 'martani-sketch-view';
+const VIEW_KEY = storeCache('sketch-view');
 const readView = () => { try { const v = localStorage.getItem(VIEW_KEY); return v === 'foto' || v === 'disegno' ? v : null; } catch { return null; } };
 const saveView = v => { try { localStorage.setItem(VIEW_KEY, v); } catch { /* memoria non disponibile */ } };
 

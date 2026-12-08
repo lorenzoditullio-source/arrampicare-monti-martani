@@ -9,8 +9,9 @@ import { closedOn } from '../lib/alerts.js';
 import { OVERALL_CLASSES, BEAUTY_MAX, matchesInfoFilter } from '../lib/route-info.js';
 import { SORTS, sortBy, distanceKm, distanceText } from '../lib/sorting.js';
 import { sunOnWall, sunText, sunLeft } from '../lib/sun.js';
+import { storeKey } from '../lib/store.js';
 
-const LAST = 'martani_list_state';
+const LAST = storeKey('list_state');
 const LAST_MAX_AGE = 12 * 60 * 60 * 1000;
 const EXP_NAMES = { N: 'Nord', E: 'Est', S: 'Sud', O: 'Ovest' };
 

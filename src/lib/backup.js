@@ -1,11 +1,15 @@
 // Copia di sicurezza delle salite: formato del file, lettura e unione.
+import { STORE } from './store.js';
 
-export const BACKUP_APP = 'arrampicare-monti-martani';
+// Il file dice di che guida è: non si caricano le salite di un'altra guida
+export const BACKUP_APP = `guida-${STORE}`;
+// Nome usato dalle prime versioni della guida dei Monti Martani: quei file restano validi
+const OLD_APPS = { martani: 'arrampicare-monti-martani' };
 
-/** Nome del file, es. salite-monti-martani-2026-11-30.json */
+/** Nome del file, es. salite-martani-2026-11-30.json */
 export function backupFileName(date = new Date()) {
   const p = n => String(n).padStart(2, '0');
-  return `salite-monti-martani-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.json`;
+  return `salite-${STORE}-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.json`;
 }
 
 /** Contenuto del file da salvare */
@@ -17,7 +21,7 @@ export function backupFile({ completed, pitches }, date = new Date()) {
 export function parseBackup(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { throw new Error('Il file non è una copia delle salite'); }
-  if (!data || typeof data !== 'object' || data.app !== BACKUP_APP || !Array.isArray(data.completed)) {
+  if (!data || typeof data !== 'object' || !(data.app === BACKUP_APP || (OLD_APPS[STORE] && data.app === OLD_APPS[STORE])) || !Array.isArray(data.completed)) {
     throw new Error('Il file non è una copia delle salite di questa guida');
   }
   const completed = data.completed.filter(id => typeof id === 'string' && id.length < 300);

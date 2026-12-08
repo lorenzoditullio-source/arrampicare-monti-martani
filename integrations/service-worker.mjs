@@ -31,10 +31,10 @@ async function walk(dir) {
   return out;
 }
 
-export default function serviceWorker() {
+export default function serviceWorker({ storageId = 'guida' } = {}) {
   let base = '/';
   return {
-    name: 'martani-service-worker',
+    name: 'guida-service-worker',
     hooks: {
       'astro:config:done': ({ config }) => {
         base = config.base.endsWith('/') ? config.base : config.base + '/';
@@ -126,6 +126,7 @@ export default function serviceWorker() {
         const sw = template
           .replace('__VERSION__', () => version)
           .replace('__BASE__', () => JSON.stringify(base))
+          .replace('__STORE__', () => JSON.stringify(storageId))
           .replace('__CORE_ASSETS__', () => JSON.stringify(coreList, null, 2));
         await writeFile(join(root, 'sw.js'), sw);
         await writeFile(join(root, 'offline-images.json'), JSON.stringify(images));

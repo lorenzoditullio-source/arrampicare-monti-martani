@@ -1,6 +1,7 @@
 // Avviso delle novità: dopo un aggiornamento, chi aveva già usato la guida vede una volta
 // la sintesi delle modifiche. Chi la apre per la prima volta non lo vede (per lui è tutto nuovo).
-const SEEN = 'martani_news_seen';
+import { storeKey } from '../lib/store.js';
+const SEEN = storeKey('news_seen');
 
 export function initNews() {
   const dialog = document.getElementById('news-dialog');
@@ -11,7 +12,7 @@ export function initNews() {
     seen = localStorage.getItem(SEEN);
     // Ha già usato la guida: c'è qualcosa salvato da una versione precedente
     // oppure la pagina è già servita dalla copia offline di una visita precedente
-    returning = Object.keys(localStorage).some(k => k.startsWith('martani_') && k !== SEEN)
+    returning = Object.keys(localStorage).some(k => k.startsWith(storeKey('')) && k !== SEEN)
       || !!navigator.serviceWorker?.controller;
   } catch { return; }
   if (seen === version) return;
