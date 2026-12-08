@@ -1,12 +1,15 @@
 // Segnalazioni di chi arrampica: modulo della scheda (src/components/ReportForm.astro)
-// e coda sul telefono. Le foto si rimpiccioliscono qui (lato lungo 1280 px) prima di
-// partire. Se manca la rete la segnalazione resta in coda e parte alla prossima apertura
+// e coda sul telefono. Le foto si preparano qui prima di partire: lato lungo 2048 px, così
+// restano buone anche per la galleria della guida, e al massimo ~1 MB ciascuna (il limite
+// del servizio): se serve si abbassa la qualità, poi la misura. Se manca la rete la segnalazione resta in coda e parte alla prossima apertura
 // della guida con il campo, o appena torna la connessione.
 import { loadStored, storeJSON, showToast } from './app.js';
 
 const QUEUE = 'martani_report_queue';
 const MAX_PHOTOS = 3;
-const MAX_SIDE = 1280;
+const MAX_SIDE = 2048;
+const MAX_CHARS = 1_350_000;   // base64 di ~1 MB: sotto il limite del servizio (worker.js)
+const QUALITIES = [0.86, 0.8, 0.72, 0.64];
 
 async function post(url, payload) {
   const ctrl = new AbortController();
@@ -65,12 +68,17 @@ async function shrink(file) {
     source = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
   }
   const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
-  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(w * k);
-  canvas.height = Math.round(h * k);
-  canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.72).split(',')[1];
+  for (let side = MAX_SIDE; ; side = Math.round(side * 0.8)) {
+    const k = Math.min(1, side / Math.max(w, h));
+    canvas.width = Math.round(w * k);
+    canvas.height = Math.round(h * k);
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    for (const q of QUALITIES) {
+      const b64 = canvas.toDataURL('image/jpeg', q).split(',')[1];
+      if (b64.length <= MAX_CHARS || side < 800) return b64;
+    }
+  }
 }
 
 export function initReportForm() {
@@ -84,6 +92,7 @@ export function initReportForm() {
   const thumbs = dialog.querySelector('[data-report-thumbs]');
   const photoInput = dialog.querySelector('[data-report-photos]');
   let photos = [];
+  const consent = dialog.querySelector('[data-report-consent]');
 
   const open = e => {
     e?.preventDefault();
@@ -94,6 +103,8 @@ export function initReportForm() {
   dialog.querySelectorAll('[data-report-close]').forEach(b => b.addEventListener('click', () => dialog.close()));
 
   const drawThumbs = () => {
+    // Il permesso di usare le foto nella guida si chiede solo se ci sono foto
+    if (consent) consent.hidden = photos.length === 0;
     thumbs.replaceChildren(...photos.map((b64, i) => {
       const wrap = document.createElement('div');
       wrap.className = 'relative';
@@ -143,6 +154,7 @@ export function initReportForm() {
       name: String(data.get('name') || '').trim(),
       sito: data.get('sito') || '',
       photos,
+      photoOk: photos.length > 0 && data.get('photoOk') === 'si',
     };
     submit.disabled = true;
     submit.textContent = 'Invio…';

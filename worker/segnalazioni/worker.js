@@ -82,6 +82,8 @@ export function validate(body, allowedOrigins = []) {
       routeName: str(body.routeName, 120) || route,
       where: str(body.where, 120),
       name: str(body.name, 60),
+      // Permesso di usare le foto nella guida (casella del modulo, facoltativa)
+      photoOk: body.photoOk === true && photos.length > 0,
     },
   };
 }
@@ -93,13 +95,14 @@ const quote = s => safe(s).split('\n').map(l => `> ${l}`).join('\n');
 /** Testo della issue: leggibile su GitHub, con i dati per l'editor in un commento nascosto */
 export function issueBody(report, photoPaths, repo, at = new Date()) {
   const raw = p => `https://raw.githubusercontent.com/${repo}/${BRANCH}/${p}`;
-  const meta = { v: 1, route: report.route, type: report.type, where: report.where, name: report.name, photos: photoPaths, at: at.toISOString() };
+  const meta = { v: 1, route: report.route, type: report.type, where: report.where, name: report.name, photos: photoPaths, photoOk: !!report.photoOk && photoPaths.length > 0, at: at.toISOString() };
   const lines = [
     `**Via:** ${safe(report.routeName)} (\`${report.route}\`)`,
     `**Tipo:** ${TYPES[report.type]}`,
     report.where ? `**Dove:** ${safe(report.where)}` : null,
     report.name ? `**Da:** ${safe(report.name)}` : null,
     report.page ? `**Scheda:** ${report.page}` : null,
+    photoPaths.length ? `**Foto nella guida:** ${meta.photoOk ? 'sì, chi le ha inviate dà il permesso' : 'no, servono solo a capire il problema'}` : null,
     '',
     quote(report.text),
     ...photoPaths.map((p, i) => `\n![Foto ${i + 1}](${raw(p)})`),

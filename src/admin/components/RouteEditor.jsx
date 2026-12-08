@@ -433,7 +433,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </Section>
 
           <Section title="Foto" anchor="e-foto">
-            {prefill?.gallery?.length > 0 && <p data-prefill-photo class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in fondo alla galleria {prefill.gallery.length === 1 ? 'la foto presa' : `${prefill.gallery.length} foto prese`} dalla segnalazione. <strong>Controlla la didascalia</strong>, poi salva: solo allora la foto entra nella guida. È una foto piccola (1280 px): va bene per la galleria, meno come foto della parete per lo schizzo.</p>}
+            {prefill?.gallery?.length > 0 && <p data-prefill-photo class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in fondo alla galleria {prefill.gallery.length === 1 ? 'la foto presa' : `${prefill.gallery.length} foto prese`} dalla segnalazione. <strong>Controlla la didascalia</strong>, poi salva: solo allora la foto entra nella guida. Le foto delle segnalazioni sono di 2048 px: per la galleria vanno bene, per disegnare lo schizzo è meglio una foto originale.</p>}
             <div class="flex flex-col gap-5">
               <PhotoField gh={gh} store={store} label="Foto principale" value={draft.photo} onChange={v => set({ photo: v })} />
               <div class="flex flex-col gap-2">

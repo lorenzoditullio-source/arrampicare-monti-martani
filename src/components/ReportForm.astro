@@ -59,10 +59,14 @@ const TYPES = [
         <input type="file" name="photos" accept="image/*" multiple class="sr-only" data-report-photos />
         ＋ Aggiungi foto
       </label>
+      <label data-report-consent hidden class="flex items-start gap-2.5 rounded-xl bg-stone-50 border border-stone-200 px-3 py-2.5 text-[13px] text-stone-800">
+        <input type="checkbox" name="photoOk" value="si" class="mt-0.5 w-5 h-5 shrink-0 accent-orange-700" />
+        <span><strong>Puoi usare le mie foto nella guida.</strong> Facoltativo: senza il permesso servono solo a capire il problema. Se scrivi il nome, compare nella didascalia.</span>
+      </label>
     </div>
 
     <label class="flex flex-col gap-1.5 text-sm font-extrabold">
-      <span>Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo, non compare nella scheda</span></span>
+      <span>Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo; compare solo come autore delle foto, se le lasci usare</span></span>
       <input name="name" maxlength="60" autocomplete="given-name" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal min-h-[44px]" />
     </label>
     <!-- Campo trappola per i programmi che riempiono i moduli da soli: le persone non lo vedono -->

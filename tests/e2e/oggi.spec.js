@@ -3,6 +3,8 @@
 import { test, expect, devices } from '@playwright/test';
 import { routes, routeWithPitches, guide } from './content.js';
 import { exposureAzimuth } from '../../src/lib/sun.js';
+import { readdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 test.use({ ...iphone, timezoneId: 'Europe/Rome' });
@@ -145,4 +147,38 @@ test('novità: riquadro una volta sola per chi aveva già la guida, pagina Novit
   await expect(page.locator('[data-news-entry]').first()).toContainText('Meteo, sole sulla parete');
   // Senza servizio delle segnalazioni la voce del modulo non compare
   if (!guide.reportsUrl) await expect(page.locator('[data-news-entry]').first()).not.toContainText('Segnala un problema');
+});
+
+test('segnalazione: foto grandi (max 2048 px, ~1 MB) e permesso di usarle nella guida', async ({ page, context }) => {
+  test.skip(!guide.reportsUrl, 'servizio delle segnalazioni non configurato');
+  let sent = null;
+  await context.route(guide.reportsUrl.replace(/\/?$/, '*'), r => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    sent = JSON.parse(r.request().postData());
+    return r.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' });
+  });
+  await page.goto(`via/${routeWithPitches.id}/`);
+  await page.locator('[data-report-open]').click();
+  const dialog = page.locator('#report-dialog');
+  const consent = dialog.locator('[data-report-consent]');
+  await expect(consent).toBeHidden();   // senza foto non si chiede
+  // la foto più pesante del repository: deve essere rimpicciolita e ricompressa
+  const dir = new URL('../../src/assets/foto/', import.meta.url);
+  const name = readdirSync(dir).filter(f => f.endsWith('.jpg')).sort((a, b) => statSync(new URL(b, dir)).size - statSync(new URL(a, dir)).size)[0];
+  const photo = new URL(name, dir);
+  await dialog.locator('[data-report-photos]').setInputFiles(fileURLToPath(photo));
+  await expect(dialog.locator('[data-report-thumbs] img')).toHaveCount(1);
+  await expect(consent).toBeVisible();
+  await expect(consent.locator('input')).not.toBeChecked();   // il permesso va dato apposta
+  await consent.locator('input').check();
+  await dialog.locator('textarea[name="text"]').fill('Prova di segnalazione con foto');
+  await dialog.locator('[data-report-submit]').click();
+  await expect(dialog.locator('[data-report-done]')).toBeVisible();
+  expect(sent.photoOk).toBe(true);
+  expect(sent.photos).toHaveLength(1);
+  expect(sent.photos[0].startsWith('/9j/')).toBe(true);
+  expect(sent.photos[0].length).toBeLessThanOrEqual(1_350_000);
+  const side = await page.evaluate(b64 => new Promise(res => { const i = new Image(); i.onload = () => res(Math.max(i.naturalWidth, i.naturalHeight)); i.src = `data:image/jpeg;base64,${b64}`; }), sent.photos[0]);
+  expect(side).toBeLessThanOrEqual(2048);
+  expect(side).toBeGreaterThan(1280);
 });

@@ -27,6 +27,11 @@ test('servizio: rifiuta dati sbagliati o pericolosi', () => {
   // pagina di un altro sito: non si riporta
   assert.equal(validate({ ...ok, page: 'https://altro.example/x' }, ['https://esempio.github.io']).report.page, '');
   assert.equal(validate({ ...ok, text: 'x'.repeat(5000) }).report.text.length, 2000);
+  // permesso per le foto: solo un «true» vero e solo se ci sono foto
+  assert.equal(validate(ok).report.photoOk, false);
+  assert.equal(validate({ ...ok, photoOk: 'si' }).report.photoOk, false);
+  assert.equal(validate({ ...ok, photoOk: true }).report.photoOk, true);
+  assert.equal(validate({ ...ok, photoOk: true, photos: [] }).report.photoOk, false);
 });
 
 test('servizio ed editor: la issue si rilegge uguale', () => {
@@ -51,8 +56,14 @@ test('servizio ed editor: la issue si rilegge uguale', () => {
   assert.match(a.text, /^Chiodi o soste \(L2 · 6a\): Riga uno/);
   // foto da usare nella scheda e da cancellare archiviando
   assert.deepEqual(r.photoPaths, ['foto/2026-12-07-via-austeri-abc-1.jpg']);
-  assert.equal(captionFromReport(r), 'Chiodi o soste (L2 · 6a)');
-  assert.equal(captionFromReport({ ...r, where: '' }), 'Chiodi o soste');
+  assert.equal(r.photoOk, false);
+  assert.match(body, /\*\*Foto nella guida:\*\* no/);
+  assert.equal(captionFromReport(r), 'Chiodi o soste (L2 · 6a) · foto di Anna');
+  assert.equal(captionFromReport({ ...r, where: '', name: '' }), 'Chiodi o soste');
+  const yes = validate({ ...ok, photoOk: true }).report;
+  const bodyYes = issueBody(yes, ['foto/a-1.jpg'], 'utente/guida');
+  assert.match(bodyYes, /\*\*Foto nella guida:\*\* sì/);
+  assert.equal(parseReport({ number: 9, body: bodyYes }, 'utente/guida').photoOk, true);
   assert.equal(reportPhotoFileName(r, 0), 'segnalazione-via-austeri-2026-12-07-1.jpg');
 });
 

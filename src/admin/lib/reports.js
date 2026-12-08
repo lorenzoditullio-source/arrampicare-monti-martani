@@ -38,6 +38,8 @@ export function parseReport(issue, repo) {
     name: meta.name || '',
     photos,
     photoPaths,
+    // Chi ha inviato le foto permette di usarle nella guida (le segnalazioni vecchie: no)
+    photoOk: meta.photoOk === true && photoPaths.length > 0,
     text,
   };
 }
@@ -51,7 +53,8 @@ export function alertFromReport(report, today) {
 
 /** Didascalia proposta per una foto presa da una segnalazione */
 export function captionFromReport(report) {
-  return report.where ? `${report.typeLabel} (${report.where})` : report.typeLabel;
+  const base = report.where ? `${report.typeLabel} (${report.where})` : report.typeLabel;
+  return report.name ? `${base} · foto di ${report.name}` : base;
 }
 
 /** Nome del file con cui salvare nella guida la foto di una segnalazione */

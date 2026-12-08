@@ -1223,13 +1223,19 @@ test('segnalazioni: foto nella galleria della scheda e cancellate archiviando', 
   const r = routeWithPitches;
   const jpeg = readFileSync(new URL(`../../src/assets/foto/${readdirSync(new URL('../../src/assets/foto/', import.meta.url)).find(f => f.endsWith('.jpg'))}`, import.meta.url));
   const paths = ['foto/2026-12-07-10-00-00-prova-abcde-1.jpg', 'foto/2026-12-07-10-00-00-prova-abcde-2.jpg'];
-  state.seedBranch('segnalazioni', { [paths[0]]: jpeg, [paths[1]]: jpeg, 'foto/altra.jpg': jpeg });
-  const { report } = validate({ v: 1, route: r.id, routeName: r.data.name, type: 'roccia', where: 'L2', text: 'Blocco instabile a metà tiro', photos: [] });
+  state.seedBranch('segnalazioni', { [paths[0]]: jpeg, [paths[1]]: jpeg, 'foto/altra.jpg': jpeg, 'foto/senza-permesso-1.jpg': jpeg });
+  const { report } = validate({ v: 1, route: r.id, routeName: r.data.name, type: 'roccia', where: 'L2', text: 'Blocco instabile a metà tiro', photos: ['/9j/AA=='], photoOk: true });
+  const { report: noOk } = validate({ v: 1, route: r.id, routeName: r.data.name, type: 'roccia', text: 'Foto senza permesso', photos: ['/9j/AA=='] });
+  state.issues.push({ number: 52, title: 'y', body: issueBody(noOk, ['foto/senza-permesso-1.jpg'], 'esempio/guida'), labels: ['segnalazione'], state: 'open', created_at: '2026-12-06T10:00:00Z', comments: [] });
   state.issues.push({ number: 51, title: 'x', body: issueBody(report, paths, 'esempio/guida', new Date('2026-12-07T10:00:00Z')), labels: ['segnalazione'], state: 'open', created_at: '2026-12-07T10:00:00Z', comments: [] });
   const galleryBefore = yamlOf(`src/content/vie/${r.id}.yaml`).gallery || [];
 
   await page.goto('admin/#/vie'); // il test prima finisce già sulle segnalazioni: così l'elenco si ricarica
   await page.goto('admin/#/segnalazioni');
+  // senza permesso: niente pulsante per la galleria, solo l'avviso
+  await page.locator('[data-report="52"] > button').click();
+  await expect(page.locator('[data-report="52"] [data-no-photo-ok]')).toBeVisible();
+  await expect(page.locator('[data-report="52"]').getByRole('button', { name: 'Metti nella galleria della scheda' })).toHaveCount(0);
   const item = page.locator('[data-report="51"]');
   await page.locator('[data-report="51"] > button').click();
   await expect(item.locator('[data-report-photo]')).toHaveCount(2);
@@ -1251,8 +1257,8 @@ test('segnalazioni: foto nella galleria della scheda e cancellate archiviando', 
   const confirmBox = page.locator('[data-report="51"] [data-archive-confirm]');
   await expect(confirmBox.locator('input[type="checkbox"]')).toBeChecked();
   await confirmBox.getByRole('button', { name: 'Archivia' }).click();
-  await expect(page.locator('[data-report]')).toHaveCount(0);
-  await expect.poll(() => state.branchFiles('segnalazioni')).toEqual(['foto/altra.jpg']);
+  await expect(page.locator('[data-report]')).toHaveCount(1);
+  await expect.poll(() => state.branchFiles('segnalazioni').sort()).toEqual(['foto/altra.jpg', 'foto/senza-permesso-1.jpg']);
   expect(state.issues.find(i => i.number === 51).comments[0]).toContain('Foto cancellate');
   // La copia nella guida resta
   expect(state.buffer(`src/assets/foto/${added.src.split('/').pop()}`)).not.toBeNull();

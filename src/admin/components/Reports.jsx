@@ -121,7 +121,7 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
                       {r.photos.map((src, i) => (
                         <div class="flex flex-col gap-1.5 w-32" data-report-photo={i}>
                           <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={`Foto ${i + 1} della segnalazione`} loading="lazy" class="w-32 h-32 object-cover rounded-xl border border-stone-200" /></a>
-                          {route && (
+                          {route && r.photoOk && (
                             <button type="button" class="text-xs font-bold text-orange-800 underline text-left disabled:opacity-50" disabled={!!taking} onClick={() => takePhoto(r, i)}>
                               {taking === `${r.number}-${i}` ? 'Preparo la foto…' : 'Metti nella galleria della scheda'}
                             </button>
@@ -129,6 +129,9 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
                         </div>
                       ))}
                     </div>
+                  )}
+                  {r.photos.length > 0 && !r.photoOk && (
+                    <p class="text-xs text-stone-600" data-no-photo-ok>📷 Chi le ha inviate <strong>non ha dato il permesso</strong> di usare le foto nella guida: servono solo a capire il problema.</p>
                   )}
                   <p class="text-xs text-stone-500">{r.name ? `Da ${r.name} · ` : ''}<a href={r.url} target="_blank" rel="noopener noreferrer" class="underline">Apri su GitHub <Icon d={icons.external} size={12} /></a></p>
                   <div class="flex flex-wrap gap-2">
