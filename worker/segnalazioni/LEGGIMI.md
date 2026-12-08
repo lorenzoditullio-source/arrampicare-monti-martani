@@ -76,6 +76,19 @@ il permesso **Issues: Read and write**. Per aggiungerlo:
 
 Per leggere le segnalazioni non serve, perché il repository è pubblico.
 
+## 5. Email per ogni segnalazione
+
+Non serve nessuna configurazione: a ogni nuova segnalazione il workflow
+`.github/workflows/avviso-segnalazioni.yml` aggiunge alla issue un commento che ti menziona, e
+GitHub ti manda un'email con il testo, le foto e il link all'editor.
+
+Se l'email non arriva, su GitHub apri **Settings → Notifications** (dalla tua foto in alto a
+destra) e in **Participating, @mentions and custom** spunta **Email**. Controlla anche lo spam la
+prima volta. Con l'app GitHub sul telefono ricevi anche la notifica.
+
+(Serve perché la issue viene aperta con la tua chiave: per GitHub l'autore sei tu, e per le
+proprie azioni GitHub non manda avvisi.)
+
 ## Aggiornare il servizio
 
 Quando cambia il file `worker.js` (lo dice la descrizione dell'aggiornamento), va ricopiato su

@@ -1,0 +1,44 @@
+# Email per ogni nuova segnalazione dal modulo della guida.
+#
+# Il servizio delle segnalazioni (worker/segnalazioni) apre una issue con la chiave GitHub
+# del curatore: per GitHub l'autore è il curatore stesso e per le proprie azioni GitHub non
+# manda notifiche. Questo workflow aggiunge alla issue un commento di github-actions che
+# menziona il curatore: GitHub gli manda l'email (e la notifica nell'app GitHub, se installata).
+# Nessuna configurazione: basta che nelle impostazioni di GitHub siano attive le email per le
+# menzioni (Settings → Notifications → «Participating, @mentions and custom» → Email).
+name: Avviso segnalazioni
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  pages: read
+
+jobs:
+  avviso:
+    if: contains(github.event.issue.labels.*.name, 'segnalazione')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Commento con menzione del curatore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          # Indirizzo del sito (anche con dominio personalizzato); se non si legge, quello predefinito
+          site=$(gh api "repos/$REPO/pages" --jq .html_url 2>/dev/null || true)
+          [ -n "$site" ] || site="https://${REPO%%/*}.github.io/${REPO#*/}/"
+          site="${site%/}/"
+          # Testo della segnalazione senza la nota finale e i dati nascosti, senza menzioni di altre persone
+          text=$(printf '%s\n' "$BODY" | sed '/^_Arrivata dal modulo/,$d; /^<!-- segnalazione/,$d' | head -c 3000 | sed 's/@/＠/g')
+          {
+            printf '@%s 📬 Nuova segnalazione dalla guida: **%s**\n\n' "$AUTHOR" "$(printf '%s' "$TITLE" | sed 's/@/＠/g')"
+            printf '%s\n\n' "$text"
+            printf 'Gestiscila dall'"'"'editor: %sadmin/#/segnalazioni\n' "$site"
+          } > commento.md
+          gh issue comment "$NUMBER" --repo "$REPO" --body-file commento.md

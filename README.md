@@ -121,6 +121,7 @@ Ogni campo vuoto disattiva la funzione corrispondente (si possono anche spegnere
   incolla il suo indirizzo in **Indirizzo del servizio segnalazioni**. Le segnalazioni si
   gestiscono nell'editor, voce **Segnalazioni**: pubblica come avviso, metti una foto nella
   galleria della scheda, correggi, archivia (cancellando anche le foto).
+  Per ogni segnalazione arriva un'**email** da GitHub (vedi il punto 5 di `LEGGIMI.md`).
   Finché il campo è vuoto il modulo resta nascosto.
 - **Sostieni la guida**: incolla il tuo link PayPal.me (es. `https://paypal.me/tuonome`),
   Satispay, Ko-fi o simili; compare un pulsante in fondo alle pagine.
