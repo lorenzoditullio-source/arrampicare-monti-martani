@@ -49,6 +49,45 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
     return res.status === 204 ? null : res.json();
   }
 
+  async function commitOn(target, changes, message, expected = new Map(), written = null) {
+    const ref = await request(`/git/ref/heads/${encodeURIComponent(target)}`);
+    const parentSha = ref.object.sha;
+    const parent = await request(`/git/commits/${parentSha}`);
+
+    if (expected.size) {
+      const t = await request(`/git/trees/${parentSha}?recursive=1`);
+      const current = new Map(t.tree.filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
+      for (const [path, sha] of expected) {
+        if ((current.get(path) || null) !== (sha || null)) {
+          throw new GitHubError(`Il file ${path} è stato modificato da un'altra parte dopo che l'hai aperto. Ricarica l'editor per vedere la versione aggiornata.`, 409);
+        }
+      }
+    }
+
+    const entries = [];
+    for (const c of changes) {
+      if (c.delete) {
+        entries.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
+      } else {
+        const blob = await request('/git/blobs', {
+          method: 'POST',
+          body: { content: c.base64 ?? b64FromText(c.text), encoding: 'base64' },
+        });
+        entries.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+    }
+    const tree = await request('/git/trees', { method: 'POST', body: { base_tree: parent.tree.sha, tree: entries } });
+    const commit = await request('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [parentSha] } });
+    try {
+      await request(`/git/refs/heads/${encodeURIComponent(target)}`, { method: 'PATCH', body: { sha: commit.sha, force: false } });
+    } catch (e) {
+      if (e.status === 422) throw new GitHubError('Qualcun altro ha salvato nello stesso momento: riprova a salvare.', 409);
+      throw e;
+    }
+    if (written) for (const e of entries) written.set(e.path, e.sha);
+    return commit.sha;
+  }
+
   return {
     owner, repo, branch,
     get tokenExpiration() { return tokenExpiration; },
@@ -93,50 +132,35 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
       return request(`/contents/${encodeURI(path)}?ref=${branch}`, { accept: 'application/vnd.github.raw', raw: 'blob' });
     },
 
+    /** Un file come blob da un altro ramo (es. le foto delle segnalazioni) */
+    async readBlobAt(path, ref) {
+      return request(`/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`, { accept: 'application/vnd.github.raw', raw: 'blob' });
+    },
+
+    /**
+     * Cancella dei file da un altro ramo con un solo commit (le foto delle segnalazioni).
+     * Quelli già spariti si saltano; restituisce quanti ne ha cancellati.
+     */
+    async deleteFilesOn(ref, paths, message) {
+      const head = await request(`/git/ref/heads/${encodeURIComponent(ref)}`);
+      const t = await request(`/git/trees/${head.object.sha}?recursive=1`);
+      const present = new Set(t.tree.filter(e => e.type === 'blob').map(e => e.path));
+      const gone = paths.filter(p => present.has(p));
+      if (!gone.length) return 0;
+      await commitOn(ref, gone.map(path => ({ path, delete: true })), message);
+      return gone.length;
+    },
+
     /**
      * Un solo commit con più file.
      * changes: [{ path, text }] | [{ path, base64 }] | [{ path, delete: true }]
      * expected: Map(path → sha letto all'apertura) per non sovrascrivere modifiche fatte altrove.
      * written: Map facoltativa che riceve lo SHA scritto per ogni file (null se cancellato).
      */
-    async commit(changes, message, expected = new Map(), written = null) {
-      const ref = await request(`/git/ref/heads/${branch}`);
-      const parentSha = ref.object.sha;
-      const parent = await request(`/git/commits/${parentSha}`);
-
-      if (expected.size) {
-        const t = await request(`/git/trees/${parentSha}?recursive=1`);
-        const current = new Map(t.tree.filter(e => e.type === 'blob').map(e => [e.path, e.sha]));
-        for (const [path, sha] of expected) {
-          if ((current.get(path) || null) !== (sha || null)) {
-            throw new GitHubError(`Il file ${path} è stato modificato da un'altra parte dopo che l'hai aperto. Ricarica l'editor per vedere la versione aggiornata.`, 409);
-          }
-        }
-      }
-
-      const entries = [];
-      for (const c of changes) {
-        if (c.delete) {
-          entries.push({ path: c.path, mode: '100644', type: 'blob', sha: null });
-        } else {
-          const blob = await request('/git/blobs', {
-            method: 'POST',
-            body: { content: c.base64 ?? b64FromText(c.text), encoding: 'base64' },
-          });
-          entries.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
-        }
-      }
-      const tree = await request('/git/trees', { method: 'POST', body: { base_tree: parent.tree.sha, tree: entries } });
-      const commit = await request('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [parentSha] } });
-      try {
-        await request(`/git/refs/heads/${branch}`, { method: 'PATCH', body: { sha: commit.sha, force: false } });
-      } catch (e) {
-        if (e.status === 422) throw new GitHubError('Qualcun altro ha salvato nello stesso momento: riprova a salvare.', 409);
-        throw e;
-      }
-      if (written) for (const e of entries) written.set(e.path, e.sha);
-      return commit.sha;
+    commit(changes, message, expected = new Map(), written = null) {
+      return commitOn(branch, changes, message, expected, written);
     },
+
 
     /** Issue aperte con un'etichetta (le segnalazioni dal modulo della guida), dalla più recente */
     async listIssues(label, state = 'open') {

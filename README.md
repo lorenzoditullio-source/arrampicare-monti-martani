@@ -119,7 +119,8 @@ Ogni campo vuoto disattiva la funzione corrispondente (si possono anche spegnere
   servizio gratuito su Cloudflare che apre una issue GitHub per ogni segnalazione. Istruzioni
   passo passo in [`worker/segnalazioni/LEGGIMI.md`](worker/segnalazioni/LEGGIMI.md); poi
   incolla il suo indirizzo in **Indirizzo del servizio segnalazioni**. Le segnalazioni si
-  gestiscono nell'editor, voce **Segnalazioni** (pubblica come avviso, correggi, archivia).
+  gestiscono nell'editor, voce **Segnalazioni**: pubblica come avviso, metti una foto nella
+  galleria della scheda, correggi, archivia (cancellando anche le foto).
   Finché il campo è vuoto il modulo resta nascosto.
 - **Sostieni la guida**: incolla il tuo link PayPal.me (es. `https://paypal.me/tuonome`),
   Satispay, Ko-fi o simili; compare un pulsante in fondo alle pagine.

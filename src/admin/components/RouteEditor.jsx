@@ -123,9 +123,14 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const [prefill] = useState(() => (entry ? takePrefill(entry.id) : null));
   useEffect(() => {
     if (!prefill) return;
-    setDraftState(d => ({ ...d, alerts: [prefill.alert, ...(d.alerts || [])] }));
+    setDraftState(d => ({
+      ...d,
+      ...(prefill.alert ? { alerts: [prefill.alert, ...(d.alerts || [])] } : {}),
+      ...(prefill.gallery?.length ? { gallery: [...(d.gallery || []), ...prefill.gallery] } : {}),
+    }));
     setDirty(true);
-    setTimeout(() => document.getElementById('avvisi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    const target = prefill.alert ? 'avvisi' : 'e-foto';
+    setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
   // Bozza automatica sul dispositivo
   const draftKey = `vie/${entry ? entry.id : 'nuova'}`;
@@ -407,7 +412,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           )}
 
           <Section title="Avvisi sulle condizioni" anchor="avvisi">
-            {prefill && <p data-prefill-alert class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in cima un avviso preso dalla segnalazione. <strong>Rileggilo e correggilo</strong> (il testo è di chi l'ha scritta), poi salva. Dopo, archivia la segnalazione.</p>}
+            {prefill?.alert && <p data-prefill-alert class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in cima un avviso preso dalla segnalazione. <strong>Rileggilo e correggilo</strong> (il testo è di chi l'ha scritta), poi salva. Dopo, archivia la segnalazione.</p>}
             <p class="text-sm text-stone-600 mb-3">Compaiono in evidenza sulla scheda, nell'elenco e nella home: chiodatura rifatta, sentiero franato, divieti per nidificazione… Con una data di fine spariscono da soli.</p>
             <Repeater
               items={draft.alerts || []}
@@ -428,6 +433,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </Section>
 
           <Section title="Foto" anchor="e-foto">
+            {prefill?.gallery?.length > 0 && <p data-prefill-photo class="text-sm rounded-xl bg-orange-50 border border-orange-200 text-orange-900 px-3 py-2 mb-3">Ho aggiunto in fondo alla galleria {prefill.gallery.length === 1 ? 'la foto presa' : `${prefill.gallery.length} foto prese`} dalla segnalazione. <strong>Controlla la didascalia</strong>, poi salva: solo allora la foto entra nella guida. Le foto delle segnalazioni sono di 2048 px: per la galleria vanno bene, per disegnare lo schizzo è meglio una foto originale.</p>}
             <div class="flex flex-col gap-5">
               <PhotoField gh={gh} store={store} label="Foto principale" value={draft.photo} onChange={v => set({ photo: v })} />
               <div class="flex flex-col gap-2">

@@ -7,7 +7,12 @@ una *issue* di GitHub con l'etichetta `segnalazione`. Nell'editor (`/admin/`), a
 
 - **Pubblica come avviso**: si apre la scheda con un avviso già scritto. Lo rileggi e lo salvi.
 - **Correggi la scheda**: per sistemare un dato sbagliato.
-- **Archivia**: la segnalazione sparisce dall'elenco.
+- **Metti nella galleria della scheda** (sotto ogni foto): la foto si copia tra le foto della guida
+  e si aggiunge in fondo alla galleria della via, con una didascalia già scritta (con il nome di chi
+  l'ha scattata, se l'ha indicato). Entra nella guida solo quando salvi la scheda. Il pulsante c'è
+  solo se chi ha inviato la segnalazione ha spuntato **«Puoi usare le mie foto nella guida»**.
+- **Archivia**: la segnalazione sparisce dall'elenco. Se ha foto, puoi cancellarle insieme
+  (la casella è già spuntata). Le foto già messe in una scheda restano, perché sono una copia.
 
 Sul sito non compare niente finché non lo pubblichi tu.
 
@@ -71,10 +76,20 @@ il permesso **Issues: Read and write**. Per aggiungerlo:
 
 Per leggere le segnalazioni non serve, perché il repository è pubblico.
 
+## Aggiornare il servizio
+
+Quando cambia il file `worker.js` (lo dice la descrizione dell'aggiornamento), va ricopiato su
+Cloudflare: pagina del Worker → **Edit code** → cancella tutto, incolla il nuovo `worker.js` →
+**Deploy**. Le variabili e la chiave restano come sono.
+
 ## Come funziona, in breve
 
-- **Foto**: si rimpiccioliscono sul telefono (lato lungo 1280 px) prima di partire. Il servizio
-  le salva nel ramo `segnalazioni`, cartella `foto/`. Quel ramo non pubblica il sito.
+- **Foto**: si preparano sul telefono prima di partire: lato lungo fino a 2048 px, circa 1 MB
+  ciascuna. Chi le invia può dare il permesso di usarle nella guida (casella facoltativa, non
+  spuntata in partenza). Il servizio
+  le salva nel ramo `segnalazioni`, cartella `foto/`. Quel ramo non pubblica il sito. Sono
+  visibili a chiunque abbia il link, perché il repository è pubblico: archiviando si possono
+  cancellare.
 - **Senza rete**: la segnalazione resta sul telefono e parte da sola appena torna il campo.
 - **Protezioni contro i programmi automatici**:
   - accetta solo richieste dal sito della guida (`ALLOWED_ORIGIN`);

@@ -2,7 +2,9 @@
 // Da qui si pubblica come avviso nella scheda, si corregge la scheda o si archivia.
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Spinner, Icon, icons } from './ui.jsx';
-import { parseReport, alertFromReport, setPrefill, REPORT_LABEL } from '../lib/reports.js';
+import { parseReport, alertFromReport, setPrefill, captionFromReport, reportPhotoFileName, REPORT_LABEL, REPORT_BRANCH } from '../lib/reports.js';
+import { preparePhoto } from '../lib/photos.js';
+import { photoSrc } from '../lib/content.js';
 import { localDay } from '../../lib/alerts.js';
 
 const when = iso => {
@@ -15,6 +17,8 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
   const [error, setError] = useState('');
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(0);
+  const [confirming, setConfirming] = useState(null);   // { number, photos: true/false }
+  const [taking, setTaking] = useState('');             // «numero-indice» della foto che si sta copiando
   const configured = !!store.guida?.data?.reportsUrl;
   const repo = `${gh.owner}/${gh.repo}`;
 
@@ -35,21 +39,43 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
   const routeOf = r => store.vie.find(v => v.id === r.route);
 
   const publish = r => {
-    setPrefill(r.route, alertFromReport(r, localDay()), r.number);
+    setPrefill(r.route, { alert: alertFromReport(r, localDay()) }, r.number);
     navigate(`#/vie/${encodeURIComponent(r.route)}`);
   };
   const fix = r => navigate(`#/vie/${encodeURIComponent(r.route)}`);
-  const archive = async r => {
-    if (!confirm('Archiviare questa segnalazione? Sparisce dall\'elenco (resta su GitHub, tra le issue chiuse).')) return;
+  // «Nella galleria della scheda»: la foto si copia tra le foto della guida (nuova, da salvare)
+  const takePhoto = async (r, i) => {
+    setTaking(`${r.number}-${i}`);
+    try {
+      const blob = await gh.readBlobAt(r.photoPaths[i], REPORT_BRANCH);
+      const file = new File([blob], reportPhotoFileName(r, i), { type: 'image/jpeg' });
+      const name = await preparePhoto(file, store.photos);
+      setPrefill(r.route, { gallery: [{ src: photoSrc(name), caption: captionFromReport(r) }] }, r.number);
+      navigate(`#/vie/${encodeURIComponent(r.route)}`);
+    } catch (e) {
+      setToast(e.status === 404 ? 'Questa foto non c\'è più: forse è già stata cancellata.' : e.message || String(e));
+    } finally { setTaking(''); }
+  };
+
+  const archive = async (r, withPhotos) => {
+    setConfirming(null);
     setBusy(r.number);
     try {
-      await gh.closeIssue(r.number, 'Archiviata dall\'editor della guida.');
+      await gh.closeIssue(r.number, withPhotos ? 'Archiviata dall\'editor della guida. Foto cancellate.' : 'Archiviata dall\'editor della guida.');
       setItems(list => { const next = list.filter(x => x.number !== r.number); onCount?.(next.length); return next; });
-      setToast('Segnalazione archiviata.');
     } catch (e) {
       setToast(e.status === 403 || e.status === 404
         ? 'La chiave GitHub dell\'editor non ha il permesso «Issues: lettura e scrittura». Aggiungilo alla chiave su GitHub.'
         : e.message || String(e));
+      setBusy(0);
+      return;
+    }
+    if (!withPhotos) { setToast('Segnalazione archiviata.'); setBusy(0); return; }
+    try {
+      await gh.deleteFilesOn(REPORT_BRANCH, r.photoPaths, `Cancellate le foto della segnalazione #${r.number}`);
+      setToast('Segnalazione archiviata e foto cancellate.');
+    } catch (e) {
+      setToast(`Segnalazione archiviata, ma le foto non si sono cancellate: ${e.message || e}`);
     } finally { setBusy(0); }
   };
 
@@ -93,16 +119,41 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
                   {r.photos.length > 0 && (
                     <div class="flex flex-wrap gap-2">
                       {r.photos.map((src, i) => (
-                        <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={`Foto ${i + 1} della segnalazione`} loading="lazy" class="w-32 h-32 object-cover rounded-xl border border-stone-200" /></a>
+                        <div class="flex flex-col gap-1.5 w-32" data-report-photo={i}>
+                          <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={`Foto ${i + 1} della segnalazione`} loading="lazy" class="w-32 h-32 object-cover rounded-xl border border-stone-200" /></a>
+                          {route && r.photoOk && (
+                            <button type="button" class="text-xs font-bold text-orange-800 underline text-left disabled:opacity-50" disabled={!!taking} onClick={() => takePhoto(r, i)}>
+                              {taking === `${r.number}-${i}` ? 'Preparo la foto…' : 'Metti nella galleria della scheda'}
+                            </button>
+                          )}
+                        </div>
                       ))}
                     </div>
+                  )}
+                  {r.photos.length > 0 && !r.photoOk && (
+                    <p class="text-xs text-stone-600" data-no-photo-ok>📷 Chi le ha inviate <strong>non ha dato il permesso</strong> di usare le foto nella guida: servono solo a capire il problema.</p>
                   )}
                   <p class="text-xs text-stone-500">{r.name ? `Da ${r.name} · ` : ''}<a href={r.url} target="_blank" rel="noopener noreferrer" class="underline">Apri su GitHub <Icon d={icons.external} size={12} /></a></p>
                   <div class="flex flex-wrap gap-2">
                     {route && <Button variant="primary" onClick={() => publish(r)}>Pubblica come avviso</Button>}
                     {route && <Button onClick={() => fix(r)}>Correggi la scheda</Button>}
-                    <Button variant="danger" disabled={busy === r.number} onClick={() => archive(r)}>{busy === r.number ? 'Archivio…' : 'Archivia'}</Button>
+                    <Button variant="danger" disabled={busy === r.number} onClick={() => setConfirming({ number: r.number, photos: r.photoPaths.length > 0 })}>{busy === r.number ? 'Archivio…' : 'Archivia'}</Button>
                   </div>
+                  {confirming?.number === r.number && (
+                    <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 flex flex-col gap-2.5 text-sm text-rose-950" data-archive-confirm>
+                      <p><strong>Archiviare questa segnalazione?</strong> Sparisce dall'elenco e resta su GitHub, tra le issue chiuse.</p>
+                      {r.photoPaths.length > 0 && (
+                        <label class="flex items-start gap-2">
+                          <input type="checkbox" class="mt-0.5 w-5 h-5 accent-rose-700" checked={confirming.photos} onChange={e => setConfirming({ ...confirming, photos: e.currentTarget.checked })} />
+                          <span>Cancella anche {r.photoPaths.length === 1 ? 'la foto' : `le ${r.photoPaths.length} foto`} della segnalazione. <span class="text-rose-800">Le foto già messe in una scheda restano: sono una copia.</span></span>
+                        </label>
+                      )}
+                      <div class="flex flex-wrap gap-2">
+                        <Button variant="danger" onClick={() => archive(r, r.photoPaths.length > 0 && confirming.photos)}>Archivia</Button>
+                        <Button onClick={() => setConfirming(null)}>Annulla</Button>
+                      </div>
+                    </div>
+                  )}
                   {route && <p class="text-[11px] text-stone-500">«Pubblica come avviso» apre la scheda con un avviso già scritto: rileggilo, cambialo se serve e salva. Dopo, archivia la segnalazione.</p>}
                 </div>
               )}
