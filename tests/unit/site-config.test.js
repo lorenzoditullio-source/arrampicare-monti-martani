@@ -1,7 +1,8 @@
 // Indirizzo e identificativo della guida ricavati dal repository (site-config.mjs)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { repoFromRemote, storageIdFrom, storageId, base } from '../../site-config.mjs';
+import { readFileSync } from 'node:fs';
+import { repoFromRemote, storageIdFrom, storageId, base, repository } from '../../site-config.mjs';
 import { STORE, storeKey, storeCache } from '../../src/lib/store.js';
 
 test('repository dall\'indirizzo git, in tutte le forme', () => {
@@ -18,8 +19,11 @@ test('identificativo: dal file di configurazione, altrimenti dal nome del reposi
   assert.equal(storageIdFrom({}, ''), 'guida');
 });
 
-test('questa guida tiene i nomi di sempre (le spunte già salvate restano)', () => {
-  assert.equal(storageId, 'martani');
+test('identificativo di questa guida: quello di guida.config.json o il nome del repository', () => {
+  let config = {};
+  try { config = JSON.parse(readFileSync(new URL('../../guida.config.json', import.meta.url), 'utf8')); } catch { /* file assente */ }
+  assert.equal(storageId, storageIdFrom(config, repository));
+  assert.match(storageId, /^[a-z0-9-]+$/);
   assert.match(base, /^\/(.+\/)?$/);
 });
 

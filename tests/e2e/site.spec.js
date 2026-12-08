@@ -3,6 +3,7 @@ import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { overallClass } from '../../src/lib/route-info.js';
 import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, cragWithSectors, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
+import { storageId } from '../../site-config.mjs';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
@@ -188,7 +189,7 @@ test('vecchi link, introduzione e pagina 404', async ({ page }) => {
   const ch = chapters[chapters.length - 1];
   await page.goto(`introduzione/#${ch.id}`);
   await expect(page.locator(`[id="${ch.id}"] h2`)).toHaveText(ch.data.title);
-  await expect(page.locator('#bibliografia em')).toBeVisible();
+  if (guide.bibliography?.some(b => /\*/.test(b))) await expect(page.locator('#bibliografia em').first()).toBeVisible();
   page.removeAllListeners('pageerror');
   const res = await page.goto('via/non-esiste/');
   expect(res.status()).toBe(404);
@@ -209,10 +210,10 @@ test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', 
   await page.click('#offline-photos-btn');
   await expect(page.locator('#offline-photos-label')).toHaveText(/^✓/, { timeout: 90_000 });
   await expect(page.locator('#offline-label')).toHaveText('Pronta offline');
-  const tiles = await page.evaluate(async () => ({
+  const tiles = await page.evaluate(async n => ({
     list: (await (await fetch('offline-tiles.json')).json()).length,
-    saved: (await (await caches.open('martani-tiles-offline-v1')).keys()).length,
-  }));
+    saved: (await (await caches.open(n)).keys()).length,
+  }), `${storageId}-tiles-offline-v1`);
   expect(tiles.list).toBeGreaterThan(0);
   expect(tiles.saved).toBe(tiles.list);
   await page.click('#offline-status-badge');
@@ -262,7 +263,7 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   const tilesTotal = await page.evaluate(async () => (await (await fetch('offline-tiles.json')).json()).length);
   expect(tileRequests).toBeLessThanOrEqual(tilesTotal);
   // La foto mancante non è stata sostituita da un'altra misura della stessa foto
-  const stored = await page.evaluate(async u => !!(await (await caches.open('martani-images-v2')).match(new URL(u, location.href).href)), lost);
+  const stored = await page.evaluate(async ([u, n]) => !!(await (await caches.open(n)).match(new URL(u, location.href).href)), [lost, `${storageId}-images-v2`]);
   expect(stored).toBe(false);
   await page.click('#offline-status-badge');
   await expect(page.locator('#offline-dialog [data-offline-photos]')).toHaveText(`${photos.length - 1}/${photos.length}`);
@@ -486,7 +487,7 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
 
   // Esporta: scarica il file e segna la data della copia
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-export')]);
-  expect(download.suggestedFilename()).toMatch(/^salite-martani-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^salite-${storageId}-\\d{4}-\\d{2}-\\d{2}\\.json$`));
   const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
   expect(file.completed).toContain(v.id);
   await expect(page.locator('[data-backup-status]')).toContainText('Ultima copia');
@@ -636,7 +637,7 @@ test('scheda da stampare: tiri da spuntare, codice QR, mappa, PDF e stampa', asy
   // Falesia: elenco delle vie con le caselle da spuntare
   if (cragWithRoutes) {
     await page.goto(`via/${cragWithRoutes.id}/stampa/`);
-    await expect(page.locator('.ps-table tbody tr')).toHaveCount(cragWithRoutes.data.cragRoutes.length);
+    await expect(page.locator('.ps-table tbody tr:not(.ps-sector-row)')).toHaveCount(cragWithRoutes.data.cragRoutes.length);
   }
 });
 
@@ -657,7 +658,7 @@ test('intestazione: condividi la guida con un amico (link della home con la camp
   expect(u.pathname).toBe(new URL(page.url()).pathname.replace(/via\/.*$/, ''));
   expect(u.searchParams.get('utm_campaign')).toBe('passaparola');
   expect(u.searchParams.get('utm_source')).toBe('amico');
-  expect(shared[0].text).toContain(guide.shortTitle);
+  expect(shared[0].text).toContain(guide.shareText || guide.area);
   // senza condivisione del telefono il link si copia
   await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
   await btn.click();

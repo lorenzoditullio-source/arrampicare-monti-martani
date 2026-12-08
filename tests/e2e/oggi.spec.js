@@ -1,9 +1,10 @@
 // Test delle novità v. 2.3: «Oggi» nella Home, sole e meteo, elenco ordinabile con etichette
 // dei filtri, «In parete», riquadro delle novità.
 import { test, expect, devices } from '@playwright/test';
-import { routes, routeWithPitches, guide } from './content.js';
+import { routes, routeWithPitches, guide, news } from './content.js';
 import { exposureAzimuth } from '../../src/lib/sun.js';
 import { readdirSync, statSync } from 'node:fs';
+import { storageId } from '../../site-config.mjs';
 import { fileURLToPath } from 'node:url';
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
@@ -131,7 +132,7 @@ test('novità: riquadro una volta sola per chi aveva già la guida, pagina Novit
   await page.waitForTimeout(1500);
   await expect(page.locator('#news-dialog')).toBeHidden();
   // Chi aveva una versione precedente lo vede alla prima apertura dopo l'aggiornamento
-  await page.evaluate(() => localStorage.setItem('martani_news_seen', 'v. 2.2'));
+  await page.evaluate(k => localStorage.setItem(k, 'v. 0.9'), `${storageId}_news_seen`);
   await page.reload();
   const dialog = page.locator('#news-dialog');
   await expect(dialog).toBeVisible({ timeout: 5000 });
@@ -144,7 +145,7 @@ test('novità: riquadro una volta sola per chi aveva già la guida, pagina Novit
 
   await page.goto('novita/');
   await expect(page.locator('h1')).toHaveText('Novità');
-  await expect(page.locator('[data-news-entry]').first()).toContainText('Meteo, sole sulla parete');
+  await expect(page.locator('[data-news-entry]').first()).toContainText(news[0].title);
   // Senza servizio delle segnalazioni la voce del modulo non compare
   if (!guide.reportsUrl) await expect(page.locator('[data-news-entry]').first()).not.toContainText('Segnala un problema');
 });
