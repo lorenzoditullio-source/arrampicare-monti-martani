@@ -8,7 +8,7 @@ name: Ravanata del Finanziere
 openers: Lorenzo Di Tullio e Carlo Capuano (2018)
 gradeMax: 6a+
 gradeObbl: 5c
-difficultyLevel: facile
+difficultyLevel: medio
 length: 200 m
 pitchesCount: 9
 protectionType: Fix sui primi 2 tiri, poi alpinistica (S1/R1)
@@ -17,6 +17,14 @@ exposure: Sud-Ovest
 climbTime: 3h 30m
 descentTime: 40 min
 gear: NDA (friend/cordini per clessidre e alberi), 12 rinvii
+boltScale: S1
+wallHeight: 180 m
+season: Primavera, autunno e inverno
+firstAscentYear: 2018
+rope: 2x60m
+belays: fix
+beauty: 4
+rock: ottima
 gps:
   lat: 42.6004
   lng: 12.62735
@@ -74,10 +82,6 @@ descentTrack:
     - 12.62632
   - - 42.60026
     - 12.62648
-alerts:
-  - date: 2026-12-06
-    level: attenzione
-    text: Mi è stata segnalata una variante che parte dai primi fix del secondo tiro con difficoltà da verificare. Fare attenzione a non sbagliare percorso
 sketchParts:
   - photo:
       src: ../../assets/foto/dsc00600.jpg
