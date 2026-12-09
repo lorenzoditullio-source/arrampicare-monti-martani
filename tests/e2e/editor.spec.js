@@ -268,7 +268,7 @@ test('personalizza la guida: nome dell\'app, colore, barra, sezioni e icona in u
   expect(state.file(`src/content/guida/${g.icon}`)).not.toBeNull();
   // #/impostazioni apre lo stesso pannello, alla parte «Accesso e sicurezza»
   await page.goto('admin/#/impostazioni');
-  await expect(page.getByRole('heading', { name: '6 · Accesso e sicurezza' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: '7 · Accesso e sicurezza' })).toBeInViewport();
 });
 
 test('validazione: senza nome non si salva', async () => {
@@ -1130,7 +1130,7 @@ test('cambio password e nuovo accesso', async () => {
   await page.fill('input[type=password]', NEW_PASSWORD);
   await page.click('button:has-text("Entra")');
   await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole('heading', { name: '6 · Accesso e sicurezza' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '7 · Accesso e sicurezza' })).toBeVisible();
   // Ricaricando prima che la pubblicazione arrivi il sito serve ancora il file vecchio:
   // vale la copia nuova del dispositivo, e la nuova password funziona
   await context.route('**/admin/accesso.json', r => r.fulfill({ status: 200, contentType: 'application/json', body: oldBlob }));

@@ -8,6 +8,7 @@ import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { topoLines } from '../../src/lib/topo.js';
+import { disclaimerOf } from '../../src/lib/disclaimer.js';
 
 // Una scheda è nell'intervallo se ha almeno un grado tra min e max (le falesie hanno un intervallo)
 const inRange = (d, min, max) => { const g = gradeInfo(d); return g.max !== null && g.max >= min && g.min <= max; };
@@ -31,6 +32,16 @@ test('home: grafica, font, mappa con tutti i pin', async ({ page }) => {
   await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points.length);
   await expect(page.locator('#map-calibration')).toBeHidden();
   await expect(page.locator('footer [data-template-credit]')).toHaveAttribute('href', /guida-arrampicata-template$/);
+});
+
+test('avvertenze: riga in ogni scheda, pagina dal fondo della pagina', async ({ page }) => {
+  await page.goto(`via/${routes[0].id}/`);
+  const line = page.locator('[data-disclaimer]:visible');
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText(disclaimerOf(guide).short);
+  await page.locator('footer [data-disclaimer-link]').click();
+  await expect(page.getByRole('heading', { name: 'Avvertenze', level: 1 })).toBeVisible();
+  await expect(page.locator('[data-disclaimer-page] p')).toHaveCount(disclaimerOf(guide).paragraphs.length);
 });
 
 test('popup della mappa porta all\'elenco del settore', async ({ page }) => {

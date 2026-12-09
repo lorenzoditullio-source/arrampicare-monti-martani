@@ -302,6 +302,9 @@ const guida = defineCollection({
     appName: z.string().default(''),
     // Messaggio pronto del pulsante «Condividi la guida»: vuoto = testo generico con l'area
     shareText: z.string().default(''),
+    // Avvertenze: riga breve in ogni scheda e testo della pagina «Avvertenze» (vuoti = testi predefiniti)
+    disclaimerShort: z.string().default(''),
+    disclaimer: z.string().default(''),
     // Descrizione breve per Google e per la scheda dell'app: vuoto = testo generico con l'area
     description: z.string().default(''),
     // Colore principale (pulsanti, richiami) e barra in alto
