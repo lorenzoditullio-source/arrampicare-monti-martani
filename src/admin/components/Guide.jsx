@@ -2,6 +2,7 @@
 // accesso all'editor. Tutto finisce in src/content/guida/info.yaml, più l'icona dell'app.
 import { useEffect, useState } from 'preact/hooks';
 import { Button, ErrorList, Field, Icon, icons, MobileSaveBar, NumberInput, Repeater, Section, Segmented, TextArea, TextInput } from './ui.jsx';
+import { DEFAULT_DISCLAIMER, DEFAULT_DISCLAIMER_SHORT } from '../../lib/disclaimer.js';
 import { GpsPickerDialog } from './GpsPicker.jsx';
 import { Settings } from './Settings.jsx';
 import { validateGuide, goatcounterCode } from '../lib/validate.js';
@@ -23,7 +24,7 @@ export const SECTION_TOGGLES = [
 
 const PARTS = [
   ['p-nome', '1 · Nome'], ['p-aspetto', '2 · Aspetto'], ['p-zona', '3 · Zona e mappa'],
-  ['p-sezioni', '4 · Sezioni'], ['p-crediti', '5 · Crediti'], ['p-accesso', '6 · Accesso e sicurezza'],
+  ['p-sezioni', '4 · Sezioni'], ['p-crediti', '5 · Crediti'], ['p-avvertenze', '6 · Avvertenze'], ['p-accesso', '7 · Accesso e sicurezza'],
 ];
 
 /** Immagine scelta → PNG quadrato 512 px (ritaglio al centro), in base64 */
@@ -52,7 +53,7 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
   const entry = store.guida;
   const [data, setData] = useState(() => {
     const d = JSON.parse(JSON.stringify(entry.data));
-    return { accent: 'arancio', header: 'scuro', icon: '', appName: '', shareText: '', description: '', ...d, sections: { ...(d.sections || {}) } };
+    return { accent: 'arancio', header: 'scuro', icon: '', appName: '', shareText: '', description: '', disclaimerShort: '', disclaimer: '', ...d, sections: { ...(d.sections || {}) } };
   });
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -82,7 +83,7 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
 
   async function doSave() {
     const out = { ...data, bibliography: (data.bibliography || []).filter(b => b && b.trim()) };
-    for (const k of ['appName', 'shareText', 'description']) out[k] = (out[k] || '').trim();
+    for (const k of ['appName', 'shareText', 'description', 'disclaimerShort', 'disclaimer']) out[k] = (out[k] || '').trim();
     const changes = [];
     const oldIcon = entry.data.icon ? GUIDE_DIR + entry.data.icon : null;
     if (newIcon) {
@@ -261,9 +262,22 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
             />
           </Section>
 
+          <Section anchor="p-avvertenze" title="6 · Avvertenze">
+            <p class="text-sm text-stone-600 mb-3">La riga breve compare in ogni scheda, sotto il nome della via, e sulla scheda da stampare. Il testo completo è la pagina «Avvertenze», raggiungibile dal fondo di ogni pagina. Lasciali vuoti per usare i testi proposti.</p>
+            <div class="flex flex-col gap-4">
+              <Field label="Riga breve nelle schede" hint={`Al massimo 200 caratteri. Vuoto = «${DEFAULT_DISCLAIMER_SHORT}»`}>
+                <TextArea rows={2} value={data.disclaimerShort} placeholder={DEFAULT_DISCLAIMER_SHORT} onInput={v => set({ disclaimerShort: v })} />
+              </Field>
+              <Field label="Testo della pagina «Avvertenze»" hint="Una riga vuota separa i paragrafi; **testo** per il grassetto, *testo* per il corsivo. Vuoto = testo proposto (lo vedi qui sotto in grigio).">
+                <TextArea rows={10} value={data.disclaimer} placeholder={DEFAULT_DISCLAIMER} onInput={v => set({ disclaimer: v })} />
+              </Field>
+              {!data.disclaimer && <Button onClick={() => set({ disclaimer: DEFAULT_DISCLAIMER })}>Parti dal testo proposto e modificalo</Button>}
+            </div>
+          </Section>
+
           <div id="p-accesso" class="flex flex-col gap-4 scroll-mt-20">
             <div>
-              <h2 class="text-xl font-extrabold tracking-tight">6 · Accesso e sicurezza</h2>
+              <h2 class="text-xl font-extrabold tracking-tight">7 · Accesso e sicurezza</h2>
               <p class="text-sm text-stone-600 mt-1">Non cambia il sito, solo l'accesso all'editor. Ogni riquadro si salva da solo.</p>
             </div>
             <Settings embedded gh={gh} save={save} access={access} keyExpiry={keyExpiry} onAccessChange={onAccessChange} onReconfigure={onReconfigure} onLogout={onLogout} config={config} />

@@ -8,6 +8,7 @@ import QRCode from 'qrcode';
 import { getImage } from 'astro:assets';
 import { getRoutes, getGuide, getApproach, url, sectorTitle } from '../../../lib/data.js';
 import { buildRouteSketch } from '../../../lib/route-sketch.js';
+import { disclaimerOf } from '../../../lib/disclaimer.js';
 import { gradeInfo, cragLength } from '../../../lib/crag.js';
 import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../../lib/crag-sectors.js';
 import { topoLines, renderTopoSvg } from '../../../lib/topo.js';
@@ -100,6 +101,7 @@ const mapCaption = [
   approach.attacco && !approach.precise && 'cerchio tratteggiato: zona dell\'attacco',
   (approach.sectors || []).length > 0 && 'cerchi numerati: settori',
 ].filter(Boolean).join(' · ');
+const disclaimer = disclaimerOf(guide);
 ---
 <!doctype html>
 <html lang="it">
@@ -272,7 +274,7 @@ const mapCaption = [
     </section>
 
     <footer class="ps-foot">
-      <span>{guide.title} · {guide.edition} · {guide.license} · L'arrampicata è un'attività pericolosa: verifica sempre le condizioni sul posto.</span>
+      <span>{guide.title} · {guide.edition} · {guide.license} · {disclaimer.short}</span>
       <span><span data-print-date-label>Stampata il</span> <span data-print-date>{buildDate}</span></span>
     </footer>
   </article>
