@@ -186,12 +186,6 @@ const mapData = {
           </div>
         </div>
 
-        <div id="map-calibration" class="hidden mb-2.5 bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs text-amber-950">
-          <div class="font-extrabold">Calibrazione pin attiva</div>
-          <div class="text-[11px] text-amber-800 mb-2">Trascina i pin per affinare la posizione, poi copia le coordinate e aggiornale nei file in <code>src/content/punti/</code>.</div>
-          <button type="button" id="copy-calibrated" class="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white font-bold text-[11px] rounded-xl transition">📋 Copia coordinate</button>
-        </div>
-
         <div class="bg-white rounded-3xl p-2.5 border border-stone-300/90 shadow-xs overflow-hidden">
           <div id="guide-map" class="w-full h-[380px] sm:h-[460px] rounded-2xl bg-[#efeae1] overflow-hidden relative" data-map={JSON.stringify(mapData)}>
             <noscript><p class="p-4 text-xs text-stone-600">La mappa richiede JavaScript.</p></noscript>

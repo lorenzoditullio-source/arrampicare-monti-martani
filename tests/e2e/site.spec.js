@@ -30,7 +30,7 @@ test('home: grafica, font, mappa con tutti i pin', async ({ page }) => {
   await expect(page.locator('header')).toHaveCSS('background-color', 'rgb(28, 25, 23)');
   expect(await page.$eval('body', e => getComputedStyle(e).fontFamily)).toContain('Inter');
   await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points.length);
-  await expect(page.locator('#map-calibration')).toBeHidden();
+  await expect(page.locator('main')).not.toContainText(/src\/|Calibrazione/);
   await expect(page.locator('footer [data-template-credit]')).toHaveAttribute('href', /guida-arrampicata-template$/);
 });
 

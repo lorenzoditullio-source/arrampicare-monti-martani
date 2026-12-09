@@ -2,18 +2,16 @@
 // I punti sono definiti in src/content/punti/*.yaml
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { copyToClipboard, showToast } from './app.js';
 import { LAYERS } from './tiles.js';
 
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function markerIcon(p, calibrating) {
+function markerIcon(p) {
   const isSector = p.kind === 'settore';
-  const ring = calibrating ? 'outline:3px dashed #f59e0b;outline-offset:2px;cursor:grab;' : '';
   const html = isSector
-    ? `<div style="background:rgb(var(--acc-600));color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);${ring}">${esc(p.code)}</div>`
-    : `<div style="background:#1d4ed8;color:#fff;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);${ring}">${esc(p.code)}</div>`;
+    ? `<div style="background:rgb(var(--acc-600));color:#fff;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);">${esc(p.code)}</div>`
+    : `<div style="background:#1d4ed8;color:#fff;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);">${esc(p.code)}</div>`;
   const size = isSector ? 30 : 26;
   return L.divIcon({ html, className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 }
@@ -39,7 +37,6 @@ export function initMap() {
   const el = document.getElementById('guide-map');
   if (!el) return;
   const data = JSON.parse(el.dataset.map);
-  const calibrating = new URLSearchParams(location.search).has('calibra');
 
   const map = L.map(el, {
     center: [data.center.lat, data.center.lng],
@@ -70,25 +67,6 @@ export function initMap() {
     });
   }
 
-  data.points.forEach(p => {
-    const marker = L.marker([p.lat, p.lng], { icon: markerIcon(p, calibrating), draggable: calibrating }).addTo(map);
-    if (calibrating) {
-      marker.on('dragend', e => {
-        const pos = e.target.getLatLng();
-        p.lat = Number(pos.lat.toFixed(4));
-        p.lng = Number(pos.lng.toFixed(4));
-        showToast(`[${p.code}] ${p.title}: ${p.lat}, ${p.lng}`);
-      });
-    } else {
-      marker.bindPopup(popupHtml(p));
-    }
-  });
-
-  if (calibrating) {
-    document.getElementById('map-calibration')?.classList.remove('hidden');
-    document.getElementById('copy-calibrated')?.addEventListener('click', () => {
-      const text = data.points.map(p => `# [${p.code}] ${p.title}\nlat: ${p.lat}\nlng: ${p.lng}`).join('\n\n');
-      copyToClipboard(text, 'Coordinate copiate negli appunti!');
-    });
-  }
+  // I pin si spostano dall'editor (Punti della mappa)
+  data.points.forEach(p => L.marker([p.lat, p.lng], { icon: markerIcon(p) }).addTo(map).bindPopup(popupHtml(p)));
 }
