@@ -30,6 +30,7 @@ test('home: grafica, font, mappa con tutti i pin', async ({ page }) => {
   expect(await page.$eval('body', e => getComputedStyle(e).fontFamily)).toContain('Inter');
   await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points.length);
   await expect(page.locator('#map-calibration')).toBeHidden();
+  await expect(page.locator('footer [data-template-credit]')).toHaveAttribute('href', /guida-arrampicata-template$/);
 });
 
 test('popup della mappa porta all\'elenco del settore', async ({ page }) => {
