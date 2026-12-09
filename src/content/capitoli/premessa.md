@@ -16,6 +16,6 @@ Grazie a tutti coloro che hanno contribuito con foto e informazioni, in particol
 
 **Licenza.** I testi sono distribuiti con licenza Creative Commons Attribuzione – Non commerciale 4.0 (CC BY-NC 4.0): puoi riutilizzarli e modificarli citando l'autore, ma non a scopo di lucro. Le foto restano dei rispettivi autori, indicati nelle didascalie.
 
-**Avvertenze.** Prima di usare la guida leggi la pagina [Avvertenze](/arrampicare-monti-martani/avvertenze/).
+**Avvertenze.** Prima di usare la guida leggi la pagina *Avvertenze*, che trovi in fondo a ogni pagina.
 
 **Contatti.** Per suggerimenti e aggiornamenti: lorenzoditullio@gmail.com..
