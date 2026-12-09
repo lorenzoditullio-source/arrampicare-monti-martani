@@ -1,17 +1,23 @@
 ---
 ordine: 40
 icon: 🦅
-title: Curiosità, Aneddoti e Tutela
+title: Curiosità, aneddoti e tutela
 subtitle: Lo scoiattolo di Monte Eolo, il falchetto e il chiodo fantasma
 images:
   - src: ../../assets/foto/anello-di-ferro-anni-80.jpg
     caption: Il grande anello di ferro, testimonianza delle prime vie degli anni '80
 ---
 
-Esercitazioni di volo (Monte Eolo): Un giovane alpinista impegnato sulle rocce di Monte Eolo si vide precipitare in testa un oggetto non identificato: era un piccolo scoiattolo ben appigliato ai suoi capelli alle prese con una planata inattesa!
+**Lezioni di volo (Monte Eolo).** Un giovane alpinista, impegnato sulle rocce di Monte Eolo, si vide piovere in testa un oggetto misterioso: era un piccolo scoiattolo alle prese con una planata andata storta, rimasto ben aggrappato ai suoi capelli!
 
-Uno speciale compagno di scalata (Colle Zannuto): Preghiamo tutti i climber di evitare inutili schiamazzi che potrebbero disturbare il magnifico falchetto che nidifica sulle rocce sommitali dell'Antro del Drago.
+**Una zanna di elefante (Colle Zannuto).** Il nome del colle viene forse dalla forma del suo sperone, che ricorda una grande zanna.
 
-Sottosopra (Colle Zannuto): In corrispondenza della cava di Colle Zannuto è stata rinvenuta un'interessante grotta con uno sviluppo di 300 metri, a conferma della natura carsica del territorio.
+**I Sette Nani (Colle Zannuto).** Negli anni '80 Silvano Lepri battezzò "I Sette Nani" i sette torrioni sulla destra del Colle Zannuto, e due delle sue vie si chiamano proprio *Brontolo* ed *Eolo*.
 
-Il chiodo fantasma (Penna della Rocca): Sul settore destro della parete, il forte scalatore ternano Bocci superò uno strapiombo giallo ritenuto inviolato trovando però un vecchio chiodo artigianale oltre il passaggio. Anni dopo un ripetitore trovò la fessura vuota con un ciuffo di fiorellini rupestri: l'enigma dell'autore resta tuttora avvolto nel mistero.
+**Un compagno di scalata speciale (Colle Zannuto).** Sulle rocce in cima all'Antro del Drago nidifica un magnifico falchetto. *(Oggi l'accesso a quest'area è vietato dalla proprietà della cava.)*
+
+**Sottosopra (Colle Zannuto).** Nella cava di Colle Zannuto è stata scoperta una grotta lunga circa 300 metri, ulteriore prova della natura carsica della zona.
+
+**Il chiodo fantasma (Penna della Rocca).** Sul settore destro della parete, Bocci, uno dei pionieri degli anni '60, superò uno strapiombo giallo che si credeva mai salito, ma oltre il passaggio trovò un vecchio chiodo fatto a mano. Anni dopo un altro scalatore trovò la fessura vuota, con un ciuffo di fiorellini al posto del chiodo. Chi l'avesse piantato resta ancora un mistero.
+
+**Rispettiamo le pareti.** Parcheggia senza bloccare strade e passi agricoli, riporta a valle i rifiuti, resta sui sentieri, non accendere fuochi ed evita rumori inutili, soprattutto in primavera, quando gli uccelli nidificano. L'accesso a molte pareti dipende dalla disponibilità dei proprietari: trattiamolo come un favore, non come un diritto.
