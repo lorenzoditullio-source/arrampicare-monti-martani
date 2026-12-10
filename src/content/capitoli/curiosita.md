@@ -10,6 +10,10 @@ images:
 
 **Lezioni di volo (Monte Eolo).** Un giovane alpinista, impegnato sulle rocce di Monte Eolo, si vide piovere in testa un oggetto misterioso: era un piccolo scoiattolo alle prese con una planata andata storta, rimasto ben aggrappato ai suoi capelli!
 
+**La montagna che respira (Monte Eolo).** Il Monte Eolo deve il nome al dio dei venti: dalle sue grotte e dai suoi cunicoli escono correnti d'aria, calde d'inverno e fresche d'estate. La tradizione letteraria metteva qui la casa di Eolo, e Cesi era una tappa dei viaggiatori del Grand Tour, attratti da questo fenomeno. Tra le grotte più note ci sono la Grotta Eolia, sotto il paese (si entra da Palazzo Stocchi), la Grotta della Rocchetta e la Grotta Gis, dentro una ex cava.
+
+**I Sassi dei Pelasgi (Monte Eolo).** Il nome di questi massi sopra Cesi richiama probabilmente le mura «pelasgiche»: così un tempo si chiamavano le mura ciclopiche, fatte di grandi blocchi incastrati senza malta e attribuite al leggendario popolo dei Pelasgi. Poco sopra, a Sant'Erasmo, se ne vedono ancora dei tratti. È solo un'ipotesi: sull'origine del nome non abbiamo trovato notizie certe.
+
 **Una zanna di elefante (Colle Zannuto).** Il nome del colle viene forse dalla forma del suo sperone, che ricorda una grande zanna.
 
 **I Sette Nani (Colle Zannuto).** Negli anni '80 Silvano Lepri battezzò "I Sette Nani" i sette torrioni sulla destra del Colle Zannuto, e due delle sue vie si chiamano proprio *Brontolo* ed *Eolo*.
