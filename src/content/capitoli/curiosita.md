@@ -16,8 +16,10 @@ images:
 
 **Un compagno di scalata speciale (Colle Zannuto).** Sulle rocce in cima all'Antro del Drago nidifica un magnifico falchetto. *(Oggi l'accesso a quest'area è vietato dalla proprietà della cava.)*
 
-**Sottosopra (Colle Zannuto).** Nella cava di Colle Zannuto è stata scoperta una grotta lunga circa 300 metri, ulteriore prova della natura carsica della zona.
+**Sottosopra (Colle Zannuto).** Nella cava di Colle Zannuto è stata scoperta una grotta lunga circa 300 metri, ulteriore prova della natura carsica della zona. Con le note grotte del vicino Monte Eolo, c'è da aspettarsi nuove sorprese per gli amici "pipistrelli".
 
-**Il chiodo fantasma (Penna della Rocca).** Sul settore destro della parete, Bocci, uno dei pionieri degli anni '60, superò uno strapiombo giallo che si credeva mai salito, ma oltre il passaggio trovò un vecchio chiodo fatto a mano. Anni dopo un altro scalatore trovò la fessura vuota, con un ciuffo di fiorellini al posto del chiodo. Chi l'avesse piantato resta ancora un mistero.
+**Il chiodo fantasma (Penna della Rocca).** Sul settore destro della parete, Boris Bocci, uno dei pionieri degli anni '60, superò uno strapiombo giallo che si credeva mai salito, ma oltre il passaggio trovò un vecchio chiodo fatto a mano. Anni dopo un altro scalatore trovò la fessura vuota, con un ciuffo di fiorellini al posto del chiodo. Chi l'avesse piantato resta ancora un mistero.
 
 **Rispettiamo le pareti.** Parcheggia senza bloccare strade e passi agricoli, riporta a valle i rifiuti, resta sui sentieri, non accendere fuochi ed evita rumori inutili, soprattutto in primavera, quando gli uccelli nidificano. L'accesso a molte pareti dipende dalla disponibilità dei proprietari: trattiamolo come un favore, non come un diritto.
+
+*Alcuni aneddoti vengono dal sito montimartani.it, oggi non più online.*
