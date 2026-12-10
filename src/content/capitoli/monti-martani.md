@@ -17,3 +17,5 @@ Nella parte meridionale, il Monte di Torre Maggiore (1121 m), la Penna della Roc
 Le pareti non sono lì per caso. Lungo la linea che va da Rocca San Zenone a Cesi corrono grandi faglie: fratture della crosta lungo le quali, qualche milione di anni fa, la Conca Ternana è sprofondata, diventando per lungo tempo un lago. Le bastionate che vediamo dalla città sono il bordo di quel gradino.
 
 Essendo di calcare, tutta la zona è anche un'importante area carsica, ricca di grotte e inghiottitoi esplorati dagli speleologi.
+
+Sopra le pareti la storia è antichissima. Sullo sperone di Sant'Erasmo restano mura ciclopiche preromane, in alcuni punti alte più di dieci metri, accanto alla chiesa romanica di Sant'Erasmo; alcuni storici identificano il luogo con la Clusiolum citata da Plinio. In vetta al Monte Torre Maggiore si trovano i resti di due templi, uno del VI e uno del II–I secolo a.C. Dopo una giornata in falesia vale una visita.
