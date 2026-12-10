@@ -13,6 +13,8 @@ import { storeKey } from '../lib/store.js';
 
 const LAST = storeKey('list_state');
 const LAST_MAX_AGE = 12 * 60 * 60 * 1000;
+// Presentazione del settore chiusa dall'utente: resta chiusa anche le volte dopo
+const INTRO_CLOSED = storeKey('sector_intro_closed');
 const EXP_NAMES = { N: 'Nord', E: 'Est', S: 'Sud', O: 'Ovest' };
 
 /** Via chiusa oggi (anche con la pagina salvata offline: si confronta con la data di oggi) */
@@ -42,6 +44,16 @@ export function initRoutesList() {
   const sortStatus = document.getElementById('sort-status');
   const chipsBox = document.getElementById('active-filters');
   const suggestBtn = document.getElementById('routes-suggest');
+  const intros = [...document.querySelectorAll('[data-sector-intro]')];
+  const introClosed = loadStored(INTRO_CLOSED, false) === true;
+  for (const intro of intros) {
+    intro.open = !introClosed;
+    intro.addEventListener('toggle', () => {
+      if (intro.hidden) return;
+      storeJSON(INTRO_CLOSED, !intro.open);
+      for (const other of intros) if (other !== intro) other.open = intro.open;
+    });
+  }
 
   // Senza filtri nell'indirizzo tornano gli ultimi usati (entro 12 ore)
   let params = new URLSearchParams(location.search);
@@ -239,6 +251,7 @@ export function initRoutesList() {
   }
 
   function apply() {
+    for (const intro of intros) intro.hidden = intro.dataset.sectorIntro !== state.sector;
     let visible = 0;
     for (const card of cards) {
       const show = matches(card, state);

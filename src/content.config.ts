@@ -31,6 +31,10 @@ const settori = defineCollection({
     exposure: testo,
     approachTime: testo,
     parkingName: testo,
+    // Presentazione del settore in cima all'elenco vie (paragrafi separati da una riga vuota;
+    // **grassetto** e *corsivo*) e avvertenza facoltativa nel riquadro giallo
+    description: z.string().default(''),
+    warning: z.string().default(''),
   }),
 });
 
