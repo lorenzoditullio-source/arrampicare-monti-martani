@@ -1,11 +1,17 @@
-// Settori (nome, esposizione, avvicinamento, parcheggio): modifica, creazione, eliminazione.
+// Settori (nome, esposizione, avvicinamento, parcheggio, presentazione e avvertenza):
+// modifica, creazione, eliminazione.
 import { useState } from 'preact/hooks';
-import { Button, ErrorList, Field, Icon, icons, NumberInput, Section, TextInput } from './ui.jsx';
+import { Button, ErrorList, Field, Icon, icons, NumberInput, Section, TextArea, TextInput } from './ui.jsx';
 import { validateSector } from '../lib/validate.js';
 import { PATHS, slugify, stringifyYaml } from '../lib/content.js';
 
 const FIELDS = ['ordine', 'code', 'name', 'shortName', 'exposure', 'approachTime', 'parkingName'];
-const pick = d => Object.fromEntries(FIELDS.map(k => [k, d[k]]));
+const TEXTS = ['description', 'warning'];
+// I testi facoltativi vuoti non vengono scritti nel file
+const pick = d => ({
+  ...Object.fromEntries(FIELDS.map(k => [k, d[k]])),
+  ...Object.fromEntries(TEXTS.map(k => [k, (d[k] || '').trim()]).filter(([, v]) => v)),
+});
 
 function SectorForm({ data, set }) {
   return (
@@ -17,6 +23,12 @@ function SectorForm({ data, set }) {
       <Field label="Avvicinamento" required hint="Es. 15–25 min"><TextInput value={data.approachTime} onInput={v => set({ approachTime: v })} /></Field>
       <Field label="Parcheggio" required class="col-span-2"><TextInput value={data.parkingName} onInput={v => set({ parkingName: v })} /></Field>
       <Field label="Posizione" hint="Ordine nella guida (10, 20, 30…)"><NumberInput value={data.ordine} onChange={v => set({ ordine: v })} /></Field>
+      <Field label="Descrizione" class="col-span-2 md:col-span-4" hint="Compare in cima all'elenco vie quando si sceglie il settore. Lascia una riga vuota tra i paragrafi; **grassetto** e *corsivo*.">
+        <TextArea rows={6} value={data.description || ''} onInput={v => set({ description: v })} />
+      </Field>
+      <Field label="Avvertenza" class="col-span-2 md:col-span-4" hint="Facoltativa: un avviso importante sul settore, mostrato in un riquadro giallo (es. una zona con accesso vietato).">
+        <TextArea rows={2} value={data.warning || ''} onInput={v => set({ warning: v })} />
+      </Field>
     </div>
   );
 }
@@ -80,7 +92,7 @@ function SectorCard({ entry, usage, save, setDirty }) {
 function NewSectorCard({ store, save, setDirty, onDone }) {
   const maxOrder = Math.max(0, ...store.settori.map(s => s.data.ordine || 0));
   const nextCode = String(Math.max(0, ...store.settori.map(s => parseInt(s.data.code, 10) || 0)) + 1);
-  const [data, setData] = useState({ ordine: maxOrder + 10, code: nextCode, name: '', shortName: '', exposure: '', approachTime: '', parkingName: '' });
+  const [data, setData] = useState({ ordine: maxOrder + 10, code: nextCode, name: '', shortName: '', exposure: '', approachTime: '', parkingName: '', description: '', warning: '' });
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
   const set = patch => { setData(d => ({ ...d, ...patch })); setDirty(true); };

@@ -7,9 +7,15 @@ import { gradeInfo } from '../../lib/crag.js';
 import { OVERALL_CLASSES, OVERALL_NAMES, BEAUTY_MAX } from '../../lib/route-info.js';
 const guide = await getGuide();
 import { SORTS } from '../../lib/sorting.js';
+import { inlineMarkup } from '../../lib/disclaimer.js';
 
 const routes = await getRoutes();
 const sectors = await getSectors();
+// Presentazioni dei settori: compare solo quella del settore scelto
+const paragraphs = t => (t || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+const intros = sectors
+  .map(s => ({ s, paras: paragraphs(s.data.description), warning: (s.data.warning || '').trim() }))
+  .filter(x => x.paras.length || x.warning);
 
 // Gradi presenti nella guida (per non proporre valori inutili)
 const present = routes.flatMap(r => { const g = gradeInfo(r.data); return [g.min, g.max]; }).filter(g => g !== null);
@@ -37,6 +43,28 @@ const filters = [
         {sectors.map(s => <option value={s.id}>{s.data.shortName}</option>)}
       </select>
     </div>
+
+    {intros.map(({ s, paras, warning }) => (
+      <details data-sector-intro={s.id} hidden open class="sector-intro mb-4 rounded-2xl border border-stone-200 bg-white overflow-hidden">
+        <summary class="list-none cursor-pointer px-4 py-3 min-h-[44px] flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-extrabold text-xs flex items-center justify-center shrink-0" aria-hidden="true">{s.data.code}</span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-extrabold text-stone-900">{s.data.name}</span>
+            <span class="block text-[11px] text-stone-500 truncate">🧭 {s.data.exposure} · 🥾 {s.data.approachTime}</span>
+          </span>
+          <span class="intro-open text-xs font-bold text-orange-700 shrink-0">Chiudi ▲</span>
+          <span class="intro-closed text-xs font-bold text-orange-700 shrink-0">Il settore ▼</span>
+        </summary>
+        <div class="px-4 pb-4 pt-3 border-t border-stone-100 text-[13px] leading-relaxed text-stone-700 space-y-2">
+          {paras.map(p => <p set:html={inlineMarkup(p)} />)}
+          {warning && (
+            <p class="flex gap-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2">
+              <span aria-hidden="true">⚠️</span><span set:html={inlineMarkup(warning)} />
+            </p>
+          )}
+        </div>
+      </details>
+    ))}
 
     <div class="relative mb-3">
       <label class="sr-only" for="routes-search">Cerca</label>
@@ -149,3 +177,8 @@ const filters = [
   import { initRoutesList } from '../../scripts/routes-list.js';
   initRoutesList();
 </script>
+
+<style>
+  .sector-intro summary::-webkit-details-marker { display: none; }
+  .sector-intro:not([open]) .intro-open, .sector-intro[open] .intro-closed { display: none; }
+</style>

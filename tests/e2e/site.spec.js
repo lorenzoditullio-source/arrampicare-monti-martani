@@ -77,6 +77,27 @@ test('elenco: filtri, ricerca e "Segna come salita"', async ({ page }) => {
   await expect(page).toHaveURL(/\/vie\/$/);
 });
 
+test('elenco: presentazione del settore scelto, chiusa e ricordata', async ({ page }) => {
+  const withIntro = sectors.filter(s => (s.data.description || '').trim() || (s.data.warning || '').trim());
+  test.skip(!withIntro.length, 'nessun settore con presentazione');
+  const sec = withIntro[0];
+  const shown = page.locator('[data-sector-intro]:not([hidden])');
+  await page.goto('vie/');
+  await expect(shown).toHaveCount(0);
+  await page.goto(`vie/?settore=${sec.id}`);
+  await expect(shown).toHaveCount(1);
+  const intro = page.locator(`[data-sector-intro="${sec.id}"]`);
+  await expect(intro).toHaveAttribute('open', '');
+  await expect(intro).toContainText(sec.data.name);
+  await intro.locator('summary').click();
+  await expect(intro).not.toHaveAttribute('open', '');
+  await page.reload();
+  await expect(intro).toBeVisible();
+  await expect(intro).not.toHaveAttribute('open', '');
+  await page.selectOption('#sector-select', 'all');
+  await expect(shown).toHaveCount(0);
+});
+
 test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   const r = routeWithPitches;
   await page.goto('vie/');
