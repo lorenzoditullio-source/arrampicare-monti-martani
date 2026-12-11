@@ -301,6 +301,7 @@ html[data-theme='dark'] .route-jump a { background: #1c1917; color: #e7e5e4; bor
 .pitch-card { transition: border-color .15s, background-color .15s; }
 .pitch-card.is-done { border-color: #a7f3d0; }
 .pitch-card.is-selected { border-color: #ea580c; background-color: #fff7ed; }
+.pitch-card[data-pitch], .variant-card { cursor: pointer; }
 .pitch-select:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
 html[data-theme='dark'] .tl-rail::after { background: #44403c; }
 html[data-theme='dark'] .tl-dot { background: #0c0a09; }
