@@ -2,6 +2,7 @@
 // basso. Il pulsante «Filtri e ordine» lo apre e mostra quanti filtri sono attivi; sopra
 // l'elenco una riga riassume settore e ordine. Da tablet e computer il pannello è sempre
 // visibile al suo posto (vedi .filters-panel in global.css) e questo codice non cambia nulla.
+import { backCloses } from './back-close.js';
 
 export function initFiltersPanel() {
   const panel = document.getElementById('filters-panel');
@@ -42,6 +43,7 @@ export function initFiltersPanel() {
     openBtn.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('filters-lock');
     panel.querySelector('[data-filters-close]')?.focus();
+    back.opened();
   };
   const close = () => {
     if (!panel.classList.contains('is-open')) return;
@@ -52,7 +54,10 @@ export function initFiltersPanel() {
     openBtn.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('filters-lock');
     (lastFocus || openBtn).focus?.();
+    back.closed();
   };
+  // «indietro» chiude il pannello e resta sull'elenco
+  const back = backCloses(close);
 
   openBtn.addEventListener('click', open);
   panel.addEventListener('click', e => {

@@ -10,6 +10,7 @@ import { initNews } from './news.js';
 import { flushReports } from './report.js';
 import { localDay } from '../lib/alerts.js';
 import { storeKey, storeCache } from '../lib/store.js';
+import { backCloses } from './back-close.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -29,15 +30,17 @@ export function storeJSON(key, value) {
 }
 
 // Stesse chiavi della versione 2.2: i progressi già salvati restano validi
+const readCompleted = () => {
+  const v = loadStored(storeKey('completed'), [], [storeKey('v21_completed')]);
+  return Array.isArray(v) ? v : [];
+};
+const readPitches = () => {
+  const v = loadStored(storeKey('pitches'), {}, [storeKey('v21_pitches')]);
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+};
 export const progress = {
-  completed: (() => {
-    const v = loadStored(storeKey('completed'), [], [storeKey('v21_completed')]);
-    return Array.isArray(v) ? v : [];
-  })(),
-  pitches: (() => {
-    const v = loadStored(storeKey('pitches'), {}, [storeKey('v21_pitches')]);
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  })(),
+  completed: readCompleted(),
+  pitches: readPitches(),
   isCompleted(id) { return this.completed.includes(id); },
   toggleCompleted(id) {
     const i = this.completed.indexOf(id);
@@ -67,6 +70,23 @@ export const progress = {
     document.dispatchEvent(new CustomEvent('progress-changed'));
   },
 };
+
+// Vie e tiri segnati altrove: nella guida aperta in un'altra scheda o finestra, oppure in
+// un'altra pagina mentre questa restava in memoria (tasto «indietro», soprattutto su iPhone).
+// Si rileggono e si aggiorna anche questa pagina (contatore «Salite», spunte, schizzo).
+function reloadProgress() {
+  const completed = readCompleted();
+  const pitches = readPitches();
+  if (JSON.stringify([completed, pitches]) === JSON.stringify([progress.completed, progress.pitches])) return;
+  progress.completed = completed;
+  progress.pitches = pitches;
+  updateCompletedCounters();
+  document.dispatchEvent(new CustomEvent('progress-changed'));
+}
+window.addEventListener('storage', e => {
+  if (e.key === null || e.key === storeKey('completed') || e.key === storeKey('pitches')) reloadProgress();
+});
+window.addEventListener('pageshow', e => { if (e.persisted) reloadProgress(); });
 
 export function updateCompletedCounters() {
   // Conta solo le vie che esistono ancora nella guida
@@ -141,11 +161,15 @@ function openLightbox(src, caption, full) {
   img.alt = caption || 'Foto';
   if (cap) cap.textContent = caption || '';
   lb.classList.remove('hidden');
+  lightboxBack.opened();
 }
 
 function closeLightbox() {
   document.getElementById('photo-lightbox')?.classList.add('hidden');
+  lightboxBack.closed();
 }
+// «indietro» con la foto aperta chiude la foto
+const lightboxBack = backCloses(closeLightbox);
 
 // --- Azioni dichiarate nell'HTML con attributi data-* ---------------------------
 document.addEventListener('click', e => {
@@ -179,6 +203,18 @@ document.addEventListener('click', e => {
     const done = progress.toggleCompleted(completeBtn.dataset.toggleCompleted);
     showToast(done ? 'Segnata come salita! ✓' : 'Rimossa dalle vie salite');
   }
+});
+
+// Salti dentro la stessa pagina (Schizzo · Tiri · Discesa…, «Come arrivare ↓», gli avvisi
+// in prima pagina): il browser ci va come prima, ma senza aggiungere un passo alla
+// cronologia, così «indietro» torna alla pagina di prima e non al punto di prima
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target instanceof Element ? e.target.closest('a[href*="#"]') : null;
+  if (!(a instanceof HTMLAnchorElement) || a.target || a.hasAttribute('download')) return;
+  if (a.origin !== location.origin || a.pathname !== location.pathname || a.search !== location.search || a.hash.length < 2) return;
+  e.preventDefault();
+  location.replace(a.href);
 });
 
 document.addEventListener('keydown', e => {

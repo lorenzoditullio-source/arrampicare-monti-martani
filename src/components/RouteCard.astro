@@ -8,6 +8,7 @@ import { gradeInfo, cragLength } from '../lib/crag.js';
 import { cragClimbIds } from '../lib/climbs.js';
 import { exposureAzimuth } from '../lib/sun.js';
 import { parseMinutes } from '../lib/sorting.js';
+import { searchText } from '../lib/search.js';
 
 interface Props { route: CollectionEntry<'vie'> }
 const { route } = Astro.props;
@@ -15,7 +16,10 @@ const r = route.data;
 const isCrag = r.type === 'falesia';
 // Falesia: gradi dalla via più facile alla più difficile; via: grado massimo
 const grade = gradeInfo(r);
-const search = [r.name, r.sectorLabel, grade.label, r.openers, r.summary].join(' ').toLowerCase();
+// Testo per la ricerca (senza accenti, apostrofi e punteggiatura): nelle falesie anche i nomi
+// delle singole vie, così cercando «Cactus» si trova la falesia della Rocca
+const search = searchText(r.name, r.sectorLabel, grade.label, r.openers, r.summary,
+  isCrag ? (r.cragRoutes || []).map(c => c.name) : []);
 const active = activeAlerts(r.alerts);
 // Sulla scheda si vede per primo un avviso di via chiusa, anche se ce n'è uno più recente
 const alert = active.find(a => a.level === 'chiusa') || active[0];

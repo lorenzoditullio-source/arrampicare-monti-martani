@@ -741,7 +741,7 @@ const gearFacts = r.type === 'multipitch' ? ([
           <p class="text-sm font-extrabold text-stone-900">Hai trovato qualcosa che non va?</p>
           <p class="text-xs text-stone-600">Chiodi mancanti, roccia instabile, sentiero cambiato, un errore nella scheda: anche con una foto.</p>
         </div>
-        <button type="button" data-report-open class="shrink-0 inline-flex items-center gap-1.5 text-sm font-extrabold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-4 min-h-[44px] rounded-xl">⚠️ Segnala un problema su questa via</button>
+        <button type="button" data-report-open class="max-w-full inline-flex items-center gap-1.5 text-sm font-extrabold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-4 py-2 min-h-[44px] rounded-xl">⚠️ Segnala un problema su questa via</button>
       </section>
     )}
     {reportsOn && <ReportForm url={guide.reportsUrl} routeId={route.id} routeName={r.name} places={reportPlaces} />}

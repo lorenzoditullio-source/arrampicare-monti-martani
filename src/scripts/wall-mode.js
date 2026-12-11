@@ -1,6 +1,8 @@
 // Modalità «In parete» delle vie lunghe: un tiro alla volta, scritto grande, con lo
 // schermo che resta acceso. Le spunte sono le stesse della scheda (si appoggia ai pulsanti
 // [data-pitch-toggle] dell'elenco tiri), così restano in sincrono con schizzo e progressi.
+import { backCloses } from './back-close.js';
+
 export function initWallMode() {
   const dialog = document.getElementById('wall-dialog');
   const openBtn = document.querySelector('[data-wall-open]');
@@ -57,13 +59,16 @@ export function initWallMode() {
     if (dialog.open && document.visibilityState === 'visible' && !lock) keepAwake();
   });
 
+  // «indietro» chiude la vista e resta sulla scheda
+  const back = backCloses(() => dialog.close());
   openBtn.addEventListener('click', () => {
     i = firstOpen();
     draw();
     dialog.showModal();
+    back.opened();
     keepAwake();
   });
-  dialog.addEventListener('close', () => { lock?.release().catch(() => {}); lock = null; });
+  dialog.addEventListener('close', () => { back.closed(); lock?.release().catch(() => {}); lock = null; });
   $('[data-wall-close]').addEventListener('click', () => dialog.close());
   el.prev.addEventListener('click', () => { if (i > 0) { i--; draw(); } });
   el.next.addEventListener('click', () => {

@@ -1,6 +1,7 @@
 // Schizzo nella scheda di una via lunga: parti, tiri saliti colorati, "sei qui" e
 // schizzo a tutto schermo (due dita per ingrandire, trascina per spostare).
 import { progress } from './app.js';
+import { backCloses } from './back-close.js';
 import { storeCache } from '../lib/store.js';   // nome storico con il trattino
 
 const DONE_COLOR = '#d6d3d1';
@@ -372,6 +373,7 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     selected = -1; lastK = 0;
     lockPageZoom(true);
     dialog.showModal();
+    back.opened();
     // All'apertura il fuoco va sul riquadro, non su «Chiudi» (niente bordo blu attorno al pulsante)
     stage.focus({ preventScroll: true });
     document.documentElement.style.overflow = 'hidden';
@@ -387,7 +389,10 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.remove('is-redraw')));
   };
   window.visualViewport?.addEventListener('resize', () => { sharpen(); if (dialog.open) layout(true); });
+  // «indietro» chiude lo schizzo a tutto schermo e resta sulla scheda
+  const back = backCloses(() => dialog.close());
   dialog.addEventListener('close', () => {
+    back.closed();
     lockPageZoom(false);
     document.documentElement.style.overflow = '';
     canvas.replaceChildren();

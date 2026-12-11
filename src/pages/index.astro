@@ -211,7 +211,7 @@ const mapData = {
     {/* Avvisi sulle condizioni: in fondo alla home, dopo introduzione, aree e mappa */}
     {recentAlerts.length > 0 && guide.sections.alerts && (
       <section aria-labelledby="avvisi-title" class="px-4 pt-6">
-        <h2 id="avvisi-title" class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>
+        <h2 id="avvisi-title" class="scroll-mt-20 text-xs font-bold uppercase tracking-wider text-stone-500 mb-2.5">Avvisi sulle condizioni</h2>
         <div class="flex flex-col gap-2">
           {recentAlerts.map(a => (
             <a href={url(`via/${a.route.id}/`)} data-alert-until={a.until ? isoDay(a.until) : undefined} class:list={['rounded-2xl border px-4 py-3 text-sm flex gap-3 items-start no-underline hover:opacity-90', ALERT_LEVELS[a.level].box]}>
