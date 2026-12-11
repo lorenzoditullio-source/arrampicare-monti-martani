@@ -10,7 +10,7 @@ gradeMax: VI
 gradeObbl: ""
 difficultyLevel: medio
 length: 110 m
-pitchesCount: 3
+pitchesCount: 4
 protectionType: Chiodi tradizionali + alcuni fix (R2)
 protectionCategory: trad
 exposure: Sud Est
@@ -163,3 +163,10 @@ pitches:
     length: "50"
     bolts: ""
     desc: 'Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). o in alternativa: Dalla seconda sosta, è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della "Via Austeri".'
+  - num: L4
+    grade: IV
+    length: 40 m
+    bolts: ""
+    desc: |-
+      Dalla seconda sosta, è possibile traversare a destra
+      seguendo un diedro-rampa fino alla terza sosta della "Via Austeri".
