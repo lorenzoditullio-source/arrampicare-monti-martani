@@ -7,9 +7,7 @@ sectorLabel: Penna della Rocca — Parete Austeri
 name: Via delle Placche
 openers: S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti (1979-85)
 gradeMax: VI
-gradeObbl: ''
-overallGrade: TD
-boltScale: R2
+gradeObbl: ""
 difficultyLevel: medio
 length: 110 m
 pitchesCount: 3
@@ -19,6 +17,8 @@ exposure: Est
 climbTime: 2h 30m
 descentTime: 30 min
 gear: NDA (friend/nut, cordini), corde da 60m
+overallGrade: TD
+boltScale: R2
 gps:
   lat: 42.60032
   lng: 12.62798
@@ -27,6 +27,9 @@ parking: park-1
 photo:
   src: ../../assets/foto/penna-rocca-parete-sud-ovest.jpg
   caption: Panoramica Parete Sud-Ovest — la via è l'itinerario 7
+gallery:
+  - src: ../../assets/foto/img-0007.jpg
+    caption: Sul secondo tiro della vai delle placche
 summary: Via molto bella la più impegnativa tra le classiche della zona, si snoda sul margine sinistro verticale della parete Austeri.
 approach: Dal Santuario Madonna dell'Ulivo prendere il sentiero nel sottobosco e, prima del ghiaione, svoltare a destra sul sentiero CAI in piano. Oltrepassato la cresta ("coda di rondine"), salire a sinistra per tracce fino alla parete (20 min).
 descent: Consigliabile scendere dalla seconda sosta con una doppia da 60 m (oppure traversare a destra verso S3 della Via Austeri).
