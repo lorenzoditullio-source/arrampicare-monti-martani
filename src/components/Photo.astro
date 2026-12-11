@@ -40,8 +40,14 @@ const base = Math.min(width, image.width);
 const widths = [...new Set([Math.round(width * 0.6), width, Math.round(width * 1.5)].map(w => Math.min(w, image.width)))].sort((a, b) => a - b);
 const display = await getImage({ src: image, width: base, widths, sizes, format: 'webp', quality: 70 });
 const large = await getImage({ src: image, width: Math.min(1400, image.width), format: 'webp', quality: 72 });
+// Ingrandita con la rete: la foto alla piena risoluzione (fino a 4000 px), per zoomare con le
+// dita senza sgranare. Si mostra prima quella sopra, poi questa la sostituisce appena arriva.
+// Non entra nel download per l'offline (lì resta quella da 1400 px).
+const full = image.width > 1400
+  ? await getImage({ src: image, width: Math.min(4000, image.width), format: 'webp', quality: 82 })
+  : null;
 ---
-<figure class:list={['cursor-zoom-in group overflow-hidden', className]} data-lightbox={large.src} data-caption={caption} role="button" tabindex="0" aria-label={`Ingrandisci: ${caption || alt || 'foto'}`}>
+<figure class:list={['cursor-zoom-in group overflow-hidden', className]} data-lightbox={large.src} data-lightbox-full={full?.src} data-caption={caption} role="button" tabindex="0" aria-label={`Ingrandisci: ${caption || alt || 'foto'}`}>
   <div class="relative overflow-hidden rounded-xl">
     <img
       src={display.src}

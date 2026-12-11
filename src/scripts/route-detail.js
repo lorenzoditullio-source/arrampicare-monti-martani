@@ -216,6 +216,15 @@ export function initTopo() {
     document.body.append(fig);
     fig.classList.add('is-full');
     document.documentElement.classList.add('topo-lock');
+    // A tutto schermo, con la rete, la foto alla piena risoluzione sostituisce quella normale
+    const img = fig.querySelector('img[data-hires]');
+    if (img && navigator.onLine !== false) {
+      const big = new Image();
+      big.decoding = 'async';
+      big.onload = () => { if (img.isConnected) img.src = big.src; };
+      big.src = img.dataset.hires;
+      delete img.dataset.hires;
+    }
     const btn = fig.querySelector('[data-topo-full]');
     btn.setAttribute('aria-pressed', 'true');
     btn.querySelector('[data-topo-full-label]').textContent = '✕ Chiudi';

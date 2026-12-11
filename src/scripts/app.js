@@ -123,12 +123,21 @@ function share(title, text, url) {
 }
 
 // --- Lightbox -----------------------------------------------------------------
-function openLightbox(src, caption) {
+// full: la stessa foto alla piena risoluzione (solo con la rete). Si mostra subito quella
+// normale e la si sostituisce appena la grande è arrivata, se la foto aperta è ancora quella.
+function openLightbox(src, caption, full) {
   const lb = document.getElementById('photo-lightbox');
   const img = document.getElementById('lightbox-img');
   const cap = document.getElementById('lightbox-caption');
   if (!lb || !img) return;
   img.src = src;
+  img.dataset.base = src;
+  if (full && navigator.onLine !== false) {
+    const big = new Image();
+    big.decoding = 'async';
+    big.onload = () => { if (img.dataset.base === src && !lb.classList.contains('hidden')) img.src = big.src; };
+    big.src = full;
+  }
   img.alt = caption || 'Foto';
   if (cap) cap.textContent = caption || '';
   lb.classList.remove('hidden');
@@ -146,7 +155,7 @@ document.addEventListener('click', e => {
   const lightboxTrigger = t.closest('[data-lightbox]');
   if (lightboxTrigger) {
     e.preventDefault();
-    openLightbox(lightboxTrigger.dataset.lightbox, lightboxTrigger.dataset.caption);
+    openLightbox(lightboxTrigger.dataset.lightbox, lightboxTrigger.dataset.caption, lightboxTrigger.dataset.lightboxFull);
     return;
   }
   if (t.closest('[data-lightbox-close]') || t.id === 'photo-lightbox') {
@@ -177,7 +186,7 @@ document.addEventListener('keydown', e => {
   const t = e.target instanceof Element ? e.target : null;
   if ((e.key === 'Enter' || e.key === ' ') && t?.matches('[data-lightbox]')) {
     e.preventDefault();
-    openLightbox(t.dataset.lightbox, t.dataset.caption);
+    openLightbox(t.dataset.lightbox, t.dataset.caption, t.dataset.lightboxFull);
   }
 });
 

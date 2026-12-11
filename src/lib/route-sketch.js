@@ -47,7 +47,7 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
           // A tutto schermo (con la rete) la foto alla massima risoluzione, per ingrandire
           // senza sgranare: non entra nel download per l'offline (lì resta quella sopra)
           hires: !forPrint && photoSrc.width > 1200
-            ? (await getImage({ src: photoSrc, width: Math.min(3200, photoSrc.width), format: 'webp', quality: 80 })).src
+            ? (await getImage({ src: photoSrc, width: Math.min(4000, photoSrc.width), format: 'webp', quality: 82 })).src
             : undefined,
           style: sketchPhotoStyle(part.photo, photoSrc.width / photoSrc.height),
         }

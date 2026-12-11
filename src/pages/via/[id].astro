@@ -93,6 +93,10 @@ const sectors = withSectors ? await Promise.all(sectorList.map(async s => {
     svg: renderTopoSvg({ aspect: s.photo.src.width / s.photo.src.height, lines, ids: climbIds, label: `Vie del settore ${s.name} sulla foto` }),
     missing: s.routes.length - lines.length,
     w: Math.min(1600, s.photo.src.width),
+    // Con «Ingrandisci» e la rete: la foto alla piena risoluzione (non entra nell'offline)
+    hires: s.photo.src.width > 1600
+      ? (await getImage({ src: s.photo.src, width: Math.min(4000, s.photo.src.width), format: 'webp', quality: 82 })).src
+      : undefined,
   } : null;
   return {
     topo,
@@ -284,7 +288,7 @@ const gearFacts = r.type === 'multipitch' ? ([
             {s.topo && (
               <figure data-topo={s.key} class="topo-figure mb-2">
                 <div class="topo-box rounded-xl overflow-hidden" style={`--ar:${s.topo.aspect.toFixed(4)}`}>
-                  <img src={s.topo.img.src} width={s.topo.w} height={Math.round(s.topo.w / s.topo.aspect)} alt={`Settore ${s.name}`} loading="lazy" decoding="async" class="block w-full h-auto" />
+                  <img src={s.topo.img.src} data-hires={s.topo.hires} width={s.topo.w} height={Math.round(s.topo.w / s.topo.aspect)} alt={`Settore ${s.name}`} loading="lazy" decoding="async" class="block w-full h-auto" />
                   <Fragment set:html={s.topo.svg} />
                   <button type="button" data-topo-full aria-pressed="false" class="topo-full-btn"><span data-topo-full-label>⤢ Ingrandisci</span></button>
                 </div>
