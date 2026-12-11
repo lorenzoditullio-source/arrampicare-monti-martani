@@ -54,6 +54,17 @@ export function initRouteDetail() {
     });
   });
 
+  // Tutta la scheda del tiro (e della variante) si tocca come il suo titolo: anche la
+  // descrizione evidenzia il tiro sullo schizzo. Pulsanti e link restano per conto loro;
+  // se si sta selezionando del testo non succede niente.
+  document.querySelectorAll('[data-pitch], [data-variant-card]').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('button, a, input, select, textarea, summary')) return;
+      if (String(window.getSelection?.() || '').trim()) return;
+      card.querySelector('[data-pitch-select], [data-variant-select]')?.click();
+    });
+  });
+
   document.querySelectorAll('[data-pitch-toggle]').forEach(btn => {
     btn.addEventListener('click', e => {
       e.preventDefault();
