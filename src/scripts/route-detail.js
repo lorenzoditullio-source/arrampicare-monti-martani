@@ -49,6 +49,7 @@ export function initRouteDetail() {
     btn.addEventListener('click', () => {
       const i = Number(btn.dataset.pitchSelect);
       selected = selected === i ? -1 : i;
+      if (selected >= 0) sketch.showPitch?.(i);
       refresh();
     });
   });

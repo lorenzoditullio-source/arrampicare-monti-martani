@@ -232,9 +232,17 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
   const seg = sketch.locator(`path[data-seg="${first}"]`);
   if (await seg.count()) expect(await seg.evaluate(p => getComputedStyle(p).stroke)).toBe('rgb(214, 211, 209)');
   // Tutto schermo: zoom, tocco su una sosta, spunta da lì, chiusura con Esc
+  const viewport = page.locator('meta[name="viewport"]');
   await page.click('[data-sketch-full-open]');
   const full = page.locator('dialog[data-sketch-full]');
   await expect(full).toBeVisible();
+  // Su iPhone la pagina non si ingrandisce col pizzico: i pulsanti restano dentro lo schermo
+  await expect(viewport).toHaveAttribute('content', /maximum-scale=1\.0/);
+  for (const sel of ['[data-sketch-full-close]', '[data-sketch-zoom="in"]']) {
+    const b = await full.locator(sel).boundingBox();
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width);
+  }
   await expect(full.locator('[data-sketch-full-title]')).toContainText(r.data.name);
   await expect(full.locator('[data-full-pitch]').first()).toBeVisible();
   await full.locator('[data-sketch-zoom="in"]').click();
@@ -245,7 +253,19 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
   await expect(page.locator(`[data-pitch-toggle="${second}"]`)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(full).toBeHidden();
+  await expect(viewport).not.toHaveAttribute('content', /maximum-scale/);
   await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-done/);
+});
+
+test('schizzo in più parti: il tiro scelto nella relazione apre la sua parte', async ({ page }) => {
+  const r = multipitch.find(x => (x.data.sketchParts || []).filter(p => (p.stations || []).some(s => Number.isInteger(s.pitchIndex))).length > 1);
+  test.skip(!r, 'nessuna via con lo schizzo in più parti');
+  const k = r.data.sketchParts.findIndex((p, i) => i > 0 && (p.stations || []).some(s => Number.isInteger(s.pitchIndex)));
+  const i = r.data.sketchParts[k].stations.find(s => Number.isInteger(s.pitchIndex)).pitchIndex;
+  await page.goto(`via/${r.id}/`);
+  await page.locator(`[data-pitch-select="${i}"]`).click();
+  await expect(page.locator(`.sketch-station[data-sketch-pitch="${i}"]`).first()).toBeVisible();
+  await expect(page.locator(`.sketch-station[data-sketch-pitch="${i}"]`).first()).toHaveClass(/is-open/);
 });
 
 test('schizzo con foto e disegno: tasto per passare dall\'una all\'altro, anche a tutto schermo, ricordato', async ({ page }) => {
