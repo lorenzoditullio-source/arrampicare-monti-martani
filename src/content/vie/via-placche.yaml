@@ -5,7 +5,7 @@ type: multipitch
 sector: penna-rocca
 sectorLabel: Penna della Rocca — Parete Austeri
 name: Via delle Placche
-openers: S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti (1979-85)
+openers: "S. Lepri, P. Nobili, Catalano, Fabbretti, Baroncini, Pierbattisti "
 gradeMax: VI
 gradeObbl: ""
 difficultyLevel: medio
@@ -13,12 +13,16 @@ length: 110 m
 pitchesCount: 3
 protectionType: Chiodi tradizionali + alcuni fix (R2)
 protectionCategory: trad
-exposure: Est
+exposure: Sud Est
 climbTime: 2h 30m
 descentTime: 30 min
 gear: NDA (friend/nut, cordini), corde da 60m
 overallGrade: TD
+commitment: II
 boltScale: R2
+belays: Chiodi
+beauty: 4
+rock: Ottima
 gps:
   lat: 42.60032
   lng: 12.62798
@@ -146,11 +150,14 @@ pitches:
     length: 35 m
     bolts: 3 Fix + 3 chiodi
     desc: Placca appoggiata (1 fix poco visibile), superare lo strapiombo a sinistra (2 fix), poi spigolo fino a terrazzo erboso e camino/placca fino a sosta sotto un tetto.
-  - num: L3
-    grade: III+ / II+
+  - num: L2
+    grade: V+
     length: 50 m
     bolts: Alpinistica
-    desc: Sconsigliato proseguire dritti su roccia mediocre; consigliato traversare a destra per diedro-rampa fino a S3 di Via Austeri.
+    desc: |-
+      Proseguire in traverso a sinistra per circa 10 metri (1 fix) fino a raggiungere una fessura. Risalire la
+      fessura fino alla sosta (con tre chiodi) su una esile e scomoda cengia (20m, V+). In alternativa, è
+      presente una sosta a fix sulla placca a destra in una posizione molto scomoda.
   - num: L3
     grade: IV
     length: "50"
