@@ -26,8 +26,12 @@ export function initRouteDetail() {
       if (isDone) done++;
       const btn = card.querySelector('[data-pitch-toggle]');
       btn?.setAttribute('aria-pressed', String(isDone));
-      if (btn) btn.className = 'w-8 h-8 shrink-0 rounded-lg border flex items-center justify-center text-sm font-bold transition ' +
-        (isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-stone-300 text-transparent hover:border-emerald-500');
+      if (btn) {
+        btn.className = 'pitch-tick h-8 px-2 shrink-0 rounded-lg border inline-flex items-center gap-1 text-xs font-bold transition ' +
+          (isDone ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-stone-300 text-stone-400 hover:border-emerald-500');
+        const lbl = btn.querySelector('[data-pitch-tick-label]');
+        if (lbl) lbl.textContent = isDone ? 'Salito' : 'Salito?';
+      }
       card.classList.toggle('is-done', isDone);
       card.classList.toggle('is-selected', idx === selected);
       card.querySelector('[data-pitch-select]')?.setAttribute('aria-pressed', String(idx === selected));

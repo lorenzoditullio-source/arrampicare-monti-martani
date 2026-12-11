@@ -37,11 +37,6 @@ const filters = [
         <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Elenco Vie e Falesie</h1>
         <p class="text-xs text-stone-500" aria-live="polite"><span id="routes-count">{routes.length}</span> schede trovate</p>
       </div>
-      <label class="sr-only" for="sector-select">Settore</label>
-      <select id="sector-select" class="bg-white border border-stone-300 text-stone-800 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-orange-500">
-        <option value="all">Tutti i settori ({routes.length})</option>
-        {sectors.map(s => <option value={s.id}>{s.data.shortName}</option>)}
-      </select>
     </div>
 
     {intros.map(({ s, paras, warning }) => (
@@ -72,7 +67,7 @@ const filters = [
         id="routes-search"
         type="search"
         autocomplete="off"
-        placeholder="Cerca nome via, settore (es. Sant’Andrea), grado (es. 6a, IV+), apritore..."
+        placeholder="Cerca via, settore, grado o apritore"
         class="w-full bg-white border border-stone-300 rounded-2xl pl-9 pr-4 py-2.5 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-orange-500"
       />
       <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -89,15 +84,40 @@ const filters = [
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-      <label for="routes-sort" class="text-xs font-bold text-stone-700">Ordina per</label>
-      <select id="routes-sort" class="flex-1 sm:flex-none min-w-0 bg-white border border-stone-300 text-stone-800 text-sm font-bold rounded-xl px-3 py-2 min-h-[44px] focus:outline-none focus:border-orange-500">
-        {SORTS.map(([k, label]) => <option value={k}>{label}</option>)}
-      </select>
-      <span id="sort-status" role="status" class="w-full sm:w-auto text-[11px] text-stone-500"></span>
+    <!-- Sul telefono settore, ordine e filtri avanzati stanno in un pannello che sale dal basso
+         (pulsante «Filtri e ordine»); da tablet e computer restano visibili qui sotto -->
+    <div class="sm:hidden flex items-center justify-between gap-2 mb-3">
+      <span id="filters-summary" class="min-w-0 text-xs text-stone-500 truncate"></span>
+      <button type="button" id="filters-open" aria-haspopup="dialog" aria-controls="filters-panel" aria-expanded="false" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 min-h-[44px] rounded-xl border border-stone-300 bg-white text-sm font-bold text-stone-800">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M7 12h10M10 18h4" /></svg>
+        Filtri e ordine
+        <span id="filters-badge" hidden class="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center"></span>
+      </button>
     </div>
+    <span id="sort-status" role="status" class="block text-[11px] text-stone-500 mb-2 empty:hidden"></span>
 
     <div id="active-filters" hidden class="flex flex-wrap items-center gap-2 mb-4" aria-label="Filtri attivi"></div>
+
+    <div id="filters-panel" class="filters-panel" aria-labelledby="filters-title">
+      <div class="filters-sheet">
+        <div class="sm:hidden">
+          <div class="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-3" aria-hidden="true"></div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 id="filters-title" class="text-base font-extrabold text-stone-900">Filtri e ordine</h2>
+            <button type="button" data-filters-close aria-label="Chiudi" class="w-10 h-10 -mr-2 rounded-xl text-stone-500 text-lg">✕</button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 mb-3">
+          <label for="sector-select" class="text-xs font-bold text-stone-700">Settore</label>
+          <select id="sector-select" class="w-full sm:w-auto bg-white border border-stone-300 text-stone-800 text-sm font-bold rounded-xl px-3 py-2 min-h-[44px] focus:outline-none focus:border-orange-500">
+            <option value="all">Tutti i settori ({routes.length})</option>
+            {sectors.map(s => <option value={s.id}>{s.data.shortName}</option>)}
+          </select>
+          <label for="routes-sort" class="text-xs font-bold text-stone-700 mt-1 sm:mt-0">Ordina per</label>
+          <select id="routes-sort" class="w-full sm:w-auto min-w-0 bg-white border border-stone-300 text-stone-800 text-sm font-bold rounded-xl px-3 py-2 min-h-[44px] focus:outline-none focus:border-orange-500">
+            {SORTS.map(([k, label]) => <option value={k}>{label}</option>)}
+          </select>
+        </div>
 
     <details id="advanced-filters" class="mb-4 bg-white border border-stone-200 rounded-2xl">
       <summary class="px-4 py-3 min-h-[44px] flex items-center justify-between gap-2 cursor-pointer text-sm font-bold text-stone-800">
@@ -157,6 +177,9 @@ const filters = [
         </div>
       </div>
     </details>
+        <button type="button" data-filters-close class="sm:hidden w-full mt-1 py-3 min-h-[48px] rounded-2xl bg-orange-600 text-white font-extrabold text-sm">Mostra <span data-filters-count>{routes.length}</span> schede</button>
+      </div>
+    </div>
 
     <div id="routes-empty" class="hidden bg-white rounded-3xl p-8 text-center border border-stone-200">
       <p class="text-sm font-bold text-stone-700 mb-1">Nessuna via corrisponde ai filtri</p>
@@ -175,7 +198,9 @@ const filters = [
 
 <script>
   import { initRoutesList } from '../../scripts/routes-list.js';
+  import { initFiltersPanel } from '../../scripts/filters-panel.js';
   initRoutesList();
+  initFiltersPanel();
 </script>
 
 <style>

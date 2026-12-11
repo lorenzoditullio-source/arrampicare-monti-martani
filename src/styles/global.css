@@ -455,3 +455,22 @@ html[data-theme='dark'] .report-type:has(input:checked) { background: rgb(var(--
 .wall-btn-ghost { min-height: 44px; padding: 0 16px; border: 1px solid #57534e; color: #fafaf9; font-size: .9rem; }
 .wall-done { width: 100%; min-height: 64px; background: rgb(var(--acc-600)); color: #fff; font-size: 1.2rem; }
 .wall-done.is-done { background: #059669; }
+
+/* Elenco: pannello «Filtri e ordine» che sale dal basso, solo sul telefono
+   (da 640 px in su resta al suo posto nella pagina). Vedi src/scripts/filters-panel.js */
+@media (max-width: 639.98px) {
+  .filters-panel { position: fixed; inset: 0; z-index: 60; display: none; background: rgb(28 25 23 / 0.5); }
+  .filters-panel.is-open { display: block; }
+  .filters-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain;
+    background: #fff; border-radius: 24px 24px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.2);
+  }
+  html.filters-lock, html.filters-lock body { overflow: hidden; }
+}
+html[data-theme='dark'] .filters-sheet { background: #1c1917; }
+
+/* Menu «⋯» dell'intestazione (telefono) */
+.more-item { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px; border-radius: 10px; text-align: left; color: inherit; }
+.more-item:hover, .more-item:focus-visible { background: #f5f5f4; }
+html[data-theme='dark'] .more-item:hover, html[data-theme='dark'] .more-item:focus-visible { background: #292524; }
