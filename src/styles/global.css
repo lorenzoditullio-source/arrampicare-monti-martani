@@ -251,6 +251,10 @@ dialog.sketch-full { touch-action: none; }
 dialog.sketch-full button { touch-action: manipulation; }
 .sketch-full-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .sketch-full-stage.is-dragging { cursor: grabbing; }
+.sketch-full-stage:focus { outline: none; }
+/* Pulsanti sopra lo schizzo: ridisegnati nitidi dopo un cambio di zoom della pagina (Safari) */
+.sketch-full-top, .sketch-full-zoom, .sketch-full-bottom { -webkit-font-smoothing: antialiased; }
+dialog.sketch-full.is-redraw .sketch-full-top, dialog.sketch-full.is-redraw .sketch-full-zoom, dialog.sketch-full.is-redraw .sketch-full-bottom { transform: translateZ(0); }
 .sketch-full-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 6px; }
 .sketch-full-top { position: absolute; left: 12px; right: 68px; top: max(12px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
 .sketch-full-top > * { pointer-events: auto; }

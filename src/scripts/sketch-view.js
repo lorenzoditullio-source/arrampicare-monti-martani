@@ -372,10 +372,21 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     selected = -1; lastK = 0;
     lockPageZoom(true);
     dialog.showModal();
+    // All'apertura il fuoco va sul riquadro, non su «Chiudi» (niente bordo blu attorno al pulsante)
+    stage.focus({ preventScroll: true });
     document.documentElement.style.overflow = 'hidden';
     layout(false);
     refresh();
+    setTimeout(sharpen, 400);
   });
+  // Safari su iPhone: quando la pagina torna alla misura normale i pulsanti sopra lo
+  // schizzo possono restare disegnati alla misura di prima, cioè sfocati: si ridisegnano
+  const sharpen = () => {
+    if (!dialog.open) return;
+    dialog.classList.add('is-redraw');
+    requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.remove('is-redraw')));
+  };
+  window.visualViewport?.addEventListener('resize', () => { sharpen(); if (dialog.open) layout(true); });
   dialog.addEventListener('close', () => {
     lockPageZoom(false);
     document.documentElement.style.overflow = '';
