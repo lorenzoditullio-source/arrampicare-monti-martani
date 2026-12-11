@@ -1,7 +1,7 @@
 // Schizzo di una via lunga pronto per le pagine (scheda e scheda da stampare): parti con
 // foto ottimizzata e SVG, legenda, calate, tiri di ogni parte. Gira solo durante la build.
 import { getImage } from 'astro:assets';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, partPitches, pitchSegments, wallShown, wallMode, wallStart, partInView } from './sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, variantStartOf, routeVariants, partPitches, pitchSegments, wallShown, wallMode, wallStart, partInView } from './sketch.js';
 import { renderSketchSvg, legendItems } from './sketch-render.js';
 
 // forPrint: foto in JPEG (nei PDF le WebP diventano immagini non compresse, 10 volte più pesanti)
@@ -28,6 +28,7 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       style,
       hasPhoto,
       calataStart: calataStartOf(drawnParts, k),
+      variantStart: variantStartOf(drawnParts, k),
       idKey: key,
       ariaLabel: `Schizzo di ${r.name}${many ? `, ${name}` : ''}${both ? (hasPhoto ? ' (sulla foto)' : ' (disegno)') : ''}`,
       className,
@@ -78,6 +79,8 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
       rappel: s.rappel,
       anchor: s.anchor,
     }))),
+    // Varianti con nome (bollini V1, V2…), elencate sotto i tiri; "from" = sosta da cui partono
+    variants: routeVariants(drawnParts),
     pitchData: pitches.map(p => ({ num: p.num, grade: p.grade, length: p.length, bolts: p.bolts, desc: p.desc })),
     pitchEnd,
   };

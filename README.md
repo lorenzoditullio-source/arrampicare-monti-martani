@@ -25,7 +25,8 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   numerato sulla mappa e le sue vie sono numerate da sinistra a destra. Sulla foto del settore
   si disegnano le vie (si sceglie la via e si tocca la foto dal piede alla catena): nella guida
   la foto mostra le vie numerate e colorate per grado, collegate all'elenco.
-- **Schizzo della via**: linea della via, varianti, discesa e via di fuga disegnate a mano libera,
+- **Schizzo della via**: linea della via, varianti (con nome, grado, lunghezza, sosta di partenza e
+  descrizione facoltativi: bollino V1, V2… ed elenco «Varianti» nella scheda), discesa e via di fuga disegnate a mano libera,
   poi correggibili aggiungendo, spostando e togliendo punti; la linea si aggancia alle soste
   (passa esattamente dal pallino e lo segue quando lo sposti), con una verifica a vista;
   soste collegate ai tiri (una sosta nuova crea il tiro nella relazione), calate in corda doppia,

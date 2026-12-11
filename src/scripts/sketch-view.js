@@ -65,7 +65,7 @@ function scaleSvg(svg, k) {
     if (el.classList.contains('sketch-station')) {
       const dot = el.querySelector('.sketch-dot');
       x = Number(dot?.getAttribute('cx')); y = Number(dot?.getAttribute('cy'));
-    } else if (el.classList.contains('sketch-mark') || el.classList.contains('sketch-crux')) {
+    } else if (el.classList.contains('sketch-mark') || el.classList.contains('sketch-crux') || el.classList.contains('sketch-variant')) {
       if (!el.dataset.t0) el.dataset.t0 = el.getAttribute('transform') || '';
       const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?/.exec(el.dataset.t0);
       if (m) { el.setAttribute('transform', `translate(${m[1]} ${m[2]}) scale(${(Number(m[3]) || 1) * k})`); }
@@ -159,10 +159,40 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
     });
   });
 
+  // Varianti con nome: toccata nell'elenco si evidenzia sullo schizzo (di nuovo: si spegne);
+  // toccato il bollino sullo schizzo si porta in vista la sua scheda
+  const variantCards = [...document.querySelectorAll('[data-variant-card]')];
+  let variantOn = -1;
+  function showVariant(n) {
+    variantOn = n;
+    document.querySelectorAll('path[data-variant], [data-variant-badge]').forEach(el => {
+      el.classList.toggle('is-on', Number(el.dataset.variant ?? el.dataset.variantBadge) === n);
+    });
+    variantCards.forEach(c => {
+      const on = Number(c.dataset.variantCard) === n;
+      c.classList.toggle('is-selected', on);
+      c.querySelector('[data-variant-select]')?.setAttribute('aria-pressed', String(on));
+    });
+    if (n < 0) return;
+    // la variante può stare in un'altra parte dello schizzo: si apre quella
+    const k = parts.findIndex(p => p.querySelector(`[data-variant="${n}"]`));
+    if (k >= 0 && k !== active) select(k);
+  }
+  document.querySelectorAll('[data-variant-select]').forEach(btn => btn.addEventListener('click', () => {
+    const n = Number(btn.dataset.variantSelect);
+    showVariant(variantOn === n ? -1 : n);
+  }));
+
   // Sosta toccata nello schizzo → apre il tiro nella relazione
   section.addEventListener('click', e => {
     const g = e.target.closest?.('[data-sketch-pitch]');
     if (g) openPitch(Number(g.dataset.sketchPitch));
+    const b = e.target.closest?.('[data-variant-badge]');
+    if (b) {
+      const n = Number(b.dataset.variantBadge);
+      showVariant(n);
+      variantCards.find(c => Number(c.dataset.variantCard) === n)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   });
 
   function refresh() {

@@ -1,7 +1,7 @@
 // Disegno SVG dello schizzo di una via: lo stesso codice per la guida (build) e per
 // l'editor (anteprima e area di disegno), così quello che si vede nell'editor è
 // esattamente quello che compare nella scheda.
-import { smoothPath, smoothClosedPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, LINE_KIND_KEYS, SKETCH_W, SKETCH_H, WALL_STYLES, WALL_ZONES, parsePts, wallShown } from './sketch.js';
+import { smoothPath, smoothClosedPath, pitchSegments, midpoint, lineWidth, textScale, dotScale, markScale, stationLabel, MARK_TYPES, LINE_KINDS, LINE_KIND_KEYS, SKETCH_W, SKETCH_H, WALL_STYLES, WALL_ZONES, parsePts, wallShown, isNamedVariant } from './sketch.js';
 import { gradeSpan, bandOf } from './crag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -386,11 +386,49 @@ export function pitchBarSvg(part) {
   return out.join('');
 }
 
+/** Punto a metà lunghezza della spezzata, con la direzione del tratto */
+function midAlong(points) {
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const len = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    segs.push(len);
+    total += len;
+  }
+  let d = total / 2;
+  for (let i = 1; i < points.length; i++) {
+    const len = segs[i - 1];
+    if (len && d <= len) {
+      const [ax, ay] = points[i - 1], [bx, by] = points[i];
+      return { x: ax + (bx - ax) * (d / len), y: ay + (by - ay) * (d / len), tx: (bx - ax) / len, ty: (by - ay) / len };
+    }
+    d -= len;
+  }
+  const [x, y] = points[points.length - 1];
+  return { x, y, tx: 0, ty: -1 };
+}
+
+/** Bollino giallo «V1» accanto alla variante n (0 = V1) */
+export function variantBadgeSvg(points, n, T = 1) {
+  if (points.length < 2) return '';
+  const m = midAlong(points);
+  // normale verso destra (o verso sinistra se si uscirebbe dallo schizzo)
+  let nx = -m.ty, ny = m.tx;
+  if (nx < 0) { nx = -nx; ny = -ny; }
+  const off = 7.5 * T;
+  let x = m.x + nx * off, y = m.y + ny * off;
+  if (x > SKETCH_W - 7 * T) { x = m.x - nx * off; y = m.y - ny * off; }
+  x = Math.min(Math.max(x, 7 * T), SKETCH_W - 7 * T);
+  y = Math.min(Math.max(y, 7 * T), SKETCH_H - 7 * T);
+  const code = `V${n + 1}`;
+  return `<g class="sketch-variant" data-variant-badge="${n}" transform="translate(${n1(x)} ${n1(y)})${T !== 1 ? ` scale(${T})` : ''}"><title>Variante ${code}</title><circle r="5.6" fill="#facc15" stroke="#1c1917" stroke-width="1"/><text y="1.9" text-anchor="middle" font-size="${code.length > 2 ? 4.4 : 5.2}" font-weight="800" fill="#1c1917">${code}</text></g>`;
+}
+
 /**
  * SVG di una parte dello schizzo.
  * @param {{ part, pitches?: {num, grade, length}[], style, hasPhoto?: boolean, ariaLabel?: string, className?: string }} o
  */
-export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0, wallOpacity = 1, idKey = '' }) {
+export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, ariaLabel = 'Schizzo della via', className = '', calataStart = 0, variantStart = 0, wallOpacity = 1, idKey = '' }) {
   const W = lineWidth(style);
   const T = textScale(style); // scritte
   const D = dotScale(style); // pallini delle soste
@@ -404,8 +442,14 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   // Forme della parete (canale, camino, diedro…), poi le linee secondarie: tutte sotto la via
   const M = markScale(style);
   const kinds = [...LINE_KIND_KEYS.filter(k => LINE_KINDS[k].feature), 'fuga', 'discesa', 'variante', 'ferrata', 'nascosto'];
+  // Varianti con nome: numerate V1, V2… (di seguito nelle parti), con il bollino sopra la via
+  const variantNo = new Map();
+  part.lines.forEach(l => { if (isNamedVariant(l)) variantNo.set(l, variantStart + variantNo.size); });
   for (const kind of kinds) {
-    for (const l of part.lines.filter(x => x.kind === kind)) out.push(lineSvg(kind, l.points, { W, M, routeColor: style.color }));
+    for (const l of part.lines.filter(x => x.kind === kind)) {
+      const n = variantNo.get(l);
+      out.push(lineSvg(kind, l.points, { W, M, routeColor: style.color, attrs: n === undefined ? '' : ` data-variant="${n}"` }));
+    }
   }
 
   // Barra dei tiri di corda a lato: un tratto per tiro, alterni neri e bianchi
@@ -434,6 +478,9 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     const w = 9 + text.length * 4.6;
     out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})${T !== 1 ? ` scale(${T})` : ''}"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${keyIcon(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
   }
+
+  // Bollini delle varianti: a metà della linea, spostati di lato (verso l'esterno della via)
+  for (const [l, n] of variantNo) out.push(variantBadgeSvg(l.points, n, Math.max(T, 1)));
 
   // Soste: "sei qui" (acceso dalla pagina), cerchio, nome
   part.stations.forEach((s, i) => {

@@ -14,7 +14,7 @@ import { photoName, photoSrc, stringifyYaml } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import {
   SKETCH_H, SKETCH_W, LINE_KINDS, LINE_COLORS, MARK_TYPES, clampFrame, photoFrame, minPhotoZoom, reframePart, nearestOnLine,
-  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, normalizePart, dotScale, sizeValue,
+  simplify, smoothPath, sketchParts, sketchStyleOf, sketchPhotoStyle, stationLabel, calataStartOf, variantStartOf, isNamedVariant, normalizePart, dotScale, sizeValue,
   markScale, markCount, lineWidth, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt,
   wallShown, wallDrawn, wallMode, wallStart, partInView, parsePts, ptsString, pitchSegments, WALL_ZONE_NAMES, WALL_STYLES,
 } from '../../lib/sketch.js';
@@ -72,6 +72,7 @@ const TOOL_HELP = {
       'Scegli il tipo di linea: Via, Variante, Discesa, Via di fuga, Itinerario nascosto o Via ferrata; oppure una forma della parete (canale, camino, diedro, colatoio, colata nera, cengia, placca).',
       'Trascina il dito (o il mouse) lungo la parete, dal basso verso l\'alto: la linea si ammorbidisce da sola. Le forme della parete si disegnano per tutta la loro lunghezza; per la placca basta un tratto da un angolo all\'altro.',
       'Se la via c\'è già, l\'editor chiede se continuarla, tenere la nuova come variante o sostituirla; le altre linee invece si aggiungono.',
+      'Una variante si può descrivere: selezionala e scrivi nome, grado, lunghezza, sosta di partenza e descrizione. Con il nome prende il bollino V1, V2… e compare nell\'elenco «Varianti» della scheda.',
     ],
     tip: 'Per correggere non serve ridisegnare: passa a «Seleziona» e sposta i punti della linea.',
   },
@@ -1120,7 +1121,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
   // --- Vista ---------------------------------------------------------------------------------
   const calataStart = calataStartOf(sk.parts, pi);
-  const svg = renderSketchSvg({ part: viewPart, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
+  const variantStart = variantStartOf(sk.parts, pi);
+  const svg = renderSketchSvg({ part: viewPart, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, variantStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
   const legend = legendItems(sk.parts, style);
   // Etichette come le disegna la guida: per selezionarle, trascinarle e sceglierne il lato
   const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart });
@@ -1604,6 +1606,36 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                   </div>
                 </div>
               )}
+              {(sel.t === 'line' || sel.t === 'vertex') && sel.line !== 'route' && part.lines[sel.line]?.kind === 'variante' && (() => {
+                const j = sel.line, l = part.lines[j];
+                const patchLine = patch => withPart(sk, pi, { ...part, lines: part.lines.map((x, k) => (k === j ? { ...x, ...patch } : x)) });
+                const named = isNamedVariant(l);
+                const code = named ? `V${variantStart + part.lines.slice(0, j).filter(isNamedVariant).length + 1}` : '';
+                // soste da cui può partire la variante: attacco e soste di questa parte
+                const starts = part.stations.filter(s => s.kind !== 'calata').map(s => stationLabel(s, part, calataStart)).filter(Boolean);
+                const inp = 'mt-1 w-full rounded-lg border border-stone-300 px-2 py-1.5 min-h-[38px] text-sm font-normal bg-white';
+                return (
+                  <div data-variant-fields class="rounded-xl border border-yellow-300 bg-yellow-50/60 p-2.5 flex flex-col gap-2">
+                    <span class="text-xs font-extrabold text-stone-700 flex items-center gap-2">
+                      Descrizione della variante
+                      {code && <span class="font-mono px-2 py-0.5 rounded-lg bg-yellow-300 text-stone-900">{code}</span>}
+                    </span>
+                    <span class="text-[11px] text-stone-500">Facoltativa. Se scrivi un nome, la variante compare con il bollino {code || 'V1, V2…'} sullo schizzo e nell'elenco «Varianti» della scheda.</span>
+                    <label class="text-xs font-bold text-stone-600">Nome<input type="text" data-variant-field="name" {...field(l.name, v => patchLine({ name: v }))} placeholder="es. Variante Di Bari" class={inp} /></label>
+                    <div class="grid grid-cols-3 gap-2">
+                      <label class="text-xs font-bold text-stone-600">Grado<input type="text" data-variant-field="grade" {...field(l.grade, v => patchLine({ grade: v }))} class={`${inp} font-mono`} /></label>
+                      <label class="text-xs font-bold text-stone-600">Lunghezza<input type="text" data-variant-field="length" {...field(l.length, v => patchLine({ length: v }))} placeholder="20 m" class={inp} /></label>
+                      <label class="text-xs font-bold text-stone-600">Parte da
+                        <select data-variant-field="from" value={l.from || ''} onChange={e => { commit(patchLine({ from: e.currentTarget.value }), 'Partenza della variante cambiata'); }} class={inp}>
+                          <option value="">—</option>
+                          {[...new Set([...starts, ...(l.from && !starts.includes(l.from) ? [l.from] : [])])].map(n => <option value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <label class="text-xs font-bold text-stone-600">Descrizione<textarea rows={3} data-variant-field="desc" {...field(l.desc, v => patchLine({ desc: v }))} class={`${inp} leading-relaxed`} /></label>
+                  </div>
+                );
+              })()}
               {sel.t === 'zone' && part.wall?.zones[sel.i] && (
                 <div role="group" aria-label="Cambia il tipo di zona" class="grid grid-cols-2 gap-1.5">
                   {['rock', 'mid', 'dark', 'veg', 'scree'].map(k => (

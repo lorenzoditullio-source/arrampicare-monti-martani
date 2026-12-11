@@ -110,7 +110,17 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   // linea della via, dal basso verso l'alto
   route: z.array(punto).default([]),
   // varianti, discesa, via di fuga
-  lines: z.array(z.object({ kind: z.enum(LINEE), points: z.array(punto).min(2) })).default([]),
+  lines: z.array(z.object({
+    kind: z.enum(LINEE),
+    points: z.array(punto).min(2),
+    // solo varianti, tutti facoltativi: con il nome hanno il bollino V1, V2… e compaiono
+    // nell'elenco «Varianti» della scheda (from = sosta da cui parte, es. «S2»)
+    name: z.string().optional(),
+    grade: z.string().optional(),
+    length: z.string().optional(),
+    from: z.string().optional(),
+    desc: z.string().optional(),
+  })).default([]),
   // attacco, soste (ognuna chiude il tiro pitchIndex, contando da 0) e calate in doppia
   stations: z.array(z.object({
     x: cx, y: cy,

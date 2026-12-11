@@ -551,6 +551,11 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   if ((before.route || []).length >= 2) await page.getByRole('dialog', { name: "C'è già la linea della via" }).getByRole('button', { name: 'Sostituisci quella di prima' }).click();
   await page.click('[aria-label="Tipo di linea"] button:has-text("Variante")');
   await drag([[120, 130], [135, 110], [118, 70]]);
+  // La variante appena disegnata resta selezionata: si descrive e prende il bollino sullo schizzo
+  await page.fill('[data-variant-fields] [data-variant-field="name"]', 'Variante di prova');
+  await page.fill('[data-variant-fields] [data-variant-field="grade"]', '6a');
+  await page.fill('[data-variant-fields] [data-variant-field="desc"]', 'Sale dritta in placca');
+  await expect(page.locator('[data-sketch-canvas] [data-variant-badge]').last()).toBeAttached();
   // Forma della parete disegnata lungo il tratto, come nella simbologia delle guide
   await page.click('[aria-label="Forme della parete"] button:has-text("Colatoio")');
   await drag([[190, 40], [192, 80], [188, 120]]);
@@ -607,6 +612,7 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   expect(part.route.length).toBeGreaterThanOrEqual(3);
   expect(part.route[0][1]).toBeGreaterThan(part.route.at(-1)[1]);
   expect(part.lines.map(l => l.kind)).toEqual([...kinds0, 'variante', 'colatoio']);
+  expect(part.lines.find(l => l.name === 'Variante di prova')).toMatchObject({ kind: 'variante', grade: '6a', desc: 'Sale dritta in placca' });
   expect(part.photo.zoom).toBeCloseTo(1.56, 2);
   expect(Math.abs(part.photo.ox) + Math.abs(part.photo.oy)).toBeGreaterThan(0);
   const calate = part.stations.filter(s => s.kind === 'calata');

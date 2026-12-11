@@ -303,6 +303,21 @@ html[data-theme='dark'] .tl-dot-start { background: #15803d; border-color: #1c19
 html[data-theme='dark'] .tl-dot-descent { background: #1e3a8a; }
 html[data-theme='dark'] .pitch-card.is-done { border-color: #065f46; }
 html[data-theme='dark'] .pitch-card.is-selected { border-color: #ea580c; background-color: #2a1d12; }
+.tl-dot-variant { background: #facc15; border-color: #a16207; }
+/* Varianti con nome: scheda con il bordo giallo, bollino V1 come sullo schizzo */
+.variant-card { border-left: 6px solid #facc15; transition: border-color .15s, background-color .15s; }
+.variant-card.is-selected { border-color: #eab308; background-color: #fefce8; }
+.variant-code { background: #fde047; color: #1c1917; }
+.variant-from { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+[data-variant-select]:focus-visible { outline: 2px solid #eab308; outline-offset: 2px; }
+html[data-theme='dark'] .tl-dot-variant { background: #facc15; }
+html[data-theme='dark'] .variant-card { border-left-color: #facc15; }
+html[data-theme='dark'] .variant-card.is-selected { border-color: #eab308; background-color: #2a2610; }
+html[data-theme='dark'] .variant-from { background: #2a2210; border-color: #78350f; color: #fcd34d; }
+/* Variante scelta nella scheda: più spessa e piena sullo schizzo */
+path[data-variant].is-on { stroke-width: 3px !important; stroke-dasharray: none !important; }
+.sketch-variant { cursor: pointer; }
+.sketch-variant.is-on circle { stroke: #fff; stroke-width: 1.6px; }
 .descent-card { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
 html[data-theme='dark'] .descent-card { background: #172554; border-color: #1e3a8a; color: #dbeafe; }
 
@@ -349,6 +364,8 @@ html[data-theme='dark'] .descent-card { background: #172554; border-color: #1e3a
 .ps-pitches li { display: flex; gap: 2mm; align-items: flex-start; }
 .ps-box { display: inline-block; flex-shrink: 0; width: 3.2mm; height: 3.2mm; border: 1.3px solid #1c1917; border-radius: 0.8mm; margin-top: 0.6mm; }
 .ps-desc { color: #44403c; }
+.ps-h3 { margin: 2mm 0 1mm; font-size: 10pt; font-weight: 800; }
+.ps-variants li { margin-bottom: 1mm; }
 .ps-text { margin: 0; font-size: 9.5pt; color: #292524; }
 ul.ps-text { padding-left: 4mm; }
 .ps-small { font-size: 8pt; color: #57534e; font-weight: 400; }

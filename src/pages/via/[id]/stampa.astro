@@ -188,6 +188,18 @@ const disclaimer = disclaimerOf(guide);
                 </li>
               ))}
             </ol>
+            {rs.variants.length > 0 && (
+              <div class="avoid-break">
+                <h3 class="ps-h3">{rs.variants.length === 1 ? 'Variante' : 'Varianti'}</h3>
+                <ul class="ps-text ps-variants">
+                  {rs.variants.map(v => (
+                    <li><strong>{v.code} · {v.name}</strong>{v.from && <> · parte da {v.from}</>}{v.grade && <> · {v.grade}</>}{v.length && <> · {v.length}</>}
+                      {v.desc && <div class="ps-desc">{v.desc}</div>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         )}
         <section aria-labelledby="ps-discesa" class="avoid-break">
