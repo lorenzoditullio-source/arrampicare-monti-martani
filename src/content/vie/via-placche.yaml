@@ -69,10 +69,10 @@ approachTrack:
     - 12.6279
 sketchParts:
   - photo:
-      src: ../../assets/foto/dsc00600.jpg
+      src: ../../assets/foto/dsc00600-1.jpg
       zoom: 1.95
       ox: -74.58
-      oy: -14.38
+      oy: -12.5
     route:
       - - 138.1
         - 195.5
@@ -84,10 +84,12 @@ sketchParts:
         - 146.7
       - - 130.7
         - 146.7
-      - - 114.7
-        - 145.6
+      - - 114.9
+        - 144
       - - 110.7
         - 139.2
+      - - 108.8
+        - 132.7
       - - 107.9
         - 123
       - - 107
@@ -98,20 +100,19 @@ sketchParts:
         - 32.7
     lines:
       - kind: variante
-        name: Traverso verso la Austeri
-        grade: IV
-        length: 40 m
-        from: S2
-        desc: Dalla seconda sosta è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della Via Austeri.
         points:
           - - 109.5
             - 122.4
           - - 120.9
             - 110.7
-          - - 124
-            - 99.3
-          - - 141.9
-            - 83.8
+          - - 132.4
+            - 100.8
+          - - 144.4
+            - 87.5
+          - - 136.9
+            - 61.4
+          - - 136.9
+            - 51.1
           - - 127.1
             - 35.8
     stations:
@@ -146,8 +147,8 @@ sketchStyle:
   color: "#f97316"
   byGrade: false
   labels: false
-  textSize: 1
-  dotSize: 0
+  textSize: 0
+  dotSize: -1
   markSize: 1
 pitches:
   - num: L1
@@ -167,4 +168,4 @@ pitches:
     grade: IV
     length: "50"
     bolts: ""
-    desc: 'Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). In alternativa vedi la variante V1.'
+    desc: Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). In alternativa vedi la variante V1.
