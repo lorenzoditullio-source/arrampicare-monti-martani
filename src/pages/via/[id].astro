@@ -35,7 +35,7 @@ const hasGps = r.gps.lat !== undefined && r.gps.lng !== undefined;
 const gpsText = hasGps ? `${r.gps.lat.toFixed(4)}, ${r.gps.lng.toFixed(4)}` : '';
 // Schizzo: una o più parti (vie lunghe), ognuna con foto di sfondo facoltativa e disegno
 // (stesso codice SVG dell'editor). Le spunte dei tiri lo colorano nel browser.
-const { allParts, sketch, legend: sketchLegend, hasPitchSegments, hasSketchDescent, calate, pitchData: sketchPitchData, pitchEnd } = await buildRouteSketch(r);
+const { allParts, sketch, legend: sketchLegend, hasPitchSegments, hasSketchDescent, calate, variants, pitchData: sketchPitchData, pitchEnd } = await buildRouteSketch(r);
 const alerts = activeAlerts(r.alerts);
 // Mappa dell'avvicinamento (e della discesa): vedi src/components/ApproachBlock.astro
 const approach = await getApproach(route);
@@ -619,6 +619,28 @@ const gearFacts = r.type === 'multipitch' ? ([
               </div>
             </li>
           ))}
+          {variants.length > 0 && (
+            <li class="tl-item" id="varianti">
+              <span class="tl-rail" aria-hidden="true"><span class="tl-dot tl-dot-variant"></span></span>
+              <div class="tl-body pb-4">
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900 mb-2">{variants.length === 1 ? 'Variante' : 'Varianti'}</h3>
+                <div class="space-y-3">
+                  {variants.map(v => (
+                    <article data-variant-card={v.index} class="variant-card bg-white rounded-2xl border-2 border-stone-200 p-3 sm:p-3.5 shadow-2xs">
+                      <button type="button" data-variant-select={v.index} aria-pressed="false" aria-label={`${v.code} ${v.name}: mostra sullo schizzo`} class="w-full flex flex-wrap items-center gap-x-2.5 gap-y-1 text-left py-1 rounded-lg">
+                        <span class="variant-code font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg">{v.code}</span>
+                        <span class="font-extrabold text-base text-stone-900">{v.name}</span>
+                        {v.grade && <span class:list={['font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(v.grade)]}>{v.grade}</span>}
+                        {v.length && <span class="text-sm font-semibold text-stone-500">{v.length}</span>}
+                        {v.from && <span class="variant-from text-xs font-bold rounded-lg border px-2 py-0.5">parte da {v.from}</span>}
+                      </button>
+                      {v.desc && <p class="mt-2 text-sm text-stone-700 leading-relaxed">{v.desc}</p>}
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </li>
+          )}
           <li class="tl-item">
             <span class="tl-rail tl-rail-end" aria-hidden="true"><span class="tl-dot tl-dot-descent"></span></span>
             <div class="tl-body">

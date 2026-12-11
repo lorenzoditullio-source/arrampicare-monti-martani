@@ -1,6 +1,6 @@
 // Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
 // operazioni che tengono insieme soste dello schizzo e tiri della relazione.
-import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue, markCount } from '../../lib/sketch.js';
+import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue, markCount, VARIANT_FIELDS } from '../../lib/sketch.js';
 
 const r1 = n => Math.round(n * 10) / 10;
 const r2 = n => Math.round(n * 100) / 100;
@@ -25,7 +25,13 @@ export function serializePart(p) {
   }
   if (p.route && p.route.length >= 2) o.route = p.route.map(pt);
   const lines = (p.lines || []).filter(l => l.points && l.points.length >= 2);
-  if (lines.length) o.lines = lines.map(l => ({ kind: l.kind, points: l.points.map(pt) }));
+  if (lines.length) o.lines = lines.map(l => {
+    const q = { kind: l.kind };
+    // varianti: nome, grado, lunghezza, sosta di partenza e descrizione (solo quelli scritti)
+    if (l.kind === 'variante') for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) q[f] = v; }
+    q.points = l.points.map(pt);
+    return q;
+  });
   if (p.stations && p.stations.length) {
     o.stations = p.stations.map(s => {
       const st = { x: clampX(s.x), y: clampY(s.y), label: s.label || '', kind: s.kind || 'sosta' };

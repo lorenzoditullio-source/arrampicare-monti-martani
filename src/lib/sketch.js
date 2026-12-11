@@ -341,12 +341,37 @@ function normalizeStation(s) {
 const normalizeSegLabels = list => (list || []).filter(l => l && Number.isInteger(l.pitchIndex) && (l.pos || Array.isArray(l.at)))
   .map(l => (Array.isArray(l.at) ? { pitchIndex: l.pitchIndex, at: [Number(l.at[0]) || 0, Number(l.at[1]) || 0] } : { pitchIndex: l.pitchIndex, pos: l.pos }));
 
+/** Campi facoltativi di una variante (nome, grado, lunghezza, sosta di partenza, descrizione) */
+export const VARIANT_FIELDS = ['name', 'grade', 'length', 'from', 'desc'];
+
+function normalizeLine(l) {
+  const o = { kind: l.kind, points: l.points.map(q => [q[0], q[1]]) };
+  if (l.kind === 'variante') for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) o[f] = v; }
+  return o;
+}
+
+/** Variante con un nome: ha il bollino V1, V2… sullo schizzo e compare nell'elenco «Varianti» */
+export const isNamedVariant = l => l?.kind === 'variante' && !!String(l.name || '').trim();
+
+/** Varianti con nome nelle parti precedenti (si numerano V1, V2… di seguito in tutte le parti) */
+export const variantStartOf = (parts, k) => parts.slice(0, k).reduce((n, p) => n + p.lines.filter(isNamedVariant).length, 0);
+
+/** Elenco delle varianti con nome di tutte le parti, nell'ordine dei bollini */
+export function routeVariants(parts) {
+  const out = [];
+  parts.forEach((p, k) => p.lines.forEach((l, j) => {
+    if (!isNamedVariant(l)) return;
+    out.push({ index: out.length, code: `V${out.length + 1}`, part: k, line: j, name: l.name, grade: l.grade || '', length: l.length || '', from: l.from || '', desc: l.desc || '' });
+  }));
+  return out;
+}
+
 export function normalizePart(p = {}) {
   return {
     label: p.label || '',
     photo: p.photo && p.photo.src ? p.photo : undefined,
     route: (p.route || []).map(q => [q[0], q[1]]),
-    lines: (p.lines || []).filter(l => l && l.points && l.points.length >= 2 && LINE_KINDS[l.kind]).map(l => ({ kind: l.kind, points: l.points.map(q => [q[0], q[1]]) })),
+    lines: (p.lines || []).filter(l => l && l.points && l.points.length >= 2 && LINE_KINDS[l.kind]).map(normalizeLine),
     stations: (p.stations || []).map(normalizeStation),
     marks: (p.marks || []).filter(m => m && MARK_TYPES[m.type]).map(m => {
       const o = { x: m.x, y: m.y, type: m.type };

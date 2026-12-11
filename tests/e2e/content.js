@@ -27,6 +27,8 @@ export const multipitch = routes.filter(r => r.data.type === 'multipitch');
 export const routeWithPitches = multipitch.find((r, i) => i > 0 && r.data.pitches.length >= 2)
   || multipitch.find(r => r.data.pitches.length >= 2);
 /** Una via lunga con lo schizzo e almeno due soste collegate ai tiri (per i test dello schizzo) */
+// Via con una variante descritta (nome): bollino V1 sullo schizzo ed elenco «Varianti»
+export const routeWithVariant = multipitch.find(r => (r.data.sketchParts || []).some(p => (p.lines || []).some(l => l.kind === 'variante' && l.name)));
 export const routeWithSketch = multipitch.find(r => (r.data.sketchParts?.[0]?.stations || []).filter(s => s.kind === 'sosta' && Number.isInteger(s.pitchIndex)).length >= 2);
 /** Una foto la cui didascalia contiene un apostrofo (per il test della lightbox) */
 export const apostropheCaption = (() => {

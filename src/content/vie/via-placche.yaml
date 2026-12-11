@@ -10,7 +10,7 @@ gradeMax: VI
 gradeObbl: ""
 difficultyLevel: medio
 length: 110 m
-pitchesCount: 4
+pitchesCount: 3
 protectionType: Chiodi tradizionali + alcuni fix (R2)
 protectionCategory: trad
 exposure: Sud Est
@@ -98,6 +98,11 @@ sketchParts:
         - 32.7
     lines:
       - kind: variante
+        name: Traverso verso la Austeri
+        grade: IV
+        length: 40 m
+        from: S2
+        desc: Dalla seconda sosta è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della Via Austeri.
         points:
           - - 109.5
             - 122.4
@@ -162,11 +167,4 @@ pitches:
     grade: IV
     length: "50"
     bolts: ""
-    desc: 'Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). o in alternativa: Dalla seconda sosta, è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della "Via Austeri".'
-  - num: L4
-    grade: IV
-    length: 40 m
-    bolts: ""
-    desc: |-
-      Dalla seconda sosta, è possibile traversare a destra
-      seguendo un diedro-rampa fino alla terza sosta della "Via Austeri".
+    desc: 'Da questo punto la via si fa più facile ma su roccia meno bella e pertanto non consigliato. Si può proseguire dritti su roccia facile fino a una pianta (20m, IV), e poi deviare leggermente a destra fino al terrazzo delle doppie (30m, III). In alternativa vedi la variante V1.'

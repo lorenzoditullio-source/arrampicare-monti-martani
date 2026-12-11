@@ -1,7 +1,7 @@
 // Geometria dello schizzo (condivisa tra guida ed editor)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, photoBox, minPhotoZoom, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt } from '../../src/lib/sketch.js';
+import { smoothPath, simplify, nearestOnLine, sketchLine, sketchPhotoStyle, photoFrame, clampFrame, photoBox, minPhotoZoom, reframePoint, reframePart, sketchParts, normalizePart, pitchSegments, midpoint, stationLabel, sketchStyleOf, DEFAULT_STYLE, curveMidpoints, nearestSegment, glueRoute, isGlued, vertexAt, routeVariants, variantStartOf, isNamedVariant } from '../../src/lib/sketch.js';
 import { renderSketchSvg, legendItems, markSvg, pitchColor, lineSvg, pitchBarSvg } from '../../src/lib/sketch-render.js';
 import { wallShown, MARK_TYPES, LINE_KIND_KEYS } from '../../src/lib/sketch.js';
 import { serializePart } from '../../src/admin/lib/sketch-data.js';
@@ -391,4 +391,28 @@ test('simbologia: lo schema dei contenuti conosce gli stessi simboli e le stesse
   const list = name => JSON.parse(cfg.match(new RegExp(`const ${name} = (\\[[^\\]]*\\])`))[1].replace(/'/g, '"'));
   assert.deepEqual(list('MARCHE'), Object.keys(MARK_TYPES));
   assert.deepEqual(list('LINEE'), LINE_KIND_KEYS.filter(k => k !== 'via'));
+});
+
+test('varianti: i campi restano solo sulle varianti, numerate V1, V2… di seguito nelle parti', () => {
+  const pts = [[10, 100], [20, 60], [30, 20]];
+  const parts = [
+    normalizePart({ lines: [{ kind: 'variante', points: pts, name: ' Prima ', grade: '6a', from: 'S2', desc: 'Placca' }, { kind: 'variante', points: pts }, { kind: 'discesa', points: pts, name: 'ignorato' }] }),
+    normalizePart({ lines: [{ kind: 'variante', points: pts, name: 'Seconda', length: '20 m' }] }),
+  ];
+  assert.deepEqual(parts[0].lines[0], { kind: 'variante', points: pts, name: 'Prima', grade: '6a', from: 'S2', desc: 'Placca' });
+  assert.equal(parts[0].lines[2].name, undefined);
+  assert.equal(isNamedVariant(parts[0].lines[1]), false);
+  assert.equal(variantStartOf(parts, 1), 1);
+  const v = routeVariants(parts);
+  assert.deepEqual(v.map(x => [x.code, x.name, x.part, x.line]), [['V1', 'Prima', 0, 0], ['V2', 'Seconda', 1, 0]]);
+  assert.equal(v[1].length, '20 m');
+  // disegno: bollino e linea con il numero; la variante senza nome resta una linea semplice
+  const svg = renderSketchSvg({ part: parts[1], style: DEFAULT_STYLE, variantStart: 1 });
+  assert.match(svg, /data-variant="1"/);
+  assert.match(svg, /data-variant-badge="1"[^>]*>.*V2</);
+  const plain = renderSketchSvg({ part: parts[0], style: DEFAULT_STYLE });
+  assert.equal((plain.match(/data-variant-badge=/g) || []).length, 1);
+  // salvataggio: campi scritti prima dei punti, solo quelli pieni
+  const saved = serializePart({ ...parts[0], lines: [{ ...parts[0].lines[0], grade: '  ' }] });
+  assert.deepEqual(Object.keys(saved.lines[0]), ['kind', 'name', 'from', 'desc', 'points']);
 });

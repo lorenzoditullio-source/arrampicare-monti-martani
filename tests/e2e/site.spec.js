@@ -2,7 +2,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { overallClass } from '../../src/lib/route-info.js';
-import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, cragWithSectors, routeWithMapy, routeWithZone, routeWithDescent } from './content.js';
+import { multipitch, routeWithSketch, routes, points, chapters, sectors, countBy, routeWithPitches, apostropheCaption, guide, cragWithRoutes, cragWithSectors, routeWithMapy, routeWithZone, routeWithDescent, routeWithVariant } from './content.js';
 import { storageId } from '../../site-config.mjs';
 import { gradeIndex } from '../../src/lib/grades.js';
 import { cragStats, gradeInfo, rangeLabel } from '../../src/lib/crag.js';
@@ -136,6 +136,28 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#photo-lightbox')).toBeHidden();
   await expect(page.locator('text=Naviga ↗')).toBeVisible();
+});
+
+test('schizzo: varianti descritte con bollino, elenco sotto i tiri e linea evidenziata', async ({ page }) => {
+  test.skip(!routeWithVariant, 'nessuna via con una variante descritta');
+  const r = routeWithVariant;
+  const named = r.data.sketchParts.flatMap(p => (p.lines || []).filter(l => l.kind === 'variante' && l.name));
+  await page.goto(`via/${r.id}/`);
+  const cards = page.locator('[data-variant-card]');
+  await expect(cards).toHaveCount(named.length);
+  await expect(cards.first()).toContainText('V1');
+  await expect(cards.first()).toContainText(named[0].name);
+  if (named[0].from) await expect(cards.first()).toContainText(`parte da ${named[0].from}`);
+  await expect(page.locator('[data-sketch] [data-variant-badge="0"]').first()).toBeAttached();
+  // Toccata nell'elenco: la linea si evidenzia; di nuovo: si spegne
+  await page.click('[data-variant-select="0"]');
+  await expect(cards.first()).toHaveClass(/is-selected/);
+  await expect(page.locator('[data-sketch] path[data-variant="0"].is-on').first()).toBeAttached();
+  await page.click('[data-variant-select="0"]');
+  await expect(page.locator('[data-sketch] path[data-variant="0"].is-on')).toHaveCount(0);
+  // Anche nella scheda da stampare
+  await page.goto(`via/${r.id}/stampa/`);
+  await expect(page.locator('.ps-variants li').first()).toContainText(`V1 · ${named[0].name}`);
 });
 
 test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({ page }) => {
