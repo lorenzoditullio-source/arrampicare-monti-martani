@@ -5,7 +5,7 @@ type: multipitch
 sector: monte-eolo
 sectorLabel: Monte Eolo — Penne di Sant’Andrea
 name: Frida “Calo”
-openers: Carlo Capuano e Alessandro Pasquantonio (ottobre 2024)
+openers: Carlo Capuano e Alessandro Pasquantonio
 gradeMax: 6b+
 gradeObbl: 6a
 difficultyLevel: medio
@@ -13,10 +13,12 @@ length: 80 m
 pitchesCount: 3
 protectionType: Fix acciaio inox
 protectionCategory: sport
-exposure: Sud
+exposure: Nord Ovest
 climbTime: 1h 30m
 descentTime: 15 min (a piedi o 3 doppie)
 gear: 12 rinvii
+season: Primavera, Estate Autunno
+firstAscentYear: 2024
 gps:
   lat: 42.6124
   lng: 12.5854
