@@ -67,6 +67,8 @@ export function initMap() {
     });
   }
 
-  // I pin si spostano dall'editor (Punti della mappa)
-  data.points.forEach(p => L.marker([p.lat, p.lng], { icon: markerIcon(p) }).addTo(map).bindPopup(popupHtml(p)));
+  // I pin si spostano dall'editor (Punti della mappa). I settori stanno sempre sopra i
+  // parcheggi: un parcheggio vicino non deve coprire il numero del settore
+  data.points.forEach(p => L.marker([p.lat, p.lng], { icon: markerIcon(p), zIndexOffset: p.kind === 'settore' ? 1000 : 0 })
+    .addTo(map).bindPopup(popupHtml(p)));
 }

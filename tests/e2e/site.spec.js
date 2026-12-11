@@ -119,6 +119,8 @@ test('elenco: presentazione del settore scelto, chiusa e ricordata', async ({ pa
   await expect(intro).toContainText(sec.data.name);
   await intro.locator('summary').click();
   await expect(intro).not.toHaveAttribute('open', '');
+  // La chiusura si salva un attimo dopo il tocco: si ricarica solo dopo
+  await expect.poll(() => page.evaluate(k => localStorage.getItem(k), `${storageId}_sector_intro_closed`)).toBe('true');
   await page.reload();
   await expect(intro).toBeVisible();
   await expect(intro).not.toHaveAttribute('open', '');

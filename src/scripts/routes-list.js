@@ -10,6 +10,7 @@ import { OVERALL_CLASSES, BEAUTY_MAX, matchesInfoFilter } from '../lib/route-inf
 import { SORTS, sortBy, distanceKm, distanceText } from '../lib/sorting.js';
 import { sunOnWall, sunText, sunLeft } from '../lib/sun.js';
 import { storeKey } from '../lib/store.js';
+import { searchMatches } from '../lib/search.js';
 
 const LAST = storeKey('list_state');
 const LAST_MAX_AGE = 12 * 60 * 60 * 1000;
@@ -120,14 +121,13 @@ export function initRoutesList() {
     return matchesInfoFilter({ overall: card.dataset.overall, beauty: card.dataset.beauty }, { classes: st.dc, minStars: st.stars });
   };
 
-  const matches = (card, st) => {
-    const q = st.q.trim().toLowerCase();
-    return (st.sector === 'all' || card.dataset.sector === st.sector) &&
-      (!st.onlyCompleted || isClimbed(card)) &&
-      matchesFilter(card, st.filter) &&
-      matchesAdvanced(card, st) &&
-      (!q || card.dataset.search.includes(q));
-  };
+  // La ricerca non guarda maiuscole, accenti, apostrofi (dritti o curvi) e punteggiatura
+  const matches = (card, st) =>
+    (st.sector === 'all' || card.dataset.sector === st.sector) &&
+    (!st.onlyCompleted || isClimbed(card)) &&
+    matchesFilter(card, st.filter) &&
+    matchesAdvanced(card, st) &&
+    searchMatches(card.dataset.search, st.q);
 
   // --- Filtri attivi come etichette -----------------------------------------------
   const optText = (sel, v) => [...(sel?.options || [])].find(o => o.value === String(v))?.textContent.trim() || String(v);
@@ -246,7 +246,8 @@ export function initRoutesList() {
     if (state.stars) p.set('stelle', state.stars);
     if (state.sort !== 'guida') p.set('ordina', state.sort);
     const qs = p.toString();
-    history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : ''));
+    // history.state si tiene: con il pannello filtri aperto segna il passo che «indietro» toglie
+    history.replaceState(history.state, '', location.pathname + (qs ? `?${qs}` : ''));
     storeJSON(LAST, { qs, at: Date.now() });
   }
 
@@ -276,7 +277,9 @@ export function initRoutesList() {
       }
       suggestBtn.hidden = !best;
       if (best) {
-        suggestBtn.textContent = `Prova senza «${best.chip.label}» (${best.n} ${best.n === 1 ? 'scheda' : 'schede'})`;
+        // L'etichetta della ricerca ha già le virgolette («xyz»): non si raddoppiano
+        const what = best.chip.label.startsWith('«') ? best.chip.label : `«${best.chip.label}»`;
+        suggestBtn.textContent = `Prova senza ${what} (${best.n} ${best.n === 1 ? 'scheda' : 'schede'})`;
         suggestBtn.onclick = () => { best.chip.drop(state); syncControls(); apply(); };
       }
     }
@@ -341,6 +344,9 @@ export function initRoutesList() {
     syncUrl();
   });
   document.addEventListener('progress-changed', () => { if (state.onlyCompleted) apply(); });
+  // Chiuso il pannello filtri (anche con «indietro») il browser rimette l'indirizzo di quando
+  // si era aperto: si riscrive con i filtri scelti nel frattempo
+  window.addEventListener('popstate', syncUrl);
 
   apply();
   if (state.sort === 'vicino') locate(); else applySort();

@@ -5,6 +5,7 @@
 // della guida con il campo, o appena torna la connessione.
 import { loadStored, storeJSON, showToast } from './app.js';
 import { storeKey } from '../lib/store.js';
+import { backCloses } from './back-close.js';
 
 const QUEUE = storeKey('report_queue');
 const MAX_PHOTOS = 3;
@@ -99,7 +100,11 @@ export function initReportForm() {
     e?.preventDefault();
     form.hidden = false; done.hidden = true; error.hidden = true;
     dialog.showModal();
+    back.opened();
   };
+  // «indietro» chiude il modulo (quello che è già scritto resta) e resta sulla pagina
+  const back = backCloses(() => dialog.close());
+  dialog.addEventListener('close', back.closed);
   document.querySelectorAll('[data-report-open], [data-report-link]').forEach(b => b.addEventListener('click', open));
   dialog.querySelectorAll('[data-report-close]').forEach(b => b.addEventListener('click', () => dialog.close()));
 
