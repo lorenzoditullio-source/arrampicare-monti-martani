@@ -32,6 +32,11 @@ parking: punto-p5-parcheggio-aantandrea
 photo:
   src: ../../assets/foto/rock-n-roll-secondo-tiro.jpg
   caption: Il bellissimo secondo tiro della via Rock n' Roll
+gallery:
+  - src: ../../assets/foto/img-0209.jpg
+    caption: Schizzo della via disegnato dagli apritori
+  - src: ../../assets/foto/img-0211.jpg
+    caption: Tracciato della via disegnato dagli apritori
 summary: "Bella via plaisir chiodata dal basso secondo il principio «cerca il facile nel difficile»: segue diverse fessure e diedri regalando una scalata tecnica e divertente. Tutti i fix sono stati forniti da Vertigini Sport, che ringraziamo. Negli anni Andrea Di Bari ha attrezzato alcune varianti più difficili, Pollution (L3, 7b/7b+, e L5, 6b) e Fetus (L3, 7b+/7c)."
 approach: Dal casottino sulla strada per S. Erasmo seguire il sentiero per la falesia di Sant'Andrea fino a una freccia verso destra che porta sotto l'attacco.
 descent: In corda doppia lungo la via.
