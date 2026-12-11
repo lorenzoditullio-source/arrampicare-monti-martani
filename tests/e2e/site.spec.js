@@ -138,6 +138,21 @@ test('scheda: tiri, schizzo, lightbox, navigazione', async ({ page }) => {
   await expect(page.locator('text=Naviga ↗')).toBeVisible();
 });
 
+test('foto ingrandita: con la rete arriva la piena risoluzione, fuori dal download offline', async ({ page, request }) => {
+  await page.goto('via/via-placche/');
+  const fig = page.locator('figure[data-lightbox-full]').first();
+  test.skip(!(await fig.count()), 'nessuna foto più larga di 1400 px');
+  const [base, full] = await fig.evaluate(f => [f.dataset.lightbox, f.dataset.lightboxFull]);
+  expect(full).not.toBe(base);
+  await fig.click();
+  await expect(page.locator('#photo-lightbox')).toBeVisible();
+  await expect.poll(() => page.$eval('#lightbox-img', i => new URL(i.src).pathname)).toBe(full);
+  const offline = await (await request.get('offline-images.json')).json();
+  const list = JSON.stringify(offline);
+  expect(list).toContain(base);
+  expect(list).not.toContain(full);
+});
+
 test('schizzo: varianti descritte con bollino, elenco sotto i tiri e linea evidenziata', async ({ page }) => {
   test.skip(!routeWithVariant, 'nessuna via con una variante descritta');
   const r = routeWithVariant;

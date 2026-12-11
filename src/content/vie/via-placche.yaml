@@ -100,6 +100,11 @@ sketchParts:
         - 32.7
     lines:
       - kind: variante
+        name: Traverso verso la Austeri
+        grade: IV
+        length: 40 m
+        from: S2
+        desc: Dalla seconda sosta è possibile traversare a destra seguendo un diedro-rampa fino alla terza sosta della Via Austeri.
         points:
           - - 109.5
             - 122.4
