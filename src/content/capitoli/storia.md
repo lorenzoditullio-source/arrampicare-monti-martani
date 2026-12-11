@@ -19,19 +19,3 @@ Negli anni 2000 l'attività è proseguita con Stefano Zavka, Fausto Sanna, Carlo
 Col tempo molte vie storiche sono state dimenticate, per la roccia non sempre buona in alcuni tratti e per la vegetazione che le ha invase.
 
 Dal 2015 sono nati nuovi itinerari "plaisir", su roccia solida e protetti sistematicamente a fix. Ho contribuito alla loro apertura insieme a Carlo Capuano e con l'aiuto di diversi amici.
-
-**Un sito storico di arrampicata.** Nel 2018 la sezione CAI di Terni «Stefano Zavka» ha fatto riconoscere la Penna della Rocca come *Sito storico di arrampicata su roccia*, con il patrocinio del Comune di Terni e l'autorizzazione paesaggistica del Ministero dei beni culturali. Un grande cartello al parcheggio ne racconta storia e natura e indica i settori, segnati alla base anche sulla roccia con lettere rosse in un cerchio bianco:
-
-- **a** Rocca – cresta ovest
-- **b** Camminarrampicando
-- **c** Rocca – parete sud
-- **d** Spigolo Sud-Ovest
-- **e** Lo Scudo
-- **f** Lo Scacchiere
-- **g** Coda di rondine
-- **h** La Sentinella
-- **i** Austeri
-- **l** Parete Est
-- **m** Sasso Espinado
-
-Il cartello ricorda anche lo spirito del luogo: è un terreno d'avventura, adatto a chi ha già esperienza di alpinismo e pensato per impararlo. Le vie classiche non sono attrezzate con ancoraggi fissi, e anche dove ci sono spit o fix nessuno ne cura la manutenzione: non è una falesia sportiva e ognuno arrampica sotto la propria responsabilità. Si consiglia di proteggersi con friend e nut, senza attrezzi che rovinano la roccia. Sentieri, pulizia della vegetazione e controllo degli ancoraggi sono lasciati alla buona volontà di chi frequenta la parete.
