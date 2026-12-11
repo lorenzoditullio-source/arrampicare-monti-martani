@@ -246,6 +246,9 @@ html[data-theme='dark'] .calata-item { background: #172554; color: #dbeafe; bord
 /* Schizzo a tutto schermo: zoom con due dita, trascina per spostare */
 html dialog.sketch-full { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0a09; color: #fff; overflow: hidden; }
 dialog.sketch-full::backdrop { background: #0c0a09; }
+/* Niente zoom della pagina né ritardo del doppio tocco: il pizzico vale solo per lo schizzo */
+dialog.sketch-full { touch-action: none; }
+dialog.sketch-full button { touch-action: manipulation; }
 .sketch-full-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .sketch-full-stage.is-dragging { cursor: grabbing; }
 .sketch-full-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 6px; }
@@ -474,3 +477,6 @@ html[data-theme='dark'] .filters-sheet { background: #1c1917; }
 .more-item { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px; border-radius: 10px; text-align: left; color: inherit; }
 .more-item:hover, .more-item:focus-visible { background: #f5f5f4; }
 html[data-theme='dark'] .more-item:hover, html[data-theme='dark'] .more-item:focus-visible { background: #292524; }
+
+/* Tocchi immediati su pulsanti e link (Safari non aspetta un possibile doppio tocco) */
+button, a, summary, label, select, [role='button'] { touch-action: manipulation; }

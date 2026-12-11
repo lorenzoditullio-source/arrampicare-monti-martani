@@ -195,6 +195,12 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
     }
   });
 
+  // Tiro scelto nella relazione: se sta in un'altra parte dello schizzo si apre quella
+  function showPitch(i) {
+    const k = partOf(i);
+    if (k >= 0 && k !== active) select(k);
+  }
+
   function refresh() {
     const st = state();
     paintSketch(section, st, openSet());
@@ -221,11 +227,19 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
 
   const full = initFullscreen({ section, parts: () => parts[active], pitchData, pitchText, routeId, state, openPitch, viewOf, setView });
   syncSwitch();
-  return { refresh };
+  return { refresh, showPitch };
 }
 
 // ---------------------------------------------------------------------------
 // Tutto schermo
+
+// Mentre lo schizzo è a tutto schermo la pagina non si ingrandisce; se lo era già, torna
+// alla misura normale (altrimenti su iPhone una parte dei pulsanti resta fuori dallo schermo)
+const VIEWPORT = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+function lockPageZoom(on) {
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta) meta.setAttribute('content', on ? `${VIEWPORT}, maximum-scale=1.0, user-scalable=no` : VIEWPORT);
+}
 // ---------------------------------------------------------------------------
 function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, openPitch, viewOf, setView: chooseView }) {
   const dialog = document.querySelector('[data-sketch-full]');
@@ -356,12 +370,14 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     title.textContent = fig.dataset.sketchTitle || '';
     ownPitches = (fig.dataset.sketchPitches || '').split(' ').filter(Boolean).map(Number).filter(i => pitchData[i]);
     selected = -1; lastK = 0;
+    lockPageZoom(true);
     dialog.showModal();
     document.documentElement.style.overflow = 'hidden';
     layout(false);
     refresh();
   });
   dialog.addEventListener('close', () => {
+    lockPageZoom(false);
     document.documentElement.style.overflow = '';
     canvas.replaceChildren();
     openBtn.focus({ preventScroll: true });
@@ -382,6 +398,12 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     e.preventDefault();
     clamp(); render();
   });
+
+  // Safari su iPhone: il pizzico non deve ingrandire la pagina (i pulsanti uscirebbero
+  // dallo schermo), solo lo schizzo
+  const stopZoom = e => e.preventDefault();
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) dialog.addEventListener(t, stopZoom, { passive: false });
+  dialog.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
 
   // --- Dita e mouse ----------------------------------------------------------
   const pts = new Map();
