@@ -65,7 +65,9 @@ test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', a
 test('elenco: ordina per nome, etichette dei filtri, suggerimento e stato ricordato', async ({ page }) => {
   await page.goto('vie/');
   const visible = page.locator('[data-route-card]:visible');
+  await page.click('#filters-open');
   await page.selectOption('#routes-sort', 'nome');
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/ordina=nome/);
   const names = routes.map(x => x.data.name).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), 'it'));
   await expect(visible.first().locator('h2')).toHaveText(names[0]);
@@ -98,7 +100,9 @@ test('elenco: «Più vicine a me» con la posizione del telefono', async ({ page
   const near = withGps[withGps.length - 1].data.gps;
   await context.setGeolocation({ latitude: near.lat, longitude: near.lng });
   await page.goto('vie/');
+  await page.click('#filters-open');
   await page.selectOption('#routes-sort', 'vicino');
+  await page.keyboard.press('Escape');
   const first = page.locator('[data-route-card]:visible').first();
   await expect(first.locator('[data-card-distance]')).toBeVisible();
   await expect(first.locator('[data-card-distance]')).toHaveText(/📍 \d/);

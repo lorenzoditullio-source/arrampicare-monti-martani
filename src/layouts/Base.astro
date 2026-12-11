@@ -104,8 +104,8 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
 <body class="min-h-screen flex flex-col selection:bg-orange-200 selection:text-stone-900" data-route-ids={climbs.map(c => c.id).join(' ')} data-hide={hidden || undefined}>
   <div class="w-full min-h-screen min-h-[100dvh] flex flex-col">
     <header class="site-header bg-stone-900 text-white border-b border-stone-800 sticky top-0 z-30 shrink-0 safe-top safe-x">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-        <a href={url('')} class="flex items-center gap-2.5 text-left group min-w-0">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
+        <a href={url('')} class="flex items-center gap-2 sm:gap-2.5 text-left group min-w-0">
           <img src={url(icons.logo)} alt="" width="32" height="32" class="w-8 h-8 rounded-xl shadow-xs group-hover:opacity-90 transition" />
           <div class="min-w-0">
             <div class="text-xs sm:text-sm font-extrabold tracking-tight leading-none truncate">{guide.shortTitle}</div>
@@ -129,9 +129,9 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
         </nav>
 
         <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <button type="button" id="offline-status-badge" aria-haspopup="dialog" aria-controls="offline-dialog" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+          <button type="button" id="offline-status-badge" aria-haspopup="dialog" aria-controls="offline-dialog" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
             <span id="offline-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
-            <span id="offline-label" class="sr-only sm:not-sr-only">Online</span>
+            <span id="offline-label">Online</span>
           </button>
           <a
             href={url('aiuto/')}
@@ -152,7 +152,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
             data-share-url={shareGuideUrl}
             title="Condividi la guida con un amico"
             aria-label="Condividi la guida con un amico"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-300 hover:text-white hover:bg-stone-800 transition"
+            class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-300 hover:text-white hover:bg-stone-800 transition"
           >
             <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12s-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -163,7 +163,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
             type="button"
             title="Tema chiaro / scuro"
             aria-label="Cambia tema: automatico, scuro, chiaro"
-            class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-300 hover:text-white hover:bg-stone-800 transition"
+            class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-300 hover:text-white hover:bg-stone-800 transition"
           >
             <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
               <path data-theme-icon="auto" stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18V3z M12 3a9 9 0 110 18" />
@@ -175,13 +175,33 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
             id="install-app-btn"
             type="button"
             title="Installa la guida sul telefono o sul computer"
-            class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-3 py-1.5 rounded-xl transition shadow-2xs"
+            class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-2 sm:px-3 py-1.5 rounded-xl transition shadow-2xs"
           >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="hidden sm:block w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span class="hidden sm:inline">Installa</span>
+            <span>Installa</span>
           </button>
+          <!-- Sul telefono condividi, tema e guida d'uso stanno in questo menu -->
+          <div class="relative sm:hidden" data-more>
+            <button type="button" id="more-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="Altre azioni" class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-200 hover:bg-stone-800">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+            </button>
+            <div id="more-menu" role="menu" hidden class="absolute right-0 top-11 z-40 w-60 rounded-2xl bg-white text-stone-900 shadow-xl border border-stone-200 p-1.5 text-sm">
+              <button type="button" role="menuitem" data-share data-share-guide data-share-title={guide.title} data-share-text={shareText} data-share-url={shareGuideUrl} class="more-item">
+                <span aria-hidden="true">🔗</span><span class="font-bold">Condividi la guida</span>
+              </button>
+              <button type="button" role="menuitem" data-more-theme class="more-item">
+                <span aria-hidden="true">🌓</span><span><span class="font-bold block">Tema</span><span data-more-theme-label class="text-xs text-stone-500">Automatico</span></span>
+              </button>
+              <a role="menuitem" href={url('aiuto/')} class="more-item no-underline">
+                <span aria-hidden="true">❔</span><span class="font-bold">Come si usa la guida</span>
+              </a>
+              <button type="button" role="menuitem" data-more-offline class="more-item">
+                <span aria-hidden="true">📥</span><span><span class="font-bold block">Copia offline</span><span class="text-xs text-stone-500">Stato e download</span></span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>

@@ -2,6 +2,7 @@
 import { getCollection, getEntry } from 'astro:content';
 import { approachInfo } from './approach.js';
 import { cragSectorList, hasGps } from './crag-sectors.js';
+import { addRouteUnits, withUnit } from './units.js';
 
 const byOrder = (a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id);
 
@@ -21,7 +22,9 @@ export async function getNews() {
 }
 
 export async function getSectors() {
-  return (await getCollection('settori')).sort(byOrder);
+  const sectors = (await getCollection('settori')).sort(byOrder);
+  for (const s of sectors) if ('approachTime' in s.data) s.data.approachTime = withUnit(s.data.approachTime, 'min');
+  return sectors;
 }
 
 export async function getChapters() {
@@ -47,6 +50,8 @@ export async function getRoutes() {
   const problems = [];
   for (const r of routes) {
     const d = r.data;
+    // «20» → «20 min», «50» → «50 m» (vedi src/lib/units.js)
+    addRouteUnits(d);
     if (!sectorIds.has(d.sector.id)) {
       problems.push(`vie/${r.id}.yaml: il settore "${d.sector.id}" non esiste (settori validi: ${[...sectorIds].join(', ')})`);
     }

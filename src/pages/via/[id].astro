@@ -441,13 +441,13 @@ const gearFacts = r.type === 'multipitch' ? ([
                             type="button"
                             data-toggle-completed={climbIds[i]}
                             data-label-on="✓"
-                            data-label-off=""
+                            data-label-off="✓"
                             data-class-on="bg-emerald-600 border-emerald-600 text-white"
-                            data-class-off="bg-white border-stone-400 text-transparent"
+                            data-class-off="bg-white border-stone-400 text-stone-300"
                             aria-pressed="false"
                             aria-label={`Segna come salita: ${cr.name}`}
-                            class="w-8 h-8 rounded-lg border-2 flex items-center justify-center text-sm font-extrabold transition bg-white border-stone-400 text-transparent"
-                          ><span data-label></span></button>
+                            class="w-8 h-8 rounded-lg border-2 flex items-center justify-center text-sm font-extrabold transition bg-white border-stone-400 text-stone-300"
+                          ><span data-label>✓</span></button>
                         </td>
                         <td class="py-2.5 pr-2">
                           <div class="flex items-center gap-2">
@@ -608,8 +608,8 @@ const gearFacts = r.type === 'multipitch' ? ([
                       data-pitch-toggle={idx}
                       aria-pressed="false"
                       aria-label={`Segna il tiro ${p.num} come salito`}
-                      class="w-8 h-8 shrink-0 rounded-lg border flex items-center justify-center text-sm font-bold transition bg-white border-stone-300 text-transparent hover:border-emerald-500"
-                    >✓</button>
+                      class="pitch-tick h-8 px-2 shrink-0 rounded-lg border inline-flex items-center gap-1 text-xs font-bold transition bg-white border-stone-300 text-stone-400 hover:border-emerald-500"
+                    ><span aria-hidden="true">✓</span><span data-pitch-tick-label>Salito?</span></button>
                     <button type="button" data-pitch-select={idx} aria-pressed="false" aria-label={`${p.num}: mostra sullo schizzo`} class="pitch-select flex-1 min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-left py-1 rounded-lg">
                       <span class="font-extrabold text-base text-stone-900">{p.num}</span>
                       <span class:list={['font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(p.grade)]}>{p.grade}</span>
@@ -617,7 +617,7 @@ const gearFacts = r.type === 'multipitch' ? ([
                       {p.bolts && <span class="text-xs text-stone-500">· {p.bolts}</span>}
                     </button>
                   </div>
-                  {p.desc && <p class="mt-2 sm:ml-[42px] text-sm text-stone-700 leading-relaxed">{p.desc}</p>}
+                  {p.desc && <p class="mt-2 text-sm text-stone-700 leading-relaxed">{p.desc}</p>}
                 </article>
                 {idx < r.pitches.length - 1 && <div class="mt-2 text-xs font-bold text-stone-500">Sosta {pitchEnd(idx)}</div>}
               </div>

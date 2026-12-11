@@ -62,10 +62,13 @@ test('elenco: filtri, ricerca e "Segna come salita"', async ({ page }) => {
   const visible = page.locator('[data-route-card]:not([data-hidden])');
   await expect(visible).toHaveCount(routes.length);
   const sec = sectors[sectors.length - 1].id;
+  // Sul telefono settore, ordine e filtri stanno nel pannello «Filtri e ordine»
+  await page.click('#filters-open');
   await page.selectOption('#sector-select', sec);
   await expect(visible).toHaveCount(countBy(d => d.sector === sec));
   await expect(page).toHaveURL(new RegExp(`settore=${sec}`));
   await page.selectOption('#sector-select', 'all');
+  await page.locator('#filters-panel [data-filters-close].w-full').click();
   await page.fill('#routes-search', '"<b>xyz');
   await expect(page.locator('#routes-empty')).toBeVisible();
   await page.click('#routes-reset');
@@ -75,6 +78,31 @@ test('elenco: filtri, ricerca e "Segna come salita"', async ({ page }) => {
   await page.locator('[data-route-card]').first().locator('[data-toggle-completed]').click();
   await expect(page.locator('#only-completed')).toContainText('(1)');
   await expect(page).toHaveURL(/\/vie\/$/);
+});
+
+test('elenco sul telefono: pannello «Filtri e ordine» con contatore e riassunto', async ({ page }) => {
+  await page.goto('vie/');
+  const panel = page.locator('#filters-panel');
+  await expect(page.locator('#sector-select')).toBeHidden();
+  await expect(page.locator('#filters-badge')).toBeHidden();
+  await page.click('#filters-open');
+  await expect(panel).toHaveAttribute('role', 'dialog');
+  const sec = sectors[sectors.length - 1];
+  await page.selectOption('#sector-select', sec.id);
+  await page.selectOption('#routes-sort', 'nome');
+  const n = countBy(d => d.sector === sec.id);
+  const show = panel.locator('[data-filters-close].w-full');
+  await expect(show).toHaveText(`Mostra ${n} ${n === 1 ? 'scheda' : 'schede'}`);
+  await expect(show).toBeInViewport();
+  await show.click();
+  await expect(page.locator('#sector-select')).toBeHidden();
+  await expect(page.locator('#filters-badge')).toHaveText('2');
+  const secLabel = (await page.locator('#sector-select option:checked').innerText()).replace(/\s*\(\d+\)$/, '');
+  await expect(page.locator('#filters-summary')).toHaveText(`${n} ${n === 1 ? 'scheda' : 'schede'} · ${secLabel} · Nome`);
+  // Esc chiude il pannello
+  await page.click('#filters-open');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sector-select')).toBeHidden();
 });
 
 test('elenco: presentazione del settore scelto, chiusa e ricordata', async ({ page }) => {
@@ -94,6 +122,7 @@ test('elenco: presentazione del settore scelto, chiusa e ricordata', async ({ pa
   await page.reload();
   await expect(intro).toBeVisible();
   await expect(intro).not.toHaveAttribute('open', '');
+  await page.click('#filters-open');
   await page.selectOption('#sector-select', 'all');
   await expect(shown).toHaveCount(0);
 });
@@ -366,13 +395,18 @@ test('tema scuro: selettore automatico → scuro → chiaro, ricordato', async (
   await page.goto('./');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme-pref', 'auto');
-  await page.click('#theme-toggle');
+  // Sul telefono il tema sta nel menu ⋯, che resta aperto
+  await page.click('#more-menu-btn');
+  await page.click('[data-more-theme]');
+  await expect(page.locator('[data-more-theme-label]')).toHaveText('Scuro');
+  await expect(page.locator('#more-menu')).toBeVisible();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(12, 10, 9)');
   await page.goto('vie/');
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('[data-route-card]').first()).toHaveCSS('background-color', 'rgb(28, 25, 23)');
-  await page.click('#theme-toggle');
+  await page.click('#more-menu-btn');
+  await page.click('[data-more-theme]');
   await expect(html).toHaveAttribute('data-theme', 'light');
 });
 
@@ -380,6 +414,7 @@ test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ pag
   const min = gradeIndex('6a'), max = gradeIndex('6c+');
   const expected = routes.filter(r => inRange(r.data, min, max)).length;
   await page.goto('vie/');
+  await page.click('#filters-open');
   await page.locator('#advanced-filters summary').click();
   await page.selectOption('#grade-min', String(min));
   await page.selectOption('#grade-max', String(max));
@@ -391,6 +426,8 @@ test('filtri avanzati: grado e esposizione, anche dall\'indirizzo', async ({ pag
   await expect(visible).toHaveCount(withWest);
   await page.reload();
   await expect(visible).toHaveCount(withWest);
+  await expect(page.locator('#filters-badge')).toBeVisible();
+  await page.click('#filters-open');
   await expect(page.locator('#advanced-count')).toContainText('attivi');
   await page.click('#advanced-reset');
   await expect(visible).toHaveCount(routes.length);
@@ -412,6 +449,7 @@ test('difficoltà complessiva: nella scheda, sulla card e nel filtro dell\'elenc
   const expected = routes.filter(x => x.data.type === 'multipitch' && overallClass(x.data.overallGrade) === cls).length;
   await page.goto('vie/');
   await expect(page.locator(`[data-route-card][data-route-id="${r.id}"]`)).toContainText(r.data.overallGrade);
+  await page.click('#filters-open');
   await page.locator('#advanced-filters summary').click();
   await page.click(`[data-overall-filter="${cls}"]`);
   const visible = page.locator('[data-route-card]:not([data-hidden])');
@@ -419,6 +457,7 @@ test('difficoltà complessiva: nella scheda, sulla card e nel filtro dell\'elenc
   await expect(page).toHaveURL(new RegExp(`dc=${cls}`));
   await page.reload();
   await expect(visible).toHaveCount(expected);
+  await page.click('#filters-open');
   await expect(page.locator('[data-overall-filter="' + cls + '"]')).toHaveAttribute('aria-pressed', 'true');
   // Stelle minime: solo le schede con il voto
   await page.selectOption('#beauty-min', '1');
@@ -717,9 +756,11 @@ test('intestazione: condividi la guida con un amico (link della home con la camp
     navigator.share = data => { window.__shared.push(data); return Promise.resolve(); };
   });
   await page.goto(`via/${routeWithPitches.id}/`);
-  const btn = page.locator('header [data-share-guide]');
+  // Sul telefono «Condividi la guida» sta nel menu ⋯
+  const btn = page.locator('#more-menu [data-share-guide]');
+  await expect(page.locator('header button[data-share-guide][aria-label="Condividi la guida con un amico"]')).toHaveCount(1);
+  await page.click('#more-menu-btn');
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveAttribute('aria-label', 'Condividi la guida con un amico');
   await btn.click();
   const shared = await page.evaluate(() => window.__shared);
   expect(shared).toHaveLength(1);
@@ -731,6 +772,7 @@ test('intestazione: condividi la guida con un amico (link della home con la camp
   expect(shared[0].text).toContain(guide.shareText || guide.area);
   // senza condivisione del telefono il link si copia
   await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await page.click('#more-menu-btn');
   await btn.click();
   await expect(page.getByText('Link copiato negli appunti!')).toBeVisible();
 });

@@ -373,7 +373,7 @@ function updateOnlineIndicator() {
   const label = document.getElementById('offline-label');
   const dot = document.getElementById('offline-dot');
   if (!badge || !label || !dot) return;
-  const base = 'whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 hover:border-stone-500 ';
+  const base = 'whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 hover:border-stone-500 ';
   if (!navigator.onLine) {
     label.textContent = 'Offline';
     dot.className = 'w-2 h-2 rounded-full bg-amber-400';
@@ -468,6 +468,27 @@ function applyTheme(pref) {
   document.querySelectorAll('[data-theme-icon]').forEach(el => el.classList.toggle('hidden', el.dataset.themeIcon !== pref));
   const btn = document.getElementById('theme-toggle');
   if (btn) btn.title = `Tema ${THEME_LABEL[pref]} (tocca per cambiare)`;
+  const lbl = document.querySelector('[data-more-theme-label]');
+  if (lbl) lbl.textContent = `${THEME_LABEL[pref][0].toUpperCase()}${THEME_LABEL[pref].slice(1)}`;
+}
+
+// Menu «⋯» del telefono: condividi, tema, guida d'uso, copia offline
+function initMoreMenu() {
+  const btn = document.getElementById('more-menu-btn');
+  const menu = document.getElementById('more-menu');
+  if (!btn || !menu) return;
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    btn.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  // (il tocco su «Tema» clicca il pulsante del tema, fuori dal menu: il menu resta aperto)
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest?.('[data-more], #theme-toggle')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
+  menu.querySelector('[data-more-theme]')?.addEventListener('click', () => document.getElementById('theme-toggle')?.click());
+  menu.querySelector('[data-more-offline]')?.addEventListener('click', () => { close(); document.getElementById('offline-status-badge')?.click(); });
+  menu.querySelector('[data-share]')?.addEventListener('click', () => setTimeout(close));
 }
 
 function initTheme() {
@@ -486,6 +507,7 @@ function initTheme() {
 function init() {
   if (redirectLegacyHash()) return;
   initTheme();
+  initMoreMenu();
   initNews();
   flushReports();
 
