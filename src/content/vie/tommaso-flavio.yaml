@@ -17,6 +17,9 @@ exposure: Sud-Ovest
 climbTime: 2h 00m
 descentTime: 25 min (doppie)
 gear: 14 rinvii, due corde da 60m
+boltScale: S1
+belays: Fix
+beauty: 4
 gps:
   lat: 42.60049
   lng: 12.62704
