@@ -18,6 +18,8 @@ const LIGHT = '#e7e5e4';
 
 const MARGIN = 40;
 const WIDTH = A4.width - 2 * MARGIN;
+const LOGO_BIG = 64;   // circa 2,3 cm
+const LOGO_SMALL = 22;
 const BOTTOM = A4.height - 52; // sotto: il piè di pagina
 const GAP = 8;
 const COLUMNS = [
@@ -78,19 +80,34 @@ export function diarySummary(climbs, completed, ascents) {
  * Il PDF del diario, come byte.
  * climbs: le vie della guida (come in «Le mie salite»: id, name, grade, gradeObbl, kind,
  * place, placeKey, pitches, length, index); completed e ascents: i dati del telefono.
+ * logo (facoltativo): il logo della guida in JPEG, { width, height, jpeg }; senza logo il PDF
+ * ha solo il nome della guida in cima.
  */
-export function diaryPdf({ title = 'Guida di arrampicata', climbs, completed, ascents, now = new Date(), accent = '#c2410c' }) {
+export function diaryPdf({ title = 'Guida di arrampicata', climbs, completed, ascents, now = new Date(), accent = '#c2410c', logo = null }) {
   const diary = buildDiary(climbs, completed, ascents);
   const doc = new PdfDocument();
   let y = 0;
   let columnsOnPage = false;
 
-  const pageHeader = () => {
+  // In cima: nome della guida e data; con il logo, grande nella prima pagina e piccolo nelle altre.
+  // Restituisce dove comincia il testo accanto al logo
+  const pageHeader = ({ first = false } = {}) => {
     doc.addPage();
-    doc.text(fitText(title, WIDTH - 160, 9, true), MARGIN, 44, { size: 9, bold: true, color: accent });
-    doc.text(`Creato il ${fullDay(localDay(now))}`, MARGIN, 44, { size: 9, color: MUTED, align: 'right', width: WIDTH });
+    let x = MARGIN;
+    let baseline = 44;
+    if (logo && first) {
+      doc.image(logo, MARGIN, 34, LOGO_BIG, LOGO_BIG);
+      x += LOGO_BIG + 14;
+      baseline = 47;
+    } else if (logo) {
+      doc.image(logo, MARGIN, 30, LOGO_SMALL, LOGO_SMALL);
+      x += LOGO_SMALL + 8;
+    }
+    doc.text(fitText(title, WIDTH - 160 - (x - MARGIN), 9, true), x, baseline, { size: 9, bold: true, color: accent });
+    doc.text(`Creato il ${fullDay(localDay(now))}`, MARGIN, baseline, { size: 9, color: MUTED, align: 'right', width: WIDTH });
     y = 64;
     columnsOnPage = false;
+    return x;
   };
   // Intestazione della tabella; «SENZA DATA» ha la sua riga, e i nomi delle colonne
   // solo se in quella pagina non ci sono già
@@ -137,11 +154,19 @@ export function diaryPdf({ title = 'Guida di arrampicata', climbs, completed, as
     y += heightOf(c);
   };
 
-  pageHeader();
-  doc.text('Diario delle salite', MARGIN, y + 20, { size: 24, bold: true, color: INK });
-  y += 40;
-  doc.text(diarySummary(climbs, completed, ascents), MARGIN, y, { size: 11, color: TEXT });
-  y += 14;
+  const textX = pageHeader({ first: true });
+  const summary = diarySummary(climbs, completed, ascents);
+  if (logo) {
+    // Accanto al logo: nome della guida, titolo e riepilogo
+    doc.text('Diario delle salite', textX, 77, { size: 24, bold: true, color: INK });
+    doc.text(fitText(summary, WIDTH - (textX - MARGIN), 11), textX, 95, { size: 11, color: TEXT });
+    y = 110;
+  } else {
+    doc.text('Diario delle salite', MARGIN, y + 20, { size: 24, bold: true, color: INK });
+    y += 40;
+    doc.text(summary, MARGIN, y, { size: 11, color: TEXT });
+    y += 14;
+  }
   if (!diary.count) {
     doc.text('Nessuna via salita, per ora.', MARGIN, y + 24, { size: 11, color: MUTED });
   } else if (diary.days.length) {

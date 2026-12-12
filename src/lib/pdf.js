@@ -1,9 +1,10 @@
-// PDF semplice, scritto a mano: pagine A4 con testo e linee. Usa Helvetica e
+// PDF semplice, scritto a mano: pagine A4 con testo, linee e immagini JPEG (il logo). Usa Helvetica e
 // Helvetica-Bold, i caratteri standard che ogni lettore PDF ha già (non serve incorporarli),
 // con la codifica WinAnsi: lettere accentate italiane e dell'Europa occidentale, virgolette
 // «» e ’, trattini. Basta per il diario delle salite, funziona senza rete e senza librerie,
 // e il file si crea subito (sul telefono il menu «Condividi» si può aprire solo subito
-// dopo il tocco). Il file è tutto in ASCII: i caratteri oltre il 126 sono codici ottali.
+// dopo il tocco). Il file è tutto in ASCII: i caratteri oltre il 126 sono codici ottali e le
+// immagini sono scritte in esadecimale.
 
 // Larghezze dei caratteri WinAnsi 32–255 in millesimi del corpo (file AFM di Adobe)
 const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,500,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
@@ -117,6 +118,17 @@ function rgb(hex) {
   return [m[1], m[2], m[3]].map(h => num(parseInt(h, 16) / 255)).join(' ');
 }
 
+// Byte → esadecimale, a righe di 64 byte (il filtro ASCIIHexDecode ignora gli a capo)
+function hexLines(bytes) {
+  const lines = [];
+  for (let i = 0; i < bytes.length; i += 64) {
+    let line = '';
+    for (const b of bytes.subarray(i, i + 64)) line += b.toString(16).padStart(2, '0');
+    lines.push(line);
+  }
+  return lines.join('\n');
+}
+
 export const A4 = { width: 595.28, height: 841.89 };
 
 /** Documento PDF: le coordinate si misurano in punti dall'angolo in alto a sinistra */
@@ -126,6 +138,7 @@ export class PdfDocument {
     this.height = height;
     this.pages = [];
     this.page = null;
+    this.images = new Map();
   }
 
   addPage() {
@@ -149,6 +162,12 @@ export class PdfDocument {
     this.page.push(`${rgb(color)} rg ${num(x)} ${num(this.height - y - h)} ${num(w)} ${num(h)} re f`);
   }
 
+  /** Immagine JPEG a colori (il logo): img = { width, height, jpeg: i byte del file }, nel riquadro x, y, w, h */
+  image(img, x, y, w, h) {
+    if (!this.images.has(img)) this.images.set(img, `Im${this.images.size + 1}`);
+    this.page.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(this.height - y - h)} cm /${this.images.get(img)} Do Q`);
+  }
+
   /** Il file, come byte */
   toBytes({ title = '', author = '', subject = '', creator = '', date = new Date() } = {}) {
     const objects = [];
@@ -157,11 +176,19 @@ export class PdfDocument {
     const pagesRef = add('');
     const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    // Immagini: il JPEG scritto in esadecimale, così anche il file con il logo resta in ASCII
+    const images = [...this.images].map(([img, name]) => {
+      const data = `${hexLines(img.jpeg)}>`;
+      const ref = add(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB `
+        + `/BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${data.length} >>\nstream\n${data}\nendstream`);
+      return `/${name} ${ref} 0 R`;
+    });
+    const xobjects = images.length ? ` /XObject << ${images.join(' ')} >>` : '';
     const kids = (this.pages.length ? this.pages : [[]]).map(ops => {
       const content = ops.join('\n');
       const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
       return add(`<< /Type /Page /Parent ${pagesRef} 0 R /MediaBox [0 0 ${num(this.width)} ${num(this.height)}] `
-        + `/Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R >> >> /Contents ${stream} 0 R >>`);
+        + `/Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R >>${xobjects} >> /Contents ${stream} 0 R >>`);
     });
     objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesRef} 0 R >>`;
     objects[pagesRef - 1] = `<< /Type /Pages /Kids [${kids.map(k => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;

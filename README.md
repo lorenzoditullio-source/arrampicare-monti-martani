@@ -64,10 +64,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   nome dell'app sul telefono, testo del pulsante «Condividi», descrizione per Google; **colore
   principale** (sei tavolozze: prende il posto dell'arancio in tutto il sito), **barra in alto**
   scura o chiara, **icona dell'app** (un'immagine quadrata: tutte le misure si creano durante la
-  pubblicazione); centro della mappa scelto sulla mappa; **parti del sito** da spegnere (mappa
-  della home, avvisi in home, «Le mie salite» e spunte, «Scarica tutto per l'offline», «Segnala un
-  errore», «Sostieni la guida», contatore delle visite); crediti, statistiche e bibliografia; in
-  fondo **accesso e sicurezza** (password, chiave GitHub, uscita), un tempo in «Impostazioni».
+  pubblicazione; è anche il logo del PDF del diario); centro della mappa scelto sulla mappa;
+  **parti del sito** da spegnere (mappa della home, avvisi in home, «Le mie salite» e spunte,
+  «Scarica tutto per l'offline», «Segnala un errore», «Sostieni la guida», contatore delle
+  visite); crediti, statistiche e bibliografia; in fondo **accesso e sicurezza** (password, chiave
+  GitHub, uscita), un tempo in «Impostazioni».
 - **Capitoli**, **settori**, **libreria delle foto** con la
   **pulizia** delle foto non usate da nessuna scheda, capitolo, settore o copertina (si sceglie
   quali togliere; restano recuperabili dalla cronologia di GitHub).
@@ -309,7 +310,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/sun.js`, `src/lib/weather.js`, `src/lib/sorting.js` | Sole sulla parete, meteo Open-Meteo, ordinamento dell'elenco |
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
 | `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |
-| `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie; PDF del diario delle salite |
+| `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie (testo, linee, logo in JPEG); PDF del diario delle salite con il logo della guida |
 | `worker/segnalazioni/` | Servizio Cloudflare delle segnalazioni (non fa parte del sito) |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |

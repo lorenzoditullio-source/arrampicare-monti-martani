@@ -18,10 +18,12 @@ export function iconPaths(guide) {
     favicon: 'icons/guida-32.png', faviconType: 'image/png', small: 'icons/guida-32.png',
     apple: 'icons/guida-180.png', i192: 'icons/guida-192.png', i512: 'icons/guida-512.png',
     m192: 'icons/guida-maskable-192.png', m512: 'icons/guida-maskable-512.png', logo: 'icons/guida-192.png',
+    pdfLogo: 'icons/guida-512.png',
   };
   return {
     favicon: 'icons/favicon.svg', faviconType: 'image/svg+xml', small: 'icons/favicon-32.png',
     apple: 'icons/apple-touch-icon.png', i192: 'icons/icon-192.png', i512: 'icons/icon-512.png',
     m192: 'icons/icon-maskable-192.png', m512: 'icons/icon-maskable-512.png', logo: 'icons/favicon.svg',
+    pdfLogo: 'icons/icon-512.png',
   };
 }

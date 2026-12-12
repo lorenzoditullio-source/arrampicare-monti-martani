@@ -145,10 +145,52 @@ export function initDiary(climbs) {
 }
 
 // --- PDF del diario ------------------------------------------------------------------
+
+// Logo della guida per il PDF, preparato in anticipo: al tocco il PDF deve crearsi subito
+// (il menu «Condividi» del telefono si apre solo subito dopo il tocco). L'icona dell'app
+// si disegna su fondo bianco, con gli angoli arrotondati, e diventa un JPEG.
+async function prepareLogo(src, size = 300) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  const r = size * 0.22;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.arcTo(size, 0, size, size, r);
+  ctx.arcTo(size, size, 0, size, r);
+  ctx.arcTo(0, size, 0, 0, r);
+  ctx.arcTo(0, 0, size, 0, r);
+  ctx.closePath();
+  ctx.clip();
+  // L'immagine riempie il quadrato, come nelle icone dell'app
+  const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+  const w = img.naturalWidth * scale;
+  const h = img.naturalHeight * scale;
+  ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  if (!blob) throw new Error('JPEG non disponibile');
+  return { width: size, height: size, jpeg: new Uint8Array(await blob.arrayBuffer()) };
+}
+
 function initPdf(box, climbs) {
   const btn = box.querySelector('[data-diary-pdf]');
   const hint = box.querySelector('[data-diary-pdf-hint]');
   if (!btn) return;
+  // Il logo si prepara quando il telefono è libero; se non si riesce, il PDF esce senza
+  let logo = null;
+  const logoSrc = box.dataset.pdfLogo;
+  if (logoSrc) {
+    const start = () => prepareLogo(logoSrc)
+      .then(l => { logo = l; btn.dataset.logoReady = ''; })
+      .catch(e => console.warn('Logo del PDF non disponibile', e));
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 2000 });
+    else setTimeout(start, 300);
+  }
   // Telefono con il menu «Condividi» per i file: lo si apre subito dopo il tocco
   let share = false;
   try {
@@ -162,7 +204,7 @@ function initPdf(box, climbs) {
     const name = diaryPdfName(now);
     let file;
     try {
-      const bytes = diaryPdf({ title: box.dataset.guideTitle, climbs, completed: progress.completed, ascents: progress.ascents, now, accent: accentHex() });
+      const bytes = diaryPdf({ title: box.dataset.guideTitle, climbs, completed: progress.completed, ascents: progress.ascents, now, accent: accentHex(), logo });
       file = new File([bytes], name, { type: 'application/pdf' });
     } catch (e) {
       console.error(e);
