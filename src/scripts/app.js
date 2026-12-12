@@ -10,6 +10,7 @@ import { initNews } from './news.js';
 import { flushReports } from './report.js';
 import { localDay } from '../lib/alerts.js';
 import { storeKey, storeCache } from '../lib/store.js';
+import { cleanAscent, cleanAscents, newAscent, partnersShort } from '../lib/ascents.js';
 import { backCloses } from './back-close.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -38,15 +39,46 @@ const readPitches = () => {
   const v = loadStored(storeKey('pitches'), {}, [storeKey('v21_pitches')]);
   return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 };
+// Data, compagni e ruolo delle vie salite (lib/ascents.js): solo per le vie ancora spuntate
+const readAscents = completed => cleanAscents(loadStored(storeKey('ascents'), {}), completed);
+const startCompleted = readCompleted();
 export const progress = {
-  completed: readCompleted(),
+  completed: startCompleted,
   pitches: readPitches(),
+  ascents: readAscents(startCompleted),
+  // L'ultima via tolta dalle salite, con data e compagni: serve ad «Annulla»
+  lastRemoved: null,
   isCompleted(id) { return this.completed.includes(id); },
+  /** Spunta o toglie una via; spuntandola, la data è oggi */
   toggleCompleted(id) {
     const i = this.completed.indexOf(id);
-    if (i === -1) this.completed.push(id); else this.completed.splice(i, 1);
+    if (i === -1) {
+      this.completed.push(id);
+      this.ascents[id] = newAscent(this.ascents, id, localDay());
+      this.lastRemoved = null;
+    } else {
+      this.completed.splice(i, 1);
+      this.lastRemoved = { id, index: i, ascent: this.ascents[id] || null };
+      delete this.ascents[id];
+    }
     this.save();
     return i === -1;
+  },
+  /** Rimette la via appena tolta, con la sua data e i suoi compagni */
+  undoRemove(removed) {
+    if (!removed || this.completed.includes(removed.id)) return false;
+    this.completed.splice(Math.min(removed.index, this.completed.length), 0, removed.id);
+    if (removed.ascent) this.ascents[removed.id] = removed.ascent;
+    if (this.lastRemoved === removed) this.lastRemoved = null;
+    this.save();
+    return true;
+  },
+  /** Data, compagni e ruolo di una via salita (vuoti se non ci sono) */
+  ascentOf(id) { return this.ascents[id] || cleanAscent(null); },
+  /** Cambia data, compagni e ruolo di una o più vie salite: { id: { date, partners, role } } */
+  setAscents(changes) {
+    for (const [id, a] of Object.entries(changes)) if (this.completed.includes(id)) this.ascents[id] = cleanAscent(a);
+    this.save();
   },
   isPitchDone(id, idx) { return !!this.pitches[`${id}_${idx}`]; },
   togglePitch(id, idx) {
@@ -58,14 +90,18 @@ export const progress = {
   /** Quante vie di un elenco di identificativi sono salite */
   countDone(ids) { return ids.filter(id => this.completed.includes(id)).length; },
   /** Sostituisce tutti i progressi (importazione della copia di sicurezza) */
-  replaceAll(completed, pitches) {
+  replaceAll(completed, pitches, ascents = this.ascents) {
     this.completed = [...new Set(completed)];
     this.pitches = { ...pitches };
+    this.ascents = ascents;
+    this.lastRemoved = null;
     this.save();
   },
   save() {
+    this.ascents = cleanAscents(this.ascents, this.completed);
     storeJSON(storeKey('completed'), this.completed);
     storeJSON(storeKey('pitches'), this.pitches);
+    storeJSON(storeKey('ascents'), this.ascents);
     updateCompletedCounters();
     document.dispatchEvent(new CustomEvent('progress-changed'));
   },
@@ -77,14 +113,16 @@ export const progress = {
 function reloadProgress() {
   const completed = readCompleted();
   const pitches = readPitches();
-  if (JSON.stringify([completed, pitches]) === JSON.stringify([progress.completed, progress.pitches])) return;
+  const ascents = readAscents(completed);
+  if (JSON.stringify([completed, pitches, ascents]) === JSON.stringify([progress.completed, progress.pitches, progress.ascents])) return;
   progress.completed = completed;
   progress.pitches = pitches;
+  progress.ascents = ascents;
   updateCompletedCounters();
   document.dispatchEvent(new CustomEvent('progress-changed'));
 }
 window.addEventListener('storage', e => {
-  if (e.key === null || e.key === storeKey('completed') || e.key === storeKey('pitches')) reloadProgress();
+  if (e.key === null || [storeKey('completed'), storeKey('pitches'), storeKey('ascents')].includes(e.key)) reloadProgress();
 });
 window.addEventListener('pageshow', e => { if (e.persisted) reloadProgress(); });
 
@@ -96,15 +134,56 @@ export function updateCompletedCounters() {
 }
 
 // --- Toast ------------------------------------------------------------------
+// Messaggio in basso, che sparisce da solo. Può avere un pulsante (action: { label, run }),
+// ad esempio «Aggiungi compagni» dopo la spunta o «Annulla»: allora resta un po' di più.
 let toastTimeout = null;
-export function showToast(msg) {
+let toastAction = null;
+const TOAST_MS = 2800;
+const TOAST_ACTION_MS = 6000;
+function setToastAction(action) {
+  toastAction = action;
+  const btn = document.getElementById('toast-action');
+  if (!btn) return;
+  btn.textContent = action ? action.label : '';
+  btn.hidden = !action;
+}
+export function hideToast() {
+  clearTimeout(toastTimeout);
+  document.getElementById('toast-box')?.classList.add('opacity-0');
+  // Il pulsante sparisce subito: non si preme un'azione che non si vede più
+  setToastAction(null);
+}
+export function showToast(msg, { action = null } = {}) {
   const box = document.getElementById('toast-box');
   const label = document.getElementById('toast-message');
   if (!box || !label) return;
-  label.textContent = msg;
+  // Il segno ✓ non va a capo da solo
+  label.textContent = String(msg).replace(/ (✓)$/, '\u00a0$1');
+  setToastAction(action);
   box.classList.remove('opacity-0');
   clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => box.classList.add('opacity-0'), 2800);
+  toastTimeout = setTimeout(hideToast, action ? TOAST_ACTION_MS : TOAST_MS);
+}
+function initToastAction() {
+  const btn = document.getElementById('toast-action');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const action = toastAction;
+    hideToast();
+    action?.run();
+  });
+  // Con il dito o il mouse sopra, o con la tastiera sul pulsante, il messaggio non sparisce
+  const hold = () => clearTimeout(toastTimeout);
+  const release = () => { if (toastAction) { clearTimeout(toastTimeout); toastTimeout = setTimeout(hideToast, TOAST_MS); } };
+  btn.addEventListener('pointerenter', hold);
+  btn.addEventListener('focus', hold);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('blur', release);
+}
+
+/** Apre la finestra «Quando e con chi?» di una via salita (scripts/ascent-sheet.js) */
+export function editAscent(id, options = {}) {
+  document.dispatchEvent(new CustomEvent('ascent-edit', { detail: { id, ...options } }));
 }
 
 // --- Copia e condivisione -----------------------------------------------------
@@ -200,10 +279,33 @@ document.addEventListener('click', e => {
   if (completeBtn) {
     e.preventDefault();
     e.stopPropagation();
-    const done = progress.toggleCompleted(completeBtn.dataset.toggleCompleted);
-    showToast(done ? 'Segnata come salita! ✓' : 'Rimossa dalle vie salite');
+    toggleClimb(completeBtn);
   }
 });
+
+// Spunta: la data è oggi e la finestra per i compagni è a un tocco, dal messaggio.
+// Togliendo la spunta si perdono data e compagni: il messaggio permette di annullare.
+function toggleClimb(btn) {
+  const id = btn.dataset.toggleCompleted;
+  if (progress.toggleCompleted(id)) {
+    const { partners } = progress.ascentOf(id);
+    showToast(partners.length ? `Segnata come salita, con ${partnersShort(partners)} ✓` : 'Segnata come salita! ✓', {
+      action: { label: partners.length ? 'Modifica' : 'Aggiungi compagni', run: () => editAscent(id, { group: true, opener: btn }) },
+    });
+  } else {
+    const removed = progress.lastRemoved;
+    showToast('Rimossa dalle vie salite', {
+      action: {
+        label: 'Annulla',
+        run: () => {
+          if (!progress.undoRemove(removed)) return;
+          showToast('Rimessa tra le vie salite ✓');
+          if (btn.isConnected && document.activeElement === document.body) btn.focus({ preventScroll: true });
+        },
+      },
+    });
+  }
+}
 
 // Salti dentro la stessa pagina (Schizzo · Tiri · Discesa…, «Come arrivare ↓», gli avvisi
 // in prima pagina): il browser ci va come prima, ma senza aggiungere un passo alla
@@ -565,6 +667,7 @@ function init() {
 
   updateCompletedCounters();
   refreshCompletedButtons();
+  initToastAction();
   initVisitCounts();
 
   document.getElementById('install-app-btn')?.addEventListener('click', installApp);

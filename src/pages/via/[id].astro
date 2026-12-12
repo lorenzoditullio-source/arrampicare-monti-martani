@@ -17,7 +17,7 @@ import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength, cragStats, rangeLabel } from '../../lib/crag.js';
 import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../lib/crag-sectors.js';
 import { topoLines, renderTopoSvg } from '../../lib/topo.js';
-import { cragClimbIds } from '../../lib/climbs.js';
+import { cragClimbIds, shortPlace } from '../../lib/climbs.js';
 import { OVERALL_NAMES, overallClass, beautyValue, starsText, checkedText } from '../../lib/route-info.js';
 
 export const getStaticPaths = (async () => {
@@ -415,6 +415,17 @@ const gearFacts = r.type === 'multipitch' ? ([
               </span>
             </div>
             {climbIds.length > 0 && (
+              <div data-crag-day={climbIds.join(' ')} hidden class="mb-2">
+                <button type="button" data-ascent-edit-day="" class="ascent-card w-full flex items-center gap-2.5 text-left rounded-xl px-3.5 py-3">
+                  <span class="flex-1 min-w-0 flex flex-col gap-1.5">
+                    <span class="flex items-center gap-2 text-sm font-semibold text-emerald-800"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-crag-day-text></span></span>
+                    <span data-crag-day-who class="flex items-center gap-2 text-sm font-bold text-orange-700"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span data-crag-day-who-text class="min-w-0">Aggiungi compagni</span></span>
+                  </span>
+                  <svg class="w-5 h-5 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+              </div>
+            )}
+            {climbIds.length > 0 && (
               <button type="button" data-crag-todo aria-pressed="false" class="w-full flex items-center justify-between gap-2 text-xs font-bold text-stone-800 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 mb-2">
                 <span>Solo vie da fare</span>
                 <span class="todo-switch" aria-hidden="true"><span></span></span>
@@ -425,7 +436,7 @@ const gearFacts = r.type === 'multipitch' ? ([
               <p class="text-xs text-stone-500">Nessun singolo tiro tabellato per questa area.</p>
             ) : (
               <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+                <table class="w-full text-left border-collapse text-xs" data-climb-place={r.name}>
                   <thead>
                     <tr class="border-b border-stone-200 text-[10px] font-bold uppercase text-stone-400">
                       <th class="py-2 pr-2 w-10"><span class="sr-only">Salita</span>✓</th><th class="py-2 pr-2">Via</th><th class="py-2 px-2">Grado</th><th class="py-2 px-2">Metri</th><th class="py-2 pl-2 text-right">Bellezza</th>
@@ -455,6 +466,7 @@ const gearFacts = r.type === 'multipitch' ? ([
                             <div class="min-w-0">
                               <div class="font-bold text-stone-900">{cr.name}</div>
                               {!withSectors && cr.sectorTag && <div class="text-[10px] text-stone-400">{cr.sectorTag}</div>}
+                              <button type="button" data-ascent-line={climbIds[i]} data-ascent-edit={climbIds[i]} hidden class="ascent-line"><span data-ascent-line-text>salita</span></button>
                             </div>
                           </div>
                         </td>
@@ -514,6 +526,9 @@ const gearFacts = r.type === 'multipitch' ? ([
         <button
           type="button"
           data-toggle-completed={route.id}
+          data-climb-name={r.name}
+          data-climb-grade={r.gradeMax}
+          data-climb-place={shortPlace(r.sectorLabel)}
           data-label-on="✓ Via salita"
           data-label-off="Segna come salita"
           data-class-on="bg-emerald-600 text-white border-emerald-600"
@@ -525,6 +540,16 @@ const gearFacts = r.type === 'multipitch' ? ([
         </button>
       </div>
     </header>
+    <!-- Via salita: quando e con chi (src/scripts/ascent-sheet.js) -->
+    <div data-ascent-card={route.id} hidden class="mb-4 sm:max-w-md sm:ml-auto -mt-1">
+      <button type="button" data-ascent-edit={route.id} class="ascent-card w-full flex items-center gap-2.5 text-left rounded-xl px-3.5 py-3">
+        <span class="flex-1 min-w-0 flex flex-col gap-1.5">
+          <span class="flex items-center gap-2 text-sm font-semibold text-emerald-800"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-ascent-card-date>Salita</span></span>
+          <span data-ascent-card-who class="flex items-center gap-2 text-sm font-bold text-orange-700"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span data-ascent-card-who-text class="min-w-0">Aggiungi compagni</span></span>
+        </span>
+        <svg class="w-5 h-5 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+    </div>
 
     {alerts.length > 0 && (
       <section aria-label="Avvisi sulle condizioni" class="flex flex-col gap-2 mb-4">

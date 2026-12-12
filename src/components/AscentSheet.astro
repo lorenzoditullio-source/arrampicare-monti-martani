@@ -1,0 +1,66 @@
+---
+// Finestra «Quando e con chi?»: data, ruolo in cordata e compagni di una via salita,
+// oppure data e compagni di tutte le vie salite in una falesia in una giornata.
+// Si apre dal messaggio dopo la spunta, dalla riga «Salita…» della scheda, dalle vie
+// della falesia e dal Diario di «Le mie salite». Comportamento: src/scripts/ascent-sheet.js
+import { ROLES } from '../lib/ascents.js';
+---
+<dialog id="ascent-sheet" aria-labelledby="ascent-title" class="ascent-sheet rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,480px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <form data-ascent-form class="p-5 flex flex-col gap-4" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="ascent-title" class="text-lg font-extrabold leading-tight">Quando e con chi?</h2>
+        <p data-ascent-subject class="text-sm text-stone-600 mt-0.5"></p>
+      </div>
+      <button type="button" data-ascent-close class="shrink-0 w-10 h-10 -mt-1 -mr-1 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="ascent-date" class="text-sm font-extrabold">Data</label>
+      <div class="flex gap-2">
+        <input id="ascent-date" name="date" type="date" min="1900-01-01" class="flex-1 min-w-0 rounded-xl border border-stone-300 bg-white px-3 py-2 text-[15px] min-h-[44px]" aria-describedby="ascent-date-error" />
+        <button type="button" data-ascent-set-day="0" class="ascent-pill">Oggi</button>
+        <button type="button" data-ascent-set-day="-1" class="ascent-pill">Ieri</button>
+      </div>
+      <p id="ascent-date-error" data-ascent-date-error role="alert" hidden class="text-sm font-bold text-rose-700"></p>
+    </div>
+
+    <div data-ascent-role-box class="flex flex-col gap-1.5">
+      <span id="ascent-role-label" class="text-sm font-extrabold">Ruolo in cordata <span class="font-normal text-xs text-stone-500">facoltativo</span></span>
+      <div role="group" aria-labelledby="ascent-role-label" class="ascent-roles">
+        {ROLES.map(r => <button type="button" data-ascent-role={r.key} aria-pressed="false" class="ascent-pill">{r.label}</button>)}
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="ascent-partner" class="text-sm font-extrabold">Compagni</label>
+      <div data-ascent-chips class="ascent-chips flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-1.5 py-1.5 min-h-[48px]">
+        <input id="ascent-partner" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="Scrivi un nome…" class="flex-1 min-w-[8rem] bg-transparent px-1.5 py-1 text-[15px] outline-none" aria-describedby="ascent-partner-hint" />
+      </div>
+      <p id="ascent-partner-hint" data-ascent-partner-hint class="text-xs text-stone-500">Invio o virgola dopo ogni nome.</p>
+      <div data-ascent-suggest hidden class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs text-stone-600 mr-0.5">Già usati:</span>
+      </div>
+    </div>
+
+    <p data-ascent-mixed hidden class="text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-800 -mb-1"></p>
+
+    <label data-ascent-group-box hidden class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 cursor-pointer">
+      <input type="checkbox" data-ascent-group class="mt-0.5 w-5 h-5 shrink-0 accent-emerald-700" />
+      <span class="flex flex-col gap-0.5 min-w-0">
+        <span data-ascent-group-title class="text-sm font-extrabold text-emerald-800"></span>
+        <span data-ascent-group-names class="text-[13px] text-emerald-700"></span>
+      </span>
+    </label>
+
+    <p class="flex items-center gap-1.5 text-xs text-stone-600 -mt-1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      Resta solo su questo telefono e nella copia di sicurezza.
+    </p>
+
+    <div class="flex gap-2.5">
+      <button type="button" data-ascent-close class="flex-1 text-[15px] font-bold border border-stone-300 rounded-2xl px-4 min-h-[50px] hover:bg-stone-50">Annulla</button>
+      <button type="submit" class="flex-[2] text-[15px] font-extrabold text-white bg-stone-900 hover:bg-stone-800 rounded-2xl px-4 min-h-[50px]">Salva</button>
+    </div>
+  </form>
+</dialog>

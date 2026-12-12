@@ -1,7 +1,9 @@
 // Pagina "Le mie salite": totali, avanzamento per falesia, vie lunghe e copia di sicurezza
 import { progress, loadStored, storeJSON, showToast } from './app.js';
 import { FRENCH_GRADES } from '../lib/grades.js';
-import { backupFile, parseBackup, mergeProgress, backupFileName } from '../lib/backup.js';
+import { backupFile, parseBackup, mergeProgress, replaceProgress, backupFileName } from '../lib/backup.js';
+import { emptyAscent, onDay } from '../lib/ascents.js';
+import { initDiary } from './diary.js';
 import { storeKey } from '../lib/store.js';
 
 const LAST_BACKUP = storeKey('last_backup');
@@ -44,7 +46,8 @@ export function initClimbsPage() {
       const total = Number(pt.dataset.pitches);
       const fatti = Array.from({ length: total }, (_, i) => progress.isPitchDone(id, i)).filter(Boolean).length;
       const tiri = `${total} ${total === 1 ? 'tiro' : 'tiri'}`;
-      pt.textContent = isDone ? `salita · ${tiri}` : fatti ? `${fatti} di ${total} tiri fatti` : tiri;
+      const date = isDone ? progress.ascentOf(id).date : '';
+      pt.textContent = isDone ? `salita${date ? ` ${onDay(date)}` : ''} · ${tiri}` : fatti ? `${fatti} di ${total} tiri fatti` : tiri;
       pt.classList.toggle('font-bold', !isDone && fatti > 0);
       pt.classList.toggle('text-amber-800', !isDone && fatti > 0);
     }
@@ -117,18 +120,25 @@ export function initClimbsPage() {
     if (!pending) return;
     if (dialog.returnValue === 'merge') {
       const before = progress.completed.length;
+      const hadDetails = new Set(progress.completed.filter(id => !emptyAscent(progress.ascents[id])));
       const m = mergeProgress(progress, pending);
-      progress.replaceAll(m.completed, m.pitches);
+      progress.replaceAll(m.completed, m.pitches, m.ascents);
       const added = progress.completed.length - before;
-      showToast(`${added} ${added === 1 ? 'salita aggiunta' : 'salite aggiunte'} ✓`);
+      // Stesse salite, ma il file aveva date o compagni che qui mancavano
+      const filled = progress.completed.filter(id => !hadDetails.has(id) && !emptyAscent(progress.ascents[id])).length;
+      showToast(added === 0 && filled > 0
+        ? `Date e compagni aggiunti a ${filled} ${filled === 1 ? 'salita' : 'salite'} ✓`
+        : `${added} ${added === 1 ? 'salita aggiunta' : 'salite aggiunte'} ✓`);
     } else if (dialog.returnValue === 'replace') {
-      progress.replaceAll(pending.completed, pending.pitches);
+      const r = replaceProgress(progress, pending);
+      progress.replaceAll(r.completed, r.pitches, r.ascents);
       showToast('Salite sostituite con quelle del file ✓');
     }
     pending = null;
   });
 
   render();
+  initDiary(climbs);
 }
 
 function escapeHtml(s) {
