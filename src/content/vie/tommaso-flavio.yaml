@@ -5,7 +5,7 @@ type: multipitch
 sector: penna-rocca
 sectorLabel: Penna della Rocca — Parete Sud-Ovest
 name: Tommaso Flavio
-openers: Carlo Capuano, Lorenzo Di Tullio e altri (2015)
+openers: Carlo Capuano, Lorenzo Di Tullio e altri
 gradeMax: 6b
 gradeObbl: 5c
 difficultyLevel: medio
@@ -18,8 +18,10 @@ climbTime: 2h 00m
 descentTime: 25 min (doppie)
 gear: 14 rinvii, due corde da 60m
 boltScale: S1
+firstAscentYear: 2015
 belays: Fix
 beauty: 4
+rock: Ottima
 gps:
   lat: 42.60049
   lng: 12.62704
