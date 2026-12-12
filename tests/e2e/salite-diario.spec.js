@@ -3,6 +3,7 @@
 // Diario di «Le mie salite», PDF del diario e copia di sicurezza con le date.
 import { test, expect, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { routes, routeWithPitches } from './content.js';
 import { storageId } from '../../site-config.mjs';
 import { cragClimbIds } from '../../src/lib/climbs.js';
@@ -175,6 +176,9 @@ test('via lunga e diario: scheda «Salita oggi», ruolo, vie senza data, PDF e c
   await page.locator('#ascent-partner').fill('Elena');
   await sheet.getByRole('button', { name: 'Salva' }).click();
   await expect(card).toContainText('con Elena · a comando alternato');
+  // Chiusa, la finestra toglie il suo passo dalla cronologia (history.back): si cambia pagina
+  // solo dopo, altrimenti il «torna indietro» ancora in corso annulla il caricamento
+  await page.waitForFunction(() => !history.state?.overlay);
 
   // Diario: la giornata di oggi con la via, i compagni e il ruolo
   await page.goto('salite/');
@@ -220,7 +224,9 @@ test('via lunga e diario: scheda «Salita oggi», ruolo, vie senza data, PDF e c
   // La giornata più recente viene prima
   await expect(diary.locator('h3')).toHaveText([longToday, longDay(addDays(today, -1), today)]);
 
-  // PDF del diario: si scarica (sul computer, o se il telefono non sa condividere file)
+  // PDF del diario: si scarica (sul computer, o se il telefono non sa condividere file).
+  // Il logo della guida è già pronto, preparato dopo l'apertura della pagina
+  await expect(diary.locator('[data-diary-pdf]')).toHaveAttribute('data-logo-ready', '');
   const [pdf] = await Promise.all([page.waitForEvent('download'), diary.locator('[data-diary-pdf]').click()]);
   expect(pdf.suggestedFilename()).toBe(`diario-salite-${storageId}-${today}.pdf`);
   const bytes = readFileSync(await pdf.path());
@@ -232,6 +238,15 @@ test('via lunga e diario: scheda «Salita oggi», ruolo, vie senza data, PDF e c
   expect(text).toContain('(alternato) Tj');
   expect(text).toContain('(Elena) Tj');
   expect(text).toMatch(/\/Count 1 >>/);
+  // Il logo: un JPEG di 300×300 disegnato dal browser, grande accanto al titolo
+  expect(text).toMatch(/\/Subtype \/Image \/Width 300 \/Height 300 \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \[\/ASCIIHexDecode \/DCTDecode\]/);
+  expect(text).toContain('q 64 0 0 64 40 743.89 cm /Im1 Do Q');
+  const [, hex] = /\/Subtype \/Image [^>]*>>\nstream\n([0-9a-f\n]+)>\nendstream/.exec(text);
+  const { data, info } = await sharp(Buffer.from(hex.replace(/\n/g, ''), 'hex')).raw().toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([300, 300]);
+  const pixel = (x, y) => [...data.subarray((y * 300 + x) * info.channels, (y * 300 + x) * info.channels + 3)];
+  expect(Math.min(...pixel(1, 1))).toBeGreaterThan(235); // angolo arrotondato: resta il bianco della pagina
+  expect(Math.min(...pixel(150, 150), ...pixel(60, 240))).toBeLessThan(200); // dentro c'è il disegno dell'icona
   await expect(toast(page)).toHaveText(`PDF salvato: ${pdf.suggestedFilename()}`);
 });
 

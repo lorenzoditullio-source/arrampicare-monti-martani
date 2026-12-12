@@ -32,9 +32,10 @@ test('icone: senza immagine quelle della guida, con l\'immagine tutte le misure 
   const def = iconPaths({ icon: '' });
   assert.equal(def.i192, 'icons/icon-192.png');
   assert.equal(def.faviconType, 'image/svg+xml');
+  assert.equal(def.pdfLogo, 'icons/icon-512.png'); // logo del PDF del diario: PNG, si disegna su una tela
   const own = iconPaths({ icon: 'icona-abc.png' });
   const made = CUSTOM_ICONS.map(t => `icons/${t.file}`);
-  for (const k of ['favicon', 'small', 'apple', 'i192', 'i512', 'm192', 'm512', 'logo']) assert.ok(made.includes(own[k]), k);
+  for (const k of ['favicon', 'small', 'apple', 'i192', 'i512', 'm192', 'm512', 'logo', 'pdfLogo']) assert.ok(made.includes(own[k]), k);
   assert.equal(own.faviconType, 'image/png');
   assert.ok(CUSTOM_ICONS.some(t => t.maskable && t.size === 512));
 });

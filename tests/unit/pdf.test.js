@@ -24,6 +24,20 @@ function pdfTexts(bytes) {
 const pageCount = bytes => Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(latin1(bytes))[1]);
 const countOf = (list, s) => list.filter(t => t === inPdf(s)).length;
 
+// Tabella degli oggetti (xref): ogni posizione porta all'inizio del suo oggetto
+function checkXref(pdf) {
+  const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(pdf)[1]);
+  assert.ok(pdf.startsWith('xref\n', start));
+  const [, size] = /^xref\n0 (\d+)\n/.exec(pdf.slice(start));
+  const table = pdf.slice(start).split('\n').slice(2, 2 + Number(size));
+  assert.equal(table[0], '0000000000 65535 f ');
+  table.slice(1).forEach((row, i) => {
+    assert.equal(row.length + 1, 20, 'ogni riga è lunga 20 byte');
+    assert.ok(pdf.startsWith(`${i + 1} 0 obj\n`, Number(row.slice(0, 10))), `oggetto ${i + 1}`);
+  });
+  assert.match(pdf, new RegExp(`trailer\\n<< /Size ${size} /Root 1 0 R /Info \\d+ 0 R >>`));
+}
+
 test('pdf: lettere italiane, segni tipografici e lettere che WinAnsi non ha', () => {
   assert.deepEqual(toWinAnsi('àèéìòù'), [224, 232, 233, 236, 242, 249]);
   assert.deepEqual(toWinAnsi('€’—«»'), [128, 146, 151, 171, 187]);
@@ -83,17 +97,7 @@ test('pdf: file valido, con tabella degli oggetti giusta e testi protetti', () =
   assert.match(pdf, /\/BaseFont \/Helvetica \/Encoding \/WinAnsiEncoding/);
   assert.match(pdf, /\/BaseFont \/Helvetica-Bold \/Encoding \/WinAnsiEncoding/);
 
-  // Tabella degli oggetti (xref): ogni posizione porta all'inizio del suo oggetto
-  const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(pdf)[1]);
-  assert.ok(pdf.startsWith('xref\n', start));
-  const [, size] = /^xref\n0 (\d+)\n/.exec(pdf.slice(start));
-  const table = pdf.slice(start).split('\n').slice(2, 2 + Number(size));
-  assert.equal(table[0], '0000000000 65535 f ');
-  table.slice(1).forEach((row, i) => {
-    assert.equal(row.length + 1, 20, 'ogni riga è lunga 20 byte');
-    assert.ok(pdf.startsWith(`${i + 1} 0 obj\n`, Number(row.slice(0, 10))), `oggetto ${i + 1}`);
-  });
-  assert.match(pdf, new RegExp(`trailer\\n<< /Size ${size} /Root 1 0 R /Info \\d+ 0 R >>`));
+  checkXref(pdf);
 
   // Lunghezza dichiarata dei contenuti delle pagine
   for (const [, length, content] of pdf.matchAll(/<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/g)) {
@@ -120,6 +124,38 @@ test('pdf: file valido, con tabella degli oggetti giusta e testi protetti', () =
 test('pdf: documento senza pagine ha comunque una pagina vuota', () => {
   const bytes = new PdfDocument().toBytes();
   assert.equal(pageCount(bytes), 1);
+});
+
+test('pdf: immagine JPEG (il logo) in esadecimale, una volta sola anche su più pagine', () => {
+  const jpeg = Uint8Array.from({ length: 70 }, (_, i) => (i * 37) % 256);
+  const img = { width: 3, height: 2, jpeg };
+  const doc = new PdfDocument();
+  doc.addPage();
+  doc.image(img, 40, 30, 64, 32);
+  doc.addPage();
+  doc.image(img, 40, 30, 22, 11);
+  doc.text('Testo', 40, 60);
+  const bytes = doc.toBytes();
+  const pdf = latin1(bytes);
+
+  assert.ok(bytes.every(b => b < 128), 'anche con l’immagine il file è in ASCII');
+  checkXref(pdf);
+  assert.equal(pdf.match(/\/Subtype \/Image/g).length, 1, 'un solo oggetto immagine');
+  const [, dict, data] = /<< \/Type \/XObject \/Subtype \/Image ([^>]*) >>\nstream\n([\s\S]*?)\nendstream/.exec(pdf);
+  assert.match(dict, /^\/Width 3 \/Height 2 \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \[\/ASCIIHexDecode \/DCTDecode\] \/Length \d+$/);
+  assert.equal(Number(/\/Length (\d+)/.exec(dict)[1]), data.length);
+  // Righe di 64 byte (128 cifre), in fondo il segno di fine «>»; i byte tornano uguali
+  assert.deepEqual(data.split('\n').map(l => l.length), [128, 13]);
+  assert.ok(data.endsWith('>'));
+  assert.deepEqual([...Buffer.from(data.replace(/[\n>]/g, ''), 'hex')], [...jpeg]);
+  // Le due pagine la usano, posizione e misura dall'alto della pagina
+  assert.equal(pdf.match(/\/XObject << \/Im1 \d+ 0 R >>/g).length, 2);
+  assert.ok(pdf.includes('q 64 0 0 32 40 779.89 cm /Im1 Do Q'));
+  assert.ok(pdf.includes('q 22 0 0 11 40 800.89 cm /Im1 Do Q'));
+  // Senza immagini le pagine non hanno la voce XObject
+  const plain = new PdfDocument();
+  plain.addPage();
+  assert.ok(!latin1(plain.toBytes()).includes('/XObject'));
 });
 
 // --- Diario --------------------------------------------------------------------------------
@@ -175,11 +211,13 @@ test('diario pdf: giornate, vie, ruolo, compagni e vie senza data', () => {
   assert.match(latin1(bytes), /\/Title <FEFF/);
 });
 
+// 80 vie salite nello stesso giorno: il diario occupa più pagine
+const many = Array.from({ length: 80 }, (_, i) => ({
+  id: `grande/v${i}`, kind: 'falesia', name: `Via numero ${i + 1}`, grade: '6a', gradeObbl: '', place: 'Falesia grande', placeKey: 'grande', length: '20 m', index: 7,
+}));
+const manyAscents = Object.fromEntries(many.map(c => [c.id, { date: '2026-12-12', partners: ['Giovanni Battista Rossi', 'Maria Grazia Bianchi'], role: 'primo' }]));
+
 test('diario pdf: tante vie in un giorno vanno su più pagine, con la data ripetuta', () => {
-  const many = Array.from({ length: 80 }, (_, i) => ({
-    id: `grande/v${i}`, kind: 'falesia', name: `Via numero ${i + 1}`, grade: '6a', gradeObbl: '', place: 'Falesia grande', placeKey: 'grande', length: '20 m', index: 7,
-  }));
-  const manyAscents = Object.fromEntries(many.map(c => [c.id, { date: '2026-12-12', partners: ['Giovanni Battista Rossi', 'Maria Grazia Bianchi'], role: 'primo' }]));
   const bytes = diaryPdf({ title: 'Guida di prova', climbs: many, completed: many.map(c => c.id), ascents: manyAscents, now });
   const texts = pdfTexts(bytes);
   const pages = pageCount(bytes);
@@ -202,4 +240,35 @@ test('diario pdf: nessuna via salita, o solo vie senza data', () => {
   assert.ok(undated.includes('COMPAGNI'), 'anche senza giornate la tabella ha le colonne');
   assert.ok(undated.indexOf('SENZA DATA') < undated.indexOf('COMPAGNI'));
   assert.ok(undated.includes('Via Austeri') && undated.includes('Olio bollente'));
+});
+
+test('diario pdf: logo grande accanto al titolo nella prima pagina, piccolo nelle altre', () => {
+  const logo = { width: 2, height: 2, jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) };
+  const bytes = diaryPdf({ title: 'Guida di prova', climbs: many, completed: many.map(c => c.id), ascents: manyAscents, now, logo });
+  const pdf = latin1(bytes);
+  const pages = pageCount(bytes);
+  assert.ok(pages >= 3, `pagine: ${pages}`);
+  checkXref(pdf);
+  assert.equal(pdf.match(/\/Subtype \/Image/g).length, 1, 'il logo è nel file una volta sola');
+  const contents = [...pdf.matchAll(/<< \/Length \d+ >>\nstream\n([\s\S]*?)\nendstream/g)].map(m => m[1]);
+  assert.equal(contents.length, pages);
+  // Prima pagina: logo di 64 punti in alto a sinistra; accanto nome della guida, titolo e riepilogo
+  assert.ok(contents[0].includes('q 64 0 0 64 40 743.89 cm /Im1 Do Q'));
+  assert.match(contents[0], /118 794\.89 Td \(Guida di prova\) Tj/);
+  assert.match(contents[0], /118 764\.89 Td \(Diario delle salite\) Tj/);
+  assert.match(contents[0], /118 746\.89 Td \(80 vie salite/);
+  // Altre pagine: logo di 22 punti accanto al nome della guida
+  for (const c of contents.slice(1)) {
+    assert.ok(c.includes('q 22 0 0 22 40 789.89 cm /Im1 Do Q'));
+    assert.match(c, /70 797\.89 Td \(Guida di prova\) Tj/);
+    assert.ok(!c.includes('q 64 0 0 64'));
+  }
+  const texts = pdfTexts(bytes);
+  for (const c of many) assert.ok(texts.includes(c.name), c.name);
+
+  // Senza logo: nessuna immagine, tutto al margine come prima
+  const plain = latin1(diaryPdf({ title: 'Guida di prova', climbs, completed, ascents, now }));
+  assert.ok(!plain.includes('/XObject'));
+  assert.match(plain, /40 797\.89 Td \(Guida di prova\) Tj/);
+  assert.match(plain, /40 757\.89 Td \(Diario delle salite\) Tj/);
 });

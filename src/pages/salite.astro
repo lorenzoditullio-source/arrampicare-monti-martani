@@ -5,6 +5,7 @@ import Base from '../layouts/Base.astro';
 import { getRoutes, getGuide, scriptJson, url, gradeBadgeClass } from '../lib/data.js';
 import { listClimbs, cragClimbIds } from '../lib/climbs.js';
 import { BANDS } from '../lib/crag.js';
+import { iconPaths } from '../lib/icons.js';
 const guide = await getGuide();
 
 const routes = await getRoutes();
@@ -48,7 +49,7 @@ const data = climbs.map(c => ({
     </section>
 
     <!-- Diario: le salite per giornata, con compagni e ruolo, e il suo PDF (src/scripts/diary.js) -->
-    <section id="diario" aria-labelledby="diario-title" data-guide-title={guide.title} class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
+    <section id="diario" aria-labelledby="diario-title" data-guide-title={guide.title} data-pdf-logo={url(iconPaths(guide).pdfLogo)} class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
       <div class="flex items-baseline justify-between gap-2 mb-1">
         <h2 id="diario-title" class="text-base font-extrabold text-stone-900">Diario</h2>
         <span data-diary-summary class="text-xs font-semibold text-stone-600"></span>
