@@ -12,12 +12,13 @@ const climbs = listClimbs(routes);
 const crags = routes
   .filter(r => r.data.type === 'falesia' && r.data.cragRoutes.length > 0)
   .map(r => ({ id: r.id, name: r.data.name, ids: cragClimbIds(r.id, r.data.cragRoutes) }));
-const long = climbs.filter(c => c.kind === 'via').map(c => {
-  const r = routes.find(x => x.id === c.id);
-  return { ...c, where: r.data.sectorLabel.split('—').pop().trim() };
-});
-// Dati per i conteggi nel browser (fascia di colore e grado di ogni via)
-const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: typeof c.index === 'number' ? c.index : null, grade: c.grade, name: c.name }));
+const long = climbs.filter(c => c.kind === 'via');
+// Dati per il browser: conteggi (fascia di colore e grado), Diario e suo PDF
+const data = climbs.map(c => ({
+  id: c.id, kind: c.kind, band: c.band?.key ?? null, index: typeof c.index === 'number' ? c.index : null,
+  grade: c.grade, gradeObbl: c.gradeObbl || undefined, name: c.name, place: c.place, placeKey: c.placeKey,
+  length: c.length || undefined, pitches: c.kind === 'via' ? c.pitches : undefined,
+}));
 ---
 <Base title="Le mie salite" active="climbs" description={`Le vie che hai salito (${guide.shortTitle}), salvate sul tuo dispositivo, con copia di sicurezza.`}>
   <div class="fade-in px-4 pt-5 pb-10 max-w-3xl mx-auto w-full flex flex-col gap-4">
@@ -44,6 +45,22 @@ const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: type
         ))}
       </ul>
       <p data-best class="mt-3 text-xs text-stone-600" hidden></p>
+    </section>
+
+    <!-- Diario: le salite per giornata, con compagni e ruolo, e il suo PDF (src/scripts/diary.js) -->
+    <section id="diario" aria-labelledby="diario-title" data-guide-title={guide.title} class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
+      <div class="flex items-baseline justify-between gap-2 mb-1">
+        <h2 id="diario-title" class="text-base font-extrabold text-stone-900">Diario</h2>
+        <span data-diary-summary class="text-xs font-semibold text-stone-600"></span>
+      </div>
+      <p data-diary-empty class="text-sm text-stone-600 leading-relaxed">Quando spunti una via, qui compare la giornata. Puoi aggiungere i compagni e il ruolo in cordata, e farne un PDF da tenere come curriculum.</p>
+      <div data-diary-list class="flex flex-col gap-4 mt-3"></div>
+      <button type="button" data-diary-more hidden aria-expanded="false" class="mt-3 w-full text-sm font-bold text-stone-800 bg-white border border-stone-300 hover:bg-stone-50 rounded-xl px-4 min-h-[44px]"></button>
+      <div data-diary-actions hidden class="mt-4 flex flex-col gap-2">
+        <p class="text-xs text-stone-600">Tocca una via per cambiare data, compagni o ruolo.</p>
+        <button type="button" data-diary-pdf class="w-full inline-flex items-center justify-center gap-2 text-[15px] font-extrabold text-white bg-stone-900 hover:bg-stone-800 rounded-xl px-4 min-h-[48px]"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg><span data-diary-pdf-label>Crea il PDF del diario</span></button>
+        <p data-diary-pdf-hint class="text-center text-xs text-stone-600">Il PDF si scarica sul dispositivo.</p>
+      </div>
     </section>
 
     <section aria-labelledby="per-luogo" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs">
@@ -97,7 +114,7 @@ const data = climbs.map(c => ({ id: c.id, band: c.band?.key ?? null, index: type
                 ><span data-label></span></button>
                 <a href={url(`via/${c.id}/`)} class="flex-1 min-w-0 group">
                   <span class="block text-sm font-bold text-stone-900 group-hover:text-orange-700 truncate">{c.name}</span>
-                  <span class="block text-[11px] text-stone-500">{c.where} · <span data-pitch-text={c.id} data-pitches={c.pitches}>{c.pitches} {c.pitches === 1 ? 'tiro' : 'tiri'}</span></span>
+                  <span class="block text-[11px] text-stone-500">{c.place} · <span data-pitch-text={c.id} data-pitches={c.pitches}>{c.pitches} {c.pitches === 1 ? 'tiro' : 'tiri'}</span></span>
                 </a>
                 <span class:list={['shrink-0 font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border', gradeBadgeClass(c.grade)]}>{c.grade}</span>
               </li>

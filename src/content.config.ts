@@ -341,14 +341,15 @@ const guida = defineCollection({
 
 // Novità della guida: una scheda per ogni aggiornamento, mostrata una volta a chi torna
 // a usare la guida e nella pagina «Novità». Una voce con `requires: segnalazioni` compare
-// solo se il modulo delle segnalazioni è attivo (indirizzo nella guida).
+// solo se il modulo delle segnalazioni è attivo (indirizzo nella guida); con
+// `requires: salite` solo se è attiva la parte «Le mie salite».
 const novita = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/novita' }),
   schema: z.object({
     version: testo,
     date: z.coerce.date(),
     title: testo,
-    items: z.array(z.union([testo, z.object({ text: testo, requires: z.enum(['segnalazioni']) })])).min(1),
+    items: z.array(z.union([testo, z.object({ text: testo, requires: z.enum(['segnalazioni', 'salite']) })])).min(1),
   }),
 });
 

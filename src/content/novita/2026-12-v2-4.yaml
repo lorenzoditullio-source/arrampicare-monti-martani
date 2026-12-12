@@ -1,0 +1,13 @@
+# Novità della versione 2.4 (compaiono una volta a chi torna sulla guida)
+version: v. 2.4
+date: 2026-12-12
+title: Diario delle salite
+items:
+  - text: "**Quando e con chi**: quando spunti una via la data è quella di oggi. Dal messaggio che compare aggiungi i compagni e il ruolo in cordata: da primo, a comando alternato o da secondo."
+    requires: salite
+  - text: "**Diario** in «Le mie salite»: le tue giornate, con luogo, vie, compagni e ruolo. Tocca una via per cambiare data o compagni."
+    requires: salite
+  - text: "**PDF del diario**: un foglio A4 con tutte le tue salite, da stampare o allegare come curriculum per un corso o una scuola di alpinismo."
+    requires: salite
+  - text: "Tolta una spunta per sbaglio? Tocca **«Annulla»** nel messaggio: tornano anche data e compagni."
+    requires: salite

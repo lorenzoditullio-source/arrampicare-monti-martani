@@ -15,9 +15,11 @@ export async function getGuide() {
 /** Novità della guida, dalla più recente; le voci che dipendono da funzioni spente sono tolte */
 export async function getNews() {
   const guide = await getGuide();
-  const on = { segnalazioni: !!guide.reportsUrl && guide.sections.report };
+  const on = { segnalazioni: !!guide.reportsUrl && guide.sections.report, salite: guide.sections.climbs };
   return (await getCollection('novita'))
     .map(n => ({ id: n.id, ...n.data, items: n.data.items.filter(i => typeof i === 'string' || on[i.requires]).map(i => (typeof i === 'string' ? i : i.text)) }))
+    // Un aggiornamento con tutte le voci tolte non si mostra
+    .filter(n => n.items.length)
     .sort((a, b) => b.date - a.date || b.id.localeCompare(a.id));
 }
 

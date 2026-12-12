@@ -5,7 +5,7 @@ import { gradeBadgeClass, url, sectorTitle } from '../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, closedUntil as closedUntilOf, isoDay } from '../lib/alerts.js';
 import { exposureCardinals } from '../lib/grades.js';
 import { gradeInfo, cragLength } from '../lib/crag.js';
-import { cragClimbIds } from '../lib/climbs.js';
+import { cragClimbIds, shortPlace } from '../lib/climbs.js';
 import { exposureAzimuth } from '../lib/sun.js';
 import { parseMinutes } from '../lib/sorting.js';
 import { searchText } from '../lib/search.js';
@@ -114,6 +114,9 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
       <button
         type="button"
         data-toggle-completed={route.id}
+        data-climb-name={r.name}
+        data-climb-grade={r.gradeMax}
+        data-climb-place={shortPlace(r.sectorLabel)}
         data-label-on="✓ Salita"
         data-label-off="○ Segna salita"
         data-class-on="bg-emerald-600 text-white border-emerald-600"
