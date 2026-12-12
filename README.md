@@ -156,7 +156,8 @@ Ogni aggiornamento importante ha un file in `src/content/novita/` (es. `2026-12-
 versione, data, titolo e un elenco di frasi brevi (`**grassetto**` permesso). Chi aveva già
 usato la guida vede il riassunto **una volta sola** alla prima apertura dopo l'aggiornamento;
 tutte le novità sono nella pagina `/novita/`. Una voce con `requires: segnalazioni` compare solo
-quando il modulo delle segnalazioni è attivo. Ricorda di aggiornare anche l'**Edizione** in
+quando il modulo delle segnalazioni è attivo; con `requires: salite` solo se «Le mie salite» è
+attiva. Ricorda di aggiornare anche l'**Edizione** in
 `src/content/guida/info.yaml`.
 
 ## Aggiornare la guida senza editor
@@ -234,7 +235,8 @@ girano anche lì, senza pubblicare nulla.
   **"Scarica foto per l'offline"** nella home.
 - A ogni pubblicazione il service worker cambia versione da solo e gli utenti ricevono gli
   aggiornamenti alla prima apertura con connessione.
-- I progressi (vie salite, tiri spuntati) restano nel browser dell'utente.
+- I progressi (vie salite con data, compagni e ruolo, tiri spuntati) restano nel browser
+  dell'utente; «Esporta le mie salite» ne fa una copia (file JSON, versione 2).
 
 ---
 
@@ -306,6 +308,8 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
 | `src/lib/sun.js`, `src/lib/weather.js`, `src/lib/sorting.js` | Sole sulla parete, meteo Open-Meteo, ordinamento dell'elenco |
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
+| `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |
+| `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie; PDF del diario delle salite |
 | `worker/segnalazioni/` | Servizio Cloudflare delle segnalazioni (non fa parte del sito) |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |
