@@ -105,6 +105,18 @@ sketchParts:
         - 24.2
       - - 138.9
         - 20.4
+    lines:
+      - kind: variante
+        name: V1
+        grade: 6a
+        desc: Variante al tiro iniziale che sale su placche articolate.
+        points:
+          - - 121.9
+            - 182.5
+          - - 124.5
+            - 166.7
+          - - 122.9
+            - 141.3
     stations:
       - x: 131.6
         y: 186.4
