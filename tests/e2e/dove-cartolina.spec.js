@@ -69,10 +69,11 @@ test('home: «Dove vado oggi?» con meteo, perché, domani e tipo ricordato', as
   await expect(box.locator('[data-where-title]')).toHaveText('Dove vado oggi?');
   await expect(box.locator('[data-where-stamp]')).toHaveText(/^stima delle 10:0\d$/);
   await expect(box).toContainText(/Previsioni Open-Meteo delle 10:0\d/);
+  // Fino a 3 proposte; se oggi non va bene niente, la guida lo dice
   const picks = box.locator('.where-pick');
   const n = await picks.count();
-  expect(n).toBeGreaterThanOrEqual(1);
   expect(n).toBeLessThanOrEqual(3);
+  if (!n) await expect(box).toContainText(/Oggi nessuna (falesia|via lunga) è davvero adatta/);
 
   // Sole o ombra: si può chiedere il contrario e tornare alla scelta automatica
   const prefer = box.locator('[data-where-prefer]').first();
@@ -82,20 +83,22 @@ test('home: «Dove vado oggi?» con meteo, perché, domani e tipo ricordato', as
   await box.locator('[data-where-prefer="auto"]').click();
   await expect(box.locator('[data-where-prefer="auto"]')).toHaveCount(0);
 
-  // Perché la prima proposta: motivi, sole sulla parete, scheda; «indietro» chiude
-  const first = picks.first();
-  const id = await first.getAttribute('data-where-open');
-  const name = (await first.locator('.font-extrabold').first().innerText()).trim();
-  await first.click();
-  const sheet = page.locator('#where-sheet');
-  await expect(sheet).toBeVisible();
-  await expect(sheet.locator('[data-where-sheet-title]')).toHaveText(name);
-  await expect(sheet.locator('[data-where-sheet-verdict]')).toHaveText(/^(Ottima|Buona) per oggi$/);
-  await expect(sheet.locator('[data-where-sheet-reasons] li').first()).toBeVisible();
-  await expect(sheet.locator('[data-where-sheet-open]')).toHaveAttribute('href', new RegExp(`via/${id}/$`));
-  await page.goBack();
-  await expect(sheet).toBeHidden();
-  await page.waitForFunction(() => !history.state?.overlay);
+  // Perché la prima proposta (o il primo posto da rimandare): motivi, scheda; «indietro» chiude
+  const first = n ? picks.first() : box.locator('.where-later').first();
+  if (await first.count()) {
+    const id = await first.getAttribute('data-where-open');
+    const name = (await first.locator('.font-extrabold, strong').first().innerText()).trim();
+    await first.click();
+    const sheet = page.locator('#where-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('[data-where-sheet-title]')).toHaveText(name);
+    await expect(sheet.locator('[data-where-sheet-verdict]')).toHaveText(n ? /^(Ottima|Buona) per oggi$/ : 'Meglio un altro giorno');
+    await expect(sheet.locator('[data-where-sheet-reasons] li').first()).toBeVisible();
+    await expect(sheet.locator('[data-where-sheet-open]')).toHaveAttribute('href', new RegExp(`via/${id}/$`));
+    await page.goBack();
+    await expect(sheet).toBeHidden();
+    await page.waitForFunction(() => !history.state?.overlay);
+  }
 
   // Domani: temporali in arrivo
   await box.locator('[data-where-day="1"]').click();
