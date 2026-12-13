@@ -6,17 +6,23 @@ import { sunOnWall, sunText, sunDays, clock } from '../lib/sun.js';
 const DAY_LABEL = { oggi: 'Oggi', estate: 'Il 21 giugno', inverno: 'Il 21 dicembre' };
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 
+/** Contenuto della barra .sun-bar: le ore al sole e, se now è un minuto del giorno fra
+ *  alba e tramonto, la riga di adesso (usata anche da «Dove vado oggi?» nella Home) */
+export function sunBarHtml(info, now = null) {
+  if (!info || info.sunrise === null) return '';
+  const span = Math.max(1, info.sunset - info.sunrise);
+  const pct = m => `${(((Math.min(Math.max(m, info.sunrise), info.sunset)) - info.sunrise) / span * 100).toFixed(2)}%`;
+  const parts = info.intervals.map(([s, e]) => `<span class="sun-seg" style="left:${pct(s)};width:calc(${pct(e)} - ${pct(s)})"></span>`);
+  if (Number.isFinite(now) && now > info.sunrise && now < info.sunset) parts.push(`<span class="sun-now" style="left:${pct(now)}" title="Adesso"></span>`);
+  return parts.join('');
+}
+
 function drawBar(box, info, isToday) {
   const bar = box.querySelector('[data-sun-bar]');
   const ticks = box.querySelector('[data-sun-ticks]');
   const text = box.querySelector('[data-sun-text]');
   if (!bar || info.sunrise === null) return;
-  const span = Math.max(1, info.sunset - info.sunrise);
-  const pct = m => `${(((Math.min(Math.max(m, info.sunrise), info.sunset)) - info.sunrise) / span * 100).toFixed(2)}%`;
-  const parts = info.intervals.map(([s, e]) => `<span class="sun-seg" style="left:${pct(s)};width:calc(${pct(e)} - ${pct(s)})"></span>`);
-  const now = nowMinutes();
-  if (isToday && now > info.sunrise && now < info.sunset) parts.push(`<span class="sun-now" style="left:${pct(now)}" title="Adesso"></span>`);
-  bar.innerHTML = parts.join('');
+  bar.innerHTML = sunBarHtml(info, isToday ? nowMinutes() : null);
   const phrase = sunText(info);
   bar.setAttribute('aria-label', `Dall'alba alle ${clock(info.sunrise)} al tramonto alle ${clock(info.sunset)}: ${phrase}`);
   if (ticks) ticks.innerHTML = `<span>alba ${clock(info.sunrise)}</span><span>tramonto ${clock(info.sunset)}</span>`;

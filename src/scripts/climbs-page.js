@@ -4,6 +4,7 @@ import { FRENCH_GRADES } from '../lib/grades.js';
 import { backupFile, parseBackup, mergeProgress, replaceProgress, backupFileName } from '../lib/backup.js';
 import { emptyAscent, onDay } from '../lib/ascents.js';
 import { initDiary } from './diary.js';
+import { initShareDay } from './share-day.js';
 import { storeKey } from '../lib/store.js';
 
 const LAST_BACKUP = storeKey('last_backup');
@@ -139,6 +140,7 @@ export function initClimbsPage() {
 
   render();
   initDiary(climbs);
+  initShareDay(climbs);
 }
 
 function escapeHtml(s) {

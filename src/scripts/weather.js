@@ -3,7 +3,7 @@
 // riscarica; senza rete si vede l'ultima salvata (fino a 3 giorni), con la sua ora.
 import { loadStored, storeJSON } from './app.js';
 import { localDay } from '../lib/alerts.js';
-import { weatherUrl, parseWeather, weatherKind, weatherAdvice, dayLabel, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
+import { weatherUrl, parseWeather, weatherElevation, weatherKind, weatherAdvice, dayLabel, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
 import { storeKey } from '../lib/store.js';
 
 const FRESH = 60 * 60 * 1000;
@@ -25,9 +25,19 @@ const round = v => (v === null ? '–' : Math.round(v));
 const time = ms => new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const dayMonth = ms => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
 
-/** Previsione per un punto: dal telefono se recente, altrimenti dalla rete */
-export async function getForecast(lat, lng) {
+// Richieste in corso: due riquadri dello stesso punto (il meteo e «Dove vado oggi?» nella
+// Home) aspettano la stessa risposta invece di chiederla due volte
+const pending = new Map();
+
+/** Previsione per un punto: dal telefono se recente, altrimenti dalla rete.
+ *  { at, days, elevation, stale? } (elevation: quota del punto della previsione, se nota) */
+export function getForecast(lat, lng) {
   const key = keyOf(lat, lng);
+  if (!pending.has(key)) pending.set(key, loadForecast(lat, lng, key).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
+
+async function loadForecast(lat, lng, key) {
   const cached = loadStored(key, null);
   if (cached && Array.isArray(cached.days) && Date.now() - cached.at < FRESH) return cached;
   try {
@@ -36,9 +46,10 @@ export async function getForecast(lat, lng) {
     const res = await fetch(weatherUrl(lat, lng, WEATHER_DAYS), { signal: ctrl.signal });
     clearTimeout(timer);
     if (!res.ok) throw new Error(String(res.status));
-    const days = parseWeather(await res.json());
+    const json = await res.json();
+    const days = parseWeather(json);
     if (!days.length) throw new Error('risposta vuota');
-    const fresh = { at: Date.now(), days };
+    const fresh = { at: Date.now(), days, elevation: weatherElevation(json) };
     storeJSON(key, fresh);
     return fresh;
   } catch {

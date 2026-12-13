@@ -69,6 +69,15 @@ export function fullDay(iso) {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** «il 12 dicembre 2026», «l’8 dicembre 2026» */
+export const onFullDay = iso => `${elided(iso) ? 'l’' : 'il '}${fullDay(iso)}`;
+
+/** «Sabato 12 dicembre 2026», sempre con l'anno */
+export function dayWithYear(iso) {
+  const w = weekday(iso);
+  return `${w[0].toUpperCase()}${w.slice(1)} ${fullDay(iso)}`;
+}
+
 /** «oggi», «ieri», «29 nov», «29 nov 2025» */
 export function shortDay(iso, today = localDay()) {
   if (iso === today) return 'oggi';

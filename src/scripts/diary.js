@@ -2,7 +2,7 @@
 // compagni e ruolo in cordata. Si tocca una via per cambiarli (finestra «Quando e con chi?»,
 // scripts/ascent-sheet.js). In fondo il PDF del diario (lib/diary-pdf.js): sul telefono si
 // apre il menu per salvarlo, stamparlo o mandarlo; sul computer si scarica.
-import { progress, showToast } from './app.js';
+import { progress, showToast, BASE } from './app.js';
 import { buildDiary, longDay, localDay, addDays, partnersText, roleText } from '../lib/ascents.js';
 import { diaryPdf, diaryPdfName, climbDetails } from '../lib/diary-pdf.js';
 
@@ -15,6 +15,8 @@ const ICON = {
   pin: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   people: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
   chevron: '<svg class="w-4 h-4 shrink-0 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+  send: '<svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+  card: '<svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>',
 };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,9 +46,20 @@ function rowHtml({ climb, ascent }, withPartners) {
   </button>`;
 }
 
-// Un luogo della giornata, con i compagni se sono gli stessi per tutte le sue vie
-function groupHtml(group) {
+// «Cartolina»: la scheda della falesia (o della via lunga, se è una sola) apre la finestra
+// della cartolina di quel giorno (scripts/postcard.js)
+function cardHref(group, date) {
+  const first = group.items[0]?.climb;
+  if (!first) return '';
+  if (first.kind === 'falesia') return `${BASE}via/${encodeURIComponent(group.key)}/?cartolina=${date}`;
+  return group.items.length === 1 ? `${BASE}via/${encodeURIComponent(first.id)}/?cartolina=${date}` : '';
+}
+
+// Un luogo della giornata, con i compagni se sono gli stessi per tutte le sue vie.
+// «Manda ai compagni»: il link della giornata (scripts/share-day.js)
+function groupHtml(group, date) {
   const ids = group.items.map(it => it.climb.id);
+  const card = cardHref(group, date);
   let who = '';
   if (group.partners?.length) {
     who = `<p class="diary-who">${ICON.people}<span>con ${esc(partnersText(group.partners))}</span></p>`;
@@ -54,10 +67,14 @@ function groupHtml(group) {
     const target = ids.length > 1 ? `data-ascent-edit-day="${esc(ids.join(' '))}"` : `data-ascent-edit="${esc(ids[0])}"`;
     who = `<button type="button" ${target} class="diary-add">${ICON.people}<span>Aggiungi compagni</span></button>`;
   }
+  const place = `<p class="diary-place">${ICON.pin}<span>${esc(group.place || 'Altro')}</span></p>`;
   return `<div class="diary-group">
-    <p class="diary-place">${ICON.pin}<span>${esc(group.place || 'Altro')}</span></p>
+    ${card ? `<div class="diary-head">${place}<a href="${esc(card)}" data-diary-card class="diary-card">${ICON.card}<span>Cartolina</span></a></div>` : place}
     ${who}
     <div class="diary-rows">${group.items.map(it => rowHtml(it, group.partners === null)).join('')}</div>
+    <div class="diary-actions">
+      <button type="button" data-share-day="${esc(date)}" data-share-group="${esc(group.key)}" class="diary-share">${ICON.send}<span>Manda ai compagni</span></button>
+    </div>
   </div>`;
 }
 
@@ -69,7 +86,7 @@ function dayHtml(day, today) {
       <h3 class="text-[15px] font-extrabold text-stone-900">${esc(longDay(day.date, today))}</h3>
       <span class="shrink-0 text-xs text-stone-600">${when}${count(n, 'via', 'vie')}</span>
     </div>
-    ${day.groups.map(groupHtml).join('')}
+    ${day.groups.map(g => groupHtml(g, day.date)).join('')}
   </div>`;
 }
 

@@ -6,6 +6,7 @@ import { getRoutes, getGuide, scriptJson, url, gradeBadgeClass } from '../lib/da
 import { listClimbs, cragClimbIds } from '../lib/climbs.js';
 import { BANDS } from '../lib/crag.js';
 import { iconPaths } from '../lib/icons.js';
+import ShareDay from '../components/ShareDay.astro';
 const guide = await getGuide();
 
 const routes = await getRoutes();
@@ -61,6 +62,21 @@ const data = climbs.map(c => ({
         <p class="text-xs text-stone-600">Tocca una via per cambiare data, compagni o ruolo.</p>
         <button type="button" data-diary-pdf class="w-full inline-flex items-center justify-center gap-2 text-[15px] font-extrabold text-white bg-stone-900 hover:bg-stone-800 rounded-xl px-4 min-h-[48px]"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg><span data-diary-pdf-label>Crea il PDF del diario</span></button>
         <p data-diary-pdf-hint class="text-center text-xs text-stone-600">Il PDF si scarica sul dispositivo.</p>
+      </div>
+      <!-- Giornata mandata da un compagno: il link si può anche incollare (src/scripts/share-day.js) -->
+      <div data-day-paste class="diary-paste">
+        <button type="button" data-day-paste-open class="diary-paste-open">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
+          <span>Un compagno ti ha mandato una giornata? <strong>Incolla il link</strong></span>
+        </button>
+        <form data-day-paste-box hidden class="flex flex-col gap-1.5" novalidate>
+          <label for="day-paste-input" class="text-xs font-bold text-stone-700">Link della giornata</label>
+          <div class="flex gap-2">
+            <input id="day-paste-input" data-day-paste-input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Incolla qui il link" class="flex-1 min-w-0 rounded-xl border border-stone-300 bg-white px-3 text-[15px] min-h-[44px]" aria-describedby="day-paste-error" />
+            <button type="submit" class="ascent-pill">Apri</button>
+          </div>
+          <p id="day-paste-error" data-day-paste-error role="alert" hidden class="text-xs font-bold text-rose-700"></p>
+        </form>
       </div>
     </section>
 
@@ -150,6 +166,8 @@ const data = climbs.map(c => ({
       <button value="cancel" class="text-sm font-bold text-stone-600 px-4 py-2">Annulla</button>
     </form>
   </dialog>
+
+  <ShareDay />
 
   <script type="application/json" id="climbs-data" set:html={scriptJson(data)} />
 </Base>

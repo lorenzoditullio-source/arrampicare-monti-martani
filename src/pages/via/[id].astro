@@ -8,9 +8,11 @@ import VisitCount from '../../components/VisitCount.astro';
 import SunWeather from '../../components/SunWeather.astro';
 import { disclaimerOf } from '../../lib/disclaimer.js';
 import ReportForm from '../../components/ReportForm.astro';
+import Postcard from '../../components/Postcard.astro';
+import { iconPaths } from '../../lib/icons.js';
 import { getImage } from 'astro:assets';
 import { buildRouteSketch } from '../../lib/route-sketch.js';
-import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle } from '../../lib/data.js';
+import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle, scriptJson } from '../../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
 import { formatDistance } from '../../lib/approach.js';
@@ -132,6 +134,28 @@ const sharePhoto = r.photo?.src ?? allParts.find(p => p.photo)?.photo?.src ?? r.
 const shareImage = sharePhoto
   ? (await getImage({ src: sharePhoto, width: 1200, height: 630, fit: 'cover', format: 'jpeg', quality: 72 })).src
   : undefined;
+
+// Cartolina della salita (src/scripts/postcard.js): testi, foto e schizzo per disegnarla sul
+// telefono. La foto è quella ingrandita della scheda (1400 px), già nel download per l'offline
+const cardPhoto = r.photo?.src ?? r.gallery[0]?.src ?? sectorList.find(s => s.photo)?.photo?.src;
+const realGrade = (g?: string) => (g && !/^n\.?\s*d\.?$/i.test(g) ? g : '');
+const cardData = {
+  kind: isCrag ? 'falesia' : 'via',
+  id: route.id,
+  name: r.name,
+  grade: isCrag ? '' : realGrade(r.gradeMax),
+  facts: r.type === 'multipitch'
+    ? [realGrade(r.gradeMax), r.length, r.pitches.length ? `${r.pitches.length} ${r.pitches.length === 1 ? 'tiro' : 'tiri'}` : ''].filter(Boolean).join(' · ')
+    : '',
+  area: sectorTitle(r.sectorLabel),
+  photo: cardPhoto ? (await getImage({ src: cardPhoto, width: Math.min(1400, cardPhoto.width), format: 'webp', quality: 72 })).src : null,
+  // Schizzo: la prima parte, con la sua foto (stessa della scheda) e il riquadro della linea
+  sketch: sketch[0] ? { photo: sketch[0].photo?.img.src ?? null, rect: sketch[0].photo?.rect ?? null, box: sketch[0].box, both: !!sketch[0].wallSvg } : null,
+  routes: isCrag ? r.cragRoutes.map((cr, i) => ({ id: climbIds[i], name: cr.name, grade: cr.grade, band: cragBand(cr)?.key || '' })) : [],
+  logo: url(iconPaths(guide).pdfLogo),
+  title: guide.title,
+  tagline: 'La guida gratuita, funziona anche senza campo',
+};
 
 // Dati strutturati per Google (schema.org)
 const pageUrl = new URL(url(`via/${route.id}/`), Astro.site).href;
@@ -423,6 +447,10 @@ const gearFacts = r.type === 'multipitch' ? ([
                   </span>
                   <svg class="w-5 h-5 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                 </button>
+                <button type="button" data-card-open data-card-date="" aria-haspopup="dialog" class="card-open">
+                  <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-4.5-4.5L6 21"></path></svg>
+                  Crea la cartolina della giornata
+                </button>
               </div>
             )}
             {climbIds.length > 0 && (
@@ -548,6 +576,10 @@ const gearFacts = r.type === 'multipitch' ? ([
           <span data-ascent-card-who class="flex items-center gap-2 text-sm font-bold text-orange-700"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"></path></svg><span data-ascent-card-who-text class="min-w-0">Aggiungi compagni</span></span>
         </span>
         <svg class="w-5 h-5 shrink-0 text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+      <button type="button" data-card-open aria-haspopup="dialog" class="card-open">
+        <svg class="w-[17px] h-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-4.5-4.5L6 21"></path></svg>
+        Crea la cartolina della salita
       </button>
     </div>
 
@@ -771,6 +803,11 @@ const gearFacts = r.type === 'multipitch' ? ([
     )}
     {reportsOn && <ReportForm url={guide.reportsUrl} routeId={route.id} routeName={r.name} places={reportPlaces} />}
 
+    {(!isCrag || climbIds.length > 0) && (<>
+      <Postcard />
+      <script type="application/json" id="card-data" set:html={scriptJson(cardData)} />
+    </>)}
+
     {wallPitches.length > 0 && (
       <dialog id="wall-dialog" data-pitches={JSON.stringify(wallPitches)} aria-labelledby="wall-num" class="wall-dialog">
         <div class="wall-inner">
@@ -822,6 +859,7 @@ const gearFacts = r.type === 'multipitch' ? ([
   import { initWeather } from '../../scripts/weather.js';
   import { initWallMode } from '../../scripts/wall-mode.js';
   import { initReportForm } from '../../scripts/report.js';
+  import { initPostcard } from '../../scripts/postcard.js';
   initRouteDetail();
   initSun();
   initWeather();
@@ -830,4 +868,5 @@ const gearFacts = r.type === 'multipitch' ? ([
   initGradeChart();
   initTopo();
   initApproachMap();
+  initPostcard();
 </script>

@@ -65,9 +65,9 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   principale** (sei tavolozze: prende il posto dell'arancio in tutto il sito), **barra in alto**
   scura o chiara, **icona dell'app** (un'immagine quadrata: tutte le misure si creano durante la
   pubblicazione; è anche il logo del PDF del diario); centro della mappa scelto sulla mappa;
-  **parti del sito** da spegnere (mappa della home, avvisi in home, «Le mie salite» e spunte,
-  «Scarica tutto per l'offline», «Segnala un errore», «Sostieni la guida», contatore delle
-  visite); crediti, statistiche e bibliografia; in fondo **accesso e sicurezza** (password, chiave
+  **parti del sito** da spegnere (mappa della home, «Dove vado oggi?» in home, avvisi in home,
+  «Le mie salite» e spunte, «Scarica tutto per l'offline», «Segnala un errore», «Sostieni la
+  guida», contatore delle visite); crediti, statistiche e bibliografia; in fondo **accesso e sicurezza** (password, chiave
   GitHub, uscita), un tempo in «Impostazioni».
 - **Capitoli**, **settori**, **libreria delle foto** con la
   **pulizia** delle foto non usate da nessuna scheda, capitolo, settore o copertina (si sceglie
@@ -158,7 +158,7 @@ versione, data, titolo e un elenco di frasi brevi (`**grassetto**` permesso). Ch
 usato la guida vede il riassunto **una volta sola** alla prima apertura dopo l'aggiornamento;
 tutte le novità sono nella pagina `/novita/`. Una voce con `requires: segnalazioni` compare solo
 quando il modulo delle segnalazioni è attivo; con `requires: salite` solo se «Le mie salite» è
-attiva. Ricorda di aggiornare anche l'**Edizione** in
+attiva; con `requires: dove` solo se in home c'è «Dove vado oggi?». Ricorda di aggiornare anche l'**Edizione** in
 `src/content/guida/info.yaml`.
 
 ## Aggiornare la guida senza editor
@@ -311,6 +311,9 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
 | `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |
 | `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie (testo, linee, logo in JPEG); PDF del diario delle salite con il logo della guida |
+| `src/lib/where-places.js`, `src/lib/where-today.js` | «Dove vado oggi?»: i posti della guida e il giudizio del giorno (sole sulla parete, meteo, pioggia dei giorni prima, stagione, avvisi) |
+| `src/lib/share-day.js` | Giornata da mandare ai compagni: tutta dentro il link (`…/salite/#giornata=…`), senza server |
+| `src/lib/postcard.js` | Cartolina della salita: testi e disegno su canvas (storia 1080×1920 o quadrata), JPEG creato nel browser |
 | `worker/segnalazioni/` | Servizio Cloudflare delle segnalazioni (non fa parte del sito) |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |

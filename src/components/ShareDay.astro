@@ -1,0 +1,71 @@
+---
+// Giornata condivisa con i compagni, nella pagina «Le mie salite»:
+//  - «Manda la giornata ai compagni»: dal pulsante «Manda ai compagni» del Diario;
+//  - la finestra di chi apre il link (o lo incolla): sceglie chi è e aggiunge le vie al diario.
+// Comportamento: src/scripts/share-day.js; il link: src/lib/share-day.js
+---
+<dialog id="share-day-sheet" aria-labelledby="share-day-title" class="ascent-sheet rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,480px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <div class="share-sheet-body p-5 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="share-day-title" class="text-lg font-extrabold leading-tight">Manda la giornata ai compagni</h2>
+        <p data-share-subject class="text-sm text-stone-600 mt-0.5"></p>
+      </div>
+      <button type="button" data-share-close class="shrink-0 w-10 h-10 -mt-1 -mr-1 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="share-name" class="text-sm font-extrabold">Il tuo nome <span class="font-normal text-xs text-stone-500">facoltativo</span></label>
+      <input id="share-name" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="Come ti chiamano i compagni" class="rounded-xl border border-stone-300 bg-white px-3 text-[15px] min-h-[46px]" aria-describedby="share-name-hint" />
+      <p id="share-name-hint" class="text-xs text-stone-500">Lo vedono i compagni. Resta salvato su questo telefono.</p>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="text-sm font-extrabold">Il messaggio</span>
+      <p data-share-preview class="share-bubble"></p>
+    </div>
+
+    <button type="button" data-share-send class="share-send">
+      <svg data-share-icon="share" class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M16 6l-4-4-4 4M12 2v13"></path></svg>
+      <svg data-share-icon="copy" hidden class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path></svg>
+      <span data-share-send-label>Manda il link</span>
+    </button>
+    <p data-share-hint class="text-xs text-stone-600 leading-relaxed -mt-1"></p>
+  </div>
+</dialog>
+
+<dialog id="day-in-sheet" aria-labelledby="day-in-title" class="ascent-sheet rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,480px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <form data-day-in-form class="p-5 flex flex-col gap-4" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="day-in-title" tabindex="-1" class="text-lg font-extrabold leading-tight outline-none"></h2>
+        <p data-day-in-subject class="text-sm text-stone-600 mt-0.5"></p>
+      </div>
+      <button type="button" data-day-in-close class="shrink-0 w-10 h-10 -mt-1 -mr-1 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <div data-day-in-who-box class="flex flex-col gap-2">
+        <span id="day-in-who-label" class="text-sm font-extrabold">Chi sei?</span>
+        <div role="group" aria-labelledby="day-in-who-label" data-day-in-who class="flex flex-wrap gap-2"></div>
+      </div>
+      <p data-day-in-companions class="text-xs text-stone-600" aria-live="polite"></p>
+    </div>
+
+    <fieldset class="flex flex-col min-w-0">
+      <legend class="text-sm font-extrabold mb-1">Spunta le vie che hai salito anche tu</legend>
+      <div data-day-in-routes class="flex flex-col"></div>
+    </fieldset>
+
+    <div data-day-in-ios hidden class="share-ios">
+      <p>Usi la guida dall’icona sulla schermata Home? Lì le salite sono separate da quelle di Safari: copia il link e incollalo nell’app, in «Le mie salite».</p>
+      <button type="button" data-day-in-copy class="share-ios-btn">Copia il link</button>
+    </div>
+
+    <div class="flex gap-2.5">
+      <button type="button" data-day-in-close class="flex-1 text-[15px] font-bold border border-stone-300 rounded-2xl px-4 min-h-[50px] hover:bg-stone-50">No, grazie</button>
+      <button type="submit" data-day-in-add class="share-add flex-[2] text-[15px] font-extrabold text-white bg-stone-900 hover:bg-stone-800 rounded-2xl px-4 min-h-[50px]">Aggiungi al diario</button>
+    </div>
+    <p class="text-xs text-stone-600 leading-relaxed -mt-1">Il ruolo in cordata lo scegli poi nel diario, via per via. Le vie che hai già segnato quel giorno non si doppiano.</p>
+  </form>
+</dialog>

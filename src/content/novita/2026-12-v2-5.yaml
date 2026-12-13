@@ -1,0 +1,11 @@
+# Novità della versione 2.5 (compaiono una volta a chi torna sulla guida)
+version: v. 2.5
+date: 2026-12-13
+title: Dove vado oggi, giornate condivise e cartoline
+items:
+  - text: "**Dove vado oggi?** Nella Home trovi fino a 3 posti adatti a oggi o a domani: guarda il sole sulla parete, le temperature, la pioggia dei giorni prima e la stagione. Tocca una proposta per sapere perché."
+    requires: dove
+  - text: "**Manda la giornata ai compagni**: dal Diario mandi su WhatsApp il link della giornata. Chi lo apre la aggiunge al suo diario con un tocco, con le stesse vie, la data e i compagni."
+    requires: salite
+  - text: "**Cartolina della salita**: un'immagine con foto o schizzo della via, grado, data e compagni, da mettere nelle storie di Instagram o mandare su WhatsApp. Si crea sul telefono, anche senza campo."
+    requires: salite

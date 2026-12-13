@@ -152,6 +152,27 @@ export function sketchPhotoStyle(photo, aspect) {
 }
 
 /**
+ * Dove sta la foto nello schizzo (unità dello schizzo, SKETCH_W × SKETCH_H): lo stesso
+ * posto di sketchPhotoStyle, per disegnarla su un canvas (cartolina della salita)
+ */
+export function sketchPhotoRect(photo, aspect) {
+  const { z, ox, oy } = photoFrame(photo);
+  const b = photoBox(aspect);
+  const w = b.w * SKETCH_W * z, h = b.h * SKETCH_H * z;
+  const r = n => Math.round(n * 100) / 100;
+  return { x: r(SKETCH_W * (0.5 + ox / 100) - w / 2), y: r(SKETCH_H * (0.5 + oy / 100) - h / 2), w: r(w), h: r(h) };
+}
+
+/** Riquadro della linea di salita e delle soste (unità dello schizzo); null se non c'è */
+export function climbBox(part) {
+  const pts = [...climbingLine(part), ...part.stations.filter(s => s.kind !== 'calata').map(s => [s.x, s.y])]
+    .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (!pts.length) return null;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+/**
  * Riporta un punto dello schizzo da un'inquadratura a un'altra, così il disegno resta
  * agganciato alla parete quando la foto viene spostata o ingrandita.
  */
