@@ -1,6 +1,6 @@
-// Tracce GPX da ricalcare: la finestra del catalogo (tutte le tracce del dispositivo, quali
-// mostrare su questa scheda) e la scelta «Cosa vuoi farne?» dopo aver caricato un file.
-// L'archivio è in ../lib/tracce.js.
+// Tracce GPX da ricalcare: la finestra del catalogo (tutte le tracce, salvate su GitHub nella
+// cartella `tracce/`; quali mostrare su questa scheda) e la scelta «Cosa vuoi farne?» dopo aver
+// caricato un file. L'archivio è in ../lib/tracce.js.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button, Icon, icons, TextInput } from './ui.jsx';
 import { distanceToTrack, formatDistance } from '../../lib/approach.js';
@@ -75,7 +75,8 @@ const panel = 'bg-white w-full sm:max-w-lg max-h-[88vh] rounded-t-3xl sm:rounded
 /** Catalogo: aggiungi più file insieme, scegli quali mostrare, rinomina, togli */
 export function GpxCatalog({ tracce, refs, onClose }) {
   const [open, setOpen] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); // testo del salvataggio in corso
+  const [draft, setDraft] = useState('');
   const [msg, setMsg] = useState(null);
   const fileRef = useRef(null);
   useEscape(onClose);
@@ -89,11 +90,23 @@ export function GpxCatalog({ tracce, refs, onClose }) {
   const near = rows.filter(isNear).sort(byDistance);
   const other = rows.filter(r => !isNear(r)).sort(byDistance);
 
+  /** Un salvataggio su GitHub alla volta, con l'errore mostrato in cima */
+  async function saving(label, fn) {
+    setBusy(label);
+    try {
+      return await fn();
+    } catch (e) {
+      setMsg({ added: [], duplicates: [], errors: [`Non salvato su GitHub: ${e.message || e}`] });
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function addFiles(files) {
     if (!files.length) return;
-    setBusy(true);
-    const res = await tracce.add(files);
-    setBusy(false);
+    const res = await saving('Salvo su GitHub…', () => tracce.add(files));
+    if (!res) return;
     // Le nuove tracce vicine a questa scheda (o l'unica caricata) si vedono subito sulla mappa
     res.added.forEach(t => {
       const p = refs.length ? proximity(t.points, refs) : null;
@@ -120,21 +133,29 @@ export function GpxCatalog({ tracce, refs, onClose }) {
             <input type="checkbox" checked={on} aria-label={`Mostra «${name}» sulla mappa`} onChange={e => tracce.show(t.id, e.currentTarget.checked)} class="w-[22px] h-[22px] m-0 accent-violet-700" />
             Mostra
           </label>
-          <button type="button" aria-expanded={expanded} aria-label={`Nome e altro: ${name}`} onClick={() => setOpen(expanded ? null : t.id)}
+          <button type="button" aria-expanded={expanded} aria-label={`Nome e altro: ${name}`} onClick={() => { setOpen(expanded ? null : t.id); setDraft(t.name || ''); }}
             class={`shrink-0 w-9 h-11 rounded-xl flex items-center justify-center ${expanded ? 'bg-stone-200 text-stone-900' : 'text-stone-600 hover:bg-stone-100'}`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
           </button>
         </div>
         {expanded && (
           <div class="flex flex-col gap-2 px-1 pb-1">
-            <label class="flex flex-col gap-1 text-xs font-bold text-stone-700">
-              Nome
-              <TextInput value={t.name} maxLength={80} onInput={v => tracce.rename(t.id, v)} />
-            </label>
+            <form class="flex flex-col gap-1" onSubmit={async e => {
+              e.preventDefault();
+              await saving('Salvo il nome…', () => tracce.rename(t.id, draft));
+            }}>
+              <label class="flex flex-col gap-1 text-xs font-bold text-stone-700">
+                Nome
+                <TextInput value={draft} maxLength={80} onInput={setDraft} />
+              </label>
+              {draft.trim() && draft.trim() !== t.name && (
+                <Button type="submit" variant="primary" disabled={!!busy}>Salva il nome</Button>
+              )}
+            </form>
             <div class="flex gap-2">
-              <Button variant="danger" class="flex-1" onClick={() => {
-                if (!confirm(`Togliere «${name}» dal catalogo? Il file GPX che hai sul dispositivo non cambia.`)) return;
-                tracce.remove(t.id);
+              <Button variant="danger" class="flex-1" disabled={!!busy} onClick={async () => {
+                if (!confirm(`Togliere «${name}» dal catalogo? Il file si cancella anche da GitHub (resta nella cronologia del repository). Il file GPX che hai sul dispositivo non cambia.`)) return;
+                await saving('Tolgo la traccia…', () => tracce.remove(t.id));
                 setOpen(null);
               }}><Icon d={icons.trash} size={15} />Togli dal catalogo</Button>
               <Button onClick={() => setOpen(null)}>Chiudi</Button>
@@ -153,13 +174,15 @@ export function GpxCatalog({ tracce, refs, onClose }) {
             <h2 id="tracce-title" class="flex-1 text-xl font-extrabold tracking-tight">Tracce GPX</h2>
             <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
               class="inline-flex items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-900 font-bold text-sm px-3 min-h-[40px] disabled:opacity-50">
-              <Icon d={icons.plus} size={16} stroke={2.6} />{busy ? 'Leggo…' : 'Aggiungi GPX'}
+              <Icon d={icons.plus} size={16} stroke={2.6} />{busy || 'Aggiungi GPX'}
             </button>
             <input ref={fileRef} type="file" multiple accept=".gpx,application/gpx+xml,application/xml,text/xml" class="sr-only" data-tracce-input
               onChange={e => { const files = [...(e.currentTarget.files || [])]; e.currentTarget.value = ''; addFiles(files); }} />
           </div>
-          <p class="text-[13px] leading-snug text-stone-600">Restano su questo dispositivo e valgono per tutte le schede: non finiscono nella guida né su GitHub. Puoi aggiungere più file insieme.</p>
-          {!tracce.persistent && <p role="status" class="text-xs text-amber-900 bg-amber-50 rounded-lg px-2 py-1.5">Questo browser non conserva le tracce: restano solo finché la pagina è aperta.</p>}
+          <p class="text-[13px] leading-snug text-stone-600" data-tracce-info>Si salvano su GitHub nella cartella «tracce», fuori dalla guida, con il percorso, il nome e il giorno, <strong>senza gli orari</strong>. Valgono per tutte le schede e da ogni dispositivo; se il repository è pubblico, chiunque può vederle. Puoi aggiungere più file insieme.</p>
+          {tracce.loadErrors.length > 0 && (
+            <p role="status" class="text-xs text-rose-800 bg-rose-50 rounded-lg px-2 py-1.5">Non riesco a leggere da GitHub: {tracce.loadErrors.join('; ')}</p>
+          )}
           {msg && (
             <div role="status" data-tracce-msg class="text-xs text-stone-700 bg-stone-50 rounded-lg px-2 py-1.5 flex flex-col gap-0.5">
               {msg.added.length > 0 && <span>{msg.added.length === 1 ? `Aggiunta «${trackName(msg.added[0])}».` : `${msg.added.length} tracce aggiunte.`}</span>}
@@ -195,7 +218,8 @@ export function GpxCatalog({ tracce, refs, onClose }) {
  */
 export function GpxChoice({ track, descent, onChoose, onClose }) {
   const [mode, setMode] = useState('ricalca');
-  useEscape(onClose);
+  const [busy, setBusy] = useState(false);
+  useEscape(busy ? () => {} : onClose);
   const option = (value, title, text, badge) => {
     const on = mode === value;
     return (
@@ -209,7 +233,7 @@ export function GpxChoice({ track, descent, onChoose, onClose }) {
     );
   };
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="gpx-choice-title" data-gpx-choice class={sheet} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="gpx-choice-title" data-gpx-choice class={sheet} onClick={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div class={`${panel} p-4 gap-3.5 overflow-y-auto`}>
         <div class="flex items-center gap-3 bg-stone-100 rounded-xl px-3 py-2.5">
           <TrackShape points={track.points} size={40} />
@@ -225,8 +249,8 @@ export function GpxChoice({ track, descent, onChoose, onClose }) {
             ? 'Come adesso: tutta la traccia, semplificata, diventa il sentiero di discesa. Resta anche nel catalogo, per le altre schede.'
             : 'Come adesso: tutta la traccia, semplificata, diventa il sentiero di accesso. Va bene se hai registrato solo l\'avvicinamento. Resta anche nel catalogo, per le altre schede.')}
         <div class="flex gap-2">
-          <Button variant="primary" class="flex-1 min-h-[48px] text-[15px]" onClick={() => onChoose(mode)}>Continua</Button>
-          <Button class="min-h-[48px] text-[15px]" onClick={onClose}>Annulla</Button>
+          <Button variant="primary" class="flex-1 min-h-[48px] text-[15px]" disabled={busy} onClick={() => { setBusy(true); onChoose(mode); }}>{busy ? 'Salvo nel catalogo…' : 'Continua'}</Button>
+          <Button class="min-h-[48px] text-[15px]" disabled={busy} onClick={onClose}>Annulla</Button>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 // Editor dell'avvicinamento di una via: parcheggio, sentiero disegnato sulla mappa,
 // punto di attacco (= coordinate gps della scheda), tempo e dislivello; per le vie lunghe
 // anche il sentiero di discesa, dall'uscita della via in giù.
-// Tracce GPX da ricalcare: le tracce del catalogo (sul dispositivo, per tutte le schede) si
+// Tracce GPX da ricalcare: le tracce del catalogo (su GitHub in `tracce/`, per tutte le schede) si
 // vedono in viola sotto il disegno; con «Prendi un tratto» due tocchi ne scelgono il pezzo che
 // serve, e i punti disegnati a mano vicino alla linea viola si agganciano a lei.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -96,7 +96,7 @@ function insertPoint(map, s, p, parkingAt) {
   return out;
 }
 
-export function ApproachEditor({ store, save, setDirty, id, setToast, config }) {
+export function ApproachEditor({ gh, store, setStore, save, setDirty, id, setToast, config }) {
   const entry = store.vie.find(r => r.id === id);
   const d0 = entry ? entry.data : {};
   const parkings = store.punti.filter(p => p.data.kind === 'parcheggio');
@@ -120,8 +120,8 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
   const [geo, locate] = useGeolocation();
-  // Tracce GPX da ricalcare: catalogo del dispositivo e tracce mostrate su questa scheda
-  const tracce = useTracce(id);
+  // Tracce GPX da ricalcare: catalogo su GitHub e tracce mostrate su questa scheda
+  const tracce = useTracce(id, { gh, store, setStore });
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [choice, setChoice] = useState(null); // file GPX appena scelto: { rec, text }
   // Tratto da prendere: null, oppure { trackId, starts, ends, options, k, attaccoAtEnd, miss }
@@ -353,11 +353,19 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
 
   async function onChoice(mode) {
     const { rec, text } = choice;
-    setChoice(null);
-    // In ogni caso la traccia resta nel catalogo, per le altre schede
-    const { added, duplicates } = await tracce.addTracks([rec]);
-    const saved = added[0] || duplicates[0];
-    if (mode !== 'ricalca') { importWhole(text); return; }
+    if (mode !== 'ricalca') importWhole(text);
+    // In ogni caso la traccia entra nel catalogo su GitHub, per le altre schede
+    let saved;
+    try {
+      const { added, duplicates } = await tracce.addTracks([rec]);
+      saved = added[0] || duplicates[0];
+    } catch (e) {
+      setToast(`La traccia non è entrata nel catalogo: ${e.message || e}`);
+      return;
+    } finally {
+      setChoice(null);
+    }
+    if (mode !== 'ricalca') return;
     tracce.show(saved.id, true);
     if (tool === 'attacco') setTool('track');
     setSelected(null);

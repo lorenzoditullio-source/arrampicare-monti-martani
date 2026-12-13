@@ -119,3 +119,36 @@ test('andata e ritorno sullo stesso sentiero: una sola strada, niente giri inuti
   // Due tocchi nello stesso punto: nessun tratto
   assert.deepEqual(sliceOptions(t, starts.slice(0, 1), starts.slice(0, 1), cum), []);
 });
+
+// --- Catalogo su GitHub: il file salvato non ha orari e si rilegge uguale ----------------
+import { trackFromGpx, trackToGpx, trackFromStored, trackFiles, trackSlug, TRACKS_DIR } from '../../src/admin/lib/tracce.js';
+
+test('catalogo: file GPX salvato senza orari, solo il giorno; riletto uguale', () => {
+  const pts = Array.from({ length: 30 }, (_, i) => [42.6 + i * 0.0003, 12.6 + (i % 3) * 0.0001]);
+  const original = `<?xml version="1.0"?><gpx><metadata><name>Giro &amp; "cresta" &lt;est&gt;</name><time>2026-10-12T05:31:07Z</time></metadata><trk><trkseg>${
+    pts.map(([a, b], i) => `<trkpt lat="${a}" lon="${b}"><ele>800</ele><time>2026-10-12T05:${String(31 + Math.floor(i / 2)).padStart(2, '0')}:00Z</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
+  const t = trackFromGpx(original, 'giro.gpx');
+  assert.equal(t.name, 'Giro & "cresta" <est>');
+  assert.equal(t.recordedAt, '2026-10-12');
+  assert.match(t.path, /^tracce\/giro-cresta-est-[a-z0-9]{4}\.gpx$/);
+  const saved = trackToGpx(t);
+  // Nessun orario della registrazione, nessuna quota o altro dato del file
+  assert.ok(!/05:3\d|<ele>/.test(saved), saved.slice(0, 300));
+  assert.equal((saved.match(/<time>/g) || []).length, 1);
+  assert.match(saved, /<time>2026-10-12T12:00:00Z<\/time>/);
+  const back = trackFromStored(saved, t.path);
+  assert.equal(back.id, t.id);
+  assert.equal(back.name, t.name);
+  assert.equal(back.recordedAt, t.recordedAt);
+  assert.equal(back.addedAt, t.addedAt);
+  assert.deepEqual(back.points, t.points);
+  assert.equal(back.key, t.key); // lo stesso file ricaricato resta un doppione
+});
+
+test('catalogo: solo i file GPX della cartella tracce; nomi dei file', () => {
+  const files = trackFiles(new Map([['tracce/a-1234.gpx', 's1'], ['tracce/leggimi.md', 's2'], ['src/content/vie/x.yaml', 's3'], ['tracce/B.GPX', 's4']]));
+  assert.deepEqual([...files.keys()], ['tracce/a-1234.gpx', 'tracce/B.GPX']);
+  assert.equal(TRACKS_DIR, 'tracce/');
+  assert.match(trackSlug('Sentiero di Cesì — 2° parte'), /^sentiero-di-cesi-2-parte-[a-z0-9]{4}$/);
+  assert.match(trackSlug(''), /^traccia-[a-z0-9]{4}$/);
+});

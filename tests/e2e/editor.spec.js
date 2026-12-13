@@ -523,7 +523,7 @@ test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () =
   await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
 });
 
-test('GPX da ricalcare: catalogo, tratto preso con due tocchi, punti agganciati, salvato', async () => {
+test('GPX da ricalcare: catalogo su GitHub senza orari, tratto preso con due tocchi, punti agganciati, salvato', async () => {
   // Una via senza sentiero disegnato (non toccata dai test di prima)
   const r = routes.find(x => x.data.type !== 'multipitch' && x.data.gps?.lat && !(x.data.approachTrack || []).length && x.id !== routeWithZone?.id)
     || routes.find(x => x.data.gps?.lat && x.id !== routeWithZone?.id);
@@ -604,8 +604,16 @@ test('GPX da ricalcare: catalogo, tratto preso con due tocchi, punti agganciati,
   // sulla linea viola (che nel catalogo è alleggerita di qualche metro): un punto non agganciato sarebbe a 15-30 m
   for (const p of y.approachTrack) expect(offLine(p)).toBeLessThan(5);
   expect(offLine([y.gps.lat, y.gps.lng])).toBeLessThan(5);
-  // La traccia del catalogo non va su GitHub
+  // La traccia non è nella scheda: è un file a parte nel catalogo su GitHub, senza orari
   expect(JSON.stringify(y)).not.toContain('Giro di prova');
+  const catalogo = () => state.paths('tracce/').map(path => ({ path, text: state.file(path) }));
+  const fileOf = name => catalogo().filter(f => f.text.includes(`<name>${name}</name>`));
+  expect(fileOf('Giro di prova')).toHaveLength(1);
+  const giro = fileOf('Giro di prova')[0];
+  expect(giro.path).toMatch(/^tracce\/giro-di-prova-[a-z0-9]{4}\.gpx$/);
+  expect(giro.text).toContain('<time>2026-10-12T12:00:00Z</time>');
+  expect(giro.text).not.toMatch(/T07:|T08:/);
+  expect(state.messages()).toContain('Traccia GPX aggiunta: «Giro di prova»');
 
   // Catalogo: la traccia è tra le vicine; due file insieme, uno vicino e uno lontano
   await page.getByRole('button', { name: /^Catalogo/ }).click();
@@ -620,6 +628,8 @@ test('GPX da ricalcare: catalogo, tratto preso con due tocchi, punti agganciati,
     { name: 'lontana.gpx', mimeType: 'application/gpx+xml', buffer: gpx('Lontana', farPts) },
   ]);
   await expect(dialog.locator('[data-tracce-msg]')).toContainText('2 tracce aggiunte');
+  expect(state.messages()).toContain('2 tracce GPX aggiunte: «Cresta est», «Lontana»');
+  expect(fileOf('Cresta est')[0].text).not.toMatch(/T08:/);
   await expect(dialog).toContainText('Vicine a questa scheda');
   await expect(dialog).toContainText('Altre tracce');
   await expect(dialog.locator('[data-traccia="Lontana"]')).toContainText(/a \d+,\d km da qui/);
@@ -632,22 +642,28 @@ test('GPX da ricalcare: catalogo, tratto preso con due tocchi, punti agganciati,
   // Rinomina e togli
   await dialog.getByRole('button', { name: 'Nome e altro: Lontana' }).click();
   await dialog.getByLabel('Nome', { exact: true }).fill('Traccia di Marco');
-  await dialog.getByRole('button', { name: 'Chiudi' }).click();
+  await dialog.getByRole('button', { name: 'Salva il nome' }).click();
   await expect(dialog.locator('[data-traccia="Traccia di Marco"]')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Chiudi' }).click();
+  expect(fileOf('Traccia di Marco')).toHaveLength(1);
+  expect(fileOf('Lontana')).toHaveLength(0);
   await dialog.getByRole('button', { name: 'Nome e altro: Cresta est' }).click();
   await dialog.getByRole('button', { name: 'Togli dal catalogo' }).click();
   await expect(dialog.locator('[data-traccia="Cresta est"]')).toHaveCount(0);
+  expect(fileOf('Cresta est')).toHaveLength(0);
   await expect(dialog.locator('[data-tracce-shown]')).toContainText('1 traccia');
   await dialog.getByRole('button', { name: 'Fatto' }).click();
   await expect(dialog).toHaveCount(0);
 
-  // Le tracce restano sul dispositivo: dopo aver ricaricato la pagina sono ancora lì
+  // Il catalogo si legge da GitHub: un file cambiato là (es. da un altro dispositivo) si vede
+  // dopo aver ricaricato la pagina, e la traccia resta mostrata su questa mappa
+  state.externalEdit(giro.path, giro.text.replaceAll('Giro di prova', 'Giro del sabato'), 'Traccia rinominata altrove');
   await page.reload();
   await expect(page.getByRole('heading', { name: /^Avvicinamento (e discesa )?sulla mappa$/ })).toBeVisible();
-  await expect(page.locator('[data-ricalco-traccia="Giro di prova"]')).toBeVisible();
+  await expect(page.locator('[data-ricalco-traccia="Giro del sabato"]')).toBeVisible();
   await expect(page.locator('[data-ricalco-traccia]')).toHaveCount(1);
   // Nascosta da questa mappa: resta nel catalogo
-  await page.getByRole('button', { name: 'Non mostrare «Giro di prova» su questa mappa' }).click();
+  await page.getByRole('button', { name: 'Non mostrare «Giro del sabato» su questa mappa' }).click();
   await expect(page.locator('path.traccia-ricalco')).toHaveCount(0);
   await expect(page.locator('[data-ricalco]')).toContainText(/\d+ nel catalogo/);
 });

@@ -65,8 +65,10 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   l'attacco alla fine se serve; su un anello «Prendi l'altra strada» passa dall'altra parte. I punti
   messi a mano vicino alla linea viola si agganciano a lei. Le tracce entrano nel **catalogo**
   (anche più file insieme, con il nome modificabile e in cima quelle vicine alla scheda) e servono
-  per tutte le schede; restano sul dispositivo e non finiscono nella guida né su GitHub, che è
-  pubblico: nella scheda si salva solo il tratto scelto, semplificato.
+  per tutte le schede e da ogni dispositivo: ognuna è un file GPX nella cartella `tracce/` del
+  repository, fuori dalla guida (salvarle non ripubblica il sito). Il repository è pubblico, quindi
+  nel file vanno solo il percorso, il nome e il giorno della registrazione, **senza gli orari**;
+  nella scheda si salva solo il tratto scelto, semplificato.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Personalizza la guida**: in un solo pannello (con anteprima sul telefono) nome della guida,
@@ -336,6 +338,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/where-places.js`, `src/lib/where-today.js` | «Dove vado oggi?»: i posti della guida e il giudizio del giorno (sole sulla parete, meteo, pioggia dei giorni prima, stagione, avvisi) |
 | `src/lib/share-day.js` | Giornata da mandare ai compagni: tutta dentro il link (`…/salite/#giornata=…`), senza server |
 | `src/lib/postcard.js` | Cartolina della salita: testi e disegno su canvas (storia 1080×1920 o quadrata), JPEG creato nel browser |
+| `tracce/` | Tracce GPX del catalogo dell'editor (senza orari): non fanno parte del sito |
 | `worker/segnalazioni/` | Servizio Cloudflare delle segnalazioni (non fa parte del sito) |
 | `integrations/` | Generazione del service worker (`sw.js`) a fine build |
 | `public/` | Icone predefinite dell'app (il manifest lo crea `src/pages/manifest.webmanifest.ts`) |

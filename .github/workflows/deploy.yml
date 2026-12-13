@@ -17,6 +17,9 @@ name: Build e pubblicazione
 on:
   push:
     branches: [main]
+    # Le tracce GPX del catalogo dell'editor non fanno parte del sito: salvarle non ripubblica
+    paths-ignore:
+      - 'tracce/**'
   pull_request:
   workflow_dispatch:
   schedule:
