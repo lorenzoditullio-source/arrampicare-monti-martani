@@ -479,6 +479,7 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   await expect(choice).toContainText('registrata');
   await choice.getByLabel('Usarla tutta come sentiero').check();
   await choice.getByRole('button', { name: 'Continua' }).click();
+  await expect(choice).toHaveCount(0); // traccia salvata nel catalogo
   await expect(choice).toHaveCount(0);
   await expect(page.locator('[data-track-count]')).not.toHaveText(String(had + 3));
   const n = Number(await page.locator('[data-track-count]').textContent());
@@ -519,6 +520,7 @@ test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () =
   await page.setInputFiles('[data-gpx-input]', { name: 'discesa.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
   await page.locator('[data-gpx-choice]').getByLabel('Usarla tutta come discesa').check();
   await page.locator('[data-gpx-choice]').getByRole('button', { name: 'Continua' }).click();
+  await expect(page.locator('[data-gpx-choice]')).toHaveCount(0); // traccia salvata nel catalogo
   await expect(page.locator('[data-descent-count]')).not.toHaveText(String(before + 3));
   await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
 });

@@ -363,7 +363,7 @@ export function ApproachEditor({ gh, store, setStore, save, setDirty, id, setToa
       setToast(`La traccia non è entrata nel catalogo: ${e.message || e}`);
       return;
     } finally {
-      setChoice(null);
+      setChoice(c => (c && c.rec === rec ? null : c)); // non chiude un file scelto nel frattempo
     }
     if (mode !== 'ricalca') return;
     tracce.show(saved.id, true);
@@ -655,7 +655,7 @@ export function ApproachEditor({ gh, store, setStore, save, setDirty, id, setToa
       </div>
       <MobileSaveBar onSave={doSave} busy={busy && 'Salvataggio…'} label={saveLabel} variant={hidden ? 'dark' : 'primary'} />
       {catalogOpen && <GpxCatalog tracce={tracce} refs={catalogRefs} onClose={() => setCatalogOpen(false)} />}
-      {choice && <GpxChoice track={choice.rec} descent={tool === 'descent'} onChoose={onChoice} onClose={() => setChoice(null)} />}
+      {choice && <GpxChoice key={choice.rec.id} track={choice.rec} descent={tool === 'descent'} onChoose={onChoice} onClose={() => setChoice(null)} />}
     </div>
   );
 }
