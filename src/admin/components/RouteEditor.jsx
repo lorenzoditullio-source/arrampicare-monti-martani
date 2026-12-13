@@ -1,6 +1,6 @@
 // Modifica (o creazione) di una via / falesia.
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, Field, HiddenBadge, Icon, icons, LinkButton, MobileSaveBar, NumberInput, Repeater, Section, Segmented, Select, TextArea, TextInput } from './ui.jsx';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { useRef } from 'preact/hooks';
 import { PhotoField, PhotoThumb } from './PhotoPicker.jsx';
@@ -10,7 +10,7 @@ import { validateRoute } from '../lib/validate.js';
 import { localDay } from '../../lib/alerts.js';
 import { takePrefill } from '../lib/reports.js';
 import { completeness } from '../../lib/completeness.js';
-import { PATHS, photoName, slugify, stringifyYaml } from '../lib/content.js';
+import { PATHS, photoName, slugify, stringifyYaml, routeLinks, listWords } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { sketchParts, sketchStyleOf, sketchPhotoStyle, wallShown } from '../../lib/sketch.js';
 import { renderSketchSvg } from '../../lib/sketch-render.js';
@@ -62,7 +62,7 @@ function newRoute(store) {
 
 // Il file YAML della scheda: vedi ../lib/route-data.js (usato anche dai test)
 export { buildRouteData } from '../lib/route-data.js';
-import { buildRouteData } from '../lib/route-data.js';
+import { buildRouteData, hiddenTexts } from '../lib/route-data.js';
 
 /** Riassunto dell'avvicinamento per il modulo della scheda */
 function approachSummary(d, store) {
@@ -139,7 +139,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   useAutosave(draftKey, draft, !savedDraft && JSON.stringify(draft) !== initial.current);
   const sectorIds = store.settori.map(s => s.id);
   const parkingIds = store.punti.filter(p => p.data.kind === 'parcheggio').map(p => p.id);
-  const liveErrors = useMemo(() => validateRoute(buildRouteData(draft), sectorIds, parkingIds), [draft]);
+  // Scheda nascosta: nessun contenuto deve rimandare alla sua pagina (che non c'è)
+  const hidden = draft.hidden === true;
+  const wasHidden = entry?.data.hidden === true;
+  const linkedFrom = useMemo(() => (hidden && entry ? routeLinks(store, entry.id) : []), [hidden, store]);
+  const linkProblem = linkedFrom.length
+    ? `La scheda è nascosta, ma ${listWords(linkedFrom)} ${linkedFrom.length === 1 ? 'ha' : 'hanno'} un collegamento alla sua pagina: toglilo prima di salvare, altrimenti nella guida porterebbe a una pagina che non c'è.`
+    : '';
+  const liveErrors = useMemo(() => [...validateRoute(buildRouteData(draft), sectorIds, parkingIds), ...(linkProblem ? [linkProblem] : [])], [draft, linkProblem]);
+  const texts = hiddenTexts({ isNew: !entry, wasHidden, hidden, name: draft.name || 'Senza nome' });
 
   if (!entry && !creating) {
     return <div><p class="mb-4">Questa scheda non esiste.</p><LinkButton href="#/vie">Torna all'elenco</LinkButton></div>;
@@ -148,9 +156,15 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
   const set = patch => { setDraftState(d => ({ ...d, ...patch })); setDirty(true); };
   const multi = draft.type === 'multipitch';
 
-  async function doSave() {
-    const data = buildRouteData(draft);
+  /** Salva la scheda; con { hidden: undefined } la pubblica nella guida («Pubblica nella guida») */
+  async function doSave(patch = {}) {
+    const next = { ...draft, ...patch };
+    const data = buildRouteData(next);
     const problems = validateRoute(data, sectorIds, parkingIds);
+    if (data.hidden && entry) {
+      const links = routeLinks(store, entry.id);
+      if (links.length) problems.push(`La scheda è nascosta, ma ${listWords(links)} ${links.length === 1 ? 'ha' : 'hanno'} un collegamento alla sua pagina: toglilo prima di salvare, altrimenti nella guida porterebbe a una pagina che non c'è.`);
+    }
     setErrors(problems);
     if (problems.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const id = entry ? entry.id : slugify(data.name, store.vie.map(r => r.id));
@@ -161,7 +175,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
     try {
       await save({
         changes: [{ path, text: stringifyYaml(data, header) }, ...photoChangesFor(photos)],
-        message: `${entry ? 'Aggiornata' : 'Nuova'} scheda: ${data.name}`,
+        message: hiddenTexts({ isNew: !entry, wasHidden, hidden: data.hidden === true, name: data.name }).message,
         photoNames: photos,
         apply: s => ({
           ...s,
@@ -172,7 +186,8 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
       });
       setRestored(null);
       clearDraft(draftKey);
-      initial.current = JSON.stringify(draft);
+      if (Object.keys(patch).length) setDraftState(next);
+      initial.current = JSON.stringify(next);
       if (!entry) navigate(`#/vie/${id}`, { force: true });
     } catch (e) {
       setErrors([e.message || String(e)]);
@@ -209,15 +224,32 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div class="min-w-0">
           <a href="#/vie" class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />Vie e falesie</a>
-          <h1 class="text-2xl font-extrabold tracking-tight truncate">{draft.name || (creating ? 'Nuova scheda' : 'Senza nome')}</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight flex items-center gap-2 min-w-0"><span class="truncate">{draft.name || (creating ? 'Nuova scheda' : 'Senza nome')}</span>{wasHidden && <HiddenBadge class="text-xs" />}</h1>
           {entry && <p class="text-xs text-stone-500 font-mono">/via/{entry.id}/</p>}
         </div>
         <div class="flex flex-wrap gap-2">
-          {entry && <LinkButton href={`${config.siteUrl}via/${entry.id}/?v=${Date.now()}`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
+          {/* Una scheda nascosta non ha la pagina sul sito: si controlla con «Anteprima» */}
+          {entry && !wasHidden && <LinkButton href={`${config.siteUrl}via/${entry.id}/?v=${Date.now()}`} target="_blank" rel="noopener noreferrer">Vedi sul sito ↗</LinkButton>}
           <Button onClick={() => setPreview(true)}><Icon d={icons.search} size={16} />Anteprima</Button>
-          <Button variant="primary" onClick={doSave} disabled={!!busy}>{busy || 'Salva e pubblica'}</Button>
+          <Button variant={hidden ? 'dark' : 'primary'} onClick={() => doSave()} disabled={!!busy}>{busy || texts.label}</Button>
         </div>
       </div>
+
+      {hidden && (
+        <section data-hidden-banner aria-label="Scheda nascosta" class="mb-4 rounded-2xl bg-stone-800 text-stone-50 p-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div class="flex-[1_1_280px] min-w-0">
+            <div class="flex items-center gap-2 font-extrabold text-base"><Icon d={icons.eyeOff} size={20} />Scheda nascosta</div>
+            <p class="mt-1 text-[13px] leading-relaxed text-stone-200">
+              {!entry ? 'Quando la salvi resta fuori dalla guida: non compare nell\'elenco, sulla mappa, nella ricerca né nel PDF.'
+                : !wasHidden ? 'Quando salvi, la scheda esce dalla guida: non comparirà più nell\'elenco, sulla mappa, nella ricerca né nel PDF.'
+                : 'È salvata, ma nella guida non compare: né nell\'elenco, né sulla mappa, né nella ricerca o nel PDF. Puoi lavorarci quanto vuoi e controllarla con «Anteprima».'}
+            </p>
+            {linkProblem && <p role="alert" class="mt-2 rounded-xl bg-amber-100 text-amber-950 px-3 py-2 text-[13px] font-semibold">{linkProblem}</p>}
+          </div>
+          {/* Una scheda già pubblica appena messa su «Nascosta» torna visibile da «Nella guida» */}
+          {(!entry || wasHidden) && <Button variant="primary" class="flex-[1_1_200px] sm:flex-none" onClick={() => doSave({ hidden: undefined })} disabled={!!busy}><Icon d={icons.eye} size={18} />Pubblica nella guida</Button>}
+        </section>
+      )}
 
       {errors.length > 0 && <div class="mb-4"><ErrorList errors={errors} /></div>}
       <Completeness draft={draft} id={entry?.id} />
@@ -232,13 +264,25 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
       )}
       {restored && (
         <div role="status" class="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-3">
-          <span>Nel modulo c'è la versione «{restored.message}». Controllala e premi <strong>Salva e pubblica</strong> per ripristinarla.</span>
+          <span>Nel modulo c'è la versione «{restored.message}». Controllala e premi <strong>{texts.label}</strong> per ripristinarla.</span>
           <Button onClick={() => { setDraftState(clone(entry.data)); setRestored(null); setDirty(false); }}>Torna alla versione attuale</Button>
         </div>
       )}
 
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_620px] min-w-0 flex flex-col gap-4">
+          <Section title="Nella guida" anchor="e-visibilita">
+            <div data-visibility class="max-w-md">
+              <Segmented label="Nella guida" value={hidden ? 'hidden' : 'visible'} onChange={v => set({ hidden: v === 'hidden' ? true : undefined })} options={[
+                { value: 'visible', label: <span class="inline-flex items-center gap-1.5"><Icon d={icons.eye} size={16} />Visibile</span> },
+                { value: 'hidden', label: <span class="inline-flex items-center gap-1.5"><Icon d={icons.eyeOff} size={16} />Nascosta</span> },
+              ]} />
+            </div>
+            <p class="mt-2 text-xs text-stone-500">{hidden
+              ? 'La vedi solo qui nell\'editor. Serve anche a ritirare per un po\' una scheda già pubblicata.'
+              : 'Compare nella guida per tutti. Scegli «Nascosta» per tenerla da parte mentre la prepari.'}</p>
+          </Section>
+
           <Section title="Informazioni principali">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="Nome della via" required class="sm:col-span-2"><TextInput value={draft.name} onInput={v => set({ name: v })} /></Field>
@@ -493,14 +537,16 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
           </div>
           <div class="bg-stone-900 text-stone-200 rounded-2xl p-4 text-[13px] leading-relaxed">
             <div class="font-extrabold text-white mb-1">Cosa succede quando salvi</div>
-            L'editor aggiorna <span class="font-mono text-xs text-orange-300">{entry ? entry.path.replace('src/content/', '') : 'una nuova scheda'}</span> su GitHub. Il sito si ricostruisce e si aggiorna in pochi minuti: quando l'indicatore in alto diventa verde, «Vedi sul sito» mostra la nuova versione.
+            L'editor aggiorna <span class="font-mono text-xs text-orange-300">{entry ? entry.path.replace('src/content/', '') : 'una nuova scheda'}</span> su GitHub. {hidden
+              ? 'La scheda resta nascosta: nella guida non compare finché non premi «Pubblica nella guida».'
+              : 'Il sito si ricostruisce e si aggiorna in pochi minuti: quando l\'indicatore in alto diventa verde, «Vedi sul sito» mostra la nuova versione.'}
           </div>
         </aside>
       </div>
 
       {preview && <RoutePreviewDialog gh={gh} data={buildRouteData(draft)} onClose={() => setPreview(false)} />}
 
-      <MobileSaveBar onSave={doSave} busy={busy} />
+      <MobileSaveBar onSave={() => doSave()} busy={busy} label={texts.label} variant={hidden ? 'dark' : 'primary'} />
 
       {gpsOpen && (
         <GpsPickerDialog

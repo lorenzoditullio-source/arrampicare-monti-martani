@@ -79,6 +79,17 @@ sole. Gli **avvisi sulle condizioni** (con data di
 fine facoltativa) compaiono sulla scheda, nell'elenco e nella home. Trenta giorni prima della
 scadenza della chiave GitHub l'editor mostra un avviso.
 
+**Schede nascoste**: in cima a ogni scheda, in «Nella guida», si sceglie **Visibile** oppure
+**Nascosta**. Una scheda nascosta è salvata come le altre, ma nella guida non c'è: niente pagina,
+elenco, mappa, ricerca, PDF, «Dove vado oggi?» né copia per l'uso senza rete. Nell'editor ha
+l'etichetta «Nascosta» (l'elenco delle schede ha il filtro «Nascoste»), si controlla con
+**Anteprima** e, quando è pronta, si pubblica con **Pubblica nella guida**. Serve a preparare una
+scheda con calma o a ritirarne una per un po'. Finché è nascosta, nessun altro testo della guida
+deve avere un collegamento alla sua pagina, che non c'è: l'editor lo segnala quando si salva la
+scheda o un capitolo. Il suo nome scritto a mano in altri testi (per esempio nel sottotitolo di un
+punto della mappa) resta invece com'è. Il repository è pubblico: il file della scheda si legge
+comunque su GitHub.
+
 Prima di salvare, **Anteprima** mostra la scheda o il capitolo come appariranno sul sito
 (vista telefono o computer). **Versioni precedenti**, in fondo a ogni scheda e capitolo, elenca
 tutti i salvataggi: «Cosa cambia» indica i campi diversi e «Ripristina nel modulo» ricarica una
@@ -185,6 +196,8 @@ da GitHub (icona ✏️ sul file → **Commit changes**): dopo circa 2 minuti il
    - `difficultyLevel`: `facile`, `medio` oppure `difficile`
    - `protectionCategory`: `sport` oppure `trad`
    - `ordine`: posizione nell'elenco (le vie esistenti usano 10, 20, 30…)
+   - `hidden: true` (facoltativo): scheda nascosta, salvata ma fuori dalla guida finché non si
+     toglie la riga (vedi «Schede nascoste» nella parte sull'editor)
    - `gps`: `lat` e `lng` in gradi decimali, `note` facoltativa
    - per le multipitch: `pitches` (tiri) e lo schizzo in `sketchParts`, una o più parti con
      coordinate `x` 0–240 e `y` 0–230: `photo` (foto di sfondo con `zoom` e spostamento `ox`/`oy`
@@ -306,7 +319,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/scripts/` | JavaScript lato browser: progressi, filtri, mappa, PWA |
 | `src/admin/`, `src/pages/admin/` | Editor (Preact): accesso cifrato, client GitHub, moduli, mappa, schizzo |
 | `src/lib/sketch.js`, `src/lib/sketch-render.js` | Geometria e disegno SVG dello schizzo, gli stessi per guida ed editor |
-| `src/lib/data.js` | Lettura dei contenuti e controlli incrociati |
+| `src/lib/data.js` | Lettura dei contenuti e controlli incrociati; `getRoutes()` lascia fuori le schede nascoste (`hidden: true`) e tutte le pagine del sito lo usano |
 | `src/lib/sun.js`, `src/lib/weather.js`, `src/lib/sorting.js` | Sole sulla parete, meteo Open-Meteo, ordinamento dell'elenco |
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
 | `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |

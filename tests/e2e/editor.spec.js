@@ -4,7 +4,7 @@ import { test, expect, devices } from '@playwright/test';
 import YAML from 'yaml';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createGitHubMock, useMockedServices, TEST_TOKEN } from './github-mock.js';
-import { routes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, cragWithSectors, routeWithZone } from './content.js';
+import { routes, allRoutes, chapters, points, multipitch, routeWithPitches, cragWithRoutes, cragWithSectors, routeWithZone } from './content.js';
 import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { cragStats } from '../../src/lib/crag.js';
 import { validate, issueBody } from '../../worker/segnalazioni/worker.js';
@@ -58,7 +58,8 @@ test('configurazione iniziale: password robusta e chiave cifrata', async () => {
   const access = JSON.parse(state.file('public/admin/accesso.json'));
   expect(access.iterations).toBe(600000);
   expect(JSON.stringify(access)).not.toContain(TEST_TOKEN);
-  await expect(page.locator('main a[href^="#/vie/"]:not([href="#/vie/nuova"])')).toHaveCount(routes.length);
+  // L'editor elenca tutte le schede, anche quelle nascoste
+  await expect(page.locator('main a[href^="#/vie/"]:not([href="#/vie/nuova"])')).toHaveCount(allRoutes.length);
 });
 
 test('login: password errata respinta, password giusta accettata', async () => {
@@ -1083,6 +1084,69 @@ test('capitolo: testo, anteprima Markdown e salvataggio', async () => {
   await dialog.getByRole('button', { name: 'Chiudi' }).click();
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   expect(state.file(`src/content/capitoli/${ch.id}.md`)).toContain('Nuovo paragrafo con **grassetto**.');
+});
+
+test('scheda nascosta: fuori dalla guida, etichetta e filtro, capitoli senza collegamenti, poi pubblicata', async () => {
+  const r = routes[routes.length - 2];
+  const path = `src/content/vie/${r.id}.yaml`;
+  const site = page.getByRole('link', { name: 'Vedi sul sito ↗' });
+  await page.goto(`admin/#/vie/${r.id}`);
+  await expect(page.locator('h1')).toHaveText(r.data.name);
+  await expect(site).toBeVisible();
+  // «Nella guida: Nascosta»: il riquadro dice cosa succede, il pulsante cambia nome
+  await page.locator('[data-visibility]').getByRole('button', { name: 'Nascosta' }).click();
+  const banner = page.locator('[data-hidden-banner]');
+  await expect(banner).toContainText('Quando salvi, la scheda esce dalla guida');
+  // Non ancora salvata: per lasciarla visibile si torna su «Visibile», niente «Pubblica nella guida»
+  await expect(banner.getByRole('button', { name: 'Pubblica nella guida' })).toHaveCount(0);
+  await saveAndWait(page.getByRole('button', { name: 'Salva e nascondi' }));
+  expect(yamlOf(path).hidden).toBe(true);
+  expect(state.messages().at(-1)).toBe(`Scheda nascosta: ${r.data.name}`);
+  await expect(banner).toContainText('È salvata, ma nella guida non compare');
+  await expect(page.locator('h1 [data-hidden-badge]')).toBeVisible();
+  // La pagina sul sito non c'è più: si controlla con «Anteprima»
+  await expect(site).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Salva · resta nascosta' })).toBeVisible();
+  // Schizzo e avvicinamento: stessa etichetta e stesso pulsante; il file GPX sul sito non c'è
+  for (const sub of r.data.type === 'multipitch' ? ['schizzo', 'avvicinamento'] : ['avvicinamento']) {
+    await page.goto(`admin/#/vie/${r.id}/${sub}`);
+    await expect(page.locator('h1 [data-hidden-badge]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Salva · resta nascosta' })).toBeVisible();
+  }
+  await expect(page.locator('[data-try-mapy-track]')).toHaveCount(0);
+
+  // Elenco: etichetta, conteggio e filtro «Nascoste»
+  await page.goto('admin/#/vie');
+  await expect(page.getByText('1 nascosta')).toBeVisible();
+  const rows = page.locator('[data-route-row]');
+  const total = await rows.count();
+  await expect(page.locator(`[data-route-row="${r.id}"] [data-hidden-badge]`)).toBeVisible();
+  await page.locator('[data-filter-hidden]').click();
+  await expect(rows).toHaveCount(1);
+  await page.locator('[data-filter-hidden]').click();
+  await expect(rows).toHaveCount(total);
+
+  // Un capitolo non può rimandare a una scheda nascosta (la sua pagina non c'è)
+  const ch = chapters[chapters.length - 1];
+  await page.goto(`admin/#/capitoli/${ch.id}`);
+  const body = page.locator('label:has-text("Contenuto") textarea');
+  const before = await body.inputValue();
+  await body.fill(`${before}\n\nVedi la [scheda](/via/${r.id}/).`);
+  const commits = state.count();
+  await page.locator('button:has-text("Salva e pubblica")').first().click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Da correggere' })).toContainText(`«${r.data.name}», che è una scheda nascosta`);
+  expect(state.count()).toBe(commits);
+  await body.fill(before);
+  await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('draft:capitoli/')).forEach(k => localStorage.removeItem(k)));
+
+  // «Pubblica nella guida»: torna visibile in un solo passo
+  await page.goto(`admin/#/vie/${r.id}`);
+  await saveAndWait(banner.getByRole('button', { name: 'Pubblica nella guida' }));
+  expect('hidden' in yamlOf(path)).toBe(false);
+  expect(state.messages().at(-1)).toBe(`Pubblicata nella guida: ${r.data.name}`);
+  await expect(banner).toHaveCount(0);
+  await expect(site).toBeVisible();
+  await expect(page.locator('h1')).toHaveText(r.data.name);
 });
 
 test('conflitto: una modifica fatta altrove non viene sovrascritta', async () => {

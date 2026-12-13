@@ -44,6 +44,12 @@ export async function getMapPoints() {
 }
 
 let routesCache;
+/**
+ * Schede della guida, nell'ordine della guida. Le schede nascoste (hidden: true, le bozze
+ * dell'editor) restano fuori da tutto il sito: ogni pagina prende le schede da qui, mai
+ * direttamente da getCollection('vie') (lo controlla tests/unit/hidden.test.js).
+ * I controlli sui dati valgono anche per le nascoste: quando si pubblicano sono già a posto.
+ */
 export async function getRoutes() {
   if (routesCache) return routesCache;
   const routes = (await getCollection('vie')).sort(byOrder);
@@ -80,8 +86,8 @@ export async function getRoutes() {
     }
   }
   if (problems.length) throw new Error('Errori nei dati delle vie:\n- ' + problems.join('\n- '));
-  routesCache = routes;
-  return routes;
+  routesCache = routes.filter(r => !r.data.hidden);
+  return routesCache;
 }
 
 // Colore del badge del grado

@@ -168,3 +168,36 @@ export const unusedPhotos = store => {
   const used = photoUsage(store);
   return store.photos.filter(n => !used.has(n));
 };
+
+// --- Schede nascoste -------------------------------------------------------------------------
+// Una scheda nascosta (hidden: true) non ha la pagina nel sito: un collegamento a …/via/<id>/
+// porterebbe a «pagina non trovata» (e il controllo del sito fermerebbe la pubblicazione).
+
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Collegamento alla pagina della scheda: «via/<id>» intero (non via/<id>-2) */
+const linkTo = id => new RegExp(`(^|[^A-Za-z0-9_-])via/${escapeRe(id)}(?![A-Za-z0-9_-])`);
+
+/**
+ * Dove i contenuti hanno un collegamento alla pagina della scheda: capitoli (anche nel
+ * testo), altre schede, settori, punti della mappa e dati della guida.
+ * Restituisce l'elenco dei posti, es. ['il capitolo «Accesso»'].
+ */
+export function routeLinks(store, id) {
+  const re = linkTo(id);
+  const items = [
+    ...store.capitoli.map(c => [`il capitolo «${c.data.title || c.id}»`, JSON.stringify(c.data) + (c.body || '')]),
+    ...store.vie.filter(r => r.id !== id).map(r => [`la scheda «${r.data.name || r.id}»`, JSON.stringify(r.data)]),
+    ...store.settori.map(s => [`il settore «${s.data.name || s.id}»`, JSON.stringify(s.data)]),
+    ...store.punti.map(p => [`il punto della mappa «${p.data.title || p.data.name || p.id}»`, JSON.stringify(p.data)]),
+    ...(store.guida ? [['le informazioni della guida', JSON.stringify(store.guida.data)]] : []),
+  ];
+  return items.filter(([, text]) => re.test(text)).map(([where]) => where);
+}
+
+/** Nomi delle schede nascoste a cui il testo rimanda (per chi salva un capitolo) */
+export function hiddenRoutesLinked(store, text) {
+  return store.vie.filter(r => r.data.hidden === true && linkTo(r.id).test(text || '')).map(r => r.data.name || r.id);
+}
+
+/** «A», «A e B», «A, B e C» */
+export const listWords = list => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}`);

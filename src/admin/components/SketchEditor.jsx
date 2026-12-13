@@ -4,7 +4,7 @@
 // Il disegno è lo stesso SVG della guida (src/lib/sketch-render.js): quello che si vede qui
 // è esattamente quello che compare nella scheda.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Button, DraftBanner, ErrorList, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, HiddenBadge, Icon, icons, LinkButton, MobileSaveBar } from './ui.jsx';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { PhotoLibraryDialog, PhotoThumb } from './PhotoPicker.jsx';
 import { WallDialog } from './WallDialog.jsx';
@@ -208,6 +208,9 @@ function sosteOf(parts, i) {
 export function SketchEditor({ gh, store, save, setDirty, id }) {
   const entry = store.vie.find(r => r.id === id);
   const d0 = entry ? entry.data : {};
+  // Scheda nascosta: salvare lo schizzo non la mette nella guida
+  const hidden = d0.hidden === true;
+  const saveLabel = hidden ? 'Salva · resta nascosta' : 'Salva e pubblica';
   const [sk, setSk] = useState(() => {
     const parts = sketchParts(d0);
     return { parts: parts.length ? parts : [emptyPart()], style: sketchStyleOf(d0), pitches: clone(d0.pitches || []), length: d0.length || '' };
@@ -1230,7 +1233,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <a href={`#/vie/${entry.id}`} class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />{entry.data.name}</a>
-          <h1 class="text-2xl font-extrabold tracking-tight">Schizzo della via</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight flex flex-wrap items-center gap-2">Schizzo della via{hidden && <HiddenBadge class="text-xs" />}</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative inline-flex">
@@ -1253,7 +1256,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
             )}
           </div>
           <Button onClick={redoOne} disabled={!redo.length} title="Ripeti (Ctrl+Maiusc+Z)">↷ Ripeti</Button>
-          <Button variant="primary" onClick={doSave} disabled={busy}>{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
+          <Button variant={hidden ? 'dark' : 'primary'} onClick={doSave} disabled={busy}>{busy ? 'Salvataggio…' : saveLabel}</Button>
         </div>
       </div>
       <ErrorList errors={errors} />
@@ -1940,7 +1943,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
         </aside>
       </div>
 
-      <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} />
+      <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} label={saveLabel} variant={hidden ? 'dark' : 'primary'} />
 
       {ask && (
         <div class="fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setAsk(null); }}>

@@ -3,7 +3,7 @@
 // anche il sentiero di discesa, dall'uscita della via in giù.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
-import { Button, DraftBanner, ErrorList, Field, Icon, icons, LinkButton, MobileSaveBar, Segmented, Select, TextInput } from './ui.jsx';
+import { Button, DraftBanner, ErrorList, Field, HiddenBadge, Icon, icons, LinkButton, MobileSaveBar, Segmented, Select, TextInput } from './ui.jsx';
 import { TILE_LAYERS, useGeolocation } from './GpsPicker.jsx';
 import { buildRouteData } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
@@ -122,9 +122,10 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       else update({ attacco: pt(e.latlng) });
       setSelected(null);
     });
-    setTimeout(() => m.invalidateSize(), 50);
-    // stop(): un'animazione di zoom ancora in corso non deve girare su una mappa già tolta
-    return () => { m.stop(); m.remove(); map.current = null; };
+    const resize = setTimeout(() => m.invalidateSize(), 50);
+    // stop() e clearTimeout(): un'animazione di zoom o il ridimensionamento ancora in sospeso non
+    // devono girare su una mappa già tolta (uscendo subito dalla pagina)
+    return () => { clearTimeout(resize); m.stop(); m.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
@@ -265,7 +266,10 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const distToParking = parkAt && st.attacco ? formatDistance(haversine(parkAt, st.attacco)) : null;
   const mapyUrl = parkAt && st.attacco ? mapyRouteUrl({ start: parkAt, end: st.attacco, track: st.track }) : null;
   // Traccia esatta: Mapy.cz importa il file GPX pubblicato sul sito (solo se non ci sono modifiche da salvare)
-  const published = (st.track.length > 0 || descentLen > 1) && JSON.stringify(st) === initial.current && config?.siteUrl;
+  // Scheda nascosta: sul sito il file GPX non c'è finché non la si pubblica nella guida
+  const hidden = entry.data.hidden === true;
+  const saveLabel = hidden ? 'Salva · resta nascosta' : 'Salva e pubblica';
+  const published = !hidden && (st.track.length > 0 || descentLen > 1) && JSON.stringify(st) === initial.current && config?.siteUrl;
   const mapyTrackUrl = published ? mapyGpxUrl(`${config.siteUrl}gpx/${entry.id}.gpx`) : null;
 
   return (
@@ -273,9 +277,9 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <a href={`#/vie/${entry.id}`} class="text-sm font-semibold text-stone-600 no-underline inline-flex items-center gap-1"><Icon d={icons.back} size={16} />{d0.name}</a>
-          <h1 class="text-2xl font-extrabold tracking-tight">{longRoute ? 'Avvicinamento e discesa sulla mappa' : 'Avvicinamento sulla mappa'}</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight flex flex-wrap items-center gap-2">{longRoute ? 'Avvicinamento e discesa sulla mappa' : 'Avvicinamento sulla mappa'}{hidden && <HiddenBadge class="text-xs" />}</h1>
         </div>
-        <Button variant="primary" onClick={doSave} disabled={busy} class="hidden lg:inline-flex">{busy ? 'Salvataggio…' : 'Salva e pubblica'}</Button>
+        <Button variant={hidden ? 'dark' : 'primary'} onClick={doSave} disabled={busy} class="hidden lg:inline-flex">{busy ? 'Salvataggio…' : saveLabel}</Button>
       </div>
       <ErrorList errors={errors} />
       {savedDraft && (
@@ -375,14 +379,16 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
             <p class="text-xs text-emerald-900">
               {st.track.length === 0
                 ? 'Con il sentiero disegnato, sul sito Mapy.cz apre la traccia esatta.'
-                : mapyTrackUrl
+                : hidden
+                  ? 'La scheda è nascosta: il sentiero esatto si aprirà in Mapy.cz quando la pubblichi nella guida. Il «percorso calcolato» invece segue i sentieri di Mapy.cz.'
+                  : mapyTrackUrl
                   ? 'Il sentiero esatto si apre dal file pubblicato sul sito: se hai appena salvato, aspetta che il sito si aggiorni (indicatore verde in alto). Serve l\'accesso con un account Mapy.cz.'
                   : 'Salva e pubblica: poi qui e sul sito Mapy.cz aprirà il sentiero esatto. Il «percorso calcolato» invece segue i sentieri di Mapy.cz.'}
             </p>
           </div>
         </aside>
       </div>
-      <MobileSaveBar onSave={doSave} busy={busy && 'Salvataggio…'} />
+      <MobileSaveBar onSave={doSave} busy={busy && 'Salvataggio…'} label={saveLabel} variant={hidden ? 'dark' : 'primary'} />
     </div>
   );
 }

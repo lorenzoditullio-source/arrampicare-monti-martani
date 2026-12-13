@@ -5,7 +5,7 @@ import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { useRef } from 'preact/hooks';
 import { PhotoField } from './PhotoPicker.jsx';
 import { validateChapter } from '../lib/validate.js';
-import { PATHS, photoName, slugify, stringifyMarkdown } from '../lib/content.js';
+import { PATHS, photoName, slugify, stringifyMarkdown, hiddenRoutesLinked, listWords } from '../lib/content.js';
 import { photoChangesFor } from '../lib/photos.js';
 import { parseMarkdownFile } from '../lib/content.js';
 import { HistoryPanel, changedFields } from './History.jsx';
@@ -63,6 +63,13 @@ export function ChapterEditor({ gh, store, save, navigate, setDirty, id }) {
     const images = (data.images || []).filter(i => i && i.src);
     const out = { ordine: data.ordine, icon: data.icon || '📍', title: data.title, subtitle: data.subtitle || '', ...(images.length ? { images } : {}) };
     const problems = validateChapter(out);
+    // Una scheda nascosta non ha la pagina: il collegamento porterebbe a una pagina che non c'è
+    const hidden = hiddenRoutesLinked(store, body + JSON.stringify(out)).map(n => `«${n}»`);
+    if (hidden.length) {
+      problems.push(hidden.length === 1
+        ? `Il testo ha un collegamento a ${hidden[0]}, che è una scheda nascosta: toglilo, oppure pubblica prima la scheda.`
+        : `Il testo ha collegamenti a ${listWords(hidden)}, che sono schede nascoste: toglili, oppure pubblica prima le schede.`);
+    }
     setErrors(problems);
     if (problems.length) return;
     const cid = entry ? entry.id : slugify(data.title, store.capitoli.map(c => c.id));

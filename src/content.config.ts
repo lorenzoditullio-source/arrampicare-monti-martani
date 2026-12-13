@@ -220,6 +220,10 @@ const vie = defineCollection({
       beauty: z.number().int().min(1).max(5).optional(), // bellezza, da 1 a 5 stelle
       rock: z.string().default(''), // tipo e qualità della roccia
       checkedOn: z.coerce.date().optional(), // informazioni verificate il
+      // Scheda nascosta (bozza): salvata, ma fuori dalla guida. Niente pagina, elenco,
+      // mappa, ricerca, PDF, «Dove vado oggi?» né uso senza rete (vedi getRoutes in
+      // src/lib/data.js). Si pubblica dall'editor con «Pubblica nella guida».
+      hidden: z.boolean().default(false),
     };
     return z.discriminatedUnion('type', [
       z.object({

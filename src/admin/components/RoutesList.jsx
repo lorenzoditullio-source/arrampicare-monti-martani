@@ -1,6 +1,6 @@
 // Elenco di vie e falesie con ricerca e filtri.
 import { useState } from 'preact/hooks';
-import { Icon, icons, LinkButton } from './ui.jsx';
+import { HiddenBadge, Icon, icons, LinkButton } from './ui.jsx';
 import { gradeInfo } from '../../lib/crag.js';
 import { completeness } from '../../lib/completeness.js';
 
@@ -16,10 +16,15 @@ export function RoutesList({ store }) {
   const [type, setType] = useState('all');
   const [sector, setSector] = useState('all');
   const [order, setOrder] = useState('guida');
+  // «Nascoste»: solo le schede fuori dalla guida (si combina con gli altri filtri)
+  const [onlyHidden, setOnlyHidden] = useState(false);
+  const hiddenCount = store.vie.filter(r => r.data.hidden === true).length;
+  const hiddenOnly = onlyHidden && hiddenCount > 0;
   const sectorName = Object.fromEntries(store.settori.map(s => [s.id, s.data.shortName]));
 
   const score = new Map(store.vie.map(r => [r.id, completeness(r.data)]));
   const rows = store.vie.filter(r =>
+    (!hiddenOnly || r.data.hidden === true) &&
     (type === 'all' || r.data.type === type) &&
     (sector === 'all' || r.data.sector === sector) &&
     (!q.trim() || `${r.data.name} ${r.data.sectorLabel} ${gradeInfo(r.data).label}`.toLowerCase().includes(q.trim().toLowerCase())),
@@ -32,7 +37,9 @@ export function RoutesList({ store }) {
       <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Vie e falesie</h1>
-          <p class="text-sm text-stone-500 mt-1">{store.vie.length} schede · ordinate come nella guida</p>
+          <p class="text-sm text-stone-500 mt-1">
+            {store.vie.length} schede{hiddenCount > 0 && <> · <strong class="text-stone-800">{hiddenCount === 1 ? '1 nascosta' : `${hiddenCount} nascoste`}</strong></>} · ordinate come nella guida
+          </p>
         </div>
         <LinkButton href="#/vie/nuova" variant="primary"><Icon d={icons.plus} size={16} stroke={2.6} />Nuova via o falesia</LinkButton>
       </div>
@@ -48,6 +55,11 @@ export function RoutesList({ store }) {
             <button type="button" aria-pressed={type === k} onClick={() => setType(k)} class={`min-h-[44px] px-3.5 rounded-xl text-sm font-bold border ${type === k ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300'}`}>{l}</button>
           ))}
         </div>
+        {hiddenCount > 0 && (
+          <button type="button" data-filter-hidden aria-pressed={hiddenOnly} onClick={() => setOnlyHidden(!hiddenOnly)} class={`min-h-[44px] px-3.5 rounded-xl text-sm font-bold border inline-flex items-center gap-1.5 ${hiddenOnly ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300'}`}>
+            <Icon d={icons.eyeOff} size={16} />Nascoste ({hiddenCount})
+          </button>
+        )}
         <label>
           <span class="sr-only">Settore</span>
           <select value={sector} onChange={e => setSector(e.currentTarget.value)} class="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-semibold">
@@ -72,9 +84,9 @@ export function RoutesList({ store }) {
           const d = r.data;
           const crag = d.type === 'falesia';
           return (
-            <a href={`#/vie/${encodeURIComponent(r.id)}`} class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[64px_minmax(0,3fr)_minmax(0,2fr)_80px_100px_70px_76px_24px] gap-x-3 gap-y-1 items-center px-4 py-3 border-b border-stone-100 text-stone-900 no-underline hover:bg-orange-50/40">
+            <a href={`#/vie/${encodeURIComponent(r.id)}`} data-route-row={r.id} class={`grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[64px_minmax(0,3fr)_minmax(0,2fr)_80px_100px_70px_76px_24px] gap-x-3 gap-y-1 items-center px-4 py-3 border-b border-stone-100 text-stone-900 no-underline hover:bg-orange-50/40 ${d.hidden === true ? 'bg-stone-50' : ''}`}>
               <span class="hidden md:block font-mono text-xs text-stone-500">{d.ordine}</span>
-              <span class="font-bold truncate">{d.name}</span>
+              <span class="flex items-center gap-2 min-w-0"><span class="font-bold truncate">{d.name}</span>{d.hidden === true && <HiddenBadge />}</span>
               <span class="hidden md:block text-sm text-stone-600 truncate">{sectorName[d.sector] || d.sector}</span>
               <span><span class={`font-mono text-xs font-bold px-2 py-0.5 rounded-lg border whitespace-nowrap ${crag ? 'bg-stone-50 text-stone-800 border-stone-200' : gradeColors(d.gradeMax)}`}>{gradeInfo(d).label}</span></span>
               <span class="hidden md:block"><span class={`text-xs font-bold px-2 py-0.5 rounded-lg ${crag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-800'}`}>{crag ? 'Falesia' : 'Multipitch'}</span></span>
@@ -87,6 +99,12 @@ export function RoutesList({ store }) {
         })}
         {rows.length === 0 && <p class="p-8 text-center text-sm text-stone-500">Nessuna scheda trovata.</p>}
       </div>
+      {hiddenCount > 0 && (
+        <p class="mt-3 text-xs text-stone-500 flex items-start gap-1.5">
+          <Icon d={icons.eyeOff} size={14} class="shrink-0 mt-px" />
+          Le schede nascoste sono salvate ma non compaiono nella guida: si pubblicano dalla scheda, con «Pubblica nella guida».
+        </p>
+      )}
     </div>
   );
 }
