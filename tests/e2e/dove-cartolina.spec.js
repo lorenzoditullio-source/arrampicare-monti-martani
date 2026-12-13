@@ -272,3 +272,37 @@ test.describe('computer', () => {
     expect(download.suggestedFilename()).toBe(postcardFileName(longRoute.data.name, date));
   });
 });
+
+// --- Vie adatte: niente vie già fatte, il proprio grado o poco più, prima le più belle ---
+
+test('home: «Dove vado oggi?» propone vie del proprio grado e toglie quelle già fatte', async ({ page }) => {
+  await page.clock.install({ time: at('10:00') });
+  await page.goto('./');
+  const box = page.locator('[data-where]');
+  await expect(box).toHaveAttribute('data-where-state', 'ok');
+  const crags = box.locator('[data-where-type="falesia"]');
+  if (await crags.count()) await crags.click();
+  const level = box.locator('[data-where-level]');
+  // Niente spuntato: prima le vie più belle
+  await expect(level).toContainText('Prima le vie più belle');
+  await expect(level.locator('[data-where-done]')).not.toBeChecked();
+
+  // Si spunta una via di 6a: il livello va dal 5a al 6b; quella via sparisce dalle proposte
+  const crag = routes.find(r => r.data.type === 'falesia' && r.data.cragRoutes?.some(c => c.grade === '6a'));
+  const i = crag.data.cragRoutes.findIndex(c => c.grade === '6a');
+  const doneId = cragClimbIds(crag.id, crag.data.cragRoutes)[i];
+  const doneName = crag.data.cragRoutes[i].name;
+  await seed(page, { [doneId]: { date: '2026-11-01' } });
+  await expect(box).toHaveAttribute('data-where-state', 'ok');
+  await expect(level).toContainText(/Per te: dal \S+ al \S+\./);
+  if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT });
+  const tries = box.locator('.where-try');
+  for (const t of await tries.all()) await expect(t).not.toContainText(doneName);
+
+  // Con la spunta tornano anche le vie già fatte, e la scelta resta
+  await level.locator('[data-where-done]').check();
+  await expect(box.locator('[data-where-done]')).toBeChecked();
+  await page.reload();
+  await expect(box).toHaveAttribute('data-where-state', 'ok');
+  await expect(box.locator('[data-where-done]')).toBeChecked();
+});

@@ -58,7 +58,7 @@ export const routeWithZone = routes.find(r => r.data.parking && approachOf(r).at
 
 /** Novità della guida, dalla più recente */
 export const news = readdirSync(dir('novita')).filter(f => f.endsWith('.yaml'))
-  .map(f => YAML.parse(readFileSync(new URL(f, dir('novita')), 'utf8')))
-  .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  .map(f => ({ ...YAML.parse(readFileSync(new URL(f, dir('novita')), 'utf8')), file: f }))
+  .sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.file.localeCompare(a.file));
 
 export const guide = YAML.parse(readFileSync(new URL('../../src/content/guida/info.yaml', import.meta.url), 'utf8'));

@@ -335,7 +335,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
 | `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |
 | `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie (testo, linee, logo in JPEG); PDF del diario delle salite con il logo della guida |
-| `src/lib/where-places.js`, `src/lib/where-today.js` | «Dove vado oggi?»: i posti della guida e il giudizio del giorno (sole sulla parete, meteo, pioggia dei giorni prima, stagione, avvisi) |
+| `src/lib/where-places.js`, `src/lib/where-today.js` | «Dove vado oggi?»: i posti della guida e il giudizio del giorno (sole sulla parete, meteo, pioggia dei giorni prima, stagione, avvisi) e le vie adatte a chi guarda (niente vie già spuntate, il suo grado o poco più, prima le più belle) |
 | `src/lib/share-day.js` | Giornata da mandare ai compagni: tutta dentro il link (`…/salite/#giornata=…`), senza server |
 | `src/lib/postcard.js` | Cartolina della salita: testi e disegno su canvas (storia 1080×1920 o quadrata), JPEG creato nel browser |
 | `tracce/` | Tracce GPX del catalogo dell'editor (senza orari): non fanno parte del sito |

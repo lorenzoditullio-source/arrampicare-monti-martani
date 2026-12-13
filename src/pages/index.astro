@@ -160,7 +160,7 @@ const mapData = {
         <div data-where-body class="mt-3 flex flex-col gap-3">
           <p class="text-xs text-stone-500">Calcolo le proposte…</p>
         </div>
-        <script type="application/json" id="where-data" set:html={scriptJson({ places: where, types: whereTypes })}></script>
+        <script type="application/json" id="where-data" set:html={scriptJson({ places: where, types: whereTypes, climbs: !!guide.sections.climbs })}></script>
       </section>
     )}
 

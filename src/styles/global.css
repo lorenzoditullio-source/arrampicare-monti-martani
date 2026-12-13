@@ -650,6 +650,13 @@ html[data-theme='dark'] .card-save.is-main:hover { background: #e7e5e4; }
 .where-chip.shade { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
 .where-chip.dry { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
 .where-chip.wet { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.where-level { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 2px solid #fdba74; background: #fff7ed; color: #431407; font-size: 13px; line-height: 1.45; }
+.where-level label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 600; cursor: pointer; }
+.where-level input { width: 18px; height: 18px; accent-color: #ea580c; }
+.where-try { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e7e5e4; font-size: 13px; }
+.where-try-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; }
+.where-try-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.where-stars { color: #d97706; white-space: nowrap; letter-spacing: -1px; }
 .where-later { width: 100%; text-align: left; font-size: 13px; line-height: 1.45; color: #57534e; padding: 4px 0; min-height: 32px; }
 .where-later strong { color: #1c1917; }
 .where-later:hover strong { text-decoration: underline; }
@@ -684,6 +691,9 @@ html[data-theme='dark'] .where-chip.sun { background: rgb(133 77 14 / 0.35); bor
 html[data-theme='dark'] .where-chip.shade { background: rgb(7 89 133 / 0.35); border-color: rgb(14 165 233 / 0.45); color: #bae6fd; }
 html[data-theme='dark'] .where-chip.dry { background: rgb(6 95 70 / 0.35); border-color: rgb(16 185 129 / 0.4); color: #6ee7b7; }
 html[data-theme='dark'] .where-chip.wet { background: rgb(146 64 14 / 0.35); border-color: rgb(217 119 6 / 0.5); color: #fcd34d; }
+html[data-theme='dark'] .where-level { background: rgb(154 52 18 / 0.25); border-color: rgb(234 88 12 / 0.55); color: #fed7aa; }
+html[data-theme='dark'] .where-try { border-top-color: #3a3532; }
+html[data-theme='dark'] .where-stars { color: #fbbf24; }
 html[data-theme='dark'] .where-later { color: #c4bdb8; }
 html[data-theme='dark'] .where-later strong { color: #f5f5f4; }
 html[data-theme='dark'] .where-sunbox { background: #292524; border-color: #3a3532; }

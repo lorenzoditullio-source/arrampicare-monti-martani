@@ -348,6 +348,14 @@ export function evaluate(place, ctx) {
     reasons.push({ kind: walk !== null && walk > 45 ? 'warn' : 'ok', title: text, text: walk !== null && walk > 45 ? `${from}: avvicinamento lungo, parti presto.` : `${from}.` });
   }
 
+  // Le vie adatte a chi guarda (vedi fitPlaces): più stelle, più in alto
+  const fit = place.fit;
+  if (fit) {
+    score += fit.bonus;
+    if (fit.easy) reasons.push({ kind: 'warn', title: 'Solo vie più facili del tuo grado', text: 'Quelle del tuo grado le hai già fatte, o qui non ci sono.' });
+    else if (place.type === 'falesia' && fit.count) reasons.push({ kind: 'ok', title: fit.count === 1 ? '1 via da provare' : `${fit.count} vie da provare`, text: fit.level ? 'Del tuo grado o poco più, prima le più belle.' : 'Prima le più belle.' });
+  }
+
   if (stormy(weather)) score -= 0.15;
   if (closed || season.closed) score = Math.min(score, 0);
   const verdict = closed || season.closed ? 'no' : score >= 0.85 ? 'ottima' : score >= 0.65 ? 'buona' : 'no';
@@ -355,6 +363,62 @@ export function evaluate(place, ctx) {
   const order = { bad: 0, warn: 1, ok: 2 };
   if (verdict === 'no') reasons.sort((a, b) => order[a.kind] - order[b.kind]);
   return { place, score, verdict, mood, info, frac, chips, reasons };
+}
+
+// --- Le vie adatte a chi guarda ---------------------------------------------------------
+/** Mezzi gradi sotto e sopra la via più difficile spuntata: con un 6b+, dal 6a al 6c */
+export const BELOW = 3;
+export const ABOVE = 2;
+
+/**
+ * Livello di chi guarda fra questi posti (falesie e vie lunghe si contano a parte):
+ * la via più difficile spuntata → { max, from, to } (indici della scala dei gradi), o null
+ */
+export function climberLevel(places, done) {
+  let max = null;
+  for (const p of places) {
+    for (const c of p.climbs || []) if (done.has(c.id) && Number.isFinite(c.g)) max = max === null ? c.g : Math.max(max, c.g);
+  }
+  return max === null ? null : { max, from: Math.max(0, max - BELOW), to: max + ABOVE };
+}
+
+const byStars = (a, b) => b.stars - a.stars || (b.g ?? -1) - (a.g ?? -1) || String(a.name).localeCompare(String(b.name), 'it');
+
+/**
+ * Le vie adatte di ogni posto: niente vie già fatte (se non includeDone), quelle del livello
+ * (se c'è) e, se un posto non ne ha, quelle più facili; prima le più belle.
+ * → { places: i posti rimasti, ognuno con fit: { climbs (le prime 3), count, easy, bonus, level },
+ *     done: posti tolti perché già fatti, hard: posti tolti perché più difficili }
+ */
+export function fitPlaces(places, { done = new Set(), includeDone = false, level = null, show = 3 } = {}) {
+  const out = [];
+  let doneOut = 0, hardOut = 0;
+  for (const p of places) {
+    const climbs = p.climbs || [];
+    if (!climbs.length) { out.push(p); continue; }
+    const graded = climbs.filter(c => (level ? Number.isFinite(c.g) : c.g !== null || p.type !== 'falesia'));
+    const inRange = level ? graded.filter(c => c.g >= level.from && c.g <= level.to) : graded;
+    const open = list => (includeDone ? list : list.filter(c => !done.has(c.id)));
+    let picked = open(inRange);
+    let easy = false;
+    if (!picked.length && level) {
+      picked = open(graded.filter(c => c.g < level.from));
+      easy = picked.length > 0;
+    }
+    if (!picked.length) {
+      // ci sarebbero vie adatte, ma sono già fatte? altrimenti sono tutte più difficili
+      const suitable = inRange.length > 0 || (!!level && graded.some(c => c.g < level.from));
+      if (suitable && !includeDone) doneOut++;
+      else hardOut++;
+      continue;
+    }
+    picked = [...picked].sort(byStars);
+    const top = picked.slice(0, show);
+    const stars = top.reduce((n, c) => n + c.stars, 0) / top.length;
+    const bonus = 0.15 * (stars / 5) - (easy ? 0.15 : 0);
+    out.push({ ...p, fit: { climbs: top, count: picked.length, easy, bonus, level: !!level } });
+  }
+  return { places: out, done: doneOut, hard: hardOut };
 }
 
 /** I motivi per rimandare, in una riga: «nel bosco, poco sole; la guida la consiglia d’estate» */

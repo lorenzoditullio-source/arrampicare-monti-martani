@@ -1,0 +1,7 @@
+# Novità della versione 2.6 (compaiono una volta a chi torna sulla guida)
+version: v. 2.6
+date: 2026-12-13
+title: Dove vado oggi, con le vie adatte a te
+items:
+  - text: "**Dove vado oggi?** ora guarda anche le vie che hai spuntato: ti propone quelle del **tuo grado o poco più**, prima le **più belle** (con più stelle), e lascia fuori quelle **già fatte**. Per rivederle spunta «Anche le vie che ho già fatto»."
+    requires: dove

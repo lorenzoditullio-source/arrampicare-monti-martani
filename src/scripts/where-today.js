@@ -3,17 +3,19 @@
 // sulla parete, meteo, pioggia dei giorni prima, stagione, avvicinamento, chiusure) è in
 // src/lib/where-today.js. Il meteo è lo stesso del riquadro «Oggi»: una sola richiesta.
 import { getForecast } from './weather.js';
-import { loadStored, storeJSON } from './app.js';
+import { loadStored, storeJSON, progress } from './app.js';
 import { sunBarHtml } from './sun.js';
 import { backCloses } from './back-close.js';
 import { localDay } from '../lib/alerts.js';
 import { addDays, longDay } from '../lib/ascents.js';
 import { storeKey } from '../lib/store.js';
 import { WEATHER_SOURCE } from '../lib/weather.js';
+import { FRENCH_GRADES } from '../lib/grades.js';
 import { sunText } from '../lib/sun.js';
-import { suggest, dayWeather, moodText, laterText, clock } from '../lib/where-today.js';
+import { suggest, dayWeather, moodText, laterText, clock, climberLevel, fitPlaces } from '../lib/where-today.js';
 
 const TYPE_KEY = storeKey('dove_tipo');
+const DONE_KEY = storeKey('dove_anche_fatte');
 const VERDICT = { ottima: 'Ottima', buona: 'Buona', no: 'Meglio di no' };
 const KIND_SR = { ok: 'A favore:', warn: 'Attenzione:', bad: 'Contro:' };
 const KIND_ICON = { ok: '✓', warn: '!', bad: '✕' };
@@ -41,18 +43,41 @@ function chipHtml(c) {
   return `<span class="where-chip ${cls}">${esc(c.text)}</span>`;
 }
 
-function pickHtml(e, i) {
+const starsHtml = n => (n ? `<span class="where-stars" aria-label="${n} stell${n === 1 ? 'a' : 'e'}">${'★'.repeat(n)}</span>` : '');
+
+// Le vie da provare in una falesia (le prime 3, prima le più belle); per la via lunga le stelle
+function tryHtml(p, done) {
+  const fit = p.fit;
+  if (!fit || p.type !== 'falesia') return '';
+  const rows = fit.climbs.map(c => `<span class="where-try-row"><span class="truncate">${esc(c.name)}${done.has(c.id) ? ' <span class="text-emerald-700" aria-label="già fatta">✓</span>' : ''}</span><span class="font-extrabold whitespace-nowrap">${esc(c.grade)}</span>${starsHtml(c.stars) || '<span></span>'}</span>`).join('');
+  const more = fit.count - fit.climbs.length;
+  const title = fit.easy ? 'Da provare qui (più facili)' : 'Da provare qui';
+  return `<span class="where-try"><span class="text-xs font-extrabold text-stone-700">${title}</span>${rows}${more > 0 ? `<span class="text-xs text-stone-500">${more === 1 ? 'e un’altra' : `e altre ${more}`}${fit.level && !fit.easy ? ' del tuo grado' : ''}</span>` : ''}</span>`;
+}
+
+function pickHtml(e, i, done) {
   const p = e.place;
   const chips = e.chips.map(chipHtml).join('');
+  const stars = p.type !== 'falesia' && p.fit ? p.fit.climbs[0]?.stars || 0 : 0;
   return `<li><button type="button" class="where-pick" data-where-open="${esc(p.id)}">
     <span class="where-num ${e.verdict}" aria-hidden="true">${i + 1}</span>
     <span class="flex-1 min-w-0 flex flex-col gap-1.5">
       <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-badge ${e.verdict}">${VERDICT[e.verdict]}</span></span>
-      ${p.meta ? `<span class="text-xs text-stone-600">${esc(p.meta)}</span>` : ''}
+      ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
       ${chips ? `<span class="flex flex-wrap gap-1.5">${chips}</span>` : ''}
+      ${tryHtml(p, done)}
     </span>
     ${ICON.chevron}
   </button></li>`;
+}
+
+// «Per te: dal 6a al 6c» e la spunta per le vie già fatte
+function levelHtml(level, includeDone) {
+  const g = i => FRENCH_GRADES[Math.min(i, FRENCH_GRADES.length - 1)];
+  const text = level
+    ? `<strong>Per te: dal ${g(level.from)} al ${g(level.to)}.</strong> Hai spuntato vie fino al ${g(level.max)}: ti propongo anche qualcosa di un po’ più difficile, prima le più belle.`
+    : '<strong>Prima le vie più belle.</strong> Spunta le vie che hai fatto: ti proporrò quelle del tuo grado.';
+  return `<div class="where-level" data-where-level><p class="m-0">${text}</p><label class="flex items-center gap-2 font-bold"><input type="checkbox" data-where-done ${includeDone ? 'checked' : ''} class="w-5 h-5 m-0 accent-orange-600"> Anche le vie che ho già fatto</label></div>`;
 }
 
 const noteHtml = (icon, text, cls = '') => `<p class="where-note ${cls}">${icon}<span>${text}</span></p>`;
@@ -64,6 +89,7 @@ export function initWhereToday() {
   let data;
   try { data = JSON.parse(dataEl.textContent); } catch { return; }
   const places = data.places || [];
+  const climbsOn = data.climbs !== false; // «Le mie salite» attiva: ci sono le vie spuntate
   const types = data.types || [];
   if (!places.length) return;
   const body = box.querySelector('[data-where-body]');
@@ -77,6 +103,7 @@ export function initWhereToday() {
     day: 0,                 // 0 oggi, 1 domani
     type: types.includes(saved) ? saved : types[0],
     prefer: 'auto',         // 'auto', 'sole', 'ombra': si sceglie a mano, solo per questa visita
+    includeDone: loadStored(DONE_KEY, false) === true, // anche le vie già spuntate
     forecast: null,
     ready: false,
     autoTomorrow: false,    // oggi è già sera: si è passati da soli a domani
@@ -92,7 +119,12 @@ export function initWhereToday() {
   function render() {
     if (!state.ready) return;
     const ctx = contextFor(state.day);
-    const list = places.filter(p => p.type === state.type);
+    const all = places.filter(p => p.type === state.type);
+    // Le vie adatte a chi guarda: niente vie già fatte, il suo grado o poco più, prima le più belle
+    const done = new Set(climbsOn ? progress.completed : []);
+    const level = climbsOn ? climberLevel(all, done) : null;
+    const fitted = fitPlaces(all, { done, includeDone: state.includeDone, level });
+    const list = fitted.places;
     const s = suggest(list, ctx);
     shown = new Map([...s.picks, ...s.later].map(e => [e.place.id, e]));
     const dayWord = state.day ? 'domani' : 'oggi';
@@ -120,12 +152,18 @@ export function initWhereToday() {
         : s.mood === 'ombra' ? '<button type="button" data-where-prefer="sole">Preferisco il sole</button>'
           : '<button type="button" data-where-prefer="sole">Cerco il sole</button> · <button type="button" data-where-prefer="ombra">Cerco l’ombra</button>';
     parts.push(`<div class="where-mood ${s.mood}">${ICON[s.mood]}<p class="flex-1 m-0">${esc(moodText({ mood: s.mood, prefer: state.prefer, weather: ctx.weather, day: ctx.day }))} ${actions}</p></div>`);
+    if (climbsOn) parts.push(levelHtml(level, state.includeDone));
 
     if (s.picks.length) {
-      parts.push(`<ol class="flex flex-col gap-2" aria-label="Proposte per ${dayWord}">${s.picks.map(pickHtml).join('')}</ol>`);
+      parts.push(`<ol class="flex flex-col gap-2" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done)).join('')}</ol>`);
     } else {
       parts.push(`<p class="text-sm text-stone-700 leading-relaxed">${state.day ? 'Domani' : 'Oggi'} nessuna ${what} è davvero adatta${s.later.length ? ': guarda i motivi qui sotto' : ''}${state.day ? '.' : ' oppure prova domani.'}</p>`);
     }
+    const left = [];
+    const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
+    if (fitted.done) left.push(state.type === 'falesia' ? `${plural(fitted.done, 'Una falesia', 'falesie')} dove hai già fatto tutte le vie ${level ? 'del tuo grado' : ''}` : `${plural(fitted.done, 'Una via lunga', 'vie lunghe')} che hai già fatto`);
+    if (fitted.hard && level) left.push(state.type === 'falesia' ? `${plural(fitted.hard, 'Una falesia', 'falesie')} senza vie del tuo grado` : `${plural(fitted.hard, 'Una via lunga', 'vie lunghe')} più difficili del tuo grado`);
+    if (left.length) parts.push(`<p class="text-xs text-stone-600 leading-relaxed" data-where-left>${esc(left.join('; ').replace(/\s+/g, ' ').trim())}: non ${fitted.done + (level ? fitted.hard : 0) === 1 ? 'è' : 'sono'} tra le proposte.</p>`);
     if (s.later.length) {
       parts.push(`<div class="flex flex-col gap-1 pt-0.5">
         <h3 class="text-[13px] font-extrabold text-stone-700">Meglio un altro giorno</h3>
@@ -203,6 +241,13 @@ export function initWhereToday() {
     storeJSON(TYPE_KEY, state.type);
     render();
   }));
+  body.addEventListener('change', e => {
+    if (!e.target.matches('[data-where-done]')) return;
+    state.includeDone = e.target.checked;
+    storeJSON(DONE_KEY, state.includeDone);
+    render();
+    body.querySelector('[data-where-done]')?.focus({ preventScroll: true });
+  });
   body.addEventListener('click', e => {
     const go = e.target.closest('[data-where-day-go]');
     if (go) { setDay(Number(go.dataset.whereDayGo)); return; }
@@ -216,6 +261,8 @@ export function initWhereToday() {
     const item = e.target.closest('[data-where-open]');
     if (item) openSheet(item.dataset.whereOpen, item);
   });
+  // Una via spuntata in un'altra scheda del browser cambia le proposte
+  window.addEventListener('storage', e => { if (e.key === storeKey('completed')) render(); });
   // Tornando sulla pagina dopo un po' (telefono in tasca) l'ora e magari il giorno sono cambiati
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
