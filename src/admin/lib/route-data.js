@@ -15,6 +15,8 @@ export function buildRouteData(d) {
   if (d.gps?.note && d.gps.note.trim()) gps.note = d.gps.note.trim();
   const out = {
     ordine: d.ordine, type: d.type, sector: d.sector, sectorLabel: d.sectorLabel, name: d.name,
+    // Scheda nascosta (bozza): salvata ma fuori dalla guida. Scritto solo se vero
+    ...(d.hidden === true ? { hidden: true } : {}),
     openers: d.openers || '',
   };
   // Falesia: il grado minimo e massimo si calcolano dall'elenco vie; il grado scritto serve solo se l'elenco non ha gradi
@@ -92,3 +94,18 @@ export function buildRouteData(d) {
   return out;
 }
 
+/**
+ * Scheda nascosta (hidden: true): salvata ma fuori dalla guida. Testi del pulsante di
+ * salvataggio e del messaggio della modifica su GitHub, secondo lo stato salvato e quello nuovo.
+ */
+export function hiddenTexts({ isNew, wasHidden, hidden, name }) {
+  if (!hidden) {
+    return {
+      label: 'Salva e pubblica',
+      message: isNew ? `Nuova scheda: ${name}` : wasHidden ? `Pubblicata nella guida: ${name}` : `Aggiornata scheda: ${name}`,
+    };
+  }
+  if (isNew) return { label: 'Salva nascosta', message: `Nuova scheda nascosta: ${name}` };
+  if (!wasHidden) return { label: 'Salva e nascondi', message: `Scheda nascosta: ${name}` };
+  return { label: 'Salva · resta nascosta', message: `Aggiornata scheda nascosta: ${name}` };
+}

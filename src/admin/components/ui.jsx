@@ -177,7 +177,18 @@ export const icons = {
   external: 'M14 4h6v6M20 4l-10 10M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   menu: 'M4 6h16M4 12h16M4 18h16',
   inbox: 'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',
+  eye: 'M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3 4.1M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
 };
+
+/** Etichetta scura «Nascosta» delle schede fuori dalla guida */
+export function HiddenBadge({ class: cls = '' }) {
+  return (
+    <span data-hidden-badge class={`inline-flex items-center gap-1 shrink-0 rounded-lg bg-stone-800 text-white text-[11px] font-bold leading-none px-1.5 py-1 ${cls}`}>
+      <Icon d={icons.eyeOff} size={12} stroke={2.4} />Nascosta
+    </span>
+  );
+}
 
 /** Lista ripetibile con aggiungi / riordina / elimina. */
 export function Repeater({ items, onChange, renderItem, newItem, addLabel = 'Aggiungi', itemLabel = i => `Elemento ${i + 1}`, empty }) {
@@ -220,10 +231,10 @@ export function Spinner({ label = 'Caricamento…' }) {
 }
 
 /** Barra di salvataggio fissa in basso, solo sugli schermi piccoli. */
-export function MobileSaveBar({ onSave, busy, label = 'Salva e pubblica', disabled = false }) {
+export function MobileSaveBar({ onSave, busy, label = 'Salva e pubblica', disabled = false, variant = 'primary' }) {
   return (
     <div class="lg:hidden fixed bottom-0 left-0 right-0 z-[1050] bg-white/95 backdrop-blur border-t border-stone-200 px-4 pt-3" style="padding-bottom: calc(12px + env(safe-area-inset-bottom))">
-      <Button variant="primary" class="w-full min-h-[50px] text-base" onClick={onSave} disabled={!!busy || disabled}>{busy || label}</Button>
+      <Button variant={variant} class="w-full min-h-[50px] text-base" onClick={onSave} disabled={!!busy || disabled}>{busy || label}</Button>
     </div>
   );
 }

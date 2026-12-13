@@ -15,7 +15,10 @@ const load = (name, ext) => readdirSync(dir(name))
   })
   .sort((a, b) => a.data.ordine - b.data.ordine || a.id.localeCompare(b.id));
 
-export const routes = load('vie', '.yaml');
+/** Tutte le schede, anche quelle nascoste (l'editor le mostra tutte) */
+export const allRoutes = load('vie', '.yaml');
+/** Le schede della guida: le nascoste (hidden: true) sul sito non ci sono */
+export const routes = allRoutes.filter(r => !r.data.hidden);
 export const points = load('punti', '.yaml');
 export const chapters = load('capitoli', '.md');
 export const sectors = load('settori', '.yaml');
