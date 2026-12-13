@@ -168,3 +168,157 @@ export function approachInfo({ gps = {}, parking = null, track = [], points = []
     mapyUrl: park && precise ? mapyRouteUrl({ start: park, end: attacco, track, navigate: true }) : null,
   };
 }
+
+// --- Tracce GPX da ricalcare (editor) -------------------------------------------------
+// Una traccia registrata (es. un giro intero) resta in viola sotto il disegno: con due tocchi
+// se ne prende il tratto che serve, e i punti disegnati a mano si agganciano alla linea.
+
+const XML_ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+const unxml = s => String(s)
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+    }
+    return XML_ENTITIES[e.toLowerCase()] ?? m;
+  });
+
+/**
+ * Nome e data di un file GPX: il nome dei metadati o della traccia (altrimenti quello del
+ * file, senza «.gpx») e l'orario del primo punto registrato (ISO), se c'è.
+ */
+export function gpxInfo(text, fileName = '') {
+  const s = String(text);
+  const tag = t => `<(?:\\w+:)?${t}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${t}>`;
+  const nameIn = block => {
+    const m = new RegExp(tag('name')).exec(block);
+    return m ? unxml(m[1]).replace(/\s+/g, ' ').trim() : '';
+  };
+  // Nei metadati il nome dell'autore (<author><name>) non è il nome della traccia
+  const meta = (new RegExp(tag('metadata')).exec(s)?.[1] || '').replace(new RegExp(tag('author'), 'g'), '');
+  const trk = new RegExp(`<(?:\\w+:)?(trk|rte)\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?\\1>`).exec(s)?.[2] || '';
+  const trkHead = trk.split(/<(?:\w+:)?(?:trkseg|rtept)\b/)[0];
+  const fromFile = String(fileName).replace(/^.*[\\/]/, '').replace(/\.gpx$/i, '').replace(/_+/g, ' ').trim();
+  const name = (nameIn(meta) || nameIn(trkHead) || fromFile || 'Traccia GPX').slice(0, 80);
+  const time = new RegExp(tag('time')).exec(trk) || new RegExp(tag('time')).exec(s);
+  const t = time ? Date.parse(unxml(time[1]).trim()) : NaN;
+  return { name, recordedAt: Number.isFinite(t) ? new Date(t).toISOString() : null };
+}
+
+/** Metri progressivi di ogni punto della traccia: [0, d1, d1 + d2, …] */
+export function trackMeters(track) {
+  const cum = [0];
+  for (let i = 1; i < track.length; i++) cum.push(cum[i - 1] + haversine(track[i - 1], track[i]));
+  return cum;
+}
+
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/** Punto della traccia a `m` metri dall'inizio */
+export function pointAtMeters(track, m, cum = trackMeters(track)) {
+  if (!track.length) return null;
+  if (m <= 0 || track.length === 1) return track[0];
+  if (m >= cum[cum.length - 1]) return track[track.length - 1];
+  let lo = 0, hi = cum.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= m) lo = mid; else hi = mid;
+  }
+  const seg = cum[hi] - cum[lo];
+  return lerp(track[lo], track[hi], seg ? (m - cum[lo]) / seg : 0);
+}
+
+/**
+ * Dove la traccia passa vicino a `p` (entro maxM metri): un risultato per ogni passaggio,
+ * perché un giro ad anello o un andata e ritorno passa più volte dallo stesso posto.
+ * Ogni risultato: { at: [lat, lng] sulla traccia, m: metri dall'inizio, d: distanza da p },
+ * dal più vicino.
+ */
+export function nearbyOnTrack(track, p, maxM = Infinity, cum = trackMeters(track)) {
+  if (!track.length || !p) return [];
+  // Proiezione locale in metri attorno a p (equirettangolare, precisa su pochi km)
+  const k = Math.cos(rad(p[0]));
+  const xy = track.map(q => [rad(q[1] - p[1]) * R * k, rad(q[0] - p[0]) * R]);
+  const segs = track.length === 1
+    ? [{ i: 0, t: 0, d: Math.hypot(...xy[0]) }]
+    : xy.slice(0, -1).map(([ax, ay], i) => {
+      const [bx, by] = xy[i + 1];
+      const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, (-ax * dx - ay * dy) / len2)) : 0;
+      return { i, t, d: Math.hypot(ax + t * dx, ay + t * dy) };
+    });
+  // Passaggi: tratti consecutivi entro maxM; di ognuno si tiene il punto più vicino
+  const out = [];
+  let best = null;
+  for (const s of segs) {
+    if (s.d > maxM) { if (best) out.push(best); best = null; continue; }
+    if (!best || s.d < best.d) best = s;
+  }
+  if (best) out.push(best);
+  return out
+    .map(({ i, t, d }) => {
+      const j = Math.min(i + 1, track.length - 1);
+      return { at: lerp(track[i], track[j], t), m: cum[i] + (cum[j] - cum[i]) * t, d };
+    })
+    .sort((a, b) => a.d - b.d);
+}
+
+/** Il punto della traccia più vicino a p: { at, m, d } (o null con la traccia vuota) */
+export function nearestOnTrack(track, p, cum) {
+  return nearbyOnTrack(track, p, Infinity, cum)[0] || null;
+}
+
+/** Distanza in metri tra un punto e la traccia (Infinity con la traccia vuota) */
+export function distanceToTrack(track, p) {
+  return nearestOnTrack(track, p)?.d ?? Infinity;
+}
+
+/**
+ * Tratto della traccia tra due posizioni (metri dall'inizio), nel verso dal primo
+ * al secondo: se il secondo viene prima nella registrazione, il tratto si gira.
+ */
+export function trackSlice(track, fromM, toM, cum = trackMeters(track)) {
+  if (!track.length) return [];
+  const a = Math.min(fromM, toM), b = Math.max(fromM, toM);
+  const out = [pointAtMeters(track, a, cum)];
+  for (let i = 0; i < track.length; i++) if (cum[i] > a && cum[i] < b) out.push(track[i]);
+  out.push(pointAtMeters(track, b, cum));
+  const clean = out.filter((q, i) => i === 0 || haversine(out[i - 1], q) > 0.5);
+  return fromM <= toM ? clean : clean.reverse();
+}
+
+const sample = (pts, n) => {
+  if (pts.length <= n) return pts;
+  const step = (pts.length - 1) / (n - 1);
+  return Array.from({ length: n }, (_, i) => pts[Math.round(i * step)]);
+};
+
+/** La linea `big` passa (entro tol metri) per tutti i punti, a campione, della linea `small` */
+export function coversPath(big, small, tol = 25) {
+  return sample(small, 24).every(q => distanceToTrack(big, q) <= tol);
+}
+
+/**
+ * I tratti possibili tra il primo e il secondo tocco: uno per ogni coppia di passaggi
+ * (vedi nearbyOnTrack), dal più corto. Il più corto è di solito il sentiero giusto; gli
+ * altri servono per «Prendi l'altra strada» sui giri ad anello. Si scartano i doppioni
+ * e i giri inutili: un tratto più lungo che ripassa tutto su uno già tenuto (andata e
+ * ritorno sullo stesso sentiero) non è un'altra strada.
+ * Ogni tratto: { from, to, meters, points }.
+ */
+export function sliceOptions(track, starts, ends, cum = trackMeters(track), max = 3) {
+  const pairs = [];
+  for (const s of starts) for (const e of ends) {
+    if (Math.abs(e.m - s.m) >= 1) pairs.push({ from: s.m, to: e.m, meters: Math.abs(e.m - s.m) });
+  }
+  pairs.sort((x, y) => x.meters - y.meters);
+  const kept = [];
+  for (const o of pairs) {
+    const points = trackSlice(track, o.from, o.to, cum);
+    if (points.length < 2 || kept.some(k => coversPath(points, k.points))) continue;
+    kept.push({ ...o, points });
+    if (kept.length >= max) break;
+  }
+  return kept;
+}

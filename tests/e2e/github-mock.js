@@ -49,6 +49,8 @@ export function createGitHubMock() {
     },
     /** File presenti su un altro ramo */
     branchFiles(name) { return [...commits.get(branches.get(name)).files.keys()]; },
+    /** File presenti su main che iniziano con un percorso (es. 'tracce/') */
+    paths(prefix = '') { return [...commits.get(head).files.keys()].filter(p => p.startsWith(prefix)); },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
     buffer(path) { return commits.get(head).files.get(path) || null; },
     messages() { const out = []; for (let c = head; c; c = commits.get(c).parent) out.unshift(commits.get(c).message); return out.slice(1); },
