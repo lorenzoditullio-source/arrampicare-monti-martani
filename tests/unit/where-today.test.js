@@ -7,8 +7,9 @@ import { exposureAzimuth } from '../../src/lib/sun.js';
 import {
   parseSeason, inSeason, seasonOf, parseAltitude, isWooded, approachMinutes, exposurePhrase,
   dayWeather, tempAt, moodFor, stormy, sunChip, whenText, evaluate, laterText, suggest, moodText,
+  climberLevel, fitPlaces,
 } from '../../src/lib/where-today.js';
-import { wherePlaces, parkingName } from '../../src/lib/where-places.js';
+import { wherePlaces, parkingName, cragStars } from '../../src/lib/where-places.js';
 
 const SPOLETO = { lat: 42.73, lng: 12.74 };
 const DEC = new Date(2026, 11, 12);
@@ -273,4 +274,88 @@ test('posti fra cui scegliere: falesie con le vie e vie lunghe con una posizione
   // falesia senza gradi leggibili: niente «N.D.» nella riga
   const nd = wherePlaces([{ id: 'x', data: { ...base, type: 'falesia', name: 'X', gps: { lat: 1, lng: 1 }, gradeMax: '', cragRoutes: [{ name: 'Una', grade: '?' }] } }], { sectors, points });
   assert.equal(nd[0].meta, 'Falesia · 1 via · 650 m');
+});
+
+// --- Vie adatte a chi guarda ---------------------------------------------------------
+
+const climb = (id, grade, g, stars = 0) => ({ id, name: id, grade, g, stars });
+const CRAG = {
+  id: 'f', type: 'falesia', climbs: [
+    climb('f/a', '5c', 6, 2), climb('f/b', '6a', 7, 4), climb('f/c', '6b', 9, 5),
+    climb('f/d', '7a', 12, 5), climb('f/e', '4b', 1, 1), climb('f/p', 'progetto', null, 0),
+  ],
+};
+const HARD = { id: 'h', type: 'falesia', climbs: [climb('h/a', '7c', 16, 3)] };
+const EASY = { id: 'e', type: 'falesia', climbs: [climb('e/a', '4a', 0, 2)] };
+
+test('stelle delle vie di falesia e vie nei posti fra cui scegliere', () => {
+  assert.equal(cragStars('+++'), 3);
+  assert.equal(cragStars('★★'), 2);
+  assert.equal(cragStars('++++++++'), 5);
+  assert.equal(cragStars(''), 0);
+  assert.equal(cragStars(undefined), 0);
+});
+
+test('livello: la via più difficile spuntata, 3 mezzi gradi sotto e 2 sopra', () => {
+  assert.equal(climberLevel([CRAG], new Set()), null);
+  assert.deepEqual(climberLevel([CRAG], new Set(['f/b'])), { max: 7, from: 4, to: 9 });
+  assert.deepEqual(climberLevel([CRAG], new Set(['f/b', 'f/a', 'x'])), { max: 7, from: 4, to: 9 });
+  assert.deepEqual(climberLevel([EASY], new Set(['e/a'])), { max: 0, from: 0, to: 2 });
+  assert.equal(climberLevel([CRAG], new Set(['f/p'])), null); // i progetti non contano
+});
+
+test('vie adatte: niente spunte, prima le più belle (senza progetti)', () => {
+  const r = fitPlaces([CRAG, HARD], {});
+  assert.equal(r.places.length, 2);
+  const fit = r.places[0].fit;
+  assert.deepEqual(fit.climbs.map(c => c.id), ['f/d', 'f/c', 'f/b']);
+  assert.equal(fit.count, 5);
+  assert.equal(fit.level, false);
+  assert.ok(fit.bonus > 0);
+});
+
+test('vie adatte: il proprio grado o poco più, senza le vie già fatte', () => {
+  const done = new Set(['f/b']);
+  const level = climberLevel([CRAG], done);
+  const r = fitPlaces([CRAG, HARD, { id: 'n', type: 'multipitch' }], { done, level });
+  const crag = r.places.find(p => p.id === 'f');
+  assert.deepEqual(crag.fit.climbs.map(c => c.id), ['f/c', 'f/a']);
+  assert.equal(crag.fit.easy, false);
+  assert.ok(r.places.some(p => p.id === 'n')); // senza vie: resta com'è
+  assert.ok(!r.places.some(p => p.id === 'h'));
+  assert.equal(r.hard, 1);
+  // con la spunta tornano anche quelle fatte
+  const all = fitPlaces([CRAG], { done, level, includeDone: true });
+  assert.deepEqual(all.places[0].fit.climbs.map(c => c.id), ['f/c', 'f/b', 'f/a']);
+});
+
+test('vie adatte: tutte fatte, oppure solo vie più facili', () => {
+  const done = new Set(['f/a', 'f/b', 'f/c']);
+  const level = climberLevel([CRAG], done);
+  const r = fitPlaces([CRAG, EASY], { done, level });
+  // nella falesia restano solo vie più facili (4b) e il 7a fuori grado
+  const crag = r.places.find(p => p.id === 'f');
+  assert.equal(crag.fit.easy, true);
+  assert.deepEqual(crag.fit.climbs.map(c => c.id), ['f/e']);
+  assert.ok(crag.fit.bonus < 0.15 * (1 / 5));
+  // senza vie più facili non fatte: «già fatte tutte»
+  const r2 = fitPlaces([{ id: 'g', type: 'falesia', climbs: [climb('g/a', '6a', 7, 3)] }], { done: new Set(['g/a']), level });
+  assert.equal(r2.places.length, 0);
+  assert.equal(r2.done, 1);
+  // via lunga già fatta
+  const mp = { id: 'm', type: 'multipitch', climbs: [climb('m', 'V', 3, 0)] };
+  const r3 = fitPlaces([mp], { done: new Set(['m']) });
+  assert.equal(r3.done, 1);
+  assert.equal(fitPlaces([mp], { done: new Set(['m']), includeDone: true }).places.length, 1);
+});
+
+test('giudizio: bonus delle vie belle e avviso delle vie più facili', () => {
+  const base = { ...SOUTH, climbs: CRAG.climbs };
+  const [fit] = fitPlaces([base], {}).places;
+  const say = r => `${r.title} ${r.text}`;
+  const a = evaluate(base, ctxDec()), b = evaluate(fit, ctxDec());
+  assert.ok(b.score > a.score);
+  assert.ok(b.reasons.some(r => r.kind === 'ok' && /5 vie da provare/.test(say(r))));
+  const easy = { ...fit, fit: { ...fit.fit, easy: true, bonus: -0.1 } };
+  assert.ok(evaluate(easy, ctxDec()).reasons.some(r => r.kind === 'warn' && /più facili del tuo grado/.test(say(r))));
 });

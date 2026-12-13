@@ -1,7 +1,10 @@
 // «Dove vado oggi?»: i posti fra cui scegliere, preparati durante la build della Home
 // (src/pages/index.astro) e letti dal telefono (src/scripts/where-today.js), che fa il
 // calcolo con il sole e il meteo del giorno (src/lib/where-today.js).
-import { gradeInfo } from './crag.js';
+import { gradeInfo, isProject } from './crag.js';
+import { gradeIndex } from './grades.js';
+import { cragClimbIds } from './climbs.js';
+import { beautyValue } from './route-info.js';
 import { exposureAzimuth } from './sun.js';
 import { activeAlerts, closedUntil } from './alerts.js';
 import { parseAltitude } from './where-today.js';
@@ -15,6 +18,9 @@ export function parkingName(p) {
   return p.code ? `parcheggio ${p.code}` : '';
 }
 
+/** Stelle di una via di falesia: «+++» (o «***», «★★★») → 3, da 0 a 5 */
+export const cragStars = v => Math.min(5, (String(v ?? '').match(/[+*★]/g) || []).length);
+
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -23,7 +29,9 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * (l'attacco o almeno il parcheggio). Per ogni posto:
  * { id, name, type, lat, lng, az, exposure, season, altitude, approach, parking, nav: [lat, lng]
  *   del parcheggio (o dell'attacco), closedUntil, closedText, meta: «Falesia · 26 vie · 4b – 7a
- *   · 400 m», area: nome breve del settore }
+ *   · 400 m», area: nome breve del settore,
+ *   climbs: le vie da spuntare con grado e stelle, per proporre quelle adatte a chi guarda:
+ *   [{ id, name, grade, g: indice del grado o null, stars: 0–5 }] (una sola per la via lunga) }
  */
 export function wherePlaces(routes, { sectors = [], points = [], now = new Date() } = {}) {
   const parkings = new Map(points.filter(p => p.data.kind === 'parcheggio').map(p => [p.id, p.data]));
@@ -44,6 +52,12 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       ? ['Falesia', count(d.cragRoutes.length, 'via', 'vie'), grade, altitude && `${altitude} m`]
       : ['Via lunga', grade, d.length, d.pitches?.length && count(d.pitches.length, 'tiro', 'tiri')];
     const active = activeAlerts(d.alerts, now);
+    const climbs = crag
+      ? cragClimbIds(route.id, d.cragRoutes).map((id, i) => {
+        const cr = d.cragRoutes[i];
+        return { id, name: cr.name, grade: cr.grade, g: isProject(cr.grade) ? null : gradeIndex(cr.grade), stars: cragStars(cr.stars) };
+      })
+      : [{ id: route.id, name: d.name, grade: d.gradeMax, g: gradeIndex(d.gradeMax), stars: beautyValue(d.beauty) }];
     places.push({
       id: route.id,
       name: d.name,
@@ -61,6 +75,7 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       closedText: active.find(a => a.level === 'chiusa')?.text || '',
       meta: meta.filter(Boolean).join(' · '),
       area: sector?.shortName || '',
+      climbs,
     });
   }
   return places;
