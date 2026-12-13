@@ -471,10 +471,15 @@ test('avvicinamento: sentiero disegnato, attacco spostato, GPX importato e salva
   expect(y.gps.lat).not.toBe(r.data.gps.lat);
   expect(y.parking).toBe(r.data.parking);
 
-  // Traccia GPX registrata: sostituisce il sentiero (semplificata)
+  // Traccia GPX registrata, usata tutta: sostituisce il sentiero (semplificata)
   const [la, ln] = [y.gps.lat, y.gps.lng];
   const trkpts = Array.from({ length: 60 }, (_, i) => `<trkpt lat="${(la - 0.003 + i * 0.00005).toFixed(6)}" lon="${(ln - 0.002 + (i % 3) * 0.000002).toFixed(6)}"/>`).join('');
   await page.setInputFiles('[data-gpx-input]', { name: 'registrata.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
+  const choice = page.locator('[data-gpx-choice]');
+  await expect(choice).toContainText('registrata');
+  await choice.getByLabel('Usarla tutta come sentiero').check();
+  await choice.getByRole('button', { name: 'Continua' }).click();
+  await expect(choice).toHaveCount(0);
   await expect(page.locator('[data-track-count]')).not.toHaveText(String(had + 3));
   const n = Number(await page.locator('[data-track-count]').textContent());
   expect(n).toBeGreaterThan(0);
@@ -512,8 +517,139 @@ test('discesa: sentiero di discesa disegnato e salvato (vie lunghe)', async () =
   const [la, ln] = y.descentTrack[0];
   const trkpts = Array.from({ length: 40 }, (_, i) => `<trkpt lat="${(la - i * 0.00006).toFixed(6)}" lon="${(ln + (i % 4) * 0.00004).toFixed(6)}"/>`).join('');
   await page.setInputFiles('[data-gpx-input]', { name: 'discesa.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(`<gpx><trk><trkseg>${trkpts}</trkseg></trk></gpx>`) });
+  await page.locator('[data-gpx-choice]').getByLabel('Usarla tutta come discesa').check();
+  await page.locator('[data-gpx-choice]').getByRole('button', { name: 'Continua' }).click();
   await expect(page.locator('[data-descent-count]')).not.toHaveText(String(before + 3));
   await expect(page.locator('[data-track-count]')).toHaveText(accessBefore);
+});
+
+test('GPX da ricalcare: catalogo, tratto preso con due tocchi, punti agganciati, salvato', async () => {
+  // Una via senza sentiero disegnato (non toccata dai test di prima)
+  const r = routes.find(x => x.data.type !== 'multipitch' && x.data.gps?.lat && !(x.data.approachTrack || []).length && x.id !== routeWithZone?.id)
+    || routes.find(x => x.data.gps?.lat && x.id !== routeWithZone?.id);
+  const [la, ln] = [r.data.gps.lat, r.data.gps.lng];
+  // Traccia registrata: ~1,1 km verso nord-est che passa dall'attacco e prosegue oltre
+  const gpxPts = Array.from({ length: 46 }, (_, i) => [la - 0.0045 + i * 0.0002, ln - 0.003 + i * 0.00013 + (i % 2) * 0.00002]);
+  const gpx = (name, pts, t0 = '2026-10-12T07:30:00Z') => Buffer.from(`<?xml version="1.0"?><gpx version="1.1"><metadata><name>${name}</name></metadata><trk><trkseg>${
+    pts.map(([a, b], i) => `<trkpt lat="${a.toFixed(6)}" lon="${b.toFixed(6)}"><time>${new Date(Date.parse(t0) + i * 20000).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`);
+  const offLine = p => Math.min(...gpxPts.slice(1).map((q, i) => {
+    // distanza in metri da un tratto della traccia (piano locale)
+    const k = Math.cos((la * Math.PI) / 180) * 111320, m = 110540;
+    const [ax, ay] = [(gpxPts[i][1] - p[1]) * k, (gpxPts[i][0] - p[0]) * m];
+    const [bx, by] = [(q[1] - p[1]) * k, (q[0] - p[0]) * m];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(ax + t * dx, ay + t * dy);
+  }));
+
+  await page.goto(`admin/#/vie/${r.id}/avvicinamento`);
+  await expect(page.getByRole('heading', { name: /^Avvicinamento (e discesa )?sulla mappa$/ })).toBeVisible();
+  await expect(page.locator('[data-ricalco]')).toContainText('Tracce GPX da ricalcare');
+
+  // Il file scelto: «Cosa vuoi farne?» → ricalcarla
+  await page.setInputFiles('[data-gpx-input]', { name: 'giro.gpx', mimeType: 'application/gpx+xml', buffer: gpx('Giro di prova', gpxPts) });
+  const choice = page.locator('[data-gpx-choice]');
+  await expect(choice).toContainText('Giro di prova');
+  await expect(choice).toContainText('registrata il 12 ott');
+  await expect(choice.getByLabel('Ricalcarla sulla mappa')).toBeChecked();
+  await choice.getByRole('button', { name: 'Continua' }).click();
+  await expect(page.locator('[data-ricalco-traccia="Giro di prova"]')).toBeVisible();
+  await expect(page.locator('path.traccia-ricalco')).toHaveCount(1);
+  await expect(page.locator('[data-tratto-hint]')).toContainText('dove inizia');
+  await expect(page.getByRole('button', { name: 'Prendi un tratto' })).toHaveAttribute('aria-pressed', 'true');
+
+  const map = page.locator('[data-approach-editor-map]');
+  await map.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  // Punto della linea viola sullo schermo (lontano dai segnaposto), a una frazione della sua lunghezza
+  const onLine = (fractions, dy = 0) => page.evaluate(({ frs, dy }) => {
+    const path = document.querySelector('path.traccia-ricalco');
+    const len = path.getTotalLength(), ctm = path.getScreenCTM();
+    for (const fr of frs) {
+      const p = path.getPointAtLength(len * fr);
+      const q = new DOMPoint(p.x, p.y).matrixTransform(ctm);
+      const el = document.elementFromPoint(q.x, q.y + dy);
+      if (el && el.closest('[data-approach-editor-map]') && !el.closest('.leaflet-marker-icon, .leaflet-control, button')) return [q.x, q.y + dy];
+    }
+    return null;
+  }, { frs: fractions, dy });
+  const start = await onLine([0.1, 0.12, 0.08, 0.15, 0.05]);
+  // (l'attacco della scheda è a metà della traccia: il suo segnaposto copre la linea lì attorno)
+  const end = await onLine([0.72, 0.7, 0.75, 0.68, 0.78]);
+  expect(start && end).toBeTruthy();
+  await page.mouse.click(...start);
+  await expect(page.locator('[data-tratto-hint]')).toContainText('Inizio scelto');
+  await page.mouse.click(...end);
+  const card = page.locator('[data-tratto]');
+  await expect(card).toBeVisible();
+  await expect(page.locator('path.tratto-scelto')).toHaveCount(1);
+  // circa 6/10 della traccia (~1,1 km)
+  const meters = Number((await page.locator('[data-tratto-length]').textContent()).replace(/\D/g, ''));
+  expect(meters).toBeGreaterThan(400);
+  expect(meters).toBeLessThan(900);
+  await card.getByLabel('Metti l\'attacco alla fine del tratto').check();
+  await card.getByRole('button', { name: 'Usalo come sentiero di accesso' }).click();
+  await expect(card).toHaveCount(0);
+  const n = Number(await page.locator('[data-track-count]').textContent());
+  expect(n).toBeGreaterThan(0);
+
+  // Un punto disegnato a mano 8 px accanto alla linea viola si aggancia a lei
+  const near = await onLine([0.85, 0.88, 0.82, 0.9], 8);
+  expect(near).toBeTruthy();
+  await page.mouse.click(...near);
+  await expect(page.locator('[data-track-count]')).toHaveText(String(n + 1));
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const y = yamlOf(`src/content/vie/${r.id}.yaml`);
+  expect(y.approachTrack).toHaveLength(n + 1);
+  // sulla linea viola (che nel catalogo è alleggerita di qualche metro): un punto non agganciato sarebbe a 15-30 m
+  for (const p of y.approachTrack) expect(offLine(p)).toBeLessThan(5);
+  expect(offLine([y.gps.lat, y.gps.lng])).toBeLessThan(5);
+  // La traccia del catalogo non va su GitHub
+  expect(JSON.stringify(y)).not.toContain('Giro di prova');
+
+  // Catalogo: la traccia è tra le vicine; due file insieme, uno vicino e uno lontano
+  await page.getByRole('button', { name: /^Catalogo/ }).click();
+  const dialog = page.locator('[data-tracce-dialog]');
+  // l'attacco ora è sulla traccia
+  await expect(dialog.locator('[data-traccia="Giro di prova"]')).toContainText('passa dall\'attacco');
+  await expect(dialog.locator('[data-traccia="Giro di prova"]').getByRole('checkbox')).toBeChecked();
+  const nearPts = gpxPts.slice(10, 30).map(([a, b]) => [a + 0.0003, b - 0.0002]);
+  const farPts = gpxPts.map(([a, b]) => [a + 0.09, b + 0.05]);
+  await page.setInputFiles('[data-tracce-input]', [
+    { name: 'vicina.gpx', mimeType: 'application/gpx+xml', buffer: gpx('Cresta est', nearPts, '2026-09-28T08:00:00Z') },
+    { name: 'lontana.gpx', mimeType: 'application/gpx+xml', buffer: gpx('Lontana', farPts) },
+  ]);
+  await expect(dialog.locator('[data-tracce-msg]')).toContainText('2 tracce aggiunte');
+  await expect(dialog).toContainText('Vicine a questa scheda');
+  await expect(dialog).toContainText('Altre tracce');
+  await expect(dialog.locator('[data-traccia="Lontana"]')).toContainText(/a \d+,\d km da qui/);
+  // Le nuove tracce vicine si vedono subito sulla mappa, le lontane no
+  await expect(dialog.locator('[data-traccia="Cresta est"]').getByRole('checkbox')).toBeChecked();
+  await expect(dialog.locator('[data-traccia="Lontana"]').getByRole('checkbox')).not.toBeChecked();
+  // Stesso file una seconda volta: niente doppioni
+  await page.setInputFiles('[data-tracce-input]', { name: 'vicina.gpx', mimeType: 'application/gpx+xml', buffer: gpx('Cresta est', nearPts, '2026-09-28T08:00:00Z') });
+  await expect(dialog.locator('[data-tracce-msg]')).toContainText('era già nel catalogo');
+  // Rinomina e togli
+  await dialog.getByRole('button', { name: 'Nome e altro: Lontana' }).click();
+  await dialog.getByLabel('Nome', { exact: true }).fill('Traccia di Marco');
+  await dialog.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(dialog.locator('[data-traccia="Traccia di Marco"]')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Nome e altro: Cresta est' }).click();
+  await dialog.getByRole('button', { name: 'Togli dal catalogo' }).click();
+  await expect(dialog.locator('[data-traccia="Cresta est"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-tracce-shown]')).toContainText('1 traccia');
+  await dialog.getByRole('button', { name: 'Fatto' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Le tracce restano sul dispositivo: dopo aver ricaricato la pagina sono ancora lì
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /^Avvicinamento (e discesa )?sulla mappa$/ })).toBeVisible();
+  await expect(page.locator('[data-ricalco-traccia="Giro di prova"]')).toBeVisible();
+  await expect(page.locator('[data-ricalco-traccia]')).toHaveCount(1);
+  // Nascosta da questa mappa: resta nel catalogo
+  await page.getByRole('button', { name: 'Non mostrare «Giro di prova» su questa mappa' }).click();
+  await expect(page.locator('path.traccia-ricalco')).toHaveCount(0);
+  await expect(page.locator('[data-ricalco]')).toContainText(/\d+ nel catalogo/);
 });
 
 test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, aspetto', async () => {

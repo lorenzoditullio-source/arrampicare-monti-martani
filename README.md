@@ -58,6 +58,15 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
 - **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
   per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.
+- **Tracce GPX da ricalcare**: importando un GPX registrato camminando (es. con Mapy.cz) l'editor
+  chiede se usarlo tutto o ricalcarlo. Per ricalcarlo la traccia compare in viola sulla mappa: con
+  «Prendi un tratto» si tocca sulla linea viola dove inizia e dove finisce il pezzo che serve (es.
+  dal parcheggio all'attacco) e l'editor lo copia come sentiero di accesso o di discesa, con
+  l'attacco alla fine se serve; su un anello «Prendi l'altra strada» passa dall'altra parte. I punti
+  messi a mano vicino alla linea viola si agganciano a lei. Le tracce entrano nel **catalogo**
+  (anche più file insieme, con il nome modificabile e in cima quelle vicine alla scheda) e servono
+  per tutte le schede; restano sul dispositivo e non finiscono nella guida né su GitHub, che è
+  pubblico: nella scheda si salva solo il tratto scelto, semplificato.
 - **Punti della mappa**: tutti i pin su una mappa topografica o satellitare, spostabili
   trascinandoli, toccando la mappa o con la posizione GPS del telefono.
 - **Personalizza la guida**: in un solo pannello (con anteprima sul telefono) nome della guida,

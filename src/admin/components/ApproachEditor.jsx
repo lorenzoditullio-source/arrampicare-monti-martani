@@ -1,7 +1,10 @@
 // Editor dell'avvicinamento di una via: parcheggio, sentiero disegnato sulla mappa,
 // punto di attacco (= coordinate gps della scheda), tempo e dislivello; per le vie lunghe
 // anche il sentiero di discesa, dall'uscita della via in giù.
-import { useEffect, useRef, useState } from 'preact/hooks';
+// Tracce GPX da ricalcare: le tracce del catalogo (sul dispositivo, per tutte le schede) si
+// vedono in viola sotto il disegno; con «Prendi un tratto» due tocchi ne scelgono il pezzo che
+// serve, e i punti disegnati a mano vicino alla linea viola si agganciano a lei.
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
 import { Button, DraftBanner, ErrorList, Field, HiddenBadge, Icon, icons, LinkButton, MobileSaveBar, Segmented, Select, TextInput } from './ui.jsx';
 import { TILE_LAYERS, useGeolocation } from './GpsPicker.jsx';
@@ -9,13 +12,46 @@ import { buildRouteData } from './RouteEditor.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { stringifyYaml } from '../lib/content.js';
 import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
-import { approachInfo, buildGpx, formatDistance, haversine, mapyGpxUrl, mapyRouteUrl, parseGpx, simplifyTrack } from '../../lib/approach.js';
+import { approachInfo, buildGpx, formatDistance, haversine, mapyGpxUrl, mapyRouteUrl, nearbyOnTrack, nearestOnTrack, parseGpx, simplifyTrack, sliceOptions, trackMeters } from '../../lib/approach.js';
+import { trackFromGpx, useTracce } from '../lib/tracce.js';
+import { GpxCatalog, GpxChoice, trackName, VIOLET } from './GpxCatalog.jsx';
 
 const r5 = n => Math.round(n * 1e5) / 1e5;
 const pt = ll => [r5(ll.lat), r5(ll.lng)];
 const div = html => L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
 const vertexIcon = (n, selected, color = '#ea580c') => div(`<div style="transform:translate(-50%,-50%);width:${selected ? 20 : 16}px;height:${selected ? 20 : 16}px;border-radius:99px;background:${selected ? color : '#fff'};border:3px solid ${color};box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:grab" title="Punto ${n}"></div>`);
 const DESCENT_COLOR = '#2563eb';
+const ACCESS_COLOR = '#ea580c';
+// Tocco sulla linea viola: tolleranza in pixel dello schermo (un dito non è preciso)
+const PICK_PX = 30;
+const SNAP_PX = 18;
+
+/** Quanti metri sono `px` pixel sulla mappa, nel punto `latlng` (dipende dallo zoom) */
+function pxToMeters(map, latlng, px) {
+  const c = map.latLngToContainerPoint(latlng);
+  return map.distance(latlng, map.containerPointToLatLng(L.point(c.x + px, c.y)));
+}
+
+/** Punto del sentiero disegnato a mano: vicino a una traccia viola si aggancia a lei */
+function snapToTracks(map, latlng, tracks) {
+  if (!tracks.length) return pt(latlng);
+  const p = [latlng.lat, latlng.lng];
+  const tol = pxToMeters(map, latlng, SNAP_PX);
+  let best = null;
+  for (const t of tracks) {
+    const n = nearestOnTrack(t.points, p);
+    if (n && n.d <= tol && (!best || n.d < best.d)) best = n;
+  }
+  return best ? [r5(best.at[0]), r5(best.at[1])] : pt(latlng);
+}
+
+/** Tratto preso dalla traccia, alleggerito come un GPX importato e con i numeri arrotondati */
+function lighten(points) {
+  let simple = simplifyTrack(points, 8);
+  if (simple.length > 150) simple = simplifyTrack(points, 20);
+  return simple.map(([a, b]) => [r5(a), r5(b)]);
+}
+const flagIcon = (label, color) => div(`<div style="transform:translate(-50%,-50%);position:relative;width:16px;height:16px;border-radius:99px;background:#fff;border:3px solid ${color};box-shadow:0 1px 4px rgba(0,0,0,.35)"><span style="position:absolute;left:18px;top:-6px;background:${color};color:#fff;font:800 12px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:99px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)">${label}</span></div>`);
 
 /** Nuovo punto della discesa: dentro il tratto più vicino (25 px), altrimenti in fondo */
 function insertDescentPoint(map, descent, p) {
@@ -84,17 +120,26 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
   const [geo, locate] = useGeolocation();
+  // Tracce GPX da ricalcare: catalogo del dispositivo e tracce mostrate su questa scheda
+  const tracce = useTracce(id);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [choice, setChoice] = useState(null); // file GPX appena scelto: { rec, text }
+  // Tratto da prendere: null, oppure { trackId, starts, ends, options, k, attaccoAtEnd, miss }
+  const [pick, setPick] = useState(null);
   const draftKey = `avvicinamento/${id}`;
   const initial = useRef(JSON.stringify(st));
   const [savedDraft, setSavedDraft] = useState(() => pendingDraft(draftKey, st));
   useAutosave(draftKey, st, !savedDraft && JSON.stringify(st) !== initial.current);
 
   const mapEl = useRef(null);
+  const helpEl = useRef(null);
   const map = useRef(null);
   const tiles = useRef(null);
   const layerGroup = useRef(null);
+  const refGroup = useRef(null);
+  const pickGroup = useRef(null);
   const live = useRef({ st, tool });
-  live.current = { st, tool };
+  live.current = { st, tool, pick, shown: tracce.shown };
   const parkAtOf = s => { const p = parkings.find(x => x.id === s.parking); return p ? [p.data.lat, p.data.lng] : null; };
 
   const update = (patch, remember = true) => {
@@ -108,7 +153,14 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     if (!mapEl.current) return undefined;
     const m = L.map(mapEl.current, { zoomControl: true });
     map.current = m;
+    // Le tracce viola stanno sotto il disegno (overlayPane = 400) e non rispondono ai tocchi
+    m.createPane('ricalco');
+    m.getPane('ricalco').style.zIndex = 350;
+    m.createPane('tratto');
+    m.getPane('tratto').style.zIndex = 450;
+    refGroup.current = L.layerGroup().addTo(m);
     layerGroup.current = L.layerGroup().addTo(m);
+    pickGroup.current = L.layerGroup().addTo(m);
     const s = live.current.st;
     const park = parkings.find(p => p.id === s.parking);
     const all = [...s.track, ...(s.descent || []), ...(s.attacco ? [s.attacco] : []), ...(park ? [[park.data.lat, park.data.lng]] : [])];
@@ -116,9 +168,10 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     else if (all.length === 1) m.setView(all[0], 16, { animate: false });
     else m.setView([center.lat, center.lng], center.zoom, { animate: false });
     m.on('click', e => {
-      const { tool: t } = live.current;
-      if (t === 'track') update(s2 => ({ track: insertPoint(m, s2, pt(e.latlng), parkAtOf(s2)) }));
-      else if (t === 'descent') update(s2 => ({ descent: insertDescentPoint(m, s2.descent || [], pt(e.latlng)) }));
+      const { tool: t, pick: pk, shown } = live.current;
+      if (pk) { live.current.onPick(e.latlng); return; }
+      if (t === 'track') { const p = snapToTracks(m, e.latlng, shown); update(s2 => ({ track: insertPoint(m, s2, p, parkAtOf(s2)) })); }
+      else if (t === 'descent') { const p = snapToTracks(m, e.latlng, shown); update(s2 => ({ descent: insertDescentPoint(m, s2.descent || [], p) })); }
       else update({ attacco: pt(e.latlng) });
       setSelected(null);
     });
@@ -163,12 +216,12 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     st.track.forEach((p, i) => {
       const mk = L.marker(p, { icon: vertexIcon(i + 1, selected?.k === 'track' && selected.i === i), draggable: true, title: `Punto ${i + 1} del sentiero di accesso`, keyboard: true }).addTo(g);
       mk.on('click', e => { L.DomEvent.stopPropagation(e); setSelected({ k: 'track', i }); });
-      mk.on('dragend', e => { const ll = e.target.getLatLng(); update(s => ({ track: s.track.map((q, j) => (j === i ? pt(ll) : q)) })); });
+      mk.on('dragend', e => { const p = snapToTracks(map.current, e.target.getLatLng(), live.current.shown); update(s => ({ track: s.track.map((q, j) => (j === i ? p : q)) })); });
     });
     descent.forEach((p, i) => {
       const mk = L.marker(p, { icon: vertexIcon(i + 1, selected?.k === 'descent' && selected.i === i, DESCENT_COLOR), draggable: true, title: `Punto ${i + 1} del sentiero di discesa`, keyboard: true }).addTo(g);
       mk.on('click', e => { L.DomEvent.stopPropagation(e); setSelected({ k: 'descent', i }); });
-      mk.on('dragend', e => { const ll = e.target.getLatLng(); update(s => ({ descent: s.descent.map((q, j) => (j === i ? pt(ll) : q)) })); });
+      mk.on('dragend', e => { const p = snapToTracks(map.current, e.target.getLatLng(), live.current.shown); update(s => ({ descent: s.descent.map((q, j) => (j === i ? p : q)) })); });
     });
     if (st.attacco) {
       const mk = L.marker(st.attacco, { icon: attaccoIcon(info.precise), draggable: true, title: 'Attacco', zIndexOffset: 500 }).addTo(g);
@@ -176,6 +229,93 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       mk.on('dragend', e => update({ attacco: pt(e.target.getLatLng()) }));
     }
   }, [st, selected, info.precise]);
+
+  // Tracce viola del catalogo mostrate su questa scheda (sotto il disegno)
+  const shownKey = tracce.shown.map(t => `${t.id}:${t.points.length}`).join('|');
+  useEffect(() => {
+    const g = refGroup.current;
+    if (!g) return;
+    g.clearLayers();
+    for (const t of tracce.shown) {
+      L.polyline(t.points, { pane: 'ricalco', color: '#fff', weight: 9, opacity: 0.85, interactive: false }).addTo(g);
+      L.polyline(t.points, { pane: 'ricalco', color: VIOLET, weight: 5, opacity: 0.8, interactive: false, className: 'traccia-ricalco' }).addTo(g);
+    }
+  }, [shownKey]);
+
+  // Traccia appena mostrata (dal catalogo o da un file): la mappa la inquadra insieme alla scheda.
+  // All'apertura si inquadra solo se la scheda non ha ancora niente sulla mappa.
+  const seenShown = useRef(null);
+  useEffect(() => {
+    if (!tracce.tracks || !map.current) return;
+    const first = seenShown.current === null;
+    const fresh = first ? [] : tracce.shown.filter(t => !seenShown.current.has(t.id));
+    seenShown.current = new Set(tracce.shownIds);
+    const s = live.current.st;
+    const own = [...s.track, ...(s.descent || []), ...(s.attacco ? [s.attacco] : []), ...(parkAt ? [parkAt] : [])];
+    const target = first ? (own.length ? [] : tracce.shown) : fresh;
+    if (!target.length) return;
+    map.current.fitBounds(L.latLngBounds([...target.flatMap(t => t.points), ...own]), { padding: [40, 40], maxZoom: 17, animate: false });
+  }, [tracce.tracks, tracce.shownIds.join('|')]);
+
+  // Tratto da prendere: «Inizio» e, scelta la fine, il tratto in arancione sopra tutto
+  useEffect(() => {
+    const g = pickGroup.current;
+    if (!g) return;
+    g.clearLayers();
+    if (!pick?.starts) return;
+    const opt = pick.options?.[pick.k];
+    if (opt) {
+      L.polyline(opt.points, { pane: 'tratto', color: '#fff', weight: 11, opacity: 0.95, interactive: false }).addTo(g);
+      L.polyline(opt.points, { pane: 'tratto', color: ACCESS_COLOR, weight: 6, interactive: false, className: 'tratto-scelto' }).addTo(g);
+      L.marker(opt.points[opt.points.length - 1], { icon: flagIcon(pick.attaccoAtEnd ? 'Attacco' : 'Fine', ACCESS_COLOR), interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(g);
+    }
+    L.marker(opt ? opt.points[0] : pick.starts[0].at, { icon: flagIcon('Inizio', '#6d28d9'), interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(g);
+  }, [pick]);
+
+  // Esc annulla il tratto; senza tracce mostrate non c'è niente da prendere
+  useEffect(() => {
+    if (!pick) return undefined;
+    if (!tracce.shown.length) { setPick(null); return undefined; }
+    const onKey = e => { if (e.key === 'Escape' && !catalogOpen && !choice) setPick(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [!!pick, tracce.shown.length, catalogOpen, !!choice]);
+
+  // Riferimenti per dire quanto passa vicino ogni traccia del catalogo (all'apertura della finestra)
+  const catalogRefs = useMemo(() => {
+    const refs = [];
+    if (st.attacco) refs.push({ label: info.precise ? 'dall\'attacco' : 'dalla zona della via', points: [st.attacco] });
+    if (parkAt) refs.push({ label: 'dal parcheggio', points: [parkAt] });
+    const drawn = [...st.track, ...(st.descent || [])];
+    if (drawn.length) refs.push({ label: 'dal sentiero disegnato', points: drawn.filter((_, i) => i % Math.ceil(drawn.length / 12) === 0) });
+    return refs;
+  }, [catalogOpen]);
+
+  // Tocco sulla mappa mentre si prende un tratto: prima l'inizio, poi la fine (anche più volte)
+  live.current.onPick = latlng => {
+    const m = map.current;
+    const pk = live.current.pick;
+    if (!m || !pk) return;
+    const p = [latlng.lat, latlng.lng];
+    const tol = pxToMeters(m, latlng, PICK_PX);
+    const shown = live.current.shown;
+    if (!pk.starts) {
+      let best = null;
+      for (const t of shown) {
+        const c = nearbyOnTrack(t.points, p, tol);
+        if (c.length && (!best || c[0].d < best.c[0].d)) best = { t, c };
+      }
+      setPick(best ? { trackId: best.t.id, starts: best.c } : { ...pk, miss: true });
+      return;
+    }
+    const t = shown.find(x => x.id === pk.trackId);
+    if (!t) { setPick({}); return; }
+    const cum = trackMeters(t.points);
+    const ends = nearbyOnTrack(t.points, p, tol, cum);
+    const options = ends.length ? sliceOptions(t.points, pk.starts, ends, cum) : [];
+    if (!options.length) { setPick({ ...pk, miss: ends.length ? 'short' : true }); return; }
+    setPick({ ...pk, ends, options, k: 0, miss: false, attaccoAtEnd: pk.attaccoAtEnd ?? !info.precise });
+  };
 
   if (!entry) return <div><p class="mb-4">Scheda non trovata.</p><LinkButton href="#/vie">Torna all'elenco</LinkButton></div>;
 
@@ -201,9 +341,37 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     map.current?.setView(p, Math.max(map.current.getZoom(), 16), { animate: false });
   });
 
-  async function importGpx(file) {
+  /** File GPX scelto: si legge e si chiede se ricalcarlo o usarlo tutto */
+  async function chooseGpx(file) {
     try {
-      const raw = parseGpx(await file.text());
+      const text = await file.text();
+      setChoice({ rec: trackFromGpx(text, file.name), text });
+    } catch (e) {
+      setErrors([e.message || String(e)]);
+    }
+  }
+
+  async function onChoice(mode) {
+    const { rec, text } = choice;
+    setChoice(null);
+    // In ogni caso la traccia resta nel catalogo, per le altre schede
+    const { added, duplicates } = await tracce.addTracks([rec]);
+    const saved = added[0] || duplicates[0];
+    if (mode !== 'ricalca') { importWhole(text); return; }
+    tracce.show(saved.id, true);
+    if (tool === 'attacco') setTool('track');
+    setSelected(null);
+    setPick({});
+    // Sul telefono la mappa è più in basso: la si porta in vista, con le istruzioni sopra
+    setTimeout(() => {
+      if (mapEl.current && mapEl.current.getBoundingClientRect().bottom > window.innerHeight - 80) helpEl.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 80);
+  }
+
+  /** Tutta la traccia, semplificata, diventa il sentiero (o la discesa) */
+  function importWhole(text) {
+    try {
+      const raw = parseGpx(text);
       let simple = simplifyTrack(raw, 8);
       if (simple.length > 150) simple = simplifyTrack(raw, 20);
       // Con lo strumento «discesa» la traccia diventa il sentiero di discesa
@@ -222,6 +390,26 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
     } catch (e) {
       setErrors([e.message || String(e)]);
     }
+  }
+
+  function applySlice(as) {
+    const opt = pick?.options?.[pick.k];
+    if (!opt) return;
+    const simple = lighten(opt.points);
+    const len = formatDistance(opt.meters);
+    if (as === 'descent') {
+      update({ descent: simple });
+      setToast?.(`Discesa presa dalla traccia: ${len}, ${simple.length} punti`);
+    } else if (pick.attaccoAtEnd && simple.length > 1) {
+      update({ track: simple.slice(0, -1), attacco: simple[simple.length - 1] });
+      setToast?.(`Sentiero di accesso preso dalla traccia: ${len}. La fine del tratto è ora l'attacco`);
+    } else {
+      update({ track: simple });
+      setToast?.(`Sentiero di accesso preso dalla traccia: ${len}`);
+    }
+    setTool(as === 'descent' ? 'descent' : 'track');
+    setSelected(null);
+    setPick(null);
   }
 
   function downloadGpx() {
@@ -272,6 +460,42 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
   const published = !hidden && (st.track.length > 0 || descentLen > 1) && JSON.stringify(st) === initial.current && config?.siteUrl;
   const mapyTrackUrl = published ? mapyGpxUrl(`${config.siteUrl}gpx/${entry.id}.gpx`) : null;
 
+  const catalogCount = tracce.tracks?.length ?? 0;
+  const violetOutline = 'shrink-0 inline-flex items-center min-h-[44px] px-3.5 rounded-xl border border-violet-300 bg-white hover:bg-violet-100 text-violet-900 font-bold text-sm';
+  const opt = pick?.options?.[pick.k];
+  const pickPanel = pick && (opt ? (
+    <div data-tratto class="rounded-2xl border border-orange-200 bg-orange-50 p-3 flex flex-col gap-2.5">
+      <div>
+        <div class="font-extrabold text-stone-900">Tratto scelto: <span data-tratto-length>{formatDistance(opt.meters)}</span></div>
+        <div class="text-xs text-stone-600">Tocca ancora la linea viola per cambiare la fine{pick.options.length > 1 ? '; su un giro ad anello puoi prendere l\'altra strada' : ''}.</div>
+      </div>
+      <label class="flex items-center gap-2 text-sm font-bold text-stone-800 cursor-pointer">
+        <input type="checkbox" checked={!!pick.attaccoAtEnd} onChange={e => setPick({ ...pick, attaccoAtEnd: e.currentTarget.checked })} class="w-5 h-5 shrink-0 accent-orange-700" />
+        Metti l'attacco alla fine del tratto
+      </label>
+      <div class={`grid gap-2 ${longRoute ? 'sm:grid-cols-2' : ''}`}>
+        <Button variant="primary" onClick={() => applySlice('track')}>Usalo come sentiero di accesso</Button>
+        {longRoute && <Button variant="blue" onClick={() => applySlice('descent')}>Usalo come discesa</Button>}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {pick.options.length > 1 && <Button onClick={() => setPick({ ...pick, k: (pick.k + 1) % pick.options.length })}>Prendi l'altra strada</Button>}
+        <Button onClick={() => setPick({})}>Scegli di nuovo</Button>
+        <Button onClick={() => setPick(null)}>Annulla</Button>
+      </div>
+      {(st.track.length > 0 || descentLen > 0) && <p class="text-xs text-stone-600">Il tratto prende il posto del sentiero già disegnato: puoi sempre tornare indietro con «↶ Annulla».</p>}
+    </div>
+  ) : (
+    <div role="status" data-tratto-hint class="rounded-xl bg-violet-100 px-3 py-2 text-sm text-violet-950 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="flex-1 min-w-[200px]">
+        {pick.starts
+          ? <><strong>Inizio scelto.</strong> Ora tocca la linea viola dove finisce il tratto (es. all'attacco).</>
+          : 'Tocca la linea viola dove inizia il tratto che ti serve (es. al parcheggio).'}
+        {pick.miss === 'short' ? ' Il tratto è troppo corto: tocca un punto più lontano.' : pick.miss ? ' Tocca proprio sulla linea viola: se serve, ingrandisci la mappa.' : ''}
+      </span>
+      <button type="button" onClick={() => setPick(null)} class="min-h-[36px] font-bold underline underline-offset-2">Annulla</button>
+    </div>
+  ));
+
   return (
     <div class="max-w-7xl flex flex-col gap-4 pb-24 lg:pb-0">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -293,7 +517,7 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
       <div class="flex flex-wrap gap-6 items-start">
         <div class="flex-[999_1_520px] min-w-0 flex flex-col gap-3">
           <div class="flex flex-wrap gap-2 items-center justify-between">
-            <Segmented label="Strumento" value={tool} onChange={v => { setTool(v); setSelected(null); }} options={[
+            <Segmented label="Strumento" value={tool} onChange={v => { setTool(v); setSelected(null); setPick(null); }} options={[
               { value: 'track', label: longRoute ? '〰 Sentiero di accesso' : '〰 Disegna sentiero' },
               ...(longRoute ? [{ value: 'descent', label: '⤵ Sentiero di discesa' }] : []),
               { value: 'attacco', label: '🧗 Sposta attacco' },
@@ -305,8 +529,41 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
                 : <Button variant="danger" onClick={() => { update({ track: [] }); setSelected(null); }} disabled={!st.track.length}>Cancella sentiero</Button>}
             </div>
           </div>
-          <p class="text-sm text-stone-700">{hint}</p>
-          <div class="relative">
+          <section aria-label="Tracce GPX da ricalcare" data-ricalco class="rounded-2xl border border-violet-200 bg-violet-50 p-2.5 flex flex-col gap-2.5">
+            {tracce.shown.length === 0 ? (
+              <div class="flex items-center gap-2.5">
+                <span aria-hidden="true" class="w-6 h-[5px] rounded bg-violet-600 shrink-0" />
+                <p class="flex-1 min-w-0 text-sm text-violet-950"><strong>Tracce GPX da ricalcare</strong><span class="text-violet-800"> · {catalogCount === 0 ? 'nessuna ancora' : catalogCount === 1 ? '1 nel catalogo' : `${catalogCount} nel catalogo`}</span></p>
+                <button type="button" onClick={() => setCatalogOpen(true)} class={violetOutline}>Catalogo</button>
+              </div>
+            ) : (
+              <>
+                {tracce.shown.map(t => (
+                  <div key={t.id} class="flex items-center gap-2.5" data-ricalco-traccia={trackName(t)}>
+                    <span aria-hidden="true" class="w-6 h-[5px] rounded bg-violet-600 shrink-0" />
+                    <div class="flex-1 min-w-0">
+                      <div class="font-extrabold text-sm text-violet-950 truncate">{trackName(t)}</div>
+                      <div class="text-xs text-violet-800">{formatDistance(t.meters)} · solo nell'editor</div>
+                    </div>
+                    <button type="button" aria-label={`Non mostrare «${trackName(t)}» su questa mappa`} title="Non mostrarla su questa mappa"
+                      onClick={() => { tracce.show(t.id, false); if (pick?.trackId === t.id) setPick({}); }}
+                      class="w-10 h-10 shrink-0 rounded-xl border border-violet-200 bg-white hover:bg-violet-100 text-violet-800 flex items-center justify-center"><Icon d={icons.x} size={16} /></button>
+                  </div>
+                ))}
+                <div class="flex gap-2">
+                  <button type="button" aria-pressed={!!pick} onClick={() => { setPick(pick ? null : {}); setSelected(null); }}
+                    class={`flex-1 inline-flex items-center justify-center gap-2 min-h-[44px] rounded-xl font-extrabold text-sm text-white ${pick ? 'bg-violet-950 ring-2 ring-violet-400' : 'bg-violet-700 hover:bg-violet-800'}`}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+                    Prendi un tratto
+                  </button>
+                  <button type="button" onClick={() => setCatalogOpen(true)} class={violetOutline}>Catalogo ({catalogCount})</button>
+                </div>
+              </>
+            )}
+          </section>
+          {/* Contenitore fisso: cambiando ciò che c'è dentro, la mappa sotto non va ricreata */}
+          <div ref={helpEl} class="scroll-mt-28 lg:scroll-mt-20">{pick ? pickPanel : <p class="text-sm text-stone-700">{hint}{tracce.shown.length > 0 && tool !== 'attacco' && ' I punti che metti vicino alla linea viola si agganciano a lei.'}</p>}</div>
+          <div class="relative" key="mappa">
             <div ref={mapEl} data-approach-editor-map class="h-[60vh] min-h-[420px] rounded-2xl border border-stone-300 bg-[#efeae1] overflow-hidden" />
             <div role="group" aria-label="Tipo di mappa" class="absolute right-3 top-3 z-[500] flex rounded-xl overflow-hidden border border-stone-300 bg-white">
               {[['topo', 'Sentieri'], ['sat', 'Satellite']].map(([k, label]) => (
@@ -360,9 +617,9 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
             </div>
             <label class="flex items-center justify-center gap-2 rounded-xl border border-dashed border-stone-400 px-3 py-3 text-sm font-bold text-stone-800 cursor-pointer hover:border-stone-600">
               <Icon d={icons.upload} size={16} />{tool === 'descent' ? 'Importa la discesa da un GPX' : 'Importa una traccia GPX registrata'}
-              <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="sr-only" data-gpx-input onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) importGpx(f); }} />
+              <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" class="sr-only" data-gpx-input onChange={e => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) chooseGpx(f); }} />
             </label>
-            <p class="text-xs text-stone-500 -mt-1">Es. registrata camminando con Mapy.cz: la traccia viene semplificata e la puoi ritoccare.</p>
+            <p class="text-xs text-stone-500 -mt-1">Es. registrata camminando con Mapy.cz: puoi ricalcarne solo il tratto che serve o usarla tutta, semplificata, e poi ritoccarla.</p>
           </div>
 
           <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col gap-2">
@@ -389,6 +646,8 @@ export function ApproachEditor({ store, save, setDirty, id, setToast, config }) 
         </aside>
       </div>
       <MobileSaveBar onSave={doSave} busy={busy && 'Salvataggio…'} label={saveLabel} variant={hidden ? 'dark' : 'primary'} />
+      {catalogOpen && <GpxCatalog tracce={tracce} refs={catalogRefs} onClose={() => setCatalogOpen(false)} />}
+      {choice && <GpxChoice track={choice.rec} descent={tool === 'descent'} onChoose={onChoice} onClose={() => setChoice(null)} />}
     </div>
   );
 }
