@@ -13,6 +13,13 @@ const sections = [
     'In cima alla Home, <strong>«Oggi»</strong> riassume quello che serve prima di partire: il <strong>meteo dei prossimi 3 giorni</strong> sulla zona, gli <strong>avvisi</strong> attivi (vie chiuse, chiodatura, sentieri) e l\'ultima <strong>novità</strong> della guida.',
     'Da lì vai subito a <strong>«Le mie salite»</strong> (con il diario delle tue giornate) o a <strong>«Vicino a me»</strong>, che apre l\'elenco con le vie più vicine a dove sei.',
   ] },
+  ...(guide.sections.whereToday ? [{ id: 'dove', icon: '🧭', title: 'Dove vado oggi?', items: [
+    'Nella Home, <strong>«Dove vado oggi?»</strong> ti propone fino a <strong>3 posti adatti al giorno</strong>. Guarda quando il <strong>sole batte sulla parete</strong>, le temperature, la <strong>pioggia dei giorni prima</strong> (roccia asciutta o forse bagnata), la stagione consigliata dalla guida e gli avvisi di chiusura.',
+    'Scegli <strong>Oggi</strong> o <strong>Domani</strong> e, se la guida ha tutte e due, <strong>Falesia</strong> o <strong>Vie lunghe</strong>. Con il freddo cerca pareti al sole, con il caldo all\'ombra: se preferisci il contrario tocca <strong>«Preferisco l\'ombra»</strong> o <strong>«Preferisco il sole»</strong>.',
+    '<strong>Tocca una proposta</strong> per vedere perché te la consiglia: ore di sole, roccia, stagione e avvicinamento. Da lì apri la scheda o tocca <strong>«Naviga»</strong> per arrivare al parcheggio.',
+    'Sotto, <strong>«Meglio un altro giorno»</strong> dice in breve cosa non va negli altri posti: chiusi, fuori stagione, roccia forse bagnata, troppo sole con il caldo.',
+    'È una <strong>stima</strong>: non vede alberi, montagne vicine, nuvole basse e colature. Senza rete usa l\'ultimo meteo scaricato; senza meteo conta il sole sulla parete e la stagione.',
+  ] }] : []),
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',
     'Per avere anche <strong>foto, schizzi e mappe dei sentieri</strong>, premi <strong>«Scarica tutto per l\'offline»</strong> (nella Home o toccando il bollino in alto) quando sei sotto Wi-Fi: circa 11 MB.',
@@ -82,9 +89,18 @@ const sections = [
     'Hai tolto una spunta per sbaglio? Tocca <strong>«Annulla»</strong> nel messaggio: tornano anche data e compagni.',
     'Il <strong>Diario</strong> raccoglie le salite per giornata e per luogo. Tocca una via per cambiare data, compagni o ruolo. Le vie segnate prima di questa novità sono in <strong>«Senza data»</strong>: tocca «Aggiungi data».',
     '<strong>«Crea il PDF del diario»</strong> prepara un foglio A4 con il logo della guida e tutte le salite: data, via, grado, ruolo e compagni. Va bene come <strong>curriculum</strong> per un corso o una scuola di alpinismo. Dal telefono si apre il menu per salvarlo, stamparlo o mandarlo; dal computer si scarica.',
-    'Le salite, con date e compagni, sono salvate <strong>solo sul tuo telefono</strong>: nessun account, nessuno le vede.',
+    'Sotto ogni posto del Diario, <strong>«Manda ai compagni»</strong> prepara un messaggio con il <strong>link della giornata</strong>: vie salite, data e compagni. Dal telefono si apre il menu per mandarlo su WhatsApp, anche nel gruppo della cordata; dal computer il messaggio si copia.',
+    'Chi tocca il link sceglie chi è fra i compagni e <strong>aggiunge la giornata al suo diario</strong> con un tocco: stesse vie, stessa data e i compagni della giornata. Se usa la guida installata sulla Home e il link si apre nel browser, lo copia e lo incolla nella guida, in «Salite» sotto il Diario: <strong>«Un compagno ti ha mandato una giornata? Incolla il link»</strong>.',
+    'Le salite, con date e compagni, sono salvate <strong>solo sul tuo telefono</strong>: nessun account, nessuno le vede. Una giornata la vede solo chi riceve il link che mandi tu: viaggia dentro il link, senza passare da un server.',
     'Ogni tanto premi <strong>«Esporta le mie salite»</strong>: salvi un piccolo file, con dentro anche date, compagni e ruoli. Se cambi telefono, aprilo con <strong>«Importa»</strong> e scegli «Unisci».',
   ] },
+  ...(guide.sections.climbs !== false ? [{ id: 'cartolina', icon: '🖼️', title: 'La cartolina della salita', items: [
+    'Dopo una salita crea una <strong>cartolina</strong> da mettere nelle storie o mandare ai compagni: foto o <strong>schizzo con la linea della via</strong>, nome, grado, data e compagni, con il nome della guida in fondo.',
+    'Nella scheda di una via lunga tocca <strong>«Crea la cartolina della salita»</strong>, sotto il riquadro della salita. In falesia, <strong>«Crea la cartolina della giornata»</strong> mette insieme le vie salite quel giorno. Nel <strong>Diario</strong> c\'è il pulsante <strong>«Cartolina»</strong> accanto al nome del posto.',
+    'Scegli il formato: <strong>Storia</strong> (verticale, per Instagram e WhatsApp) o <strong>Quadrata</strong>. Puoi togliere la data, i compagni o il ruolo in cordata.',
+    '<strong>Dal telefono</strong> tocca <strong>«Condividi»</strong>: si apre il menu del telefono con Instagram, WhatsApp e le altre app. Su iPhone, per tenerla nelle Foto, scegli «Salva immagine». <strong>Dal computer</strong> scegli «Scarica l\'immagine».',
+    'La cartolina <strong>si crea sul telefono</strong>, anche senza campo: non parte niente finché non la condividi tu.',
+  ] }] : []),
   { id: 'altro', icon: '⚙️', title: 'Altre cose utili', items: [
     '<strong>Avvisi</strong>: se una via è chiusa o ha un problema (chiodatura, sentiero) lo vedi in rosso o giallo sulla scheda e nell\'elenco.',
     '<strong>Tema scuro</strong>: il pulsante con il cerchio in alto passa da automatico a scuro a chiaro. Sul telefono lo trovi, con «Condividi la guida», nel menu <strong>⋯</strong> in alto a destra.',

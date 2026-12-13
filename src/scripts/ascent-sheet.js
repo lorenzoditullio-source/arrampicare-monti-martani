@@ -342,6 +342,9 @@ function renderLines() {
     const list = dayIds.map(id => progress.ascentOf(id).partners);
     const same = list.every(p => samePartners(p, list[0]));
     box.querySelector('[data-ascent-edit-day]').dataset.ascentEditDay = dayIds.join(' ');
+    // «Crea la cartolina della giornata» (scripts/postcard.js)
+    const card = box.querySelector('[data-card-open]');
+    if (card) card.dataset.cardDate = day;
     box.querySelector('[data-crag-day-text]').textContent = `${day === today ? 'Oggi' : 'Ieri'} qui: ${dayIds.length} ${dayIds.length === 1 ? 'via salita' : 'vie salite'}`;
     const who = box.querySelector('[data-crag-day-who]');
     const none = list.every(p => !p.length);

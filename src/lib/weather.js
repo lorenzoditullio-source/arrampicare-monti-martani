@@ -1,22 +1,27 @@
 // Meteo dei prossimi giorni da Open-Meteo (gratuito, senza chiave né registrazione):
 // indirizzo della richiesta, lettura della risposta, descrizione e consiglio del giorno.
+// La risposta comprende anche i due giorni prima (pioggia caduta: la roccia può essere
+// ancora bagnata, vedi «Dove vado oggi?» in src/lib/where-today.js).
 // La parte che scarica e salva sul telefono è in src/scripts/weather.js.
 
 export const WEATHER_DAYS = 3;
+export const WEATHER_PAST_DAYS = 2;
 export const WEATHER_SOURCE = 'Open-Meteo';
 
 export function weatherUrl(lat, lng, days = WEATHER_DAYS) {
   const p = new URLSearchParams({
     latitude: lat.toFixed(3),
     longitude: lng.toFixed(3),
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum',
     timezone: 'Europe/Rome',
     forecast_days: String(days),
+    past_days: String(WEATHER_PAST_DAYS),
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
-/** Giorni della risposta: [{date: 'AAAA-MM-GG', code, tmax, tmin, rain, wind}] */
+/** Giorni della risposta: [{date: 'AAAA-MM-GG', code, tmax, tmin, rain, wind, precip}]
+ *  rain: probabilità di pioggia (%); precip: pioggia caduta o prevista nel giorno (mm) */
 export function parseWeather(json) {
   const d = json?.daily;
   if (!d || !Array.isArray(d.time)) return [];
@@ -28,7 +33,30 @@ export function parseWeather(json) {
     tmin: num(d.temperature_2m_min, i),
     rain: num(d.precipitation_probability_max, i),
     wind: num(d.wind_speed_10m_max, i),
+    precip: num(d.precipitation_sum, i),
   }));
+}
+
+/** Quota del punto della previsione (metri), se la risposta la indica */
+export const weatherElevation = json => (Number.isFinite(json?.elevation) ? json.elevation : null);
+
+// Giorno AAAA-MM-GG spostato di n giorni (a mezzogiorno UTC: niente sorprese con l'ora legale)
+const shiftDay = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Pioggia nei giorni prima di `date` (di solito 2): { mm, last } con last = l'ultimo giorno con
+ * almeno 1 mm (o null). null se la previsione salvata non ha quei giorni.
+ */
+export function rainBefore(days, date, n = WEATHER_PAST_DAYS) {
+  let mm = 0, last = null;
+  for (let k = 1; k <= n; k++) {
+    const iso = shiftDay(date, -k);
+    const d = (days || []).find(x => x.date === iso);
+    if (!d || d.precip === null || d.precip === undefined) return null;
+    mm += d.precip;
+    if (last === null && d.precip >= 1) last = iso;
+  }
+  return { mm: Math.round(mm * 10) / 10, last };
 }
 
 /** Tipo di tempo dal codice meteo internazionale (WMO) */

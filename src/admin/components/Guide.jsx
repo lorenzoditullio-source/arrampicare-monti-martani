@@ -14,6 +14,7 @@ const GUIDE_DIR = 'src/content/guida/';
 /** Parti del sito che si possono spegnere (chiavi di sections in info.yaml) */
 export const SECTION_TOGGLES = [
   { key: 'map', label: 'Mappa della home', hint: 'La mappa con settori e parcheggi.' },
+  { key: 'whereToday', label: '«Dove vado oggi?» in home', hint: 'Le falesie e le vie consigliate per oggi o domani, con sole, meteo e stagione.' },
   { key: 'alerts', label: 'Avvisi sulle condizioni in home', hint: 'Gli avvisi restano comunque nelle schede delle vie.' },
   { key: 'climbs', label: '«Le mie salite» e spunte', hint: 'Le spunte delle vie e dei tiri salite.' },
   { key: 'offline', label: '«Scarica tutto per l\'offline»', hint: 'Il pulsante per salvare foto e mappe sul telefono.' },

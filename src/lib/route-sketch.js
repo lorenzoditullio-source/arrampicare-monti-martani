@@ -1,7 +1,7 @@
 // Schizzo di una via lunga pronto per le pagine (scheda e scheda da stampare): parti con
 // foto ottimizzata e SVG, legenda, calate, tiri di ogni parte. Gira solo durante la build.
 import { getImage } from 'astro:assets';
-import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, stationLabel, calataStartOf, variantStartOf, routeVariants, partPitches, pitchSegments, wallShown, wallMode, wallStart, partInView } from './sketch.js';
+import { sketchParts, sketchStyleOf, partHasDrawing, sketchPhotoStyle, sketchPhotoRect, climbBox, stationLabel, calataStartOf, variantStartOf, routeVariants, partPitches, pitchSegments, wallShown, wallMode, wallStart, partInView } from './sketch.js';
 import { renderSketchSvg, legendItems } from './sketch-render.js';
 
 // forPrint: foto in JPEG (nei PDF le WebP diventano immagini non compresse, 10 volte più pesanti)
@@ -50,8 +50,12 @@ export async function buildRouteSketch(r, { className = 'absolute inset-0 w-full
             ? (await getImage({ src: photoSrc, width: Math.min(4000, photoSrc.width), format: 'webp', quality: 82 })).src
             : undefined,
           style: sketchPhotoStyle(part.photo, photoSrc.width / photoSrc.height),
+          // Lo stesso posto in unità dello schizzo (cartolina della salita)
+          rect: sketchPhotoRect(part.photo, photoSrc.width / photoSrc.height),
         }
         : null,
+      // Riquadro della linea di salita: la cartolina lo tiene tutto nell'immagine
+      box: climbBox(part),
       svg: both ? svgOf(partInView(part, 'foto'), true, `p${k}`) : svgOf(part, !!part.photo && !wallShown(part), `p${k}`),
       // Seconda vista (solo con foto e disegno insieme): il disegno della parete
       wallSvg: both ? svgOf(partInView(part, 'disegno'), false, `p${k}w`) : null,

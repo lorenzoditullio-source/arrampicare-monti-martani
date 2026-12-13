@@ -117,7 +117,7 @@ test('falesia: spunta, compagni dal messaggio, giornata in falesia e «Annulla»
   expect(page.url()).toBe(url);
 
   // Tutta la giornata: la data per tutte e due le vie, il ruolo di ognuna resta
-  await day.getByRole('button').click();
+  await day.locator('[data-ascent-edit-day]').click();
   await expect(sheet.locator('[data-ascent-subject]')).toContainText('2 vie di oggi');
   await expect(sheet.locator('[data-ascent-role-box]')).toBeHidden();
   await sheet.locator('[data-ascent-set-day="-1"]').click();
@@ -170,7 +170,7 @@ test('via lunga e diario: scheda «Salita oggi», ruolo, vie senza data, PDF e c
   await expect(card).toContainText('Aggiungi compagni');
 
   // Via lunga: anche «A comando alternato»
-  await card.getByRole('button').click();
+  await card.locator('[data-ascent-edit]').click();
   await expect(sheet.locator('[data-ascent-role]:visible')).toHaveText(['Da primo', 'A comando alternato', 'Da secondo']);
   await sheet.locator('[data-ascent-role="alternato"]').click();
   await page.locator('#ascent-partner').fill('Elena');

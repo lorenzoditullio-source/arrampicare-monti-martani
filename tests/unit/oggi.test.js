@@ -56,9 +56,11 @@ test('meteo: indirizzo, lettura dei dati, tipo e consiglio', () => {
   const u = new URL(weatherUrl(42.7312, 12.7401));
   assert.equal(u.hostname, 'api.open-meteo.com');
   assert.match(u.searchParams.get('daily'), /weather_code/);
+  assert.match(u.searchParams.get('daily'), /precipitation_sum/);
+  assert.equal(u.searchParams.get('past_days'), '2');
   const days = parseWeather({ daily: { time: ['2026-12-07', '2026-12-08'], weather_code: [0, 95], temperature_2m_max: [12, 9], temperature_2m_min: [2, 1], precipitation_probability_max: [0, 80], wind_speed_10m_max: [10, 20] } });
   assert.equal(days.length, 2);
-  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10 });
+  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10, precip: null });
   assert.deepEqual(parseWeather({}), []);
   assert.equal(weatherKind(0).icon, 'sun');
   assert.equal(weatherKind(63).icon, 'rain');

@@ -1,0 +1,51 @@
+---
+// Cartolina della salita (via lunga) o della giornata (falesia): un'immagine da mandare
+// o mettere nelle storie, creata sul telefono anche senza campo.
+// Comportamento: src/scripts/postcard.js; testi e disegno: src/lib/postcard.js
+import { FORMATS } from '../lib/postcard.js';
+---
+<dialog id="card-sheet" aria-labelledby="card-title" class="ascent-sheet rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,480px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <div class="px-5 pt-5 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="card-title" tabindex="-1" class="text-lg font-extrabold leading-tight outline-none">Cartolina della salita</h2>
+        <p data-card-subject class="text-sm text-stone-600 mt-0.5"></p>
+      </div>
+      <button type="button" data-card-close class="shrink-0 w-10 h-10 -mt-1 -mr-1 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+
+    <div class="card-stage" data-card-stage>
+      <canvas data-card-canvas width={FORMATS.storia.w} height={FORMATS.storia.h} role="img" aria-label="Anteprima della cartolina"></canvas>
+      <p data-card-wait class="card-wait" role="status">Preparo la cartolina…</p>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <span id="card-format-label" class="text-sm font-extrabold">Formato</span>
+      <div role="group" aria-labelledby="card-format-label" class="card-format">
+        {Object.entries(FORMATS).map(([key, f], i) => (
+          <button type="button" data-card-format={key} aria-pressed={i === 0 ? 'true' : 'false'}>{f.label}</button>
+        ))}
+      </div>
+    </div>
+
+    <fieldset data-card-options class="card-options">
+      <legend class="sr-only">Cosa mettere nella cartolina</legend>
+      <label data-card-row="date"><input type="checkbox" data-card-opt="date" checked /><span data-card-date-label>Data della salita</span></label>
+      <label data-card-row="partners"><input type="checkbox" data-card-opt="partners" checked /><span>Compagni <span data-card-partners class="card-option-note"></span></span></label>
+      <label data-card-row="role"><input type="checkbox" data-card-opt="role" /><span>Ruolo in cordata</span></label>
+    </fieldset>
+
+    <p data-card-hint class="text-xs text-stone-600 leading-relaxed"></p>
+    <!-- Sempre visibili in fondo alla finestra, anche sui telefoni più bassi -->
+    <div class="card-actions flex gap-2.5">
+      <button type="button" data-card-share class="card-share flex-[2] inline-flex items-center justify-center gap-2 text-[15px] font-extrabold text-white bg-stone-900 hover:bg-stone-800 rounded-2xl px-4 min-h-[50px]">
+        <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M16 6l-4-4-4 4M12 2v13"></path></svg>
+        Condividi
+      </button>
+      <button type="button" data-card-save class="card-save flex-1 inline-flex items-center justify-center gap-2 text-[15px] font-bold border border-stone-300 rounded-2xl px-4 min-h-[50px] hover:bg-stone-50">
+        <svg data-card-save-icon hidden class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
+        <span data-card-save-label>Salva</span>
+      </button>
+    </div>
+  </div>
+</dialog>

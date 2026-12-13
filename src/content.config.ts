@@ -329,6 +329,7 @@ const guida = defineCollection({
     // Parti del sito da mostrare
     sections: z.object({
       map: z.boolean().default(true),        // mappa della home
+      whereToday: z.boolean().default(true), // «Dove vado oggi?» in home (proposte con sole e meteo)
       alerts: z.boolean().default(true),     // avvisi sulle condizioni in home
       climbs: z.boolean().default(true),     // «Le mie salite» e spunte
       offline: z.boolean().default(true),    // «Scarica tutto per l'offline»
@@ -342,14 +343,15 @@ const guida = defineCollection({
 // Novità della guida: una scheda per ogni aggiornamento, mostrata una volta a chi torna
 // a usare la guida e nella pagina «Novità». Una voce con `requires: segnalazioni` compare
 // solo se il modulo delle segnalazioni è attivo (indirizzo nella guida); con
-// `requires: salite` solo se è attiva la parte «Le mie salite».
+// `requires: salite` solo se è attiva la parte «Le mie salite»; con `requires: dove`
+// solo se in Home c'è «Dove vado oggi?».
 const novita = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/novita' }),
   schema: z.object({
     version: testo,
     date: z.coerce.date(),
     title: testo,
-    items: z.array(z.union([testo, z.object({ text: testo, requires: z.enum(['segnalazioni', 'salite']) })])).min(1),
+    items: z.array(z.union([testo, z.object({ text: testo, requires: z.enum(['segnalazioni', 'salite', 'dove']) })])).min(1),
   }),
 });
 
