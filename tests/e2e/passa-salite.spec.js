@@ -11,12 +11,12 @@ const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
 const key = name => `${storageId}_${name}`;
 const BLOCK = /tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|workers\.dev|open-meteo\.com/;
 
-// Vie vere della guida: due vie lunghe e due vie di falesia
-const long = routes.filter(r => r.data.type === 'multipitch').slice(0, 3);
+// Vie vere della guida: tre vie (lunghe, o di falesia se le lunghe non bastano) e due vie di falesia
 const crag = routes.find(r => r.data.type === 'falesia' && r.data.cragRoutes?.length >= 2);
 const cragIds = crag ? cragClimbIds(crag.id, crag.data.cragRoutes) : [];
-const [A, B, C] = long.map(r => r.id);
 const [F1, F2] = cragIds;
+const longIds = routes.filter(r => r.data.type === 'multipitch').map(r => r.id);
+const [A, B, C] = [...longIds, ...cragIds.slice(2)];
 
 /** Una pagina «Le mie salite» con le salite date: { completed, ascents, changes } */
 async function device(browser, opts, salite) {
@@ -25,7 +25,11 @@ async function device(browser, opts, salite) {
   await context.addInitScript(({ k, salite }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem(k.seen, '99');
+    // L'avviso delle novità risulta già visto: la versione si legge appena compare nella pagina
+    new MutationObserver((_, obs) => {
+      const v = document.getElementById('news-dialog')?.dataset.news;
+      if (v) { localStorage.setItem(k.seen, v); obs.disconnect(); }
+    }).observe(document, { childList: true, subtree: true });
     localStorage.setItem(k.completed, JSON.stringify(salite.completed));
     localStorage.setItem(k.ascents, JSON.stringify(salite.ascents || {}));
     localStorage.setItem(k.changes, JSON.stringify(salite.changes || {}));
@@ -37,7 +41,7 @@ async function device(browser, opts, salite) {
 const stored = (page, name) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), key(name));
 const asc = (date, partners = []) => ({ date, partners, role: '' });
 
-test.skip(!A || !B || !C || !F1 || !F2, 'servono tre vie lunghe e una falesia con due vie');
+test.skip(!A || !B || !C || !F1 || !F2, 'servono una falesia con due vie e altre tre vie');
 
 test('link: dal telefono al computer, con le vie nuove, i dettagli più recenti e una via tolta', async ({ browser }) => {
   // Telefono: A con compagni (cambiata dopo), F1 nuova; C tolta sul telefono dopo il computer
@@ -135,8 +139,7 @@ test('QR: il telefono mostra i codici, il computer li legge con la fotocamera e 
   await expect(pc.page.locator('#transfer-scan-sheet')).toBeHidden();
   await expect(sheet.locator('[data-in-rows] li.add')).toContainText('3 vie nuove');
   await sheet.locator('[data-in-merge]').click();
-  const done = await stored(pc.page, 'completed');
-  expect(done).toEqual(expect.arrayContaining([A, B, F1, F2, ...extra]));
+  await expect.poll(() => stored(pc.page, 'completed')).toEqual(expect.arrayContaining([A, B, F1, F2, ...extra]));
   expect((await stored(pc.page, 'ascents'))[F2].partners).toEqual(['Sara']);
   await phone.context.close();
   await pc.context.close();
@@ -184,7 +187,7 @@ test('file: troppe salite per un link si salvano in un file, che sul computer si
   await expect(sheet.locator('[data-in-title]')).toHaveText('Salite dal file');
   await expect(sheet.locator('[data-in-rows] li.add')).toContainText('1 via nuova');
   await sheet.locator('[data-in-merge]').click();
-  expect((await stored(pc2.page, 'completed')).length).toBe(2 + many.length);
+  await expect.poll(async () => (await stored(pc2.page, 'completed')).length).toBe(2 + many.length);
   await pc1.context.close();
   await pc2.context.close();
 });
