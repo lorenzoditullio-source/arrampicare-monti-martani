@@ -5,7 +5,8 @@ type: falesia
 sector: monte-eolo
 sectorLabel: Monte Eolo — Cesi (S.S. 79)
 name: Sassi dei Pelasgi
-openers: "Nobili, Anibballi e Lepri; Lepri e Gianni Pagliochini (1986)"
+hidden: true
+openers: Nobili, Anibballi e Lepri; Lepri e Gianni Pagliochini (1986)
 gradeMax: N.D.
 difficultyLevel: facile
 length: Settore monotiri
