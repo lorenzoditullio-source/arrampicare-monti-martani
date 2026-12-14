@@ -1,0 +1,9 @@
+# Novità della versione 2.9 (compaiono una volta a chi torna sulla guida)
+version: v. 2.9
+date: 2026-12-15
+title: Com'era la roccia?
+items:
+  - text: "Sei stato in falesia? Sotto le **condizioni della roccia** ora c'è **«Com'era la roccia?»**: tocca **Asciutta, Umida, Bagnata o Colate** e invia. Puoi rispondere **anche dopo**, scegliendo giorno e ora, fino a 14 giorni prima."
+    requires: segnalazioni
+  - text: "Ogni risposta viene confrontata con quello che calcolava la guida per quell'ora: così capiamo se il calcolo dice il vero sulle nostre pareti di calcare. Le risposte non compaiono sul sito."
+    requires: segnalazioni

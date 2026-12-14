@@ -162,6 +162,22 @@ export function createGitHub({ token, owner, repo, branch = 'main' }) {
     },
 
 
+    /** Nomi dei file di una cartella in un altro ramo ([] se la cartella non c'è) */
+    async listDirAt(path, ref) {
+      try {
+        const list = await request(`/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref)}`);
+        return Array.isArray(list) ? list.filter(e => e.type === 'file').map(e => e.name) : [];
+      } catch (e) {
+        if (e.status === 404) return [];
+        throw e;
+      }
+    },
+
+    /** Un solo commit su un altro ramo (l'archivio delle risposte sulla roccia) */
+    commitTo(ref, changes, message) {
+      return commitOn(ref, changes, message);
+    },
+
     /** Issue aperte con un'etichetta (le segnalazioni dal modulo della guida), dalla più recente */
     async listIssues(label, state = 'open') {
       const list = await request(`/issues?labels=${encodeURIComponent(label)}&state=${state}&per_page=100&sort=created&direction=desc`);

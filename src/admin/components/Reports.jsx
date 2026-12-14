@@ -6,6 +6,7 @@ import { parseReport, alertFromReport, setPrefill, captionFromReport, reportPhot
 import { preparePhoto } from '../lib/photos.js';
 import { photoSrc } from '../lib/content.js';
 import { localDay } from '../../lib/alerts.js';
+import { RockObs } from './RockObs.jsx';
 
 const when = iso => {
   const d = new Date(iso);
@@ -19,6 +20,7 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
   const [busy, setBusy] = useState(0);
   const [confirming, setConfirming] = useState(null);   // { number, photos: true/false }
   const [taking, setTaking] = useState('');             // «numero-indice» della foto che si sta copiando
+  const [tab, setTab] = useState('problemi');           // «problemi» o «roccia» (Com'era la roccia?)
   const configured = !!store.guida?.data?.reportsUrl;
   const repo = `${gh.owner}/${gh.repo}`;
 
@@ -86,8 +88,17 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
           <h1 class="text-2xl font-extrabold tracking-tight">Segnalazioni</h1>
           <p class="text-sm text-stone-600 mt-1">Quello che scrive chi arrampica dal pulsante «Segnala un problema» nelle schede. Niente va sul sito finché non lo pubblichi tu.</p>
         </div>
-        <Button onClick={() => { setItems(null); load(); }}>Aggiorna</Button>
+        {tab === 'problemi' && <Button onClick={() => { setItems(null); load(); }}>Aggiorna</Button>}
       </div>
+
+      <div role="tablist" aria-label="Tipo di segnalazioni" class="flex gap-1.5 mb-5">
+        {[['problemi', `Problemi${items ? ` (${items.length})` : ''}`], ['roccia', 'Roccia osservata']].map(([id, label]) => (
+          <button type="button" role="tab" aria-selected={tab === id} data-reports-tab={id} onClick={() => setTab(id)}
+            class={`rounded-full px-4 py-2 text-sm font-bold border ${tab === id ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-300'}`}>{label}</button>
+        ))}
+      </div>
+      {tab === 'roccia' && <RockObs gh={gh} store={store} setToast={setToast} />}
+      {tab === 'problemi' && (<>
 
       {!configured && (
         <div class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
@@ -161,6 +172,7 @@ export function ReportsQueue({ gh, store, navigate, setToast, onCount }) {
           );
         })}
       </ul>
+      </>)}
     </div>
   );
 }

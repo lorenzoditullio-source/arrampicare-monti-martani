@@ -1680,6 +1680,48 @@ test('segnalazioni: foto nella galleria della scheda e cancellate archiviando', 
   expect(state.buffer(`src/assets/foto/${added.src.split('/').pop()}`)).not.toBeNull();
 });
 
+test('segnalazioni: roccia osservata, confronto con il calcolo e file da scaricare', async () => {
+  const r = routeWithPitches;
+  const pred = (kind, wetState) => ({ verdict: kind === 'top' ? 'perfect' : 'no', kind, wetState, score: 80, grip: 70, rockT: 14, T: 11, RH: 60, wind: 5, rain24: 0, rain72: 4, seep: false, factor: 1.6 });
+  const rows = [
+    { received: '2026-12-10T15:00:00Z', route: r.id, routeName: r.data.name, where: '', day: '2026-12-10', time: '15:00', state: 'asciutta', note: '', rock: 'calcare', alt: 500, az: 180, pred: pred('top', 'asciutta') },
+    { received: '2026-12-11T10:00:00Z', route: r.id, routeName: r.data.name, where: 'L1', day: '2026-12-11', time: '10:00', state: 'bagnata', note: 'base fradicia', rock: 'calcare', alt: 500, az: 180, pred: pred('hum', 'umida') },
+    { received: '2026-12-12T09:00:00Z', route: 'non-esiste', routeName: 'Parete vecchia', where: '', day: '2026-12-12', time: '09:00', state: 'colate', note: '', rock: 'calcare', alt: null, az: null, pred: null },
+  ];
+  state.seedBranch('segnalazioni', { 'roccia/osservazioni-2026.jsonl': Buffer.from(rows.map(x => JSON.stringify(x)).join('\n') + '\n') });
+  await page.goto('admin/#/vie');
+  await page.goto('admin/#/segnalazioni');
+  await page.locator('[data-reports-tab="roccia"]').click();
+  const panel = page.locator('[data-rock-obs]');
+  await expect(panel.locator('[data-obs-item]')).toHaveCount(3);
+  await expect(panel.locator('[data-obs-count="same"]')).toContainText('1');
+  await expect(panel.locator('[data-obs-count="wetter"]')).toContainText('1');
+  await expect(panel.locator('[data-obs-count="none"]')).toContainText('1');
+  await expect(panel).toContainText('D\'accordo con il calcolo 50% delle volte (1 su 2).');
+  // la più recente in alto; il nome dalla scheda, o quello mandato se la scheda non c'è più
+  await expect(panel.locator('[data-obs-item]').first()).toContainText('Parete vecchia');
+  await expect(panel.locator('[data-obs-item]').nth(1)).toContainText(`${r.data.name} · L1`);
+  await expect(panel.locator('[data-obs-item]').nth(1)).toContainText('Detto: bagnata · Calcolo: umida');
+  await expect(panel.locator('[data-obs-item]').nth(1)).toContainText('«base fradicia»');
+  await panel.locator('[data-obs-off]').check();
+  await expect(panel.locator('[data-obs-item]')).toHaveCount(1);
+  await panel.locator('[data-obs-off]').uncheck();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), panel.locator('[data-obs-download]').click()]);
+  expect(download.suggestedFilename()).toMatch(/^roccia-osservata-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = readFileSync(await download.path(), 'utf8').replace(/^\ufeff/, '').trim().split('\n');
+  expect(csv).toHaveLength(4);
+  expect(csv[1]).toMatch(/^2026-12-10;15:00;/);
+  expect(csv.join('\n')).not.toContain('fradicia');
+
+  // Una risposta per scherzo si toglie dall'archivio
+  await panel.locator('[data-obs-item]').first().getByRole('button', { name: /Togli/ }).click();
+  await panel.locator('[data-obs-item]').first().getByRole('button', { name: 'Togli', exact: true }).click();
+  await expect(panel.locator('[data-obs-item]')).toHaveCount(2);
+  await expect.poll(() => state.branchText('segnalazioni', 'roccia/osservazioni-2026.jsonl')).not.toContain('non-esiste');
+  expect(state.branchText('segnalazioni', 'roccia/osservazioni-2026.jsonl').trim().split('\n')).toHaveLength(2);
+});
+
 test('nessun errore JavaScript durante i test', async () => {
   expect(errors).toEqual([]);
 });

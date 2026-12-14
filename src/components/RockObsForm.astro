@@ -1,0 +1,71 @@
+---
+// Finestra «Com'era la roccia?»: chi è stato in falesia dice com'era la roccia, in che giorno
+// e a che ora (anche dopo, fino a 14 giorni prima). Insieme parte il calcolo della guida per
+// quell'ora, così nell'editor si confrontano previsto e osservato (src/lib/rock-observations.js).
+// Si apre dai riquadri [data-rock-ask] (RockAsk.astro e la finestra del perché in Home).
+// Script: src/scripts/rock-obs.js. Usa il servizio delle segnalazioni (guide.reportsUrl).
+import { OBS_STATES, OBS_NOTE_MAX, OBS_MAX_DAYS } from '../lib/rock-observations.js';
+
+interface Props { url: string; center: { lat: number; lng: number }; rainFactor: number }
+const { url, center, rainFactor } = Astro.props;
+const DOT = { asciutta: 'top', umida: 'hum', bagnata: 'wet', colate: 'drip' };
+---
+<dialog id="rock-obs-dialog" data-obs-url={url} data-clat={center.lat} data-clng={center.lng} data-rain={rainFactor}
+  aria-labelledby="rock-obs-title" class="report-dialog rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,480px)] max-w-full backdrop:bg-stone-900/60 bg-white text-stone-900">
+  <form data-obs-form class="p-5 flex flex-col gap-4" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="rock-obs-title" class="text-lg font-extrabold leading-tight">Com'era la roccia?</h2>
+        <p class="text-sm text-stone-600 mt-0.5" data-obs-name></p>
+      </div>
+      <button type="button" data-obs-close class="shrink-0 w-10 h-10 rounded-xl text-stone-500 hover:bg-stone-100 font-bold" aria-label="Chiudi">✕</button>
+    </div>
+
+    <fieldset>
+      <legend class="sr-only">Com'era la roccia</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {Object.entries(OBS_STATES).map(([v, s]) => (
+          <label class="report-type flex items-center gap-2 rounded-xl border border-stone-300 px-3 py-2.5 text-[14px] font-bold min-h-[44px]">
+            <input type="radio" name="state" value={v} required class="accent-orange-700 w-4 h-4" />
+            <i class={`obs-dot ${DOT[v]}`} aria-hidden="true"></i>{s.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="text-sm font-extrabold">Quando?</span>
+      <div class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
+        <label class="flex flex-col gap-1 text-xs font-bold text-stone-600">Giorno
+          <input type="date" name="day" required data-obs-day class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal text-stone-900 min-h-[44px]" />
+        </label>
+        <label class="flex flex-col gap-1 text-xs font-bold text-stone-600">Ora
+          <input type="time" name="time" required step="300" data-obs-time class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal text-stone-900 min-h-[44px]" />
+        </label>
+      </div>
+      <span class="text-xs text-stone-500">Puoi rispondere anche dopo, fino a {OBS_MAX_DAYS} giorni prima.</span>
+    </div>
+
+    <label data-obs-where-wrap hidden class="flex flex-col gap-1.5 text-sm font-extrabold">
+      <span>Dove? <span class="font-normal text-xs text-stone-500">facoltativo</span></span>
+      <select name="where" data-obs-where class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal min-h-[44px]"></select>
+    </label>
+
+    <label class="flex flex-col gap-1.5 text-sm font-extrabold">
+      <span>Vuoi aggiungere qualcosa? <span class="font-normal text-xs text-stone-500">facoltativo</span></span>
+      <textarea name="note" maxlength={OBS_NOTE_MAX} rows="2" placeholder="Es. asciutta in alto, umida alla base" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] font-normal"></textarea>
+    </label>
+    <div aria-hidden="true" class="report-trap"><label>Sito web <input name="sito" tabindex="-1" autocomplete="off" /></label></div>
+
+    <p data-obs-calc class="obs-calc" aria-live="polite"></p>
+    <p data-obs-error role="alert" hidden class="text-sm font-bold text-rose-700"></p>
+    <button type="submit" data-obs-submit class="w-full text-base font-extrabold text-white bg-orange-600 hover:bg-orange-500 disabled:opacity-60 rounded-2xl px-4 py-3.5">Invia</button>
+    <p class="text-[11px] text-stone-500 leading-relaxed -mt-2">Serve a controllare il calcolo delle condizioni: sul sito non compare. Senza rete la risposta resta sul telefono e parte da sola. Non servono email né account; non scrivere dati personali.</p>
+  </form>
+  <div data-obs-done hidden class="p-6 flex flex-col gap-3 text-center">
+    <p class="text-4xl" aria-hidden="true">✓</p>
+    <h2 class="text-lg font-extrabold" data-obs-done-title>Grazie!</h2>
+    <p class="text-sm text-stone-600" data-obs-done-text></p>
+    <button type="button" data-obs-close class="mx-auto text-sm font-extrabold text-white bg-stone-900 rounded-xl px-6 py-3">Chiudi</button>
+  </div>
+</dialog>

@@ -41,6 +41,17 @@ function enqueue(item) {
   }
 }
 
+/**
+ * Invia al servizio delle segnalazioni; senza rete (o se il servizio non risponde) la mette in
+ * coda. → 'ok' | 'queued' | 'rejected' (anche le risposte «Com'era la roccia?», rock-obs.js)
+ */
+export async function sendReport(url, payload) {
+  const r = navigator.onLine === false ? 'retry' : await post(url, payload);
+  if (r !== 'retry') return r;
+  enqueue({ url, payload, at: Date.now() });
+  return 'queued';
+}
+
 let flushing = false;
 /** Prova a inviare le segnalazioni rimaste in coda */
 export async function flushReports() {

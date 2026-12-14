@@ -95,6 +95,11 @@ Quando cambia il file `worker.js` (lo dice la descrizione dell'aggiornamento), v
 Cloudflare: pagina del Worker → **Edit code** → cancella tutto, incolla il nuovo `worker.js` →
 **Deploy**. Le variabili e la chiave restano come sono.
 
+> **Versione con «Com'era la roccia?»** (dicembre 2026): da questa versione il servizio salva le
+> risposte sulla roccia nell'archivio descritto qui sotto. Finché non lo aggiorni, quelle
+> risposte arrivano lo stesso, come segnalazioni normali di tipo «Condizioni», ma non entrano
+> nel confronto dell'editor.
+
 ## Come funziona, in breve
 
 - **Foto**: si preparano sul telefono prima di partire: lato lungo fino a 2048 px, circa 1 MB
@@ -104,6 +109,15 @@ Cloudflare: pagina del Worker → **Edit code** → cancella tutto, incolla il n
   visibili a chiunque abbia il link, perché il repository è pubblico: archiviando si possono
   cancellare.
 - **Senza rete**: la segnalazione resta sul telefono e parte da sola appena torna il campo.
+- **«Com'era la roccia?»**: le risposte (asciutta, umida, bagnata, colate; giorno e ora scelti
+  da chi risponde, fino a 15 giorni prima) non diventano issue. Il servizio le aggiunge, una per
+  riga, al file `roccia/osservazioni-AAAA.jsonl` del ramo `segnalazioni`: è l'**archivio** del
+  confronto. Ogni riga ha la falesia, il giorno e l'ora, la risposta, la nota facoltativa e il
+  **calcolo della guida per quell'ora** (giudizio, roccia asciutta/umida/bagnata, temperatura
+  della roccia e dell'aria, umidità, vento, pioggia nelle 24 e 72 ore prima, avviso delle colate,
+  correzione della pioggia). Nell'editor, **Segnalazioni → Roccia osservata**, le vedi messe a
+  confronto e le scarichi in un file CSV (senza note) da mandare a Grip Conditions. Da lì puoi
+  anche togliere una risposta sbagliata. Un file può arrivare a circa 3000 risposte l'anno.
 - **Protezioni contro i programmi automatici**:
   - accetta solo richieste dal sito della guida (`ALLOWED_ORIGIN`);
   - c'è un campo trappola invisibile;

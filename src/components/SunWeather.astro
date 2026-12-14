@@ -5,10 +5,13 @@
 // Sotto, le condizioni della roccia per oggi e i due giorni dopo (metodo di Grip Conditions,
 // src/scripts/rock-page.js), con il meteo orario del centro della guida portato alla quota.
 import { exposureAzimuth } from '../lib/sun.js';
+import RockAsk from './RockAsk.astro';
 
 interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; rainFactor: number }
-interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock }
-const { lat, lng, exposure = '', class: cls = '', rock } = Astro.props;
+// ask: la domanda «Com'era la roccia?» (solo con il servizio delle segnalazioni attivo)
+interface Ask { routeId: string; routeName: string; places: string[] }
+interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null }
+const { lat, lng, exposure = '', class: cls = '', rock, ask = null } = Astro.props;
 const hasPlace = Number.isFinite(lat) && Number.isFinite(lng);
 const az = exposureAzimuth(exposure);
 const hasSun = hasPlace && az !== null;
@@ -51,6 +54,10 @@ const hasSun = hasPlace && az !== null;
         <p data-rock-seep class="where-note drip m-0" hidden></p>
         <p data-rock-credit class="rock-credit"></p>
       </div>
+    )}
+    {rock && ask && (
+      <RockAsk routeId={ask.routeId} routeName={ask.routeName} places={ask.places} class="mt-3"
+        place={{ lat, lng, az, altitude: rock.altitude, rock: rock.type }} />
     )}
   </section>
 )}
