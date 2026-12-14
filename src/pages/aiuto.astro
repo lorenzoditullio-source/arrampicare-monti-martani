@@ -22,6 +22,14 @@ const sections = [
     'Sul <strong>computer</strong> la scheda si apre su due colonne: a sinistra il giorno e le tue scelte, a destra la tabella delle proposte con la <strong>barra del sole</strong> (la tacca scura è l\'ora di adesso), le condizioni e il giudizio.',
     'È una <strong>stima</strong>: non vede alberi, montagne vicine, nuvole basse e colature. Senza rete usa l\'ultimo meteo scaricato; senza meteo conta il sole sulla parete e la stagione.',
   ] }] : []),
+  { id: 'roccia', icon: '🪨', title: 'Condizioni della roccia', items: [
+    'Con il meteo <strong>ora per ora</strong> la guida calcola com\'è la roccia in ogni ora di luce: <strong>asciutta o bagnata</strong> dopo la pioggia, la <strong>condensa</strong> del mattino, la temperatura della roccia al sole o all\'ombra, il vento. Il calcolo segue il <strong>metodo di <a href="https://www.gripconditions.com/progetto" target="_blank" rel="noopener" class="underline underline-offset-2">Grip Conditions</a></strong>, usato con il permesso del suo autore.',
+    'Lo vedi come una <strong>striscia colorata</strong>: verde scuro perfetta, verde chiaro accettabile, giallo umida, grigio bagnata, rosa troppo calda, azzurro troppo fredda. Le <strong>3 ore migliori</strong> sono riquadrate; quelle già passate sono più chiare.',
+    ...(guide.sections.whereToday ? ['In <strong>«Dove vado oggi?»</strong> la striscia è sotto ogni proposta, con le <strong>ore migliori</strong>. Tocca la proposta: nel riquadro «Condizioni della roccia» trovi il perché (quando asciuga, se c\'è condensa, com\'è l\'aderenza).'] : []),
+    'Nella pagina di ogni falesia e via, nel riquadro <strong>«Sole e meteo»</strong>, trovi le condizioni di <strong>oggi e dei due giorni dopo</strong> e il giorno migliore.',
+    'Sul <strong>calcare</strong>, dopo piogge abbondanti, compare l\'avviso <strong>«Controlla le colate»</strong>: colate e buchi possono gocciolare per giorni anche quando la parete è asciutta, e il calcolo non li vede.',
+    `Resta una <strong>stima</strong>: alberi, muschio, camini e nuvole basse cambiano le cose.${reportsOn ? ' Se ci sei stato e la roccia era diversa, mandaci una segnalazione dalla scheda: ci aiuta a correggere il calcolo.' : ''}`,
+  ] },
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',
     'Per avere anche <strong>foto, schizzi e mappe dei sentieri</strong>, premi <strong>«Scarica tutto per l\'offline»</strong> (nella Home o toccando il bollino in alto) quando sei sotto Wi-Fi: circa 11 MB.',

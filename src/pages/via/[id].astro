@@ -15,6 +15,8 @@ import { buildRouteSketch } from '../../lib/route-sketch.js';
 import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle, scriptJson } from '../../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
+import { rockTypeOf } from '../../lib/rock-conditions.js';
+import { parseAltitude } from '../../lib/where-today.js';
 import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength, cragStats, rangeLabel } from '../../lib/crag.js';
 import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../lib/crag-sectors.js';
@@ -115,6 +117,8 @@ const cragRows: CragRow[] = withSectors
   ? sectors.flatMap(s => [{ head: s }, ...s.routes.map(x => ({ cr: x.route, i: x.index, num: x.num, sector: s }))])
   : (r.cragRoutes || []).map((cr, i) => ({ cr, i }));
 const guide = await getGuide();
+// Condizioni della roccia nel riquadro «Sole e meteo»: roccia della scheda o della guida
+const rockInfo = { center: guide.mapCenter, altitude: parseAltitude(r.altitude), type: rockTypeOf(r.rock) || guide.rockType, rainFactor: guide.rainFactor };
 // Punto per sole e meteo: l'attacco, altrimenti il parcheggio
 // Segnalazioni: modulo nella scheda solo se il servizio è configurato (vedi worker/segnalazioni)
 const reportsOn = !!guide.reportsUrl && guide.sections.report !== false;
@@ -273,7 +277,7 @@ const gearFacts = r.type === 'multipitch' ? ([
       {checkedOn && <p data-checked-on class="mt-3 text-[11px] text-stone-500">Informazioni verificate il {checkedOn}</p>}
     </div>
 
-    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} class="mb-5" />
+    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} rock={rockInfo} class="mb-5" />
 
     {withSectors && (
       <section data-crag-sectors aria-labelledby="sectors-title" class="bg-white rounded-3xl p-5 border border-stone-200 shadow-2xs mb-5">
@@ -734,7 +738,7 @@ const gearFacts = r.type === 'multipitch' ? ([
       </section>
     )}
 
-    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} class="mt-5" />
+    <SunWeather lat={place?.lat} lng={place?.lng} exposure={r.exposure} rock={rockInfo} class="mt-5" />
 
     {(gearFacts.length > 0 || checkedOn) && (
     <section id="materiale" aria-labelledby="materiale-title" class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs mt-5 scroll-mt-32">
@@ -857,12 +861,14 @@ const gearFacts = r.type === 'multipitch' ? ([
   import { initApproachMap } from '../../scripts/approach-map.js';
   import { initSun } from '../../scripts/sun.js';
   import { initWeather } from '../../scripts/weather.js';
+  import { initRockConditions } from '../../scripts/rock-page.js';
   import { initWallMode } from '../../scripts/wall-mode.js';
   import { initReportForm } from '../../scripts/report.js';
   import { initPostcard } from '../../scripts/postcard.js';
   initRouteDetail();
   initSun();
   initWeather();
+  initRockConditions();
   initWallMode();
   initReportForm();
   initGradeChart();

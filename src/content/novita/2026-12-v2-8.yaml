@@ -1,0 +1,9 @@
+# Novità della versione 2.8 (compaiono una volta a chi torna sulla guida)
+version: v. 2.8
+date: 2026-12-14
+title: Le condizioni della roccia, ora per ora
+items:
+  - text: "**Dove vado oggi?** ora calcola le **condizioni della roccia ora per ora**: quando è **asciutta** dopo la pioggia, la **condensa** del mattino, l'aderenza. Sotto ogni proposta c'è una **striscia colorata** con le **ore migliori**; toccala per vedere il perché."
+    requires: dove
+  - "Nella pagina di ogni falesia e via, nel riquadro **Sole e meteo**, trovi le condizioni della roccia di **oggi e dei due giorni dopo**."
+  - "Sul calcare, dopo tanta pioggia, l'avviso **«Controlla le colate»** ricorda che colate e buchi possono gocciolare per giorni. Il calcolo usa il **metodo di Grip Conditions**, con il permesso del suo autore."
