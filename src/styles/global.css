@@ -657,9 +657,26 @@ html[data-theme='dark'] .card-save.is-main:hover { background: #e7e5e4; }
 .where-try-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; }
 .where-try-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .where-stars { color: #d97706; white-space: nowrap; letter-spacing: -1px; }
-.where-later { width: 100%; text-align: left; font-size: 13px; line-height: 1.45; color: #57534e; padding: 4px 0; min-height: 32px; }
-.where-later strong { color: #1c1917; }
-.where-later:hover strong { text-decoration: underline; }
+.where-none { font-size: 14px; line-height: 1.5; color: #44403c; }
+.where-sunmini { height: 0.6rem; border-radius: 999px; }
+.where-sunmini .sun-now { width: 2px; margin-left: -1px; }
+.where-sun { display: flex; flex-direction: column; gap: 4px; }
+.where-head { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #78716c; }
+.where-chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.where-pick .where-only-wide, .where-head.where-only-wide { display: none; }
+/* Sul computer: pannello del giorno a sinistra, tabella delle proposte a destra */
+@media (min-width: 1024px) {
+  .where-card { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); column-gap: 1.75rem; align-items: start; }
+  .where-pick .where-only-phone { display: none; }
+  .where-pick .where-only-wide { display: block; }
+  .where-head.where-only-wide { display: grid; }
+  .where-head, .where-pick { display: grid; grid-template-columns: 26px minmax(0, 1.4fr) 9.5rem minmax(0, 1fr) 5.5rem 18px; column-gap: 14px; align-items: start; }
+  .where-head { padding: 0 12px 2px; }
+  .where-head > span:nth-child(5) { text-align: right; }
+  .where-pick > .where-only-wide:nth-last-child(2) { text-align: right; }
+  .where-pick > .where-only-wide.where-chips { display: flex; padding-top: 2px; }
+  .where-pick > .where-sun { display: flex; padding-top: 4px; }
+}
 .where-sheet-body { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
 .where-sunbox { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #fafaf9; border: 1px solid #f5f5f4; }
 .where-reason { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
@@ -682,6 +699,8 @@ html[data-theme='dark'] .where-mood button { color: rgb(var(--acc-300)); }
 html[data-theme='dark'] .where-note { background: rgb(154 52 18 / 0.3); border-color: rgb(234 88 12 / 0.4); color: #fed7aa; }
 html[data-theme='dark'] .where-note.storm { background: rgb(159 18 57 / 0.3); border-color: rgb(225 29 72 / 0.4); color: #fecdd3; }
 html[data-theme='dark'] .where-pick { background: #1c1917; border-color: #3a3532; }
+html[data-theme='dark'] .where-none { color: #d6d3d1; }
+html[data-theme='dark'] .where-head { color: #a8a29e; }
 html[data-theme='dark'] .where-num { background: rgb(6 95 70 / 0.45); color: #a7f3d0; }
 html[data-theme='dark'] .where-num.ottima, html[data-theme='dark'] .where-badge.ottima { background: #059669; color: #fff; }
 html[data-theme='dark'] .where-badge.buona { background: rgb(6 95 70 / 0.35); border-color: rgb(16 185 129 / 0.4); color: #6ee7b7; }
@@ -694,8 +713,6 @@ html[data-theme='dark'] .where-chip.wet { background: rgb(146 64 14 / 0.35); bor
 html[data-theme='dark'] .where-level { background: rgb(154 52 18 / 0.25); border-color: rgb(234 88 12 / 0.55); color: #fed7aa; }
 html[data-theme='dark'] .where-try { border-top-color: #3a3532; }
 html[data-theme='dark'] .where-stars { color: #fbbf24; }
-html[data-theme='dark'] .where-later { color: #c4bdb8; }
-html[data-theme='dark'] .where-later strong { color: #f5f5f4; }
 html[data-theme='dark'] .where-sunbox { background: #292524; border-color: #3a3532; }
 html[data-theme='dark'] .where-reason span span { color: #c4bdb8; }
 html[data-theme='dark'] .where-primary { background: #f5f5f4; color: #1c1917; }

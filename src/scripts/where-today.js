@@ -12,7 +12,7 @@ import { storeKey } from '../lib/store.js';
 import { WEATHER_SOURCE } from '../lib/weather.js';
 import { FRENCH_GRADES } from '../lib/grades.js';
 import { sunText } from '../lib/sun.js';
-import { suggest, dayWeather, moodText, laterText, clock, climberLevel, fitPlaces } from '../lib/where-today.js';
+import { suggest, dayWeather, moodText, clock, climberLevel, fitPlaces } from '../lib/where-today.js';
 
 const TYPE_KEY = storeKey('dove_tipo');
 const DONE_KEY = storeKey('dove_anche_fatte');
@@ -55,18 +55,32 @@ function tryHtml(p, done) {
   return `<span class="where-try"><span class="text-xs font-extrabold text-stone-700">${title}</span>${rows}${more > 0 ? `<span class="text-xs text-stone-500">${more === 1 ? 'e un’altra' : `e altre ${more}`}${fit.level && !fit.easy ? ' del tuo grado' : ''}</span>` : ''}</span>`;
 }
 
-function pickHtml(e, i, done) {
+// Sole sulla parete in piccolo (colonna «Sole» sul computer): barra dall'alba al tramonto e orari
+function sunCell(info, now) {
+  if (!info || info.sunrise === null) return '<span class="text-xs text-stone-500">Esposizione non indicata</span>';
+  const phrase = sunText(info);
+  return `<span class="sun-bar where-sunmini" aria-hidden="true">${sunBarHtml(info, now)}</span><span class="text-xs text-stone-600 leading-snug">${esc(phrase.startsWith('in ombra') ? phrase : `al sole ${phrase}`)}</span>`;
+}
+
+// Una proposta. Sul telefono una scheda; sul computer una riga della tabella (colonne sole,
+// condizioni e giudizio): le parti dell'una o dell'altra vista si nascondono con il CSS.
+function pickHtml(e, i, done, now) {
   const p = e.place;
   const chips = e.chips.map(chipHtml).join('');
+  const other = e.chips.filter(c => c.kind !== 'sun').map(chipHtml).join('');
   const stars = p.type !== 'falesia' && p.fit ? p.fit.climbs[0]?.stars || 0 : 0;
+  const badge = `<span class="where-badge ${e.verdict}">${VERDICT[e.verdict]}</span>`;
   return `<li><button type="button" class="where-pick" data-where-open="${esc(p.id)}">
     <span class="where-num ${e.verdict}" aria-hidden="true">${i + 1}</span>
-    <span class="flex-1 min-w-0 flex flex-col gap-1.5">
-      <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-badge ${e.verdict}">${VERDICT[e.verdict]}</span></span>
+    <span class="where-main flex-1 min-w-0 flex flex-col gap-1.5">
+      <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-only-phone">${badge}</span></span>
       ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
-      ${chips ? `<span class="flex flex-wrap gap-1.5">${chips}</span>` : ''}
+      ${chips ? `<span class="where-only-phone where-chips">${chips}</span>` : ''}
       ${tryHtml(p, done)}
     </span>
+    <span class="where-only-wide where-sun">${sunCell(e.info, now)}</span>
+    <span class="where-only-wide where-chips">${other}</span>
+    <span class="where-only-wide">${badge}</span>
     ${ICON.chevron}
   </button></li>`;
 }
@@ -93,6 +107,7 @@ export function initWhereToday() {
   const types = data.types || [];
   if (!places.length) return;
   const body = box.querySelector('[data-where-body]');
+  const side = box.querySelector('[data-where-side]');
   const title = box.querySelector('[data-where-title]');
   const stamp = box.querySelector('[data-where-stamp]');
   const dayButtons = [...box.querySelectorAll('[data-where-day]')];
@@ -126,7 +141,8 @@ export function initWhereToday() {
     const fitted = fitPlaces(all, { done, includeDone: state.includeDone, level });
     const list = fitted.places;
     const s = suggest(list, ctx);
-    shown = new Map([...s.picks, ...s.later].map(e => [e.place.id, e]));
+    // Solo le proposte: i posti da rimandare non si mostrano
+    shown = new Map(s.picks.map(e => [e.place.id, e]));
     const dayWord = state.day ? 'domani' : 'oggi';
     const what = state.type === 'falesia' ? 'falesia' : 'via lunga';
 
@@ -135,7 +151,8 @@ export function initWhereToday() {
     dayButtons.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.whereDay) === state.day)));
     typeButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.whereType === state.type)));
 
-    const parts = [];
+    const parts = [];  // pannello del giorno: avvisi, sole o ombra, livello
+    const rows = [];   // le proposte
     // Avvisi in cima: sera, maltempo, vento
     if (state.day === 1 && state.autoTomorrow) parts.push(noteHtml(ICON.moon, 'Oggi è quasi sera: ti mostro le proposte per domani.'));
     else if (state.day === 0 && s.late) parts.push(noteHtml(ICON.moon, 'Oggi resta meno di un’ora di luce. <button type="button" data-where-day-go="1" class="font-bold underline underline-offset-2">Guarda domani</button>'));
@@ -155,26 +172,23 @@ export function initWhereToday() {
     if (climbsOn) parts.push(levelHtml(level, state.includeDone));
 
     if (s.picks.length) {
-      parts.push(`<ol class="flex flex-col gap-2" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done)).join('')}</ol>`);
+      const now = state.day ? null : nowMinutes();
+      rows.push(`<div class="where-head where-only-wide" aria-hidden="true"><span></span><span>Proposta</span><span>Sole ${dayWord}</span><span>Condizioni</span><span>Giudizio</span><span></span></div>`);
+      rows.push(`<ol class="flex flex-col gap-2 where-rows" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done, now)).join('')}</ol>`);
     } else {
-      parts.push(`<p class="text-sm text-stone-700 leading-relaxed">${state.day ? 'Domani' : 'Oggi'} nessuna ${what} è davvero adatta${s.later.length ? ': guarda i motivi qui sotto' : ''}${state.day ? '.' : ' oppure prova domani.'}</p>`);
+      rows.push(`<p class="where-none">${state.day ? 'Domani' : 'Oggi'} nessuna ${what} è davvero adatta.${state.day ? ' Riprova nei prossimi giorni.' : ' <button type="button" data-where-day-go="1" class="font-bold underline underline-offset-2">Guarda domani</button>'}</p>`);
     }
     const left = [];
     const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
     if (fitted.done) left.push(state.type === 'falesia' ? `${plural(fitted.done, 'Una falesia', 'falesie')} dove hai già fatto tutte le vie ${level ? 'del tuo grado' : ''}` : `${plural(fitted.done, 'Una via lunga', 'vie lunghe')} che hai già fatto`);
     if (fitted.hard && level) left.push(state.type === 'falesia' ? `${plural(fitted.hard, 'Una falesia', 'falesie')} senza vie del tuo grado` : `${plural(fitted.hard, 'Una via lunga', 'vie lunghe')} più difficili del tuo grado`);
-    if (left.length) parts.push(`<p class="text-xs text-stone-600 leading-relaxed" data-where-left>${esc(left.join('; ').replace(/\s+/g, ' ').trim())}: non ${fitted.done + (level ? fitted.hard : 0) === 1 ? 'è' : 'sono'} tra le proposte.</p>`);
-    if (s.later.length) {
-      parts.push(`<div class="flex flex-col gap-1 pt-0.5">
-        <h3 class="text-[13px] font-extrabold text-stone-700">Meglio un altro giorno</h3>
-        <ul>${s.later.map(e => `<li><button type="button" class="where-later" data-where-open="${esc(e.place.id)}"><strong>${esc(e.place.name)}</strong>: ${esc(laterText(e))}.</button></li>`).join('')}</ul>
-      </div>`);
-    }
+    if (left.length) rows.push(`<p class="text-xs text-stone-600 leading-relaxed" data-where-left>${esc(left.join('; ').replace(/\s+/g, ' ').trim())}: non ${fitted.done + (level ? fitted.hard : 0) === 1 ? 'è' : 'sono'} tra le proposte.</p>`);
     const f = state.forecast;
     const source = !f ? 'Senza meteo: conto il sole sulla parete e la stagione.'
       : f.stale ? `Senza rete: meteo delle ${time(f.at)}.` : `Previsioni ${WEATHER_SOURCE} delle ${time(f.at)}.`;
-    parts.push(`<p class="flex gap-1.5 items-start text-xs text-stone-500 leading-relaxed"><span class="mt-0.5">${ICON.info}</span><span>È una stima: non vede alberi, nuvole basse e colature. ${source}</span></p>`);
-    body.innerHTML = parts.join('');
+    rows.push(`<p class="flex gap-1.5 items-start text-xs text-stone-500 leading-relaxed"><span class="mt-0.5">${ICON.info}</span><span>È una stima: non vede alberi, nuvole basse e colature. ${source}</span></p>`);
+    side.innerHTML = parts.join('');
+    body.innerHTML = rows.join('');
     box.dataset.whereState = f ? (f.stale ? 'stale' : 'ok') : 'noweather';
   }
 
@@ -241,21 +255,21 @@ export function initWhereToday() {
     storeJSON(TYPE_KEY, state.type);
     render();
   }));
-  body.addEventListener('change', e => {
+  box.addEventListener('change', e => {
     if (!e.target.matches('[data-where-done]')) return;
     state.includeDone = e.target.checked;
     storeJSON(DONE_KEY, state.includeDone);
     render();
-    body.querySelector('[data-where-done]')?.focus({ preventScroll: true });
+    side.querySelector('[data-where-done]')?.focus({ preventScroll: true });
   });
-  body.addEventListener('click', e => {
+  box.addEventListener('click', e => {
     const go = e.target.closest('[data-where-day-go]');
     if (go) { setDay(Number(go.dataset.whereDayGo)); return; }
     const pref = e.target.closest('[data-where-prefer]');
     if (pref) {
       state.prefer = pref.dataset.wherePrefer;
       render();
-      body.querySelector('[data-where-prefer]')?.focus({ preventScroll: true });
+      side.querySelector('[data-where-prefer]')?.focus({ preventScroll: true });
       return;
     }
     const item = e.target.closest('[data-where-open]');
