@@ -5,6 +5,7 @@ import { traceWall, inkWall } from '../../src/lib/wall-trace.js';
 import { normalizePart, parsePts, ptsString, reframePart, wallShown, sketchStyleOf } from '../../src/lib/sketch.js';
 import { renderSketchSvg } from '../../src/lib/sketch-render.js';
 import { serializePart } from '../../src/admin/lib/sketch-data.js';
+import { hintsFromSteps, traceWithHints, traceKey, applySteps, sketchWall, blurredLum, snapPoint, tidyLine } from '../../src/lib/wall-tools.js';
 
 // Grana della roccia (deterministica): le foto vere non hanno mai zone piatte
 const grain = (x, y) => ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 14;
@@ -305,4 +306,75 @@ test('stile China: linee nel verso delle bancate, profilo contro il cielo, alber
   assert.equal(plain.wall.ridge, undefined);
   assert.equal(plain.wall.fade, undefined);
   assert.equal(normalizePart({ wall: { ...wall, style: 'classico' } }).wall.ridge, undefined);
+});
+
+test('correzioni: i pennelli «È roccia / È bosco / È cielo» vincono sul calcolo', () => {
+  const img = fakePhoto();
+  const W = img.width, H = img.height;
+  const opts = { detail: 2, trees: 2, style: 'classico', overlays: true };
+  const plain = traceWithHints(img, opts, null);
+  assert.ok(kindAt(plain, 'veg', [25, 135]), 'senza pennellate, in basso a sinistra è bosco');
+  // pennellata «È roccia» sul bosco in basso a sinistra (anche tra punti lontani: il gesto è continuo)
+  const steps = [{ t: 'brush', k: 1, r: 9, pts: [[8, 124], [50, 124], [8, 146], [50, 146]] }];
+  const hints = hintsFromSteps(steps, W, H);
+  assert.equal(hints[135 * W + 29], 1, 'il tratto tra due punti è dipinto');
+  const rock = traceWithHints(img, opts, hints);
+  assert.ok(!kindAt(rock, 'veg', [25, 135]) && kindAt(rock, 'rock', [25, 135]), 'dopo la pennellata è roccia');
+  // «È bosco» sulla roccia chiara, «È cielo» su un pezzo di roccia sotto il profilo
+  const veg = traceWithHints(img, opts, hintsFromSteps([{ t: 'brush', k: 2, r: 9, pts: [[120, 110], [140, 110], [140, 125], [120, 125]] }], W, H));
+  assert.ok(kindAt(veg, 'veg', [130, 117]), 'la roccia segnata è diventata bosco');
+  const sky = traceWithHints(img, opts, hintsFromSteps([{ t: 'brush', k: 3, r: 9, pts: [[10, 75], [30, 75], [10, 90], [30, 90]] }], W, H));
+  assert.ok(!kindAt(sky, 'rock', [20, 82]), 'la roccia segnata è diventata cielo');
+  // anche nella China, con il profilo che segue il cielo segnato
+  const ink = traceWithHints(img, { ...opts, style: 'china' }, hintsFromSteps([{ t: 'brush', k: 3, r: 9, pts: [[10, 75], [30, 75], [10, 90], [30, 90]] }], W, H));
+  assert.ok(ink.ridge.length > 0 && !kindAt(ink, 'rock', [20, 82]));
+  // la chiave del calcolo cambia con le pennellate, non con gli altri passi
+  assert.equal(traceKey(opts, [{ t: 'erase', p: [1, 1] }]), traceKey(opts, []));
+  assert.notEqual(traceKey(opts, steps), traceKey(opts, []));
+  assert.equal(hintsFromSteps([{ t: 'line', pts: [[0, 0], [5, 5]] }], W, H), null);
+});
+
+test('correzioni: Ricalcola qui, linea calamitata, bosco a spruzzo e gomma tratto', () => {
+  const img = ledgesPhoto();
+  const W = img.width, H = img.height;
+  const opts = { detail: 1, trees: 1, style: 'classico', overlays: true };
+  const base = traceWithHints(img, opts, null);
+  const hi = traceWithHints(img, { ...opts, detail: 3 }, null);
+  const mid = l => l[l.length >> 1];
+  const box = { t: 'rect', x0: 0, y0: 0, x1: W / 2, y1: H };
+  const inBox = p => p[0] <= box.x1;
+  // nel riquadro le linee del dettaglio «Molto», fuori quelle di prima
+  const r = applySteps(base, hi, [box]);
+  assert.deepEqual(r.lines.filter(l => inBox(mid(l))), hi.lines.filter(l => inBox(mid(l))));
+  assert.deepEqual(r.lines.filter(l => !inBox(mid(l))), base.lines.filter(l => !inBox(mid(l))));
+  // linea calamitata: si aggancia alla riga scura vicina
+  const lum = blurredLum(img);
+  const dark = { x: 60, y: 0 };
+  for (let y = 2; y < H - 2; y++) if (lum[y * W + 60] < lum[dark.y * W + 60] || !dark.y) dark.y = y;
+  const q = snapPoint(lum, W, H, [60, dark.y + 3]);
+  assert.ok(Math.abs(q[1] - dark.y) <= 1, `agganciato a y=${q[1]}, la riga più scura è a y=${dark.y}`);
+  const line = tidyLine([[10, 50], [20, 50.2], [30, 49.9], [40, 50]]);
+  assert.deepEqual(line, [[10, 50], [40, 50]], 'tolti i punti superflui');
+  // spruzzo: alberelli come piccole zone di bosco; la gomma toglie l'alberello, poi la linea
+  const steps = [{ t: 'line', pts: line }, { t: 'trees', list: [[100, 120, 6], [112, 124, 5]] }];
+  const a = applySteps(base, null, steps);
+  assert.equal(a.lines.length, base.lines.length + 1);
+  assert.equal(a.regions.length, base.regions.length + 2);
+  const b = applySteps(base, null, steps.concat([{ t: 'erase', p: [101, 121] }]));
+  assert.equal(b.regions.length, base.regions.length + 1, 'tolto un alberello');
+  const c = applySteps(base, null, steps.concat([{ t: 'erase', p: [25, 52] }]));
+  assert.equal(c.lines.length, base.lines.length, 'tolta la linea');
+  assert.ok(!c.lines.includes(line));
+  const d = applySteps(base, null, steps.concat([{ t: 'erase', p: [W - 2, 2] }]));
+  assert.equal(d.lines.length + d.regions.length, a.lines.length + a.regions.length, 'lontano da tutto non toglie niente');
+  // il profilo della China si toglie a pezzi
+  const ink = traceWithHints(img, { ...opts, style: 'china' }, null);
+  const p = ink.ridge[0][ink.ridge[0].length >> 1];
+  assert.equal(applySteps(ink, null, [{ t: 'erase', p }]).ridge.length, ink.ridge.length - 1);
+  // nello schizzo: alberelli seminati come zone di bosco, linee in unità dello schizzo
+  const wall = sketchWall(a, img, { detail: 1, trees: 1, style: 'classico' });
+  const part = normalizePart({ photo: { src: 'foto.jpg' }, wall });
+  assert.equal(part.wall.zones.filter(z => z.kind === 'veg').length, a.regions.filter(z => z.cls === 'veg').length);
+  assert.equal(part.wall.lines.length, a.lines.length);
+  assert.equal(part.wall.ridge, undefined);
 });

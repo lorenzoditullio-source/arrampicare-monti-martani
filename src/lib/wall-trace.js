@@ -718,12 +718,14 @@ function joinLines(lines, gap, minCos = 0.75) {
  * Disegno della parete. detail = 1, 2 o 3; bushes = 0 (nessuno), 1, 2 o 3 cespugli isolati.
  * regions: zone come anelli chiusi — veg (vegetazione), rock (tutta la roccia), mid (roccia in
  * ombra, sopra la roccia), dark (ombra profonda, sopra l'ombra); lines: linee della roccia.
+ * hints (facoltativo): Uint8Array con un valore per pixel, le correzioni a pennello di chi disegna
+ * (1 è roccia, 2 è bosco, 3 è cielo, 0 lascia decidere al calcolo).
  */
 export function traceWall(img, opts = {}) {
   return traceFull(img, opts).out;
 }
 
-function traceFull(img, { detail = 2, bushes: bushLevel, overlays = true, smooth = true } = {}) {
+function traceFull(img, { detail = 2, bushes: bushLevel, overlays = true, smooth = true, hints = null } = {}) {
   const P = DETAIL[detail] || DETAIL[2];
   // cespugli isolati: si scelgono a parte (0 = nessuno), altrimenti come il dettaglio
   const B = bushLevel === 0 ? { bushMin: Infinity, bushes: 0 } : DETAIL[bushLevel] || P;
@@ -733,6 +735,13 @@ function traceFull(img, { detail = 2, bushes: bushLevel, overlays = true, smooth
   // smooth = false: punti già semplificati, senza arrotondare (lo fa chi disegna, con curve)
   const round = (pts, closed) => (smooth ? chaikin(pts, closed, 2) : pts);
   const { cls, lum, blobs, blobMask, wCut } = classify(clean);
+  // pennellate di chi disegna (un valore per pixel): 1 roccia, 2 bosco, 3 cielo; vincono sul calcolo
+  if (hints) for (let i = 0; i < W * H; i++) {
+    const h = hints[i];
+    if (h === 1 && !isRock(cls[i])) cls[i] = LIT;
+    else if (h === 2) cls[i] = VEG;
+    else if (h === 3) cls[i] = SKY;
+  }
   const { grid, gw, gh } = smoothGrid(cls, W, H, P.cell, 5, P.minRegion);
   const toPx = loop => loop.map(([x, y]) => [x * P.cell, y * P.cell]);
   const regions = [];
@@ -826,8 +835,8 @@ const INK = { 1: [7, 12, 16], 2: [5, 9, 12], 3: [4, 7, 9] };
  * Disegno «China»: { width, height, regions, lines (linee della roccia), ridge (profilo contro il
  * cielo) }, in pixel dell'immagine. detail 1–3 = quante linee; bushes come in traceWall.
  */
-export function inkWall(img, { detail = 2, bushes, overlays = true } = {}) {
-  const { out, cls: raw, lum } = traceFull(img, { detail: 2, bushes, overlays, smooth: false });
+export function inkWall(img, { detail = 2, bushes, overlays = true, hints = null } = {}) {
+  const { out, cls: raw, lum } = traceFull(img, { detail: 2, bushes, overlays, smooth: false, hints });
   const W = img.width, H = img.height, N = W * H;
   const k = Math.max(W, H) / 400; // le misure sono pensate per un lato lungo di 400 px
   let seed = 11;

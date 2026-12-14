@@ -53,12 +53,16 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   guide disegnate a mano: profilo spesso contro il cielo, tante linee sottili nel verso della
   roccia, tratteggio nell'ombra profonda, alberelli nel bosco messi dal disegno dentro le zone di
   vegetazione, primo piano che sfuma in basso e ai lati), con tre livelli di dettaglio della
-  roccia, quanti cespugli o alberi (anche nessuno) e i tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
+  roccia, quanti cespugli o alberi (anche nessuno) e i tracciati già disegnati sulla foto ignorati.
+  Prima di usarlo, il calcolo si corregge sull'anteprima: pennelli «È roccia», «È bosco» ed
+  «È cielo» (il disegno si rifà rispettando la pennellata), «Ricalcola qui» (in un riquadro le
+  linee col dettaglio più alto), «Linea calamitata» (si aggancia alla parte più scura della foto),
+  «Bosco a spruzzo», «Gomma tratto», con la foto sotto e «Annulla». Il disegno prende il posto della foto nella guida,
   nel «Tutto schermo» e nella scheda da stampare; con la modalità «Parete» si corregge a mano
   (tipo di zona, punti del contorno) e si aggiungono zone, linee, alberi, ghiaioni e scritte
   (es. «LA ROCCA»); si ritocca con la Gomma, si ricalca con la foto sotto (solo nell'editor) e
   con «Mostra la foto» si torna alla foto. Il calcolo
-  (`src/lib/wall-trace.js`) avviene nel browser: la foto non esce dal dispositivo.
+  (`src/lib/wall-trace.js`, correzioni in `src/lib/wall-tools.js`) avviene nel browser: la foto non esce dal dispositivo.
 - **Avvicinamento e discesa sulla mappa**: parcheggio, sentiero di accesso, punto di attacco e,
   per le vie lunghe, sentiero di discesa (azzurro); si disegnano toccando la mappa o si importano
   da un GPX registrato; sul sito diventano la mappa della scheda, la traccia GPX e il link a Mapy.cz.
