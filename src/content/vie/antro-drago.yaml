@@ -5,6 +5,7 @@ type: falesia
 sector: colle-zannuto
 sectorLabel: Colle Zannuto — Cava di Cesi
 name: Antro del Drago
+hidden: true
 openers: Sconosciuti
 gradeMax: N.D.
 difficultyLevel: medio
