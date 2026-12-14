@@ -769,3 +769,46 @@ html[data-theme='dark'] .transfer-rows li { border-color: #3a3532; }
 html[data-theme='dark'] .transfer-rows span, html[data-theme='dark'] .transfer-paste summary { color: #a8a29e; }
 html[data-theme='dark'] .transfer-check { background: rgb(146 64 14 / 0.25); border-color: rgb(217 119 6 / 0.45); color: #fde68a; }
 html[data-theme='dark'] .transfer-drop { background: rgb(28 25 23 / 0.92); color: #fed7aa; }
+
+/* ------------------------------------------------------------------
+   Condizioni della roccia (metodo di Grip Conditions): striscia delle ore
+   di luce (src/scripts/rock-strip.js) in Home e nella pagina della via
+   ------------------------------------------------------------------ */
+.rock-strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; width: 100%; }
+.rock-h { display: block; height: 16px; border-radius: 4px; background: #e7e5e4; }
+.rock-h.top { background: #047857; }
+.rock-h.ok { background: #6ee7b7; }
+.rock-h.hum { background: #fcd34d; }
+.rock-h.wet { background: #94a3b8; }
+.rock-h.hot { background: #fca5a5; }
+.rock-h.cold { background: #bae6fd; }
+.rock-h.wind { background: #d6d3d1; }
+.rock-h.win { outline: 2px solid #1c1917; outline-offset: -1px; }
+.rock-h.past { opacity: 0.35; }
+.rock-ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; margin-top: 2px; font-size: 10px; line-height: 1.2; color: #78716c; text-align: center; }
+.rock-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: #57534e; }
+.rock-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.rock-legend .rock-h { width: 10px; height: 10px; border-radius: 3px; }
+.where-rock { display: flex; flex-direction: column; gap: 3px; max-width: 360px; }
+.rock-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid #e7e5e4; background: #fafaf9; }
+.rock-box[hidden] { display: none; }
+.rock-credit { margin: 0; font-size: 12px; line-height: 1.45; color: #57534e; border-top: 1px solid #e7e5e4; padding-top: 8px; }
+.where-chip.drip { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
+.where-note.drip { background: #f0f9ff; border-color: #bae6fd; color: #0c4a6e; }
+.rock-days { display: grid; gap: 6px; }
+.rock-day { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 8px; align-items: start; font-size: 12px; font-weight: 700; color: #44403c; }
+html[data-theme='dark'] .rock-h { background: #3a3532; }
+html[data-theme='dark'] .rock-h.top { background: #10b981; }
+html[data-theme='dark'] .rock-h.ok { background: #065f46; }
+html[data-theme='dark'] .rock-h.hum { background: #92400e; }
+html[data-theme='dark'] .rock-h.wet { background: #475569; }
+html[data-theme='dark'] .rock-h.hot { background: #9f1239; }
+html[data-theme='dark'] .rock-h.cold { background: #0c4a6e; }
+html[data-theme='dark'] .rock-h.wind { background: #57534e; }
+html[data-theme='dark'] .rock-h.win { outline-color: #f5f5f4; }
+html[data-theme='dark'] .rock-ticks, html[data-theme='dark'] .rock-legend, html[data-theme='dark'] .rock-credit { color: #c4bdb8; }
+html[data-theme='dark'] .rock-box { background: #1c1917; border-color: #44403c; }
+html[data-theme='dark'] .rock-credit { border-color: #44403c; }
+html[data-theme='dark'] .rock-day { color: #d6d3d1; }
+html[data-theme='dark'] .where-chip.drip { background: rgb(7 89 133 / 0.35); border-color: rgb(14 165 233 / 0.45); color: #bae6fd; }
+html[data-theme='dark'] .where-note.drip { background: rgb(7 89 133 / 0.3); border-color: rgb(14 165 233 / 0.4); color: #bae6fd; }

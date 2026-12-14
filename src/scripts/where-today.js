@@ -2,6 +2,8 @@
 // I posti arrivano dalla build (#where-data, vedi src/lib/where-places.js); il giudizio (sole
 // sulla parete, meteo, pioggia dei giorni prima, stagione, avvicinamento, chiusure) è in
 // src/lib/where-today.js. Il meteo è lo stesso del riquadro «Oggi»: una sola richiesta.
+// Le condizioni della roccia ora per ora (metodo di Grip Conditions) arrivano da un secondo
+// meteo orario della zona (src/scripts/rock-weather.js), condiviso con le pagine delle vie.
 import { getForecast } from './weather.js';
 import { loadStored, storeJSON, progress } from './app.js';
 import { sunBarHtml } from './sun.js';
@@ -12,7 +14,10 @@ import { storeKey } from '../lib/store.js';
 import { WEATHER_SOURCE } from '../lib/weather.js';
 import { FRENCH_GRADES } from '../lib/grades.js';
 import { sunText } from '../lib/sun.js';
-import { suggest, dayWeather, moodText, clock, climberLevel, fitPlaces } from '../lib/where-today.js';
+import { suggest, dayWeather, moodText, clock, climberLevel, fitPlaces, placeSimulation, rockDay, seepText } from '../lib/where-today.js';
+import { seepWarning } from '../lib/rock-conditions.js';
+import { getRockWeather } from './rock-weather.js';
+import { stripHtml, legendHtml, creditHtml } from './rock-strip.js';
 
 const TYPE_KEY = storeKey('dove_tipo');
 const DONE_KEY = storeKey('dove_anche_fatte');
@@ -28,6 +33,7 @@ const ICON = {
   wind: svg('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>'),
   moon: svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
   info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', 14),
+  drip: svg('<path d="M12 2.7c3 4 6 7.3 6 11.3a6 6 0 0 1-12 0c0-4 3-7.3 6-11.3z"/>'),
   chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a8a29e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 mt-1"><path d="m9 18 6-6-6-6"/></svg>',
 };
 
@@ -64,7 +70,14 @@ function sunCell(info, now) {
 
 // Una proposta. Sul telefono una scheda; sul computer una riga della tabella (colonne sole,
 // condizioni e giudizio): le parti dell'una o dell'altra vista si nascondono con il CSS.
-function pickHtml(e, i, done, now) {
+// Le condizioni della roccia sotto il nome: striscia delle ore di luce e ore migliori
+function rockHtml(rd, nowHour) {
+  if (!rd?.strip?.length) return '';
+  const best = rd.window ? `<strong>Ore migliori: ${rd.window.from}–${rd.window.to}</strong>` : 'Nessuna ora buona per la roccia';
+  return `<span class="where-rock" data-where-rock>${stripHtml(rd.strip, { window: rd.window, nowHour })}<span class="text-xs text-stone-700">${best}</span></span>`;
+}
+
+function pickHtml(e, i, done, now, nowHour) {
   const p = e.place;
   const chips = e.chips.map(chipHtml).join('');
   const other = e.chips.filter(c => c.kind !== 'sun').map(chipHtml).join('');
@@ -76,6 +89,7 @@ function pickHtml(e, i, done, now) {
       <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-only-phone">${badge}</span></span>
       ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
       ${chips ? `<span class="where-only-phone where-chips">${chips}</span>` : ''}
+      ${rockHtml(p.rockDay, nowHour)}
       ${tryHtml(p, done)}
     </span>
     <span class="where-only-wide where-sun">${sunCell(e.info, now)}</span>
@@ -104,6 +118,7 @@ export function initWhereToday() {
   try { data = JSON.parse(dataEl.textContent); } catch { return; }
   const places = data.places || [];
   const climbsOn = data.climbs !== false; // «Le mie salite» attiva: ci sono le vie spuntate
+  const rainFactor = Number(data.rainFactor) || 1;
   const types = data.types || [];
   if (!places.length) return;
   const body = box.querySelector('[data-where-body]');
@@ -122,6 +137,19 @@ export function initWhereToday() {
     forecast: null,
     ready: false,
     autoTomorrow: false,    // oggi è già sera: si è passati da soli a domani
+    rock: null,             // meteo orario per le condizioni della roccia (getRockWeather)
+  };
+  let sims = new Map();     // calcolo ora per ora di ogni posto, rifatto quando cambia il meteo
+
+  // Le condizioni della roccia di un posto per il giorno scelto (oggi: dall'ora attuale)
+  const withRock = (list, date) => {
+    const w = state.rock?.weather;
+    if (!w) return list;
+    const fromHour = state.day ? null : new Date().getHours();
+    return list.map(p => {
+      if (!sims.has(p.id)) sims.set(p.id, placeSimulation(p, w));
+      return { ...p, rockDay: rockDay(sims.get(p.id), date, fromHour), seep: seepWarning(w.hours, date, p.rock) };
+    });
   };
   let shown = new Map();    // giudizi mostrati, per la finestra «perché»
 
@@ -139,7 +167,7 @@ export function initWhereToday() {
     const done = new Set(climbsOn ? progress.completed : []);
     const level = climbsOn ? climberLevel(all, done) : null;
     const fitted = fitPlaces(all, { done, includeDone: state.includeDone, level });
-    const list = fitted.places;
+    const list = withRock(fitted.places, ctx.date);
     const s = suggest(list, ctx);
     // Solo le proposte: i posti da rimandare non si mostrano
     shown = new Map(s.picks.map(e => [e.place.id, e]));
@@ -161,6 +189,9 @@ export function initWhereToday() {
       parts.push(noteHtml(ICON.storm, `${state.day ? 'Domani' : 'Oggi'} pioggia o temporali probabili${Number.isFinite(rain) ? ` (${rain}%)` : ''}: controlla il meteo prima di partire.`, 'storm'));
     }
     if (s.windy && state.type === 'multipitch') parts.push(noteHtml(ICON.wind, `Vento forte (${round(ctx.weather.wind)} km/h): in parete e in cresta si sente.`));
+    // Calcare dopo tanta pioggia: colate e buchi gocciolano per giorni
+    const seep = list.find(p => p.seep)?.seep;
+    if (seep) parts.push(noteHtml(ICON.drip, `<strong>${esc(seepText(seep))}</strong> Sul calcare colate e buchi possono gocciolare per giorni anche con la parete asciutta: il calcolo non li vede.`, 'drip'));
 
     // Cosa si cerca: sole, ombra o va bene tutto (si può cambiare a mano)
     const actions = state.prefer !== 'auto'
@@ -174,7 +205,10 @@ export function initWhereToday() {
     if (s.picks.length) {
       const now = state.day ? null : nowMinutes();
       rows.push(`<div class="where-head where-only-wide" aria-hidden="true"><span></span><span>Proposta</span><span>Sole ${dayWord}</span><span>Condizioni</span><span>Giudizio</span><span></span></div>`);
-      rows.push(`<ol class="flex flex-col gap-2 where-rows" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done, now)).join('')}</ol>`);
+      const nowHour = state.day ? null : new Date().getHours();
+      rows.push(`<ol class="flex flex-col gap-2 where-rows" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done, now, nowHour)).join('')}</ol>`);
+      const strips = s.picks.map(e => e.place.rockDay?.strip || []).flat();
+      if (strips.length) rows.push(legendHtml(strips));
     } else {
       rows.push(`<p class="where-none">${state.day ? 'Domani' : 'Oggi'} nessuna ${what} è davvero adatta.${state.day ? ' Riprova nei prossimi giorni.' : ' <button type="button" data-where-day-go="1" class="font-bold underline underline-offset-2">Guarda domani</button>'}</p>`);
     }
@@ -186,7 +220,8 @@ export function initWhereToday() {
     const f = state.forecast;
     const source = !f ? 'Senza meteo: conto il sole sulla parete e la stagione.'
       : f.stale ? `Senza rete: meteo delle ${time(f.at)}.` : `Previsioni ${WEATHER_SOURCE} delle ${time(f.at)}.`;
-    rows.push(`<p class="flex gap-1.5 items-start text-xs text-stone-500 leading-relaxed"><span class="mt-0.5">${ICON.info}</span><span>È una stima: non vede alberi, nuvole basse e colature. ${source}</span></p>`);
+    const rockSource = state.rock ? ` ${creditHtml}` : '';
+    rows.push(`<p class="flex gap-1.5 items-start text-xs text-stone-500 leading-relaxed"><span class="mt-0.5">${ICON.info}</span><span>È una stima: non vede alberi, nuvole basse e colature. ${source}${rockSource}</span></p>`);
     side.innerHTML = parts.join('');
     body.innerHTML = rows.join('');
     box.dataset.whereState = f ? (f.stale ? 'stale' : 'ok') : 'noweather';
@@ -232,7 +267,17 @@ export function initWhereToday() {
       $('[data-where-sheet-dawn]').textContent = `alba alle ${clock(info.sunrise)}`;
       $('[data-where-sheet-phrase]').textContent = phrase.startsWith('in ombra') ? phrase : `al sole ${phrase}`;
     }
-    $('[data-where-sheet-reasons]').innerHTML = e.reasons.map(r => `<li class="where-reason ${r.kind}"><i aria-hidden="true">${KIND_ICON[r.kind]}</i><span class="sr-only">${KIND_SR[r.kind]}</span><span><strong>${esc(r.title)}</strong><br><span>${esc(r.text)}</span></span></li>`).join('');
+    const li = r => `<li class="where-reason ${r.kind}"><i aria-hidden="true">${KIND_ICON[r.kind]}</i><span class="sr-only">${KIND_SR[r.kind]}</span><span><strong>${esc(r.title)}</strong><br><span>${esc(r.text)}</span></span></li>`;
+    // Condizioni della roccia: riquadro con la striscia delle ore e i loro motivi
+    const rd = p.rockDay;
+    const rockBox = $('[data-where-sheet-rock]');
+    rockBox.hidden = !rd?.strip?.length;
+    if (!rockBox.hidden) {
+      $('[data-where-sheet-strip]').innerHTML = stripHtml(rd.strip, { window: rd.window, nowHour: state.day ? null : new Date().getHours() }) + legendHtml(rd.strip);
+      $('[data-where-sheet-rock-reasons]').innerHTML = e.reasons.filter(r => r.rock).map(li).join('');
+      $('[data-where-sheet-credit]').innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.`;
+    }
+    $('[data-where-sheet-reasons]').innerHTML = e.reasons.filter(r => !r.rock || rockBox.hidden).map(li).join('');
     const open = $('[data-where-sheet-open]');
     open.href = p.href;
     open.textContent = p.type === 'falesia' ? 'Apri la falesia' : 'Apri la via';
@@ -288,6 +333,14 @@ export function initWhereToday() {
     if (suggest(places.filter(p => p.type === state.type), contextFor(0)).late) { state.day = 1; state.autoTomorrow = true; }
     render();
   };
-  if (Number.isFinite(center.lat) && Number.isFinite(center.lng)) getForecast(center.lat, center.lng).then(ready, () => ready(null));
-  else ready(null);
+  if (Number.isFinite(center.lat) && Number.isFinite(center.lng)) {
+    getForecast(center.lat, center.lng).then(ready, () => ready(null));
+    // Il meteo ora per ora per la roccia arriva dopo: le proposte si ricalcolano
+    getRockWeather(center.lat, center.lng, rainFactor).then(rock => {
+      if (!rock) return;
+      state.rock = rock;
+      sims = new Map();
+      render();
+    }, () => {});
+  } else ready(null);
 }

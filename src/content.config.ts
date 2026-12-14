@@ -337,6 +337,12 @@ const guida = defineCollection({
     // Colore principale (pulsanti, richiami) e barra in alto
     accent: z.enum(ACCENT_NAMES).default('arancio'),
     header: z.enum(['scuro', 'chiaro']).default('scuro'),
+    // roccia della zona, per le condizioni della roccia in «Dove vado oggi?» (una scheda può
+    // dire la sua nel campo «Roccia»: «Granito», «Arenaria»…)
+    rockType: z.enum(['granito', 'gneiss', 'calcare', 'conglomerato', 'arenaria']).default('calcare'),
+    // correzione della pioggia del modello meteo per le condizioni della roccia (1 = nessuna;
+    // nei Martani il modello stimava circa metà della pioggia misurata dalle stazioni)
+    rainFactor: z.union([z.literal(1), z.literal(1.3), z.literal(1.6), z.literal(2)]).default(1),
     // Icona dell'app: immagine quadrata in src/content/guida/ (vuoto = icona della guida)
     icon: z.string().regex(/^[\w.-]*\.(png|jpe?g|webp)$|^$/i, 'immagine png, jpg o webp').default(''),
     // Parti del sito da mostrare

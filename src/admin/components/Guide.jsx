@@ -1,6 +1,7 @@
 // Personalizza la guida: nome, aspetto, zona e mappa, parti del sito, crediti e (in fondo)
 // accesso all'editor. Tutto finisce in src/content/guida/info.yaml, più l'icona dell'app.
 import { useEffect, useState } from 'preact/hooks';
+import { ROCKS, ROCK_TYPES, RAIN_FACTORS } from '../../lib/rock-conditions.js';
 import { Button, ErrorList, Field, Icon, icons, MobileSaveBar, NumberInput, Repeater, Section, Segmented, TextArea, TextInput } from './ui.jsx';
 import { DEFAULT_DISCLAIMER, DEFAULT_DISCLAIMER_SHORT } from '../../lib/disclaimer.js';
 import { GpsPickerDialog } from './GpsPicker.jsx';
@@ -195,6 +196,20 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
           <Section anchor="p-zona" title="3 · Zona e mappa">
             <div class="flex flex-col gap-4">
               <p class="text-sm text-stone-600">Dove si apre la mappa della home.</p>
+              <div class="flex flex-col gap-2">
+                <span class="text-[13px] font-bold text-stone-700">Roccia della zona</span>
+                <select aria-label="Roccia della zona" class="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold sm:max-w-xs" value={data.rockType || 'calcare'} onChange={e => set({ rockType: e.currentTarget.value })} data-rock-type>
+                  {ROCK_TYPES.map(k => <option value={k}>{ROCKS[k].label}</option>)}
+                </select>
+                <p class="text-xs text-stone-500">Serve alle condizioni della roccia («Dove vado oggi?» e pagina della via) per capire quanto ci mette ad asciugare. Se una falesia o una via è diversa, scrivilo nel suo campo «Roccia» (es. «Granito»).</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="text-[13px] font-bold text-stone-700">Correzione della pioggia</span>
+                <select aria-label="Correzione della pioggia" class="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold sm:max-w-xs" value={String(data.rainFactor || 1)} onChange={e => set({ rainFactor: Number(e.currentTarget.value) })} data-rain-factor>
+                  {RAIN_FACTORS.map(f => <option value={String(f.value)}>{f.label}</option>)}
+                </select>
+                <p class="text-xs text-stone-500">Se nella zona il meteo previsto sottostima la pioggia, il calcolo la aumenta per non dire «asciutta» troppo presto. Lascia «Nessuna» se non hai confrontato le previsioni con una stazione vera.</p>
+              </div>
               <div class="flex flex-wrap items-center gap-3">
                 <Button onClick={() => setPicking(true)}><Icon d={icons.pin} size={16} />Scegli il centro sulla mappa</Button>
                 <span class="text-xs text-stone-500 font-mono">{data.mapCenter?.lat}, {data.mapCenter?.lng}</span>

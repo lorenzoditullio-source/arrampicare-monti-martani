@@ -21,12 +21,12 @@ const FORECAST = {
     wind_speed_10m_max: [10, 15, 30],
   },
 };
-let forecastCalls = 0;
+let forecastCalls = 0; // solo il meteo dei giorni (non quello ora per ora della roccia)
 
 test.beforeEach(async ({ context, page }) => {
   forecastCalls = 0;
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at/, r => r.abort());
-  await context.route(/api\.open-meteo\.com/, r => { forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
+  await context.route(/api\.open-meteo\.com/, r => { if (!/hourly=/.test(r.request().url())) forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
   page.on('pageerror', e => { throw e; });
 });
 

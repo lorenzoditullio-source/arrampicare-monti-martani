@@ -8,6 +8,7 @@ import { beautyValue } from './route-info.js';
 import { exposureAzimuth } from './sun.js';
 import { activeAlerts, closedUntil } from './alerts.js';
 import { parseAltitude } from './where-today.js';
+import { rockTypeOf } from './rock-conditions.js';
 
 /** Il parcheggio in una frase: «Parcheggio Sant'Andrea» → «parcheggio Sant'Andrea»;
  *  se il nome non comincia con «Parcheggio», con la sigla della mappa: «parcheggio P4» */
@@ -31,9 +32,10 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  *   del parcheggio (o dell'attacco), closedUntil, closedText, meta: «Falesia · 26 vie · 4b – 7a
  *   · 400 m», area: nome breve del settore,
  *   climbs: le vie da spuntare con grado e stelle, per proporre quelle adatte a chi guarda:
- *   [{ id, name, grade, g: indice del grado o null, stars: 0–5 }] (una sola per la via lunga) }
+ *   [{ id, name, grade, g: indice del grado o null, stars: 0–5 }] (una sola per la via lunga),
+ *   rock: tipo di roccia (dal campo «Roccia» della scheda, altrimenti quello della guida) }
  */
-export function wherePlaces(routes, { sectors = [], points = [], now = new Date() } = {}) {
+export function wherePlaces(routes, { sectors = [], points = [], now = new Date(), rockType = 'calcare' } = {}) {
   const parkings = new Map(points.filter(p => p.data.kind === 'parcheggio').map(p => [p.id, p.data]));
   const sectorOf = new Map(sectors.map(s => [s.id, s.data]));
   const places = [];
@@ -76,6 +78,7 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       meta: meta.filter(Boolean).join(' · '),
       area: sector?.shortName || '',
       climbs,
+      rock: rockTypeOf(d.rock) || rockType,
     });
   }
   return places;

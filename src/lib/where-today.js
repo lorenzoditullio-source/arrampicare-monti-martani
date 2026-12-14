@@ -9,6 +9,7 @@
 import { sunOnWall, sunText, clock } from './sun.js';
 import { parseMinutes } from './sorting.js';
 import { rainBefore, weatherKind } from './weather.js';
+import { simulateWall, dayConditions, rainSince, hoursAtAltitude, gripBand } from './rock-conditions.js';
 
 // --- Periodo consigliato -------------------------------------------------------------
 export const SEASONS = ['inverno', 'primavera', 'estate', 'autunno'];
@@ -295,7 +296,14 @@ export function evaluate(place, ctx) {
   const wet = weather?.wet;
   const shaded = wooded || (frac !== null && frac < 0.4);
   const sunny = !shaded && frac !== null;
-  if (wet) {
+  const rd = place.rockDay;
+  if (rd) {
+    // Calcolo ora per ora (metodo di Grip Conditions): sostituisce la stima con la pioggia
+    const r = rockReasons(rd, { today, day: date === today ? 'oggi' : 'domani', seep: place.seep });
+    score += r.delta;
+    reasons.push(...r.reasons);
+    chips.push(...r.chips);
+  } else if (wet) {
     const when = wet.last ? whenText(wet.last, today) : 'nei giorni prima';
     const mm = String(wet.mm).replace('.', ',');
     const since = `${mm} mm di pioggia nei due giorni prima${wet.last ? `, l’ultima ${when}` : ''}`;
@@ -365,6 +373,103 @@ export function evaluate(place, ctx) {
   return { place, score, verdict, mood, info, frac, chips, reasons };
 }
 
+// --- Condizioni della roccia (metodo di Grip Conditions, src/lib/rock-conditions.js) ----
+
+/** Il calcolo ora per ora per un posto, con il meteo orario della zona portato alla sua quota */
+export function placeSimulation(place, weather, now = Date.now()) {
+  if (!weather?.hours?.length) return null;
+  const dz = Number.isFinite(place.altitude) && Number.isFinite(weather.elevation) ? place.altitude - weather.elevation : 0;
+  const hours = hoursAtAltitude(weather.hours, dz);
+  const elevation = Number.isFinite(place.altitude) ? place.altitude : weather.elevation;
+  return simulateWall({ ...weather, hours }, { lat: place.lat, lng: place.lng, az: place.az, elevation, rock: place.rock }, now);
+}
+
+/**
+ * Le condizioni di un giorno per il giudizio e la finestra del perché: dayConditions con
+ * le ore da fromHour in poi (oggi: da adesso), la pioggia dei tre giorni prima e fino a che
+ * ora c'è condensa al mattino. null se quel giorno non c'è o non restano ore di luce.
+ */
+export function rockDay(sim, date, fromHour = null) {
+  if (!sim) return null;
+  const list = Number.isFinite(fromHour) ? sim.filter(h => h.date !== date || h.hour >= fromHour) : sim;
+  const day = dayConditions(list, date);
+  if (!day) return null;
+  let condUntil = null;
+  for (const h of day.hours) { if (h.factors.cond < 0.6) condUntil = h.hour + 1; else break; }
+  // la striscia colorata: tutte le ore di luce del giorno (anche quelle già passate)
+  const strip = sim.filter(h => h.date === date && h.daylight);
+  return { ...day, before: rainSince(sim, date), condUntil, strip };
+}
+
+const LIMITS = {
+  wet: 'roccia bagnata', cond: 'condensa e umidità', wind: 'vento', frost: 'gelo', snow: 'neve',
+  rain: 'pioggia', rainp: 'pioggia probabile',
+};
+/** Il fattore che limita, in parole (per la temperatura: troppo freddo o troppo caldo) */
+export function limitText(day) {
+  if (!day?.limiting) return '';
+  if (day.limiting !== 'temp') return LIMITS[day.limiting] || '';
+  const hours = day.window ? day.hours.filter(h => h.hour >= day.window.from && h.hour < day.window.to) : day.hours;
+  const t = hours.reduce((a, h) => a + h.rockT, 0) / hours.length;
+  return t < 10 ? 'roccia fredda' : 'roccia troppo calda';
+}
+const hh = h => `${h}`;
+/** Aderenza in una parola (Grip index di Grip Conditions): «ottima», «buona», «discreta»… */
+export const gripWord = v => ({ ottimo: 'ottima', buono: 'buona', discreto: 'discreta', scarso: 'scarsa', nullo: 'nulla' }[gripBand(v)]);
+const range = w => `dalle ${hh(w.from)} alle ${hh(w.to)}`;
+
+/** Motivi ed etichette delle condizioni della roccia → { reasons, chips, delta (sul punteggio) } */
+export function rockReasons(rd, { today, day: dayWord = 'oggi', seep = null } = {}) {
+  const reasons = [], chips = [];
+  let delta = 0;
+  const b = rd.before;
+  const mm = b && b.mm >= 0.2 ? `${String(b.mm).replace('.', ',')} mm di pioggia nei tre giorni prima${b.last ? `, l’ultima ${whenText(b.last.date, today)} alle ${b.last.hour + 1}` : ''}` : '';
+  // Roccia asciutta o bagnata
+  if (rd.allDry) {
+    chips.push({ kind: 'dry', text: 'Asciutta' });
+    reasons.push({ kind: 'ok', title: 'Roccia asciutta', text: mm ? `${mm}: ormai è asciutta.` : 'Niente pioggia nei giorni prima.' });
+  } else if (rd.dryFrom !== null) {
+    chips.push({ kind: 'dry', text: `Asciutta dalle ${hh(rd.dryFrom)}` });
+    reasons.push({ kind: 'warn', title: `Asciutta dalle ${hh(rd.dryFrom)}`, text: mm ? `${mm}: prima è ancora umida.` : 'Prima è umida (condensa o rugiada della notte).' });
+  } else if (rd.dryUntil !== null) {
+    chips.push({ kind: 'dry', text: `Asciutta fino alle ${hh(rd.dryUntil)}` });
+    reasons.push({ kind: 'warn', title: `Asciutta fino alle ${hh(rd.dryUntil)}`, text: 'Poi torna umida (pioggia o umidità della sera).' });
+  } else {
+    const word = rd.wetState === 'bagnata' ? 'bagnata' : 'umida';
+    chips.push({ kind: 'wet', text: word === 'bagnata' ? 'Bagnata' : 'Umida' });
+    reasons.push({ kind: 'bad', title: `Roccia ${word}`, text: `${mm ? `${mm}: ` : ''}secondo il calcolo ${dayWord} non asciuga.`, short: `roccia ${word}` });
+  }
+  if (rd.condUntil !== null && rd.dryFrom === null) {
+    reasons.push({ kind: 'warn', title: `Condensa fino alle ${hh(rd.condUntil)}`, text: 'L’aria è vicina al punto di rugiada: la roccia fredda può «sudare».' });
+  }
+  // Verdetto del giorno: le 3 ore migliori
+  const why = limitText(rd);
+  const window = hours => hours.filter(h => h.hour >= rd.window.from && h.hour < rd.window.to);
+  if (rd.verdict === 'perfect') {
+    delta = 0.1;
+    const w = window(rd.hours);
+    const t = w.map(h => Math.round(h.rockT));
+    reasons.push({ kind: 'ok', title: `Condizioni perfette ${range(rd.window)}`, text: `Roccia a ${Math.min(...t)}–${Math.max(...t)}°, aderenza ${gripWord(rd.grip.value)} (la migliore alle ${hh(rd.grip.hour)}).` });
+  } else if (rd.verdict === 'ok') {
+    delta = -0.05;
+    reasons.push({ kind: 'warn', title: `Condizioni accettabili ${range(rd.window)}`, text: why ? `Il limite: ${why}. Aderenza ${gripWord(rd.grip.value)}.` : `Aderenza ${gripWord(rd.grip.value)}.` });
+  } else {
+    delta = -0.45;
+    reasons.push({ kind: 'bad', title: 'Condizioni: no', text: `Non ci sono 3 ore di fila buone${why ? `: ${why}` : ''}.`, short: why || 'condizioni della roccia' });
+  }
+  // Calcare dopo tanta pioggia: colate e buchi gocciolano anche con la parete asciutta
+  if (seep) {
+    chips.push({ kind: 'drip', text: 'Controlla le colate' });
+    reasons.push({ kind: 'warn', title: 'Controlla le colate', text: `${seepText(seep)} Colate e buchi possono gocciolare per giorni anche con la parete asciutta: il calcolo non li vede.` });
+  }
+  // nella finestra del perché i motivi della roccia stanno nel loro riquadro
+  for (const r of reasons) r.rock = true;
+  return { reasons, chips, delta };
+}
+
+/** «Negli ultimi 3 giorni sono caduti 38 mm.» */
+export const seepText = seep => `Negli ultimi ${seep.days} giorni sono caduti ${String(Math.round(seep.mm))} mm.`;
+
 // --- Le vie adatte a chi guarda ---------------------------------------------------------
 /** Mezzi gradi sotto e sopra la via più difficile spuntata: con un 6b+, dal 6a al 6c */
 export const BELOW = 3;
@@ -422,7 +527,7 @@ export function fitPlaces(places, { done = new Set(), includeDone = false, level
 }
 
 /** I motivi per rimandare, in una riga: «nel bosco, poco sole; la guida la consiglia d’estate» */
-export const laterText = ev => ev.reasons.filter(r => r.kind === 'bad' && r.short).slice(0, 2).map(r => r.short).join('; ');
+export const laterText = ev => [...new Set(ev.reasons.filter(r => r.kind === 'bad' && r.short).map(r => r.short))].slice(0, 2).join('; ');
 
 /**
  * Proposte per il giorno scelto.
