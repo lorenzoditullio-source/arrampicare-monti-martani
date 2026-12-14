@@ -235,6 +235,9 @@ html[data-theme='dark'] .text-amber-900 { color: #fde68a; }
 .sketch-full-top .sketch-view button { min-height: 36px; }
 [data-seg-label].is-done text { fill: #a8a29e; }
 .sketch-station[data-sketch-pitch] { cursor: pointer; }
+/* Fascia invisibile sopra le linee di tiri e varianti: si toccano anche col dito */
+.sketch-hit { fill: none; stroke: transparent; stroke-width: 9px; stroke-linecap: round; pointer-events: stroke; cursor: pointer; }
+[data-seg-label] { cursor: pointer; }
 .sketch-station.is-done .sketch-dot { fill: #15803d; }
 .sketch-station.is-done .sketch-check { display: inline; }
 .sketch-station.is-open .sketch-dot { fill: #ea580c; }

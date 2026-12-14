@@ -62,7 +62,7 @@ const viewSwitch = (cls: string) => (
     </div>
   ))}
   <p data-sketch-here role="status" hidden class="mt-2 text-xs font-bold text-yellow-300"></p>
-  {hasPitchSegments && <p data-sketch-hint class="mt-1.5 text-[11px] text-stone-400">Tocca una sosta o un tiro della relazione per vederlo sullo schizzo</p>}
+  {hasPitchSegments && <p data-sketch-hint class="mt-1.5 text-[11px] text-stone-400">Tocca la linea, una sosta o un tiro della relazione per vederlo sullo schizzo</p>}
   {legend.length > 0 && (
     <ul aria-label="Legenda dello schizzo" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-stone-300">
       {legend.map(it => (
