@@ -15,22 +15,19 @@ exposure: Sud, Ovest
 season: Inverno - Primavera - Autunno
 altitude: 400 m s.l.m.
 gear: Corda singola 60m, 12 rinvii
+beauty: 3
+rock: Calcare
 gps:
-  lat: 42.61277
-  lng: 12.58482
+  lat: 42.6124
+  lng: 12.5854
   note: Penne di Sant’Andrea
-parking: punto-p5-parcheggio-aantandrea
-photo:
-  src: ../../assets/foto/sant-andrea-scala-a-pioli.jpg
-  caption: La caratteristica scala a pioli da cui partono le vie dei Pilastri di Sant'Andrea
-summary: Calcare grigio compatto con grip eccezionale in una piccola gola sopra Cesi. Include la falesia principale (17 vie) e i Pilastri a sinistra di Rock n' Roll (10 vie). Negli anni Andrea Di Bari vi ha aggiunto alcune varianti difficili, fino al 7b+/7c.
+summary: Calcare grigio compatto con grip eccezionale in una piccola gola sopra Cesi. Include la falesia principale (17 vie) e i Pilastri a sinistra di Rock n' Roll (10 vie).
 approach: Da Cesi imboccare la strada per S. Erasmo; dopo una curva a gomito a sinistra parcheggiare presso un casottino e seguire il sentiero a destra per pochi minuti.
 descent: Calata sportiva dagli anelli di sosta.
-approachTrack:
-  - - 42.61228
-    - 12.58508
-  - - 42.61258
-    - 12.58503
+alerts:
+  - date: 2026-12-14
+    level: attenzione
+    text: Molto sconsigliato arrampicare nel settore Pilastri di Sant'Andrea per la presenza di un grosso masso instabile nella parte alta della via Rock 'n Roll
 cragRoutes:
   - name: La pazienza di Federica
     grade: 4c
@@ -162,3 +159,14 @@ cragRoutes:
     meters: "-"
     stars: ""
     sectorTag: Pilastri Sant'Andrea
+cragSectors:
+  - name: Falesia Sant'Andrea
+    gps:
+      lat: 42.6127
+      lng: 12.5848
+    exposure: Sud Est
+  - name: Pilastri Sant'Andrea
+    gps:
+      lat: 42.6118
+      lng: 12.586
+    exposure: Nord ovest
