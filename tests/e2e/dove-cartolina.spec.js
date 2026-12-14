@@ -83,16 +83,20 @@ test('home: «Dove vado oggi?» con meteo, perché, domani e tipo ricordato', as
   await box.locator('[data-where-prefer="auto"]').click();
   await expect(box.locator('[data-where-prefer="auto"]')).toHaveCount(0);
 
-  // Perché la prima proposta (o il primo posto da rimandare): motivi, scheda; «indietro» chiude
-  const first = n ? picks.first() : box.locator('.where-later').first();
-  if (await first.count()) {
+  // I posti da rimandare non si mostrano: solo le proposte
+  await expect(box.locator('.where-later')).toHaveCount(0);
+  await expect(box).not.toContainText('Meglio un altro giorno');
+
+  // Perché la prima proposta: motivi, scheda; «indietro» chiude
+  if (n) {
+    const first = picks.first();
     const id = await first.getAttribute('data-where-open');
-    const name = (await first.locator('.font-extrabold, strong').first().innerText()).trim();
+    const name = (await first.locator('.font-extrabold').first().innerText()).trim();
     await first.click();
     const sheet = page.locator('#where-sheet');
     await expect(sheet).toBeVisible();
     await expect(sheet.locator('[data-where-sheet-title]')).toHaveText(name);
-    await expect(sheet.locator('[data-where-sheet-verdict]')).toHaveText(n ? /^(Ottima|Buona) per oggi$/ : 'Meglio un altro giorno');
+    await expect(sheet.locator('[data-where-sheet-verdict]')).toHaveText(/^(Ottima|Buona) per oggi$/);
     await expect(sheet.locator('[data-where-sheet-reasons] li').first()).toBeVisible();
     await expect(sheet.locator('[data-where-sheet-open]')).toHaveAttribute('href', new RegExp(`via/${id}/$`));
     await page.goBack();
@@ -254,6 +258,29 @@ test('cartolina della giornata in falesia: da «Oggi qui» e dal link del Diario
 test.describe('computer', () => {
   const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
   test.use({ ...desktop, viewport: { width: 1280, height: 860 } });
+
+  test('home: «Dove vado oggi?» a due colonne, con la tabella delle proposte', async ({ page }) => {
+    await page.clock.install({ time: at('10:00') });
+    await page.goto('./');
+    const box = page.locator('[data-where]');
+    await expect(box).toHaveAttribute('data-where-state', 'ok');
+    // A sinistra il giorno (comandi, sole o ombra), a destra le proposte
+    const side = await box.locator('.where-side').boundingBox();
+    const list = await box.locator('[data-where-body]').boundingBox();
+    expect(list.x).toBeGreaterThan(side.x + side.width);
+    await expect(box.locator('[data-where-side] .where-mood')).toBeVisible();
+    const picks = box.locator('.where-pick');
+    if (await picks.count()) {
+      await expect(box.locator('.where-head')).toBeVisible();
+      await expect(box.locator('.where-head')).toContainText('Sole oggi');
+      // Ogni riga: la barra del sole e un solo giudizio visibile
+      const first = picks.first();
+      await expect(first.locator('.where-sun')).toBeVisible();
+      await expect(first.locator('.where-badge:visible')).toHaveCount(1);
+      await expect(first.locator('.where-only-phone').first()).toBeHidden();
+    }
+    await expect(box).not.toContainText('Meglio un altro giorno');
+  });
 
   test('cartolina: senza Condividi si scarica l\'immagine', async ({ page }) => {
     test.skip(!longRoute, 'nessuna via lunga');

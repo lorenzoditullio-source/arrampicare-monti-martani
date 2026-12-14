@@ -159,17 +159,20 @@ test('altre informazioni: difficoltà complessiva, bellezza, corda e data di ver
   const box = page.locator('section:has(h2:has-text("Difficoltà e dati tecnici"))');
   await box.locator('label:has-text("Difficoltà complessiva") select').selectOption('AD+');
   await box.locator('label:has-text("Scala della chiodatura") select').selectOption('R3');
-  await box.getByRole('radio', { name: '4 stelle' }).click();
+  // La via può avere già un voto: si sceglie un numero di stelle diverso (toccare quello già scelto lo toglie)
+  const stars = r.data.beauty === 4 ? 3 : 4;
+  await box.getByRole('radio', { name: `${stars} stelle` }).click();
   await box.locator('label:has-text("Corda") input').fill('2 × 60 m');
   await box.locator('label:has-text("Anno di apertura") input').fill('1981');
   await box.locator('label:has-text("Informazioni verificate il") input').fill('2026-05-01');
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
   let y = yamlOf(path);
-  expect(y).toMatchObject({ overallGrade: 'AD+', boltScale: 'R3', beauty: 4, rope: '2 × 60 m', firstAscentYear: 1981, checkedOn: '2026-05-01' });
-  expect(y.commitment).toBeUndefined();
-  expect(y.retreat).toBeUndefined();
-  // Toccando di nuovo la quarta stella il voto si toglie; la scala vuota non si scrive
-  await box.getByRole('radio', { name: '4 stelle' }).click();
+  expect(y).toMatchObject({ overallGrade: 'AD+', boltScale: 'R3', beauty: stars, rope: '2 × 60 m', firstAscentYear: 1981, checkedOn: '2026-05-01' });
+  // I campi non toccati restano come erano (vuoti non si scrivono)
+  expect(y.commitment).toBe(r.data.commitment);
+  expect(y.retreat).toBe(r.data.retreat);
+  // Toccando di nuovo la stessa stella il voto si toglie; la scala vuota non si scrive
+  await box.getByRole('radio', { name: `${stars} stelle` }).click();
   await expect(box.getByText('Nessun voto: non compare nella scheda')).toBeVisible();
   await box.locator('label:has-text("Scala della chiodatura") select').selectOption('');
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
