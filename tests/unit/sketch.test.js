@@ -416,3 +416,31 @@ test('varianti: i campi restano solo sulle varianti, numerate V1, V2… di segui
   const saved = serializePart({ ...parts[0], lines: [{ ...parts[0].lines[0], grade: '  ' }] });
   assert.deepEqual(Object.keys(saved.lines[0]), ['kind', 'name', 'from', 'desc', 'points']);
 });
+
+test('bollino della variante: in automatico non copre la via accanto; si sposta a mano come le etichette', async () => {
+  const { layoutSketchLabels } = await import('../../src/lib/sketch-render.js');
+  // Via verticale e variante parallela 5 unità a sinistra (come una variante del primo tiro)
+  const route = [[105, 200], [105, 120]];
+  const varPts = [[100, 200], [100, 160], [100, 125]];
+  const part = normalizePart({ route, stations: [{ x: 105, y: 200, kind: 'attacco' }, { x: 105, y: 120, pitchIndex: 0 }], lines: [{ kind: 'variante', points: varPts, name: 'V1' }] });
+  const badge = layoutSketchLabels({ part, style: DEFAULT_STYLE }).find(l => l.type === 'variant');
+  assert.equal(badge.text, 'V1');
+  assert.equal(badge.index, 0);
+  // la via (x = 105) non passa dentro il bollino: sta a sinistra della variante
+  assert.ok(badge.box[2] < 100, `bollino in ${badge.box}`);
+  const svg = renderSketchSvg({ part, style: DEFAULT_STYLE });
+  assert.match(svg, /data-variant-badge="0"/);
+  // Lato scelto e posizione a mano: rispettati, salvati e riletti
+  const onRight = normalizePart({ ...part, lines: [{ ...part.lines[0], badgePos: 'e' }] });
+  assert.ok(layoutSketchLabels({ part: onRight, style: DEFAULT_STYLE }).find(l => l.type === 'variant').box[0] > 100);
+  const moved = normalizePart({ ...part, lines: [{ ...part.lines[0], badgeAt: [-30, 4] }] });
+  const m = layoutSketchLabels({ part: moved, style: DEFAULT_STYLE }).find(l => l.type === 'variant');
+  assert.equal(m.manual, 'at');
+  assert.ok(Math.abs((m.box[0] + m.box[2]) / 2 - 70) < 0.01);
+  assert.ok(m.leader, 'lontano dalla linea: la lineetta lo collega');
+  assert.deepEqual(serializePart(moved).lines[0].badgeAt, [-30, 4]);
+  assert.equal(serializePart(onRight).lines[0].badgePos, 'e');
+  assert.equal(normalizePart(serializePart(moved)).lines[0].badgeAt[0], -30);
+  // Le varianti delle parti successive continuano la numerazione
+  assert.equal(layoutSketchLabels({ part, style: DEFAULT_STYLE, variantStart: 2 }).find(l => l.type === 'variant').text, 'V3');
+});

@@ -120,6 +120,9 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
     length: z.string().optional(),
     from: z.string().optional(),
     desc: z.string().optional(),
+    // bollino «V1» sistemato a mano: lato (badgePos) o posizione rispetto a metà linea (badgeAt)
+    badgePos: z.enum(LATI).optional(),
+    badgeAt: offsetEtichetta.optional(),
   })).default([]),
   // attacco, soste (ognuna chiude il tiro pitchIndex, contando da 0) e calate in doppia
   stations: z.array(z.object({

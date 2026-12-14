@@ -255,7 +255,7 @@ function lineSamples(part) {
  * per ogni scritta dei tiri, testo, posizione, allineamento e riquadro occupato (lo usa anche
  * l'editor per poterle selezionare e trascinare).
  */
-export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 }) {
+export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0, variantStart = 0 }) {
   const T = textScale(style), D = dotScale(style), M = markScale(style);
   const r = 6 * D + 1.2;
   const hard = [
@@ -287,6 +287,23 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
     }
   }
 
+  // Bollini delle varianti con nome («V1»): a metà della linea, sul lato libero da linee e
+  // scritte, oppure dove li ha messi chi cura la guida (badgePos = lato, badgeAt = a mano)
+  const B = Math.max(T, 1);
+  let vn = variantStart;
+  part.lines.forEach((l, li) => {
+    if (!isNamedVariant(l) || l.points.length < 2) return;
+    const m = midAlong(l.points);
+    // il lato «verso l'esterno» (a destra della linea) è il primo tentativo, come prima
+    let nx = -m.ty, ny = m.tx;
+    if (nx < 0) { nx = -nx; ny = -ny; }
+    const out = nx > 0.38 ? (ny < -0.38 ? 'ne' : ny > 0.38 ? 'se' : 'e') : ny < 0 ? 'n' : 's';
+    const opp = { e: 'w', ne: 'sw', se: 'nw', n: 's', s: 'n' }[out];
+    const dirs = [out, opp, ...['e', 'w', 'ne', 'nw', 'se', 'sw', 'n', 's'].filter(d => d !== out && d !== opp)];
+    // il riquadro del bollino è un quadrato di 11,2 (cerchio di raggio 5,6) a scala B
+    items.push({ type: 'variant', index: li, text: `V${++vn}`, px: m.x, py: m.y, size: (11.2 * B) / 0.94, boxW: 11.2 * B, fill: '#facc15', gapX: 2.2 * B, gapY: 2.2 * B, pos: l.badgePos, at: l.badgeAt, dirs });
+  });
+
   const placed = new Map();
   const finish = (it, pl, manual) => {
     const out = { type: it.type, index: it.index, text: it.text, size: it.size, fill: it.fill, px: it.px, py: it.py, manual, ...pl };
@@ -302,14 +319,15 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
     hard.push(pad(pl.box));
   };
   // Prima quelle sistemate a mano (fanno da ostacolo), poi le altre: soste, poi scritte dei tiri
+  const widthOf = it => it.boxW ?? textWidth(it.text, it.size);
   for (const it of items) {
-    const w = textWidth(it.text, it.size);
+    const w = widthOf(it);
     if (Array.isArray(it.at)) finish(it, placeAt(it.px, it.py, it.at, w, it.size), 'at');
     else if (it.pos && DIR_V[it.pos]) finish(it, placeDir(it.px, it.py, it.pos, w, it.size, it.gapX, it.gapY), 'pos');
   }
   for (const it of items) {
     if (Array.isArray(it.at) || (it.pos && DIR_V[it.pos])) continue;
-    const w = textWidth(it.text, it.size);
+    const w = widthOf(it);
     let best = null;
     it.dirs.forEach((dir, k) => {
       const pl = placeDir(it.px, it.py, dir, w, it.size, it.gapX, it.gapY);
@@ -319,7 +337,7 @@ export function layoutSketchLabels({ part, pitches = [], style, calataStart = 0 
     });
     finish(it, best.pl, false);
   }
-  // Sempre nello stesso ordine (soste, poi scritte dei tiri), qualunque sia l'ordine di sistemazione
+  // Sempre nello stesso ordine (soste, scritte dei tiri, bollini), qualunque sia l'ordine di sistemazione
   return items.map(it => placed.get(it));
 }
 
@@ -408,20 +426,11 @@ function midAlong(points) {
   return { x, y, tx: 0, ty: -1 };
 }
 
-/** Bollino giallo «V1» accanto alla variante n (0 = V1) */
-export function variantBadgeSvg(points, n, T = 1) {
-  if (points.length < 2) return '';
-  const m = midAlong(points);
-  // normale verso destra (o verso sinistra se si uscirebbe dallo schizzo)
-  let nx = -m.ty, ny = m.tx;
-  if (nx < 0) { nx = -nx; ny = -ny; }
-  const off = 7.5 * T;
-  let x = m.x + nx * off, y = m.y + ny * off;
-  if (x > SKETCH_W - 7 * T) { x = m.x - nx * off; y = m.y - ny * off; }
-  x = Math.min(Math.max(x, 7 * T), SKETCH_W - 7 * T);
-  y = Math.min(Math.max(y, 7 * T), SKETCH_H - 7 * T);
-  const code = `V${n + 1}`;
-  return `<g class="sketch-variant" data-variant-badge="${n}" transform="translate(${n1(x)} ${n1(y)})${T !== 1 ? ` scale(${T})` : ''}"><title>Variante ${code}</title><circle r="5.6" fill="#facc15" stroke="#1c1917" stroke-width="1"/><text y="1.9" text-anchor="middle" font-size="${code.length > 2 ? 4.4 : 5.2}" font-weight="800" fill="#1c1917">${code}</text></g>`;
+/** Bollino giallo «V1» (etichetta di tipo 'variant' di layoutSketchLabels), con la lineetta se è lontano */
+function variantBadgeSvg(l, T = 1) {
+  const x = (l.box[0] + l.box[2]) / 2, y = (l.box[1] + l.box[3]) / 2, code = l.text;
+  const leader = l.leader ? `<path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#1c1917" stroke-width="1.6" stroke-linecap="round"/><path d="M${n1(l.leader[0])} ${n1(l.leader[1])} L${n1(l.leader[2])} ${n1(l.leader[3])}" stroke="#facc15" stroke-width="0.6" stroke-linecap="round"/>` : '';
+  return `${leader}<g class="sketch-variant" data-variant-badge="${code.slice(1) - 1}" transform="translate(${n1(x)} ${n1(y)})${T !== 1 ? ` scale(${T})` : ''}"><title>Variante ${code}</title><circle r="5.6" fill="#facc15" stroke="#1c1917" stroke-width="1"/><text y="1.9" text-anchor="middle" font-size="${code.length > 2 ? 4.4 : 5.2}" font-weight="800" fill="#1c1917">${code}</text></g>`;
 }
 
 /**
@@ -465,7 +474,7 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
   }
 
   // Etichette: posizioni scelte una volta per tutte (soste e scritte dei tiri)
-  const labels = layoutSketchLabels({ part, pitches, style, calataStart });
+  const labels = layoutSketchLabels({ part, pitches, style, calataStart, variantStart });
   const stationLabelOf = new Map(labels.filter(l => l.type === 'station').map(l => [l.index, l]));
 
   // Scritte dei tiri: "L2 · IV+ · 30 m"
@@ -479,8 +488,8 @@ export function renderSketchSvg({ part, pitches = [], style, hasPhoto = false, a
     out.push(`<g class="sketch-crux" transform="translate(${n1(c.x)} ${n1(c.y)})${T !== 1 ? ` scale(${T})` : ''}"><rect x="${n1(-w / 2)}" y="-5.5" width="${n1(w)}" height="11" rx="3" fill="#fde047" stroke="#1c1917" stroke-width="1.1"/>${keyIcon(-w / 2 + 4.6, 0)}${text ? `<text x="${n1(-w / 2 + 8.4)}" y="3" font-size="8" font-weight="800" fill="#1c1917">${esc(text)}</text>` : ''}</g>`);
   }
 
-  // Bollini delle varianti: a metà della linea, spostati di lato (verso l'esterno della via)
-  for (const [l, n] of variantNo) out.push(variantBadgeSvg(l.points, n, Math.max(T, 1)));
+  // Bollini delle varianti: a metà della linea, sul lato libero (o dove li ha messi chi cura la guida)
+  for (const l of labels.filter(x => x.type === 'variant')) out.push(variantBadgeSvg(l, Math.max(T, 1)));
 
   // Soste: "sei qui" (acceso dalla pagina), cerchio, nome
   part.stations.forEach((s, i) => {
