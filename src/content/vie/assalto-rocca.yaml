@@ -5,7 +5,7 @@ type: multipitch
 sector: penna-rocca
 sectorLabel: Penna della Rocca — La Rocca
 name: Assalto alla Rocca
-openers: Silvano Lepri e Conti (1979)
+openers: Silvano Lepri e  Nilio Conti
 gradeMax: IV+
 gradeObbl: ""
 difficultyLevel: facile
@@ -21,7 +21,10 @@ overallGrade: AD+
 commitment: I
 boltScale: R1
 season: Primavera, autunno e inverno
+firstAscentYear: 1979
+belays: fix o albero
 beauty: 4
+rock: Ottima a tratti con un po' di vegetazione
 gps:
   lat: 42.6008
   lng: 12.6254
