@@ -719,7 +719,11 @@ function joinLines(lines, gap, minCos = 0.75) {
  * regions: zone come anelli chiusi — veg (vegetazione), rock (tutta la roccia), mid (roccia in
  * ombra, sopra la roccia), dark (ombra profonda, sopra l'ombra); lines: linee della roccia.
  */
-export function traceWall(img, { detail = 2, bushes: bushLevel, overlays = true, smooth = true } = {}) {
+export function traceWall(img, opts = {}) {
+  return traceFull(img, opts).out;
+}
+
+function traceFull(img, { detail = 2, bushes: bushLevel, overlays = true, smooth = true } = {}) {
   const P = DETAIL[detail] || DETAIL[2];
   // cespugli isolati: si scelgono a parte (0 = nessuno), altrimenti come il dettaglio
   const B = bushLevel === 0 ? { bushMin: Infinity, bushes: 0 } : DETAIL[bushLevel] || P;
@@ -807,5 +811,99 @@ export function traceWall(img, { detail = 2, bushes: bushLevel, overlays = true,
     .sort((a, b) => b.f - a.f)
     .slice(0, P.maxLines)
     .map(o => round(o.c, false));
-  return { width: W, height: H, regions, lines };
+  return { out: { width: W, height: H, regions, lines }, cls, lum };
+}
+
+// --- Stile «China» ------------------------------------------------------------------------------
+// Come i disegni a china delle vecchie guide: profilo spesso contro il cielo, tante linee sottili
+// nel verso della roccia (bancate, fessure, spigoli), tratteggio nell'ombra profonda, alberelli nel
+// bosco (li mette il disegno, dentro le zone di vegetazione). Le zone sono quelle di traceWall.
+
+/** Passo dei semi, forza minima della roccia al sole, lunghezza minima (in passi) per livello */
+const INK = { 1: [7, 12, 16], 2: [5, 9, 12], 3: [4, 7, 9] };
+
+/**
+ * Disegno «China»: { width, height, regions, lines (linee della roccia), ridge (profilo contro il
+ * cielo) }, in pixel dell'immagine. detail 1–3 = quante linee; bushes come in traceWall.
+ */
+export function inkWall(img, { detail = 2, bushes, overlays = true } = {}) {
+  const { out, cls: raw, lum } = traceFull(img, { detail: 2, bushes, overlays, smooth: false });
+  const W = img.width, H = img.height, N = W * H;
+  const k = Math.max(W, H) / 400; // le misure sono pensate per un lato lungo di 400 px
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // classi «a maggioranza» su 5×5: niente puntini isolati
+  const cls = new Uint8Array(raw);
+  const cnt = new Uint8Array(5);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    cnt.fill(0);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) cnt[raw[(y + dy) * W + x + dx]]++;
+    let best = 0;
+    for (let c = 1; c < 5; c++) if (cnt[c] > cnt[best]) best = c;
+    cls[y * W + x] = best;
+  }
+  const rock = i => isRock(cls[i]);
+  // Verso della roccia: tensore di struttura (direzione lungo cui la luminosità cambia meno)
+  const L = blur(lum, W, H, 1.4 * k);
+  const gx = new Float32Array(N), gy = new Float32Array(N);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    gx[i] = (L[i + 1] - L[i - 1]) / 2;
+    gy[i] = (L[i + W] - L[i - W]) / 2;
+  }
+  const sg = 4.5 * k;
+  const jxx = blur(gx.map(v => v * v), W, H, sg), jyy = blur(gy.map(v => v * v), W, H, sg);
+  const jxy = blur(gx.map((v, i) => v * gy[i]), W, H, sg);
+  const dir = i => 0.5 * Math.atan2(2 * jxy[i], jxx[i] - jyy[i]) + Math.PI / 2;
+  const coh = i => { const t = jxx[i] + jyy[i]; return t ? Math.hypot(jxx[i] - jyy[i], 2 * jxy[i]) / t : 0; };
+  const mag = blur(gx.map((v, i) => Math.hypot(v, gy[i])), W, H, 2.4 * k);
+  const [stepS, minMag, minLen] = INK[detail] || INK[2];
+  const step = Math.max(2, Math.round(stepS * k));
+  const occ = new Uint8Array(N), seeds = [];
+  for (let y = 4; y < H - 4; y += step) for (let x = 4; x < W - 4; x += step) seeds.push([x + rnd() * 3 - 1.5, y + rnd() * 3 - 1.5]);
+  const at = ([x, y]) => (y | 0) * W + (x | 0);
+  seeds.sort((a, b) => mag[at(b)] - mag[at(a)]);
+  const free = Math.round(3 * k), stride = 1.5 * k;
+  const lines = [];
+  for (const sp of seeds) {
+    const i0 = at(sp);
+    if (!rock(i0) || occ[i0]) continue;
+    const shade = cls[i0] >= SHADE;
+    if (mag[i0] < (shade ? minMag * 0.55 : minMag) || coh(i0) < 0.35) continue;
+    const pts = [sp];
+    for (const sgn of [1, -1]) {
+      let [x, y] = sp, pa = dir(i0) + (sgn < 0 ? Math.PI : 0);
+      for (let n = 0; n < 40; n++) {
+        let a = dir((y | 0) * W + (x | 0));
+        if (Math.cos(a - pa) < 0) a += Math.PI;
+        x += Math.cos(a) * stride;
+        y += Math.sin(a) * stride;
+        pa = a;
+        if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) break;
+        const j = (y | 0) * W + (x | 0);
+        if (!rock(j) || occ[j] || mag[j] < (shade ? 3 : 5)) break;
+        if (sgn > 0) pts.push([x, y]); else pts.unshift([x, y]);
+      }
+    }
+    if (pts.length < minLen) continue;
+    for (const [x, y] of pts) {
+      for (let dy = -free; dy <= free; dy++) for (let dx = -free; dx <= free; dx++) {
+        const xx = (x | 0) + dx, yy = (y | 0) + dy;
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H) occ[yy * W + xx] = 1;
+      }
+    }
+    lines.push(simplifyLine(pts, 0.9 * k));
+  }
+  // Profilo contro il cielo: per ogni colonna il primo pixel (dall'alto) che non è cielo
+  const ridge = [];
+  let cur = [];
+  const colStep = Math.max(2, Math.round(2 * k));
+  for (let x = 0; x < W; x += colStep) {
+    let y = 0;
+    while (y < H && cls[y * W + x] === SKY) y++;
+    if (y > 0 && y < H) cur.push([x, y]);
+    else { if (cur.length > 2) ridge.push(cur); cur = []; }
+  }
+  if (cur.length > 2) ridge.push(cur);
+  return { width: W, height: H, regions: out.regions, lines, ridge: ridge.map(r => simplifyLine(r, 0.8 * k)) };
 }

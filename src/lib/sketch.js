@@ -216,7 +216,10 @@ export function reframePart(part, from, to) {
 export const WALL_STYLES = {
   classico: { bg: '#ffffff', rock: '#e4e4e2', mid: '#c2c2bf', dark: '#8e8e8a', veg: '#6aa84f', scree: '#f5f5f4', dots: '#78716c', edge: '#1c1917', inner: '#1c1917', line: '#1c1917', halo: '#ffffff' },
   scuro: { bg: '#292524', rock: '#78716c', mid: '#5f5954', dark: '#44403c', veg: '#3a4532', scree: '#57534e', dots: '#d6d3d1', edge: '#e7e5e4', inner: '#a8a29e', line: '#f5f5f4', halo: '#1c1917' },
+  // a china: tutto bianco e nero, come le relazioni disegnate a mano
+  china: { bg: '#ffffff', rock: '#ffffff', mid: '#ffffff', dark: '#ffffff', veg: '#ffffff', scree: '#ffffff', dots: '#1c1917', edge: '#1c1917', inner: '#1c1917', line: '#1c1917', halo: '#ffffff' },
 };
+export const WALL_STYLE_KEYS = ['classico', 'scuro', 'china'];
 /** Tipi di zona, nell'ordine in cui si disegnano (le ombre della roccia sopra la roccia) */
 export const WALL_ZONES = ['veg', 'rock', 'mid', 'dark', 'scree'];
 export const WALL_ZONE_NAMES = { veg: 'Vegetazione', rock: 'Roccia chiara', mid: 'Roccia in ombra', dark: 'Roccia scura', scree: 'Ghiaione' };
@@ -254,7 +257,7 @@ export const partInView = (part, view) => (part?.wall
 function normalizeWall(w) {
   if (!w || (!Array.isArray(w.zones) && !Array.isArray(w.lines))) return undefined;
   const o = {
-    style: w.style === 'scuro' ? 'scuro' : 'classico',
+    style: WALL_STYLE_KEYS.includes(w.style) ? w.style : 'classico',
     detail: [1, 2, 3].includes(w.detail) ? w.detail : 2,
     ...([0, 1, 2, 3].includes(w.trees) ? { trees: w.trees } : {}),
     zones: (w.zones || []).filter(z => z && WALL_ZONES.includes(z.kind) && z.pts).map(z => ({ kind: z.kind, pts: String(z.pts) })),
@@ -263,6 +266,11 @@ function normalizeWall(w) {
     labels: (w.labels || []).filter(l => l && String(l.text ?? '').trim() && Number.isFinite(Number(l.x)) && Number.isFinite(Number(l.y)))
       .map(l => ({ x: Number(l.x), y: Number(l.y), text: String(l.text).trim() })),
   };
+  if (w.style === 'china') {
+    const ridge = (w.ridge || []).map(String).filter(Boolean);
+    if (ridge.length) o.ridge = ridge;
+    if (w.fade) o.fade = true;
+  }
   if (w.off) o.off = true;
   if (w.show === 'entrambi') o.show = 'entrambi';
   if (w.start === 'disegno') o.start = 'disegno';

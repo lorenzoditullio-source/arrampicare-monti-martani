@@ -144,7 +144,8 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   // oppure insieme alla foto con un tasto per passare dall'una all'altro (show: entrambi;
   // start: disegno = la scheda si apre sul disegno invece che sulla foto)
   wall: z.object({
-    style: z.enum(['classico', 'scuro']).default('classico'),
+    // china: linee nel verso della roccia, tratteggio nell'ombra, alberelli nel bosco
+    style: z.enum(['classico', 'scuro', 'china']).default('classico'),
     detail: z.number().int().min(1).max(3).default(2),
     // cespugli isolati sulla roccia: 0 nessuno, 1 pochi, 2 medi, 3 molti (senza: come detail)
     trees: z.number().int().min(0).max(3).optional(),
@@ -154,6 +155,9 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
     zones: z.array(z.object({ kind: z.enum(['veg', 'rock', 'mid', 'dark', 'scree']), pts: puntiParete })).default([]),
     lines: z.array(puntiParete).default([]),
     labels: z.array(z.object({ x: z.number(), y: z.number(), text: testo })).default([]),
+    // solo china: profilo spesso contro il cielo e primo piano che sfuma sui bordi
+    ridge: z.array(puntiParete).optional(),
+    fade: z.boolean().optional(),
   }).optional(),
   // scritte dei tiri ("L2 · V+ · 25 m") sistemate a mano
   segLabels: z.array(z.object({

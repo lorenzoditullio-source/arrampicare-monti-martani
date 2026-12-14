@@ -1,7 +1,7 @@
 // Disegno automatico della parete: zone e linee da una foto di prova
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { traceWall } from '../../src/lib/wall-trace.js';
+import { traceWall, inkWall } from '../../src/lib/wall-trace.js';
 import { normalizePart, parsePts, ptsString, reframePart, wallShown, sketchStyleOf } from '../../src/lib/sketch.js';
 import { renderSketchSvg } from '../../src/lib/sketch-render.js';
 import { serializePart } from '../../src/admin/lib/sketch-data.js';
@@ -241,4 +241,68 @@ test('disegno della parete: cespugli scelti a parte, anche nessuno', () => {
   const part = normalizePart({ wall: { style: 'classico', detail: 2, trees: 0, zones: [{ kind: 'rock', pts: '0,0 10,0 10,10' }], lines: [] } });
   assert.equal(part.wall.trees, 0);
   assert.equal(serializePart(part).wall.trees, 0);
+});
+
+/** Parete a bancate oblique (come la Penna): righe scure inclinate nella roccia, bosco in basso */
+function bandedPhoto(W = 240, H = 230) {
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g = grain(x, y);
+    const ridge = 40 + Math.abs(x - W / 2) * 0.5;
+    let c = [90, 140, 205];
+    if (y > ridge) {
+      const band = ((x * 0.45 + y) % 16 + 16) % 16 < 2.2; // bancata ogni 16 px, inclinata
+      c = band ? [120 + g, 118 + g, 114 + g] : [186 + g, 184 + g, 180 + g];
+    }
+    if (y > 180) c = [62 + g, 74 + g, 50 + g];
+    data.set([...c, 255], (y * W + x) * 4);
+  }
+  return { width: W, height: H, data };
+}
+
+test('stile China: linee nel verso delle bancate, profilo contro il cielo, alberelli nel bosco', () => {
+  const t = inkWall(bandedPhoto(), { detail: 2, bushes: 2 });
+  assert.ok(t.ridge.length >= 1, 'c\'è il profilo');
+  // il profilo sta sul confine col cielo (a metà: y ≈ 40)
+  const mid = t.ridge.flat().reduce((b, p) => (Math.abs(p[0] - 120) < Math.abs(b[0] - 120) ? p : b));
+  assert.ok(Math.abs(mid[1] - 40) < 6, `profilo a y=${mid[1]}`);
+  assert.ok(t.lines.length >= 5, `poche linee: ${t.lines.length}`);
+  // le linee seguono le bancate: pendenza come la riga (dy/dx = -0.45), non trasversali
+  const slopes = t.lines.filter(l => l.length >= 2).map(l => {
+    const [a, b] = [l[0], l[l.length - 1]];
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  });
+  const along = slopes.filter(a => { const d = Math.abs(Math.sin(a - Math.atan2(-0.45, 1))); return d < 0.35; }).length;
+  assert.ok(along / slopes.length > 0.7, `linee nel verso delle bancate: ${along}/${slopes.length}`);
+  // niente linee nel cielo o nel bosco
+  for (const l of t.lines) for (const [x, y] of l) assert.ok(y > 40 + Math.abs(x - 120) * 0.5 - 4 && y < 184, `punto fuori dalla roccia: ${x},${y}`);
+  // più dettaglio, più linee
+  assert.ok(inkWall(bandedPhoto(), { detail: 3, bushes: 2 }).lines.length > inkWall(bandedPhoto(), { detail: 1, bushes: 2 }).lines.length);
+
+  // Disegno: roccia bianca col contorno, alberelli nel bosco, profilo spesso, sfumatura
+  const conv = pts => ptsString(pts);
+  const wall = { style: 'china', detail: 2, trees: 2, fade: true, zones: t.regions.map(r => ({ kind: r.cls, pts: conv(r.loop) })), lines: t.lines.map(conv), ridge: t.ridge.map(conv), labels: [] };
+  const part = normalizePart({ route: [[100, 150], [110, 80]], stations: [], wall });
+  assert.equal(part.wall.style, 'china');
+  assert.equal(part.wall.fade, true);
+  assert.equal(part.wall.ridge.length, t.ridge.length);
+  const svg = renderSketchSvg({ part, style: sketchStyleOf({}) });
+  assert.match(svg, /data-wall-style="china"/);
+  assert.ok((svg.match(/<use /g) || []).length > 20, 'alberelli nel bosco');
+  assert.match(svg, /data-wall-ridge/);
+  assert.match(svg, /mask="url\(#china-/);
+  // stesso disegno, stesso SVG (gli alberi non cambiano a ogni build)
+  assert.equal(renderSketchSvg({ part, style: sketchStyleOf({}) }), svg);
+  // «Nessuno»: bosco bianco, senza alberelli
+  const bare = renderSketchSvg({ part: normalizePart({ ...part, wall: { ...part.wall, trees: 0 } }), style: sketchStyleOf({}) });
+  assert.equal((bare.match(/<use /g) || []).length, 0);
+  // Salvataggio: profilo e sfumatura restano; passando a Classico spariscono
+  const saved = serializePart(part);
+  assert.equal(saved.wall.style, 'china');
+  assert.equal(saved.wall.fade, true);
+  assert.equal(saved.wall.ridge.length, t.ridge.length);
+  const plain = serializePart({ ...part, wall: { ...part.wall, style: 'classico' } });
+  assert.equal(plain.wall.ridge, undefined);
+  assert.equal(plain.wall.fade, undefined);
+  assert.equal(normalizePart({ wall: { ...wall, style: 'classico' } }).wall.ridge, undefined);
 });

@@ -995,6 +995,47 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
 });
 
+test('schizzo: disegno della parete in stile China, con primo piano sfumato', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await panel('Foto e parete');
+  const canvas = page.locator('[data-sketch-canvas]');
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Parete' }).click();
+  // (il test di prima ha già fatto un disegno su questa via)
+  await page.click('button:has-text("Rifai il disegno della parete")');
+  const dialog = page.locator('[data-wall-dialog]');
+  await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('group', { name: 'Stile' }).getByRole('button', { name: 'China' }).click();
+  // con la china i comandi parlano di linee e alberi; la sfumatura è accesa
+  await expect(dialog.getByRole('group', { name: 'Alberi e cespugli' })).toBeVisible();
+  await expect(dialog.locator('[data-wall-fade]')).toBeChecked();
+  await dialog.getByRole('group', { name: 'Alberi e cespugli' }).getByRole('button', { name: 'Molti' }).click();
+  await expect(dialog.locator('[data-wall-preview="ready"] [data-wall-style="china"]')).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Usa questo disegno' }).click();
+  await page.getByRole('dialog', { name: 'Sostituire il disegno della parete?' }).getByRole('button', { name: 'Sostituisci il disegno' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(canvas.locator('g.sketch-wall[data-wall-style="china"]')).toHaveCount(1);
+  await expect(canvas.locator('[data-wall-ridge]').first()).toBeAttached();
+  await expect(canvas.locator('g.sketch-wall [mask]').first()).toBeAttached();
+  // Sfumatura tolta dal pannello: il disegno resta, senza maschera
+  await page.locator('[data-tab-panel], [role="tabpanel"]').locator('[data-wall-fade]').uncheck();
+  await expect(canvas.locator('g.sketch-wall [mask]')).toHaveCount(0);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const w = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].wall;
+  expect(w.style).toBe('china');
+  expect(w.trees).toBe(3);
+  expect(w.fade).toBeUndefined();
+  expect(w.ridge.length).toBeGreaterThan(0);
+  // Di nuovo Classico dal pannello: il profilo della china non resta nel file
+  await page.getByRole('group', { name: 'Stile del disegno' }).getByRole('button', { name: 'Classico' }).click();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const w2 = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].wall;
+  expect(w2.style).toBe('classico');
+  expect(w2.ridge).toBeUndefined();
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
+});
+
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
   const r = routeWithPitches;
   const before = yamlOf(`src/content/vie/${r.id}.yaml`).pitches.length;

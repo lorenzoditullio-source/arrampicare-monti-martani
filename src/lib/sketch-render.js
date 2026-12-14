@@ -351,6 +351,7 @@ const shortHash = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i
  * vedere la foto sotto e ricalcare.
  */
 export function wallSvg(w, opacity = 1, idKey = '') {
+  if (w.style === 'china') return chinaSvg(w, opacity, idKey);
   const C = WALL_STYLES[w.style] || WALL_STYLES.classico;
   const zone = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
   const out = [`<g class="sketch-wall"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="${C.bg}"/>`];
@@ -379,6 +380,133 @@ export function wallSvg(w, opacity = 1, idKey = '') {
   // scritte sulla parete: maiuscoletto con alone, come nelle relazioni stampate
   for (const l of w.labels || []) {
     out.push(`<text x="${n1(l.x)}" y="${n1(l.y)}" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="800" letter-spacing="0.6" fill="${C.line}" stroke="${C.halo}" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round" data-wall-label="">${esc(l.text)}</text>`);
+  }
+  out.push('</g>');
+  return out.join('');
+}
+
+// --- Parete «a china» -------------------------------------------------------------------------
+
+const inPoly = (pts, x, y) => {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+const polyArea = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+/** Dimensione degli alberelli nel bosco per livello (0 = bosco lasciato bianco) */
+const TREE_SIZE = { 0: 0, 1: 1.25, 2: 1, 3: 0.8 };
+const MAX_TREES = 420;
+
+/**
+ * Alberelli: il bosco (zone di vegetazione grandi, con i loro «buchi») si riempie di alberelli che
+ * non si accavallano troppo; i cespugli (zone piccole) diventano un alberello ciascuno. Le
+ * posizioni dipendono solo dal disegno: stesse zone, stessi alberi, in ogni build.
+ */
+const treeCache = new Map();
+function chinaTrees(w) {
+  // nell'editor il disegno si rifà a ogni movimento: gli alberi si ricalcolano solo se cambia il bosco
+  const key = `${w.trees ?? w.detail ?? 2}|${w.zones.filter(z => z.kind === 'veg').map(z => z.pts).join('|')}`;
+  if (treeCache.has(key)) return treeCache.get(key);
+  const res = placeTrees(w);
+  if (treeCache.size > 12) treeCache.delete(treeCache.keys().next().value);
+  treeCache.set(key, res);
+  return res;
+}
+function placeTrees(w) {
+  const loops = w.zones.filter(z => z.kind === 'veg').map(z => parsePts(z.pts)).filter(p => p.length >= 3)
+    .map(pts => ({ pts, area: polyArea(pts) }));
+  const big = loops.filter(l => l.area >= 90);
+  const insideBig = (x, y) => big.reduce((n, l) => n + (inPoly(l.pts, x, y) ? 1 : 0), 0) % 2 === 1;
+  const bushes = [];
+  for (const l of loops.filter(o => o.area < 90)) {
+    const cx = l.pts.reduce((a, p) => a + p[0], 0) / l.pts.length, cy = l.pts.reduce((a, p) => a + p[1], 0) / l.pts.length;
+    // un «buco» del bosco (o un ciuffo dentro il bosco) non è un cespuglio
+    if (big.some(b => inPoly(b.pts, cx, cy))) continue;
+    bushes.push([cx, cy, Math.min(5.5, Math.max(3.2, Math.sqrt(l.area / Math.PI) * 1.15))]);
+  }
+  const size = TREE_SIZE[w.trees ?? w.detail ?? 2] ?? 1;
+  const forest = [];
+  if (size && big.length) {
+    let seed = parseInt(shortHash(big.map(l => l.pts.length).join(',') + big[0].pts.slice(0, 3).join(';')), 36) % 2147483646 + 1;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const cand = [];
+    for (const l of big) {
+      const xs = l.pts.map(p => p[0]), ys = l.pts.map(p => p[1]);
+      const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(SKETCH_W, Math.max(...xs));
+      const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(SKETCH_H, Math.max(...ys));
+      for (let y = y0; y < y1; y += 1.8) for (let x = x0; x < x1; x += 1.8) cand.push([x + rnd() * 1.8, y + rnd() * 1.8]);
+    }
+    for (let k = cand.length - 1; k > 0; k--) { const j = (rnd() * (k + 1)) | 0; [cand[k], cand[j]] = [cand[j], cand[k]]; }
+    const cell = 8, grid = new Map(), key = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    for (const [x, y] of cand) {
+      if (forest.length >= MAX_TREES) break;
+      if (!insideBig(x, y)) continue;
+      const r = (3 + rnd() * 2.4) * size;
+      let clash = false;
+      for (let gy = -1; gy <= 1 && !clash; gy++) for (let gx = -1; gx <= 1 && !clash; gx++) {
+        for (const t of grid.get(key(x + gx * cell, y + gy * cell)) || []) if (Math.hypot(t[0] - x, t[1] - y) < (t[2] + r) * 0.85) { clash = true; break; }
+      }
+      if (clash) continue;
+      const t = [x, y, r];
+      forest.push(t);
+      const kk = key(x, y);
+      grid.set(kk, (grid.get(kk) || []).concat([t]));
+    }
+    forest.sort((a, b) => a[1] - b[1]); // quelli davanti (più in basso) coprono quelli dietro
+  }
+  return { forest, bushes };
+}
+
+const TREE_SYMBOL = '<path d="M-8 2Q-11-4-6-6Q-5-11 0-9Q5-11 6-6Q11-4 8 2Q8 7 2 6Q0 9-2 6Q-8 7-8 2Z" fill="#fff" stroke="#1c1917" stroke-width="1.1"/><path d="M-3 2q3 3 6 0" fill="none" stroke="#1c1917" stroke-width=".9"/>';
+
+/** Disegno della parete «a china» (bianco e nero, come le relazioni disegnate a mano) */
+function chinaSvg(w, opacity, idKey) {
+  const K = '#1c1917';
+  const zonePaths = k => w.zones.filter(z => z.kind === k).map(z => smoothClosedPath(parsePts(z.pts))).filter(Boolean).join(' ');
+  // Id diversi per ogni disegno (vedi il ghiaione in wallSvg)
+  const id = `china-${shortHash(`${idKey}|${w.zones.length}|${w.lines.length}|${w.zones.map(z => z.pts.slice(0, 24)).join('|')}`)}`;
+  const { forest, bushes } = chinaTrees(w);
+  const use = ([x, y, r]) => `<use href="#${id}-t" x="${n1(x - r)}" y="${n1(y - r)}" width="${n1(2 * r)}" height="${n1(2 * r)}"/>`;
+  const defs = [`<symbol id="${id}-t" viewBox="-10 -10 20 20" overflow="visible">${TREE_SYMBOL}</symbol>`,
+    `<pattern id="${id}-h" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V2.2" stroke="${K}" stroke-width="0.5"/></pattern>`];
+  const body = [];
+  body.push(forest.map(use).join(''));
+  const scree = zonePaths('scree');
+  if (scree) {
+    defs.push(`<pattern id="${id}-g" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><circle cx="1.3" cy="1.4" r="0.5" fill="${K}"/><circle cx="3.8" cy="3.6" r="0.4" fill="${K}"/></pattern>`);
+    body.push(`<path d="${scree}" fill="url(#${id}-g)" fill-rule="evenodd" stroke="${K}" stroke-width="0.5" stroke-dasharray="1.6 1.2" stroke-linejoin="round" data-wall="scree"/>`);
+  }
+  const rock = zonePaths('rock');
+  if (rock) body.push(`<path d="${rock}" fill="#fff" fill-rule="evenodd" stroke="${K}" stroke-width="0.9" stroke-linejoin="round" data-wall="rock"/>`);
+  // ombra profonda: tratteggio fitto a 45°
+  const dark = zonePaths('dark');
+  if (dark) body.push(`<path d="${dark}" fill="url(#${id}-h)" fill-rule="evenodd" data-wall="dark"/>`);
+  if (bushes.length) body.push(`<g data-wall="veg">${bushes.map(use).join('')}</g>`);
+  body.push(`<g fill="none" stroke="${K}" stroke-width="0.55" stroke-linecap="round" stroke-linejoin="round">`);
+  for (const l of w.lines) {
+    const pts = parsePts(l);
+    if (pts.length >= 2) body.push(`<path d="${smoothPath(pts)}" data-wall-line=""/>`);
+  }
+  body.push('</g>');
+  for (const r of w.ridge || []) {
+    const pts = parsePts(r);
+    if (pts.length >= 2) body.push(`<path d="${smoothPath(pts)}" fill="none" stroke="${K}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-wall-ridge=""/>`);
+  }
+  let inner = body.join('');
+  // primo piano che sfuma: in basso e ai lati il disegno si perde nel bianco, come a matita
+  if (w.fade) {
+    defs.push(`<linearGradient id="${id}-fv" x1="0" y1="0" x2="0" y2="1"><stop offset="0.76" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>`,
+      `<linearGradient id="${id}-fh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset="0.06" stop-color="#fff"/><stop offset="0.94" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>`,
+      `<mask id="${id}-mv" maskUnits="userSpaceOnUse" x="0" y="0" width="${SKETCH_W}" height="${SKETCH_H}"><rect width="${SKETCH_W}" height="${SKETCH_H}" fill="url(#${id}-fv)"/></mask>`,
+      `<mask id="${id}-mh" maskUnits="userSpaceOnUse" x="0" y="0" width="${SKETCH_W}" height="${SKETCH_H}"><rect width="${SKETCH_W}" height="${SKETCH_H}" fill="url(#${id}-fh)"/></mask>`);
+    inner = `<g mask="url(#${id}-mv)"><g mask="url(#${id}-mh)">${inner}</g></g>`;
+  }
+  const out = [`<g class="sketch-wall" data-wall-style="china"${opacity < 1 ? ` opacity="${n1(opacity)}"` : ''}><defs>${defs.join('')}</defs><rect x="-6" y="-6" width="${SKETCH_W + 12}" height="${SKETCH_H + 12}" fill="#fff"/>`, inner];
+  for (const l of w.labels || []) {
+    out.push(`<text x="${n1(l.x)}" y="${n1(l.y)}" text-anchor="middle" dominant-baseline="middle" font-size="7" font-weight="800" letter-spacing="0.6" fill="${K}" stroke="#fff" stroke-width="1.6" paint-order="stroke" stroke-linejoin="round" data-wall-label="">${esc(l.text)}</text>`);
   }
   out.push('</g>');
   return out.join('');
