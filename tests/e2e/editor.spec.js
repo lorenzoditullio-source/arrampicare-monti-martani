@@ -564,17 +564,18 @@ test('GPX da ricalcare: catalogo su GitHub senza orari, tratto preso con due toc
   await map.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   // Punto della linea viola sullo schermo (lontano dai segnaposto), a una frazione della sua lunghezza
-  const onLine = (fractions, dy = 0) => page.evaluate(({ frs, dy }) => {
+  // (dy: scostamenti provati in ordine, in px; il primo punto libero da segnaposto e pulsanti vince)
+  const onLine = (fractions, dy = 0) => page.evaluate(({ frs, dys }) => {
     const path = document.querySelector('path.traccia-ricalco');
     const len = path.getTotalLength(), ctm = path.getScreenCTM();
-    for (const fr of frs) {
+    for (const fr of frs) for (const d of dys) {
       const p = path.getPointAtLength(len * fr);
       const q = new DOMPoint(p.x, p.y).matrixTransform(ctm);
-      const el = document.elementFromPoint(q.x, q.y + dy);
-      if (el && el.closest('[data-approach-editor-map]') && !el.closest('.leaflet-marker-icon, .leaflet-control, button')) return [q.x, q.y + dy];
+      const el = document.elementFromPoint(q.x, q.y + d);
+      if (el && el.closest('[data-approach-editor-map]') && !el.closest('.leaflet-marker-icon, .leaflet-control, button')) return [q.x, q.y + d];
     }
     return null;
-  }, { frs: fractions, dy });
+  }, { frs: fractions, dys: [dy].flat() });
   const start = await onLine([0.1, 0.12, 0.08, 0.15, 0.05]);
   // (l'attacco della scheda è a metà della traccia: il suo segnaposto copre la linea lì attorno)
   const end = await onLine([0.72, 0.7, 0.75, 0.68, 0.78]);
@@ -596,7 +597,8 @@ test('GPX da ricalcare: catalogo su GitHub senza orari, tratto preso con due toc
   expect(n).toBeGreaterThan(0);
 
   // Un punto disegnato a mano 8 px accanto alla linea viola si aggancia a lei
-  const near = await onLine([0.85, 0.88, 0.82, 0.9], 8);
+  // (oltre l'attacco: sopra o sotto la linea, dove il segnaposto «Attacco» non la copre)
+  const near = await onLine([0.85, 0.88, 0.82, 0.9, 0.93, 0.96, 0.8], [8, -8]);
   expect(near).toBeTruthy();
   await page.mouse.click(...near);
   await expect(page.locator('[data-track-count]')).toHaveText(String(n + 1));
@@ -1271,12 +1273,14 @@ test('scheda nascosta: fuori dalla guida, etichetta e filtro, capitoli senza col
 
   // Elenco: etichetta, conteggio e filtro «Nascoste»
   await page.goto('admin/#/vie');
-  await expect(page.getByText('1 nascosta')).toBeVisible();
+  // (contando anche le schede già nascoste nella guida)
+  const nHidden = allRoutes.filter(x => x.data.hidden && x.id !== r.id).length + 1;
+  await expect(page.getByText(nHidden === 1 ? '1 nascosta' : `${nHidden} nascoste`, { exact: true })).toBeVisible();
   const rows = page.locator('[data-route-row]');
   const total = await rows.count();
   await expect(page.locator(`[data-route-row="${r.id}"] [data-hidden-badge]`)).toBeVisible();
   await page.locator('[data-filter-hidden]').click();
-  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveCount(nHidden);
   await page.locator('[data-filter-hidden]').click();
   await expect(rows).toHaveCount(total);
 
