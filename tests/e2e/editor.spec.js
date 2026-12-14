@@ -299,6 +299,45 @@ test('foto caricata dal dispositivo e salvata nello stesso commit', async () => 
   expect(jpg && jpg[0] === 0xff && jpg[1] === 0xd8).toBe(true);
 });
 
+test('foto HEIC di iPhone: convertita in JPG anche se il browser non la legge (e senza tipo, come su Windows)', async () => {
+  const r = routeWithPitches;
+  await page.goto(`admin/#/vie/${r.id}`);
+  await page.locator('section:has(h2:has-text("Foto")) button').first().click();
+  if (await page.getByRole('dialog', { name: 'Scegli una foto' }).isHidden()) {
+    await page.click('button:has-text("Cambia")');
+  }
+  await expect(page.locator('#photo-upload-input')).toHaveAttribute('accept', /\.heic/);
+  const heic = readFileSync(new URL('./fixtures/parete-iphone.heic', import.meta.url));
+  await page.setInputFiles('#photo-upload-input', { name: 'IMG_0042.HEIC', mimeType: '', buffer: heic });
+  await expect(page.getByText('(nuova, da salvare)')).toBeVisible({ timeout: 30_000 });
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  expect(yamlOf(`src/content/vie/${r.id}.yaml`).photo.src).toBe('../../assets/foto/img-0042.jpg');
+  const jpg = state.buffer('src/assets/foto/img-0042.jpg');
+  expect(jpg[0] === 0xff && jpg[1] === 0xd8).toBe(true);
+  // stessa misura e stessi colori della foto originale (cielo azzurro in alto, roccia sotto)
+  const px = await page.evaluate(b64 => new Promise(res => {
+    const i = new Image();
+    i.onload = () => {
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+      const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+      res({ w: i.naturalWidth, h: i.naturalHeight, sky: [...x.getImageData(320, 20, 1, 1).data], rock: [...x.getImageData(320, 400, 1, 1).data] });
+    };
+    i.src = `data:image/jpeg;base64,${b64}`;
+  }), jpg.toString('base64'));
+  expect([px.w, px.h]).toEqual([640, 480]);
+  expect(px.sky[2]).toBeGreaterThan(px.sky[0] + 60);
+  expect(Math.abs(px.rock[0] - 182)).toBeLessThan(20);
+  // un file che non è una foto: messaggio chiaro
+  await page.locator('section:has(h2:has-text("Foto")) button').first().click();
+  if (await page.getByRole('dialog', { name: 'Scegli una foto' }).isHidden()) await page.click('button:has-text("Cambia")');
+  await page.setInputFiles('#photo-upload-input', { name: 'appunti.txt', mimeType: '', buffer: Buffer.from('non sono una foto') });
+  await expect(page.getByText('Scegli un file immagine (JPG, PNG, WebP o HEIC)').first()).toBeVisible({ timeout: 15_000 });
+  // un HEIC rovinato: si prova a convertirlo, poi si spiega cosa fare
+  await page.setInputFiles('#photo-upload-input', { name: 'rovinata.heic', mimeType: 'image/heic', buffer: heic.subarray(0, 400) });
+  await expect(page.getByText('Non riesco a leggere questa foto HEIC').first()).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+});
+
 test('nuova via', async () => {
   await page.goto('admin/#/vie/nuova');
   await expect(page.locator('h1')).toHaveText('Nuova scheda');

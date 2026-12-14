@@ -187,3 +187,24 @@ test('segnalazione: foto grandi (max 2048 px, ~1 MB) e permesso di usarle nella 
   expect(side).toBeLessThanOrEqual(2048);
   expect(side).toBeGreaterThan(1280);
 });
+
+test('segnalazione: anche le foto HEIC di iPhone', async ({ page, context }) => {
+  test.skip(!guide.reportsUrl, 'servizio delle segnalazioni non configurato');
+  let sent = null;
+  await context.route(guide.reportsUrl.replace(/\/?$/, '*'), r => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    sent = JSON.parse(r.request().postData());
+    return r.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' });
+  });
+  await page.goto(`via/${routeWithPitches.id}/`);
+  await page.locator('[data-report-open]').click();
+  const dialog = page.locator('#report-dialog');
+  await expect(dialog.locator('[data-report-photos]')).toHaveAttribute('accept', /\.heic/);
+  await dialog.locator('[data-report-photos]').setInputFiles(fileURLToPath(new URL('./fixtures/parete-iphone.heic', import.meta.url)));
+  await expect(dialog.locator('[data-report-thumbs] img')).toHaveCount(1, { timeout: 30_000 });
+  await dialog.locator('textarea[name="text"]').fill('Prova di segnalazione con foto HEIC');
+  await dialog.locator('[data-report-submit]').click();
+  await expect(dialog.locator('[data-report-done]')).toBeVisible();
+  expect(sent.photos).toHaveLength(1);
+  expect(sent.photos[0].startsWith('/9j/')).toBe(true);
+});

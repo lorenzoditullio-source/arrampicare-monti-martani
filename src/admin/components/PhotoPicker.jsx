@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { photoUrl, ensurePhotoUrl, preparePhoto, pendingPhotos } from '../lib/photos.js';
 import { photoName, photoSrc } from '../lib/content.js';
 import { Button, Icon, icons, TextInput, Field } from './ui.jsx';
+import { IMAGE_ACCEPT } from '../../lib/image-file.js';
 
 export function PhotoThumb({ gh, name, size = 'thumb', class: cls = '', alt = '', style, onAspect }) {
   const [url, setUrl] = useState(() => photoUrl(gh, name, size));
@@ -58,7 +59,7 @@ export function PhotoLibraryDialog({ gh, photos, onPick, onClose }) {
           <Button onClick={onClose} aria-label="Chiudi"><Icon d={icons.x} size={16} /></Button>
         </div>
         <div class="p-4 flex flex-wrap gap-2 border-b border-stone-100">
-          <input ref={fileRef} type="file" accept="image/*" class="sr-only" onChange={upload} id="photo-upload-input" />
+          <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} class="sr-only" onChange={upload} id="photo-upload-input" />
           <Button variant="primary" onClick={() => fileRef.current.click()} disabled={busy}>
             <Icon d={icons.camera} size={16} />{busy ? 'Preparo la foto…' : 'Scatta o carica una foto'}
           </Button>

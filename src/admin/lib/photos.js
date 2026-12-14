@@ -1,4 +1,5 @@
-// Foto nell'editor: anteprime e caricamento di nuove immagini.
+// Foto nell'editor: anteprime e caricamento di nuove immagini (anche HEIC di iPhone).
+import { readImageFile, looksLikeImage } from '../../lib/image-file.js';
 
 // Lato massimo salvato nel repository: alto, perché sulle foto si disegnano i tracciati e a
 // tutto schermo si ingrandiscono. Il sito ne ricava comunque versioni leggere per le pagine.
@@ -34,32 +35,23 @@ export async function ensurePhotoUrl(gh, name) {
   return url;
 }
 
-function loadImage(file) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => resolve({ img, url });
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Il file non è un\'immagine leggibile')); };
-    img.src = url;
-  });
-}
-
 /**
- * Prepara una foto scelta dall'utente: la ridimensiona (max 4000 px) e la converte in JPEG.
+ * Prepara una foto scelta dall'utente (JPG, PNG, WebP, HEIC…): la ridimensiona (max 4000 px) e
+ * la converte in JPEG.
  * Si ricodifica sempre: così si tolgono i dati nascosti del telefono (posizione GPS, modello),
  * che finirebbero pubblici nel repository. Restituisce il nome con cui verrà salvata.
  */
 export async function preparePhoto(file, takenNames) {
-  if (!/^image\//.test(file.type)) throw new Error('Scegli un file immagine (JPG, PNG o WebP)');
-  const { img, url } = await loadImage(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = Math.round(img.naturalWidth * scale);
-  const h = Math.round(img.naturalHeight * scale);
+  if (!looksLikeImage(file)) throw new Error('Scegli un file immagine (JPG, PNG, WebP o HEIC)');
+  const img = await readImageFile(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+  const w = Math.round(img.width * scale);
+  const h = Math.round(img.height * scale);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-  URL.revokeObjectURL(url);
+  canvas.getContext('2d').drawImage(img.source, 0, 0, w, h);
+  img.close();
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', JPEG_QUALITY));
   const base64 = await new Promise((resolve, reject) => {
     const fr = new FileReader();

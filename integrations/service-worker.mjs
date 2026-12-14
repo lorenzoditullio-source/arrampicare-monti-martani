@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 const IMAGE_EXT = /\.(webp|avif|jpe?g|png|gif)$/i;
 // admin/: l'editor non va salvato per l'offline e deve essere sempre aggiornato
 // .pdf: le schede in PDF si scaricano solo quando si aprono
-const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/, /^admin\//, /\.pdf$/];
+// heic-to: il convertitore delle foto HEIC (qualche MB), si scarica solo quando serve
+const SKIP = [/^sw\.js$/, /^offline-images\.json$/, /^icons\/icon-source\.svg$/, /\.map$/, /^admin\//, /\.pdf$/, /(^|\/)heic-to[^/]*\.js$/];
 // Dei font scarichiamo solo i sottoinsiemi latini (gli altri non servono per l'italiano)
 const isUnneededFont = p => /\.woff2?$/.test(p) && !/latin/.test(p);
 
