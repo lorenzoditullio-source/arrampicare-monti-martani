@@ -22,4 +22,4 @@ Grazie a tutti coloro che hanno contribuito con foto e informazioni, in particol
 
 **Avvertenze.** Prima di usare la guida leggi la pagina *Avvertenze*, che trovi in fondo a ogni pagina.
 
-**Contatti.** Per suggerimenti e aggiornamenti: lorenzoditullio@gmail.com.
+**Contatti.** Per suggerimenti e aggiornamenti: lorenzoditullio@gmail.com
