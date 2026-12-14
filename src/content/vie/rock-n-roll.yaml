@@ -55,7 +55,7 @@ approachTrack:
 alerts:
   - date: 2026-12-04
     level: attenzione
-    text: Segnalato masso instabile sul L4
+    text: Segnalato grosso masso instabile sul L4
 sketchParts:
   - photo:
       src: ../../assets/foto/rock-n-roll-tracciato.jpg
