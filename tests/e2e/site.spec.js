@@ -271,7 +271,8 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
 // Tocco un po' accanto a metà di una linea dello schizzo (le linee sono sottili: si prendono anche col dito)
 async function tapLine(page, sel, off = 4) {
   const line = page.locator(`${sel}:visible`).first();
-  await line.scrollIntoViewIfNeeded();
+  // Al centro dello schermo: in alto la barra della guida coprirebbe la linea
+  await line.evaluate(p => p.scrollIntoView({ block: 'center' }));
   const pt = await line.evaluate(p => {
     const q = p.getPointAtLength(p.getTotalLength() / 2);
     const m = p.getScreenCTM();
@@ -305,9 +306,22 @@ test('schizzo: toccata la linea di un tiro o di una variante si evidenzia, anche
   // Variante: toccata la sua linea si accende e la sua scheda si evidenzia
   if (!routeWithVariant) return;
   if (routeWithVariant.id !== r.id) await page.goto(`via/${routeWithVariant.id}/`);
+  // Resta scelto solo l'ultimo elemento toccato: prima un tiro, poi la variante, poi di nuovo il tiro
+  const k = Number(await page.locator('[data-pitch-select]').first().getAttribute('data-pitch-select'));
+  await page.click(`[data-pitch-select="${k}"]`);
+  await expect(page.locator(`[data-pitch="${k}"]`)).toHaveClass(/is-selected/);
   await tapLine(page, '[data-sketch] .sketch-hit[data-hit-variant="0"]', 3);
   await expect(page.locator('[data-variant-card]').first()).toHaveClass(/is-selected/);
   await expect(page.locator('[data-sketch] path[data-variant="0"].is-on').first()).toBeAttached();
+  await expect(page.locator('[data-pitch].is-selected')).toHaveCount(0);
+  await expect(page.locator('[data-sketch] .sketch-station.is-open')).toHaveCount(0);
+  await page.click(`[data-pitch-select="${k}"]`);
+  await expect(page.locator(`[data-pitch="${k}"]`)).toHaveClass(/is-selected/);
+  await expect(page.locator('[data-variant-card].is-selected')).toHaveCount(0);
+  await expect(page.locator('[data-sketch] path[data-variant].is-on')).toHaveCount(0);
+  // Anche dall'elenco: la variante toccata spegne il tiro
+  await page.click('[data-variant-select="0"]');
+  await expect(page.locator('[data-pitch].is-selected')).toHaveCount(0);
 });
 
 test('schizzo in più parti: il tiro scelto nella relazione apre la sua parte', async ({ page }) => {

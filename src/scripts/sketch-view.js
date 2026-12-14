@@ -135,7 +135,7 @@ function loadHires(root) {
   });
 }
 
-export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
+export function initSketchView({ routeId, pitchCount, isOpen, openPitch, onVariant }) {
   const section = document.querySelector('[data-sketch]');
   if (!section) return { refresh() {} };
   const pitchData = JSON.parse(section.dataset.routePitches || '[]');
@@ -210,6 +210,8 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
       c.querySelector('[data-variant-select]')?.setAttribute('aria-pressed', String(on));
     });
     if (n < 0) return;
+    // Resta scelto solo l'ultimo elemento toccato: accesa la variante si spegne il tiro
+    onVariant?.(n);
     // la variante può stare in un'altra parte dello schizzo: si apre quella
     const k = parts.findIndex(p => p.querySelector(`[data-variant="${n}"]`));
     if (k >= 0 && k !== active) select(k);
@@ -267,7 +269,9 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
 
   const full = initFullscreen({ section, parts: () => parts[active], pitchData, pitchText, routeId, state, openPitch, viewOf, setView });
   syncSwitch();
-  return { refresh, showPitch };
+  // Tiro scelto: la variante accesa si spegne
+  const clearVariant = () => { if (variantOn >= 0) showVariant(-1); };
+  return { refresh, showPitch, clearVariant };
 }
 
 // ---------------------------------------------------------------------------
@@ -385,8 +389,11 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
     row.append(tick, go);
     info.replaceChildren(head, ...(p.desc ? [desc] : []), row);
   }
+  // Tiro o variante: resta scelto solo l'ultimo toccato
+  const variantOff = () => canvas.querySelectorAll('path[data-variant].is-on, [data-variant-badge].is-on').forEach(x => x.classList.remove('is-on'));
   function choose(i) {
     selected = i;
+    if (i >= 0) variantOff();
     refresh();
   }
   function refresh(st = state()) {
@@ -521,6 +528,7 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
       const n = v.dataset.hitVariant ?? v.dataset.variantBadge;
       const on = !canvas.querySelector(`path[data-variant="${n}"].is-on`);
       canvas.querySelectorAll('path[data-variant], [data-variant-badge]').forEach(x2 => x2.classList.toggle('is-on', on && (x2.dataset.variant ?? x2.dataset.variantBadge) === n));
+      if (on && selected >= 0) choose(-1);
       lastTap = null; return;
     }
     const now = Date.now();

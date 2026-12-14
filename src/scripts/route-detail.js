@@ -13,10 +13,13 @@ export function initRouteDetail() {
   const openPitch = i => {
     if (!cards[i]) return;
     selected = i;
+    sketch.clearVariant?.();
     refresh();
     cards[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  const sketch = initSketchView({ routeId, pitchCount: cards.length, isOpen: i => i === selected, openPitch });
+  // Resta scelto solo l'ultimo elemento toccato: accesa una variante si spegne il tiro scelto
+  const onVariant = () => { if (selected >= 0) { selected = -1; refresh(); } };
+  const sketch = initSketchView({ routeId, pitchCount: cards.length, isOpen: i => i === selected, openPitch, onVariant });
   const progressText = document.querySelector('[data-pitch-progress]');
 
   function refresh() {
@@ -49,7 +52,7 @@ export function initRouteDetail() {
     btn.addEventListener('click', () => {
       const i = Number(btn.dataset.pitchSelect);
       selected = selected === i ? -1 : i;
-      if (selected >= 0) sketch.showPitch?.(i);
+      if (selected >= 0) { sketch.clearVariant?.(); sketch.showPitch?.(i); }
       refresh();
     });
   });
