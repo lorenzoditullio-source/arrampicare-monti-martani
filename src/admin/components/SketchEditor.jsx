@@ -178,8 +178,18 @@ const polyArea = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1)
 const LABEL_GRID = ['nw', 'n', 'ne', 'w', null, 'e', 'sw', 's', 'se'];
 const DIR_ARROW = { nw: '↖', n: '↑', ne: '↗', w: '←', e: '→', sw: '↙', s: '↓', se: '↘' };
 const DIR_NAME = { nw: 'in alto a sinistra', n: 'sopra', ne: 'in alto a destra', w: 'a sinistra', e: 'a destra', sw: 'in basso a sinistra', s: 'sotto', se: 'in basso a destra' };
-/** Etichetta di una sosta (kind 'station', i = sosta) o scritta di un tiro (kind 'seg', i = tiro): v = null (automatica), { pos } o { at } */
+/** Etichetta di una sosta (kind 'station', i = sosta), scritta di un tiro (kind 'seg', i = tiro) o bollino
+ *  di una variante (kind 'variant', i = linea): v = null (automatica), { pos } o { at } */
 function withLabel(p, t, v) {
+  if (t.kind === 'variant') {
+    return { ...p, lines: p.lines.map((l, i) => {
+      if (i !== t.i) return l;
+      const n = { ...l };
+      delete n.badgePos; delete n.badgeAt;
+      if (v?.at) n.badgeAt = v.at; else if (v?.pos) n.badgePos = v.pos;
+      return n;
+    }) };
+  }
   if (t.kind === 'station') {
     return { ...p, stations: p.stations.map((st, i) => {
       if (i !== t.i) return st;
@@ -527,7 +537,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   // --- Eliminazione ------------------------------------------------------------------------
   function requestDelete(s) {
     if (!s) return;
-    if (s.t === 'label') { setLabel(s, null, 'Etichetta di nuovo automatica'); return; }
+    if (s.t === 'label') { setLabel(s, null, s.kind === 'variant' ? 'Bollino di nuovo automatico' : 'Etichetta di nuovo automatica'); return; }
     if (s.t === 'station') {
       const st = part.stations[s.i];
       // Sosta che chiude un tiro: chiedi se eliminare anche il tiro (se non ha altre soste)
@@ -830,7 +840,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
     setLoupe(null);
     if (!g || !g.target) return;
     clearTimeout(g.timer);
-    if (g.moved && !g.inserted) remember(g.state, MOVED[g.target.t] || 'Elemento spostato');
+    if (g.moved && !g.inserted) remember(g.state, g.target.kind === 'variant' ? 'Bollino della variante spostato' : MOVED[g.target.t] || 'Elemento spostato');
     // Sosta trascinata sulla linea della via: si aggancia
     if (g.moved && g.target.t === 'station') {
       setSk(cur => {
@@ -1128,7 +1138,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const svg = renderSketchSvg({ part: viewPart, pitches, style, hasPhoto: !!part.photo && !showWall, calataStart, variantStart, className: 'absolute inset-0 w-full h-full', ariaLabel: '', wallOpacity: showWall && photoUnder && part.photo ? wallAlpha : 1 });
   const legend = legendItems(sk.parts, style);
   // Etichette come le disegna la guida: per selezionarle, trascinarle e sceglierne il lato
-  const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart });
+  const labelBoxes = layoutSketchLabels({ part, pitches, style, calataStart, variantStart });
   const nextFree = freePitch();
   const nextD = calataStart + part.stations.filter(s => s.kind === 'calata').length + 1;
   // Una riga sullo schizzo: i passi completi sono nell'aiuto «?»
@@ -1187,7 +1197,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
   const selInfo = (() => {
     if (!sel) return '';
     if (sel.t === 'station') { const s = part.stations[sel.i]; if (!s) return ''; const name = stationLabel(s, part, calataStart); return s.kind === 'sosta' && Number.isInteger(s.pitchIndex) ? `Sosta ${name} · fine del tiro ${pitches[s.pitchIndex]?.num || '?'}` : s.kind === 'calata' ? `Calata ${name}` : name; }
-    if (sel.t === 'label') { const l = labelOf(sel); return l ? (sel.kind === 'seg' ? `Scritta del tiro: «${l.text}»` : `Etichetta «${l.text}»`) : ''; }
+    if (sel.t === 'label') { const l = labelOf(sel); return l ? (sel.kind === 'seg' ? `Scritta del tiro: «${l.text}»` : sel.kind === 'variant' ? `Bollino della variante «${l.text}»` : `Etichetta «${l.text}»`) : ''; }
     if (sel.t === 'mark') return `Simbolo: ${MARK_TYPES[part.marks[sel.i]?.type] || ''}`;
     if (sel.t === 'crux') return 'Passo chiave';
     if (sel.t === 'line') return sel.line === 'route' ? 'Linea della via' : (LINE_KINDS[part.lines[sel.line]?.kind]?.label || 'Linea');
@@ -1477,7 +1487,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                     class="absolute -translate-x-1/2 -translate-y-1/2 rounded" style={`left:${pct(l.x, SKETCH_W)};top:${pct(l.y, SKETCH_H)};width:${pct(l.text.length * 4.4 + 4, SKETCH_W)};height:${pct(10, SKETCH_H)};touch-action:none;cursor:move`} />
                 ))}
                 {tool === 'select' && labelBoxes.map(l => (
-                  <button type="button" key={`${l.type}-${l.index}`} data-label-handle={`${l.type}-${l.index}`} aria-label={`Etichetta ${l.text}: trascinala per spostarla`} title="Trascina per spostare l'etichetta"
+                  <button type="button" key={`${l.type}-${l.index}`} data-label-handle={`${l.type}-${l.index}`} aria-label={l.type === 'variant' ? `Bollino della variante ${l.text}: trascinalo per spostarlo` : `Etichetta ${l.text}: trascinala per spostarla`} title={l.type === 'variant' ? 'Trascina per spostare il bollino' : "Trascina per spostare l'etichetta"}
                     {...handleProps({ t: 'label', kind: l.type, i: l.index })}
                     class="absolute rounded" style={`left:${pct(l.box[0] - 1.5, SKETCH_W)};top:${pct(l.box[1] - 1.5, SKETCH_H)};width:${pct(l.box[2] - l.box[0] + 3, SKETCH_W)};height:${pct(l.box[3] - l.box[1] + 3, SKETCH_H)};touch-action:none;cursor:move`} />
                 ))}
@@ -1650,21 +1660,24 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                 const t = sel.t === 'label' ? sel : { t: 'label', kind: 'station', i: sel.i };
                 const l = labelOf(t);
                 if (!l) return null;
-                const pos = t.kind === 'station' ? part.stations[t.i]?.labelPos : part.segLabels.find(x => x.pitchIndex === t.i)?.pos;
+                const pos = t.kind === 'station' ? part.stations[t.i]?.labelPos : t.kind === 'variant' ? part.lines[t.i]?.badgePos : part.segLabels.find(x => x.pitchIndex === t.i)?.pos;
+                const what = t.kind === 'variant' ? 'Bollino' : 'Etichetta';
                 return (
                   <div data-label-pos class="w-full flex flex-wrap items-center gap-3">
-                    <div role="group" aria-label="Posizione dell'etichetta" class="grid grid-cols-3 gap-1 w-[138px] shrink-0">
+                    <div role="group" aria-label={t.kind === 'variant' ? "Posizione del bollino" : "Posizione dell'etichetta"} class="grid grid-cols-3 gap-1 w-[138px] shrink-0">
                       {LABEL_GRID.map(d => (d === null ? (
-                        <button type="button" aria-pressed={!l.manual} title="Automatica: la guida sceglie il lato libero" onClick={() => setLabel(t, null, 'Etichetta automatica: la guida sceglie il lato libero')}
+                        <button type="button" aria-pressed={!l.manual} title="Automatica: la guida sceglie il lato libero" onClick={() => setLabel(t, null, `${what} automatico: la guida sceglie il lato libero`)}
                           class={`h-10 rounded-lg border text-[11px] font-extrabold ${!l.manual ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-stone-50 text-stone-700'}`}>Auto</button>
                       ) : (
-                        <button type="button" aria-pressed={l.manual === 'pos' && pos === d} aria-label={`Etichetta ${DIR_NAME[d]}`} title={`Etichetta ${DIR_NAME[d]}`} onClick={() => setLabel(t, { pos: d }, `Etichetta ${DIR_NAME[d]}`)}
+                        <button type="button" aria-pressed={l.manual === 'pos' && pos === d} aria-label={`${what} ${DIR_NAME[d]}`} title={`${what} ${DIR_NAME[d]}`} onClick={() => setLabel(t, { pos: d }, `${what} ${DIR_NAME[d]}`)}
                           class={`h-10 rounded-lg border text-base ${l.manual === 'pos' && pos === d ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'}`}>{DIR_ARROW[d]}</button>
                       )))}
                     </div>
                     <p class="flex-1 min-w-[160px] text-xs text-stone-600 leading-relaxed">
-                      {l.manual === 'at' ? <strong class="text-stone-800">Etichetta spostata a mano. </strong> : l.manual === 'pos' ? <strong class="text-stone-800">Lato scelto da te. </strong> : <strong class="text-stone-800">Automatica. </strong>}
-                      Tocca una freccia per scegliere il lato, oppure trascina l'etichetta sullo schizzo. «Auto» la rimette dove c'è posto.
+                      {l.manual === 'at' ? <strong class="text-stone-800">{t.kind === 'variant' ? 'Bollino spostato a mano. ' : 'Etichetta spostata a mano. '}</strong> : l.manual === 'pos' ? <strong class="text-stone-800">Lato scelto da te. </strong> : <strong class="text-stone-800">Automatica. </strong>}
+                      {t.kind === 'variant'
+                        ? 'Tocca una freccia per scegliere il lato, oppure trascina il bollino sullo schizzo. «Auto» lo rimette dove c\'è posto.'
+                        : 'Tocca una freccia per scegliere il lato, oppure trascina l\'etichetta sullo schizzo. «Auto» la rimette dove c\'è posto.'}
                     </p>
                   </div>
                 );

@@ -33,7 +33,7 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   simboli (fix, clessidre, tetti, cengie…), passi chiave; foto della parete spostabile e
   ingrandibile (anche intera nella cornice); spessore, tratteggio e colore della linea, dimensione
   del testo, dei pallini delle soste e dei simboli (sette misure), tiri colorati per difficoltà;
-  etichette che si mettono da sole sul lato libero, oppure su un lato scelto o trascinate a mano;
+  etichette e bollini delle varianti («V1») che si mettono da soli sul lato libero, oppure su un lato scelto o trascinati a mano;
   più parti per le vie lunghe; legenda e sviluppo calcolati da soli. Al computer lo schizzo
   resta grande e fermo a sinistra e a destra ci sono le schede «Tiri», «Calate», «Aspetto» e
   «Foto e parete»; si ingrandisce (rotellina, + e −, due dita sul telefono) con la mappa della

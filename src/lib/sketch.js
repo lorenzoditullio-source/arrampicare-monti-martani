@@ -367,7 +367,12 @@ export const VARIANT_FIELDS = ['name', 'grade', 'length', 'from', 'desc'];
 
 function normalizeLine(l) {
   const o = { kind: l.kind, points: l.points.map(q => [q[0], q[1]]) };
-  if (l.kind === 'variante') for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) o[f] = v; }
+  if (l.kind === 'variante') {
+    for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) o[f] = v; }
+    // Bollino «V1» sistemato a mano: lato scelto oppure posizione esatta (centro rispetto a metà linea)
+    if (Array.isArray(l.badgeAt) && l.badgeAt.length === 2) o.badgeAt = [Number(l.badgeAt[0]) || 0, Number(l.badgeAt[1]) || 0];
+    else if (l.badgePos) o.badgePos = l.badgePos;
+  }
   return o;
 }
 

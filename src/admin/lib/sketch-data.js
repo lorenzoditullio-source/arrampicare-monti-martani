@@ -28,7 +28,11 @@ export function serializePart(p) {
   if (lines.length) o.lines = lines.map(l => {
     const q = { kind: l.kind };
     // varianti: nome, grado, lunghezza, sosta di partenza e descrizione (solo quelli scritti)
-    if (l.kind === 'variante') for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) q[f] = v; }
+    if (l.kind === 'variante') {
+      for (const f of VARIANT_FIELDS) { const v = String(l[f] ?? '').trim(); if (v) q[f] = v; }
+      if (Array.isArray(l.badgeAt)) q.badgeAt = labelOffset(l.badgeAt);
+      else if (l.badgePos) q.badgePos = l.badgePos;
+    }
     q.points = l.points.map(pt);
     return q;
   });

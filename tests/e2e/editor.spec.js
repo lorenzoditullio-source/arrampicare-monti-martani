@@ -713,6 +713,25 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   await page.fill('[data-variant-fields] [data-variant-field="grade"]', '6a');
   await page.fill('[data-variant-fields] [data-variant-field="desc"]', 'Sale dritta in placca');
   await expect(page.locator('[data-sketch-canvas] [data-variant-badge]').last()).toBeAttached();
+  // Il bollino si sposta come le etichette: trascinato, poi rimesso su un lato e di nuovo trascinato
+  await tool('Seleziona');
+  const badge = page.locator('[data-label-handle^="variant-"]').last();
+  await expect(badge).toHaveAttribute('aria-label', /Bollino della variante V\d/);
+  const bb = await badge.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2 + 10, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator('[data-label-pos]')).toContainText('Bollino spostato a mano');
+  await page.locator('[data-label-pos]').getByRole('button', { name: 'Bollino a sinistra' }).click();
+  await expect(page.locator('[data-label-pos]')).toContainText('Lato scelto da te');
+  const bb2 = await badge.boundingBox();
+  expect(bb2.x).toBeLessThan(bb.x + 20);
+  await page.mouse.move(bb2.x + bb2.width / 2, bb2.y + bb2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bb2.x + bb2.width / 2 + 50, bb2.y + bb2.height / 2 + 10, { steps: 6 });
+  await page.mouse.up();
+  await tool('Linee');
   // Forma della parete disegnata lungo il tratto, come nella simbologia delle guide
   await page.click('[aria-label="Forme della parete"] button:has-text("Colatoio")');
   await drag([[190, 40], [192, 80], [188, 120]]);
@@ -770,6 +789,9 @@ test('schizzo: linee, sosta che crea il tiro, calata, simboli, foto spostata, as
   expect(part.route[0][1]).toBeGreaterThan(part.route.at(-1)[1]);
   expect(part.lines.map(l => l.kind)).toEqual([...kinds0, 'variante', 'colatoio']);
   expect(part.lines.find(l => l.name === 'Variante di prova')).toMatchObject({ kind: 'variante', grade: '6a', desc: 'Sale dritta in placca' });
+  const variant = part.lines.find(l => l.name === 'Variante di prova');
+  expect(variant.badgeAt).toHaveLength(2);
+  expect(variant.badgePos).toBeUndefined();
   expect(part.photo.zoom).toBeCloseTo(1.56, 2);
   expect(Math.abs(part.photo.ox) + Math.abs(part.photo.oy)).toBeGreaterThan(0);
   const calate = part.stations.filter(s => s.kind === 'calata');
