@@ -256,6 +256,7 @@ function normalizeWall(w) {
   const o = {
     style: w.style === 'scuro' ? 'scuro' : 'classico',
     detail: [1, 2, 3].includes(w.detail) ? w.detail : 2,
+    ...([0, 1, 2, 3].includes(w.trees) ? { trees: w.trees } : {}),
     zones: (w.zones || []).filter(z => z && WALL_ZONES.includes(z.kind) && z.pts).map(z => ({ kind: z.kind, pts: String(z.pts) })),
     lines: (w.lines || []).map(String).filter(Boolean),
     // scritte sulla parete (es. «LA ROCCA»), in unità dello schizzo
