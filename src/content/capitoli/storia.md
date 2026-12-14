@@ -6,6 +6,8 @@ subtitle: Dai pionieri del CAI Terni alle vie plaisir moderne
 images:
   - src: ../../assets/foto/tommaso-flavio-ultimo-tiro.jpg
     caption: Carlo Capuano in apertura sull'ultimo tiro della via Tommaso Flavio
+  - src: ../../assets/foto/img-0108.jpg
+    caption: Targa commemorativa del CAI di Terni ai primi esploratori
 ---
 
 I primi tentativi di salire le pareti della Penna della Rocca risalgono all'inizio degli anni '20 del Novecento, con Orlando Austeri (1904–1926), socio dell'Umbro Appennin Club «Mario Visconti». Nel 1926, poco più che ventenne, Austeri cadde dalle prime rocce della parete: per questo ancora oggi i ternani chiamano la Penna della Rocca "l'Austeri". Il CAI lo ricordò con una croce e una targa, che segnano tuttora l'attacco della via omonima.
