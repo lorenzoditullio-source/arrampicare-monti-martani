@@ -268,6 +268,48 @@ test('schizzo: sosta → tiro, tiri saliti, "sei qui" e tutto schermo', async ({
   await expect(sketch.locator(`.sketch-station[data-sketch-pitch="${second}"]`)).toHaveClass(/is-done/);
 });
 
+// Tocco un po' accanto a metà di una linea dello schizzo (le linee sono sottili: si prendono anche col dito)
+async function tapLine(page, sel, off = 4) {
+  const line = page.locator(`${sel}:visible`).first();
+  await line.scrollIntoViewIfNeeded();
+  const pt = await line.evaluate(p => {
+    const q = p.getPointAtLength(p.getTotalLength() / 2);
+    const m = p.getScreenCTM();
+    return { x: q.x * m.a + q.y * m.c + m.e, y: q.x * m.b + q.y * m.d + m.f };
+  });
+  await page.mouse.click(pt.x + off, pt.y);
+}
+
+test('schizzo: toccata la linea di un tiro o di una variante si evidenzia, anche a tutto schermo', async ({ page }) => {
+  const r = routeWithSketch;
+  test.skip(!r, 'nessuna via con lo schizzo');
+  await page.goto(`via/${r.id}/`);
+  const sketch = page.locator('[data-sketch]');
+  const hits = sketch.locator('.sketch-hit[data-hit-seg]:visible');
+  test.skip(!(await hits.count()), 'lo schizzo non ha tratti per tiro');
+  const i = Number(await hits.nth(Math.min(1, (await hits.count()) - 1)).getAttribute('data-hit-seg'));
+  await tapLine(page, `[data-sketch] .sketch-hit[data-hit-seg="${i}"]`);
+  await expect(page.locator(`[data-pitch="${i}"]`)).toHaveClass(/is-selected/);
+  expect(await sketch.locator(`path[data-seg="${i}"]:visible`).first().evaluate(p => getComputedStyle(p).stroke)).toBe('rgb(250, 204, 21)');
+  // A tutto schermo: la linea toccata mostra il tiro; di nuovo: lo toglie
+  await page.click('[data-sketch-full-open]');
+  const full = page.locator('dialog[data-sketch-full]');
+  await expect(full).toBeVisible();
+  await tapLine(page, `dialog[data-sketch-full] .sketch-hit[data-hit-seg="${i}"]`);
+  await expect(full.locator('[data-sketch-full-info]')).toContainText(r.data.pitches[i].num);
+  await expect(full.locator(`[data-full-pitch="${i}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await tapLine(page, `dialog[data-sketch-full] .sketch-hit[data-hit-seg="${i}"]`);
+  await expect(full.locator('[data-sketch-full-info]')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(full).toBeHidden();
+  // Variante: toccata la sua linea si accende e la sua scheda si evidenzia
+  if (!routeWithVariant) return;
+  if (routeWithVariant.id !== r.id) await page.goto(`via/${routeWithVariant.id}/`);
+  await tapLine(page, '[data-sketch] .sketch-hit[data-hit-variant="0"]', 3);
+  await expect(page.locator('[data-variant-card]').first()).toHaveClass(/is-selected/);
+  await expect(page.locator('[data-sketch] path[data-variant="0"].is-on').first()).toBeAttached();
+});
+
 test('schizzo in più parti: il tiro scelto nella relazione apre la sua parte', async ({ page }) => {
   const r = multipitch.find(x => (x.data.sketchParts || []).filter(p => (p.stations || []).some(s => Number.isInteger(s.pitchIndex))).length > 1);
   test.skip(!r, 'nessuna via con lo schizzo in più parti');

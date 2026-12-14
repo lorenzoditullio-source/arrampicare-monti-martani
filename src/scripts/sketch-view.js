@@ -54,6 +54,7 @@ function scaleDrawing(root, k) {
 }
 function scaleSvg(svg, k) {
   for (const el of svg.children) {
+    if (el.classList.contains('sketch-hit')) { el.style.strokeWidth = String(9 * k); continue; }
     if (el.tagName === 'path' && !el.hasAttribute('data-seg')) {
       const w = Number(el.getAttribute('stroke-width'));
       if (w) el.style.strokeWidth = String(w * k);
@@ -77,6 +78,40 @@ function scaleSvg(svg, k) {
     }
     if (x !== null && Number.isFinite(x) && Number.isFinite(y)) el.setAttribute('transform', `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`);
   }
+}
+
+/**
+ * Sopra la linea di ogni tiro (data-seg) e di ogni variante (data-variant) una copia
+ * trasparente e più larga: un tocco vicino alla linea la prende anche col dito.
+ * Sta subito dopo la sua linea, quindi soste, bollini e scritte restano sopra.
+ */
+function addTouchLines(root) {
+  root.querySelectorAll('path[data-seg], path[data-variant]').forEach(p => {
+    if (p.nextElementSibling?.classList.contains('sketch-hit')) return;
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    hit.setAttribute('d', p.getAttribute('d'));
+    hit.setAttribute('class', 'sketch-hit');
+    if (p.hasAttribute('data-seg')) hit.dataset.hitSeg = p.dataset.seg;
+    else hit.dataset.hitVariant = p.dataset.variant;
+    p.after(hit);
+  });
+}
+
+/** Fascia toccata: se ce n'è più d'una sotto il dito (linee vicine) vale la linea più vicina */
+function pickLine(target, x, y) {
+  if (!target?.classList?.contains('sketch-hit')) return target;
+  const hits = document.elementsFromPoint(x, y).filter(el => el.classList?.contains('sketch-hit') && el.ownerSVGElement === target.ownerSVGElement);
+  if (hits.length < 2) return target;
+  const m = target.ownerSVGElement.getScreenCTM()?.inverse();
+  if (!m) return target;
+  const px = m.a * x + m.c * y + m.e, py = m.b * x + m.d * y + m.f;
+  const dist = el => {
+    const len = el.getTotalLength();
+    let best = Infinity;
+    for (let t = 0; t <= len; t += 0.5) { const q = el.getPointAtLength(t); best = Math.min(best, Math.hypot(q.x - px, q.y - py)); }
+    return best;
+  };
+  return hits.reduce((a, b) => (dist(b) < dist(a) ? b : a));
 }
 
 // Foto e disegno insieme: la vista scelta resta per le altre vie (solo su questo dispositivo)
@@ -184,13 +219,17 @@ export function initSketchView({ routeId, pitchCount, isOpen, openPitch }) {
     showVariant(variantOn === n ? -1 : n);
   }));
 
-  // Sosta toccata nello schizzo → apre il tiro nella relazione
+  // Linee sottili: sopra ogni tiro e ogni variante una fascia invisibile più larga, facile da toccare
+  addTouchLines(section);
+
+  // Sosta o linea di un tiro toccata nello schizzo → apre il tiro nella relazione
   section.addEventListener('click', e => {
-    const g = e.target.closest?.('[data-sketch-pitch]');
-    if (g) openPitch(Number(g.dataset.sketchPitch));
-    const b = e.target.closest?.('[data-variant-badge]');
+    const target = pickLine(e.target, e.clientX, e.clientY);
+    const g = target?.closest?.('[data-sketch-pitch], [data-hit-seg], [data-seg-label]');
+    if (g) openPitch(Number(g.dataset.sketchPitch ?? g.dataset.hitSeg ?? g.dataset.segLabel));
+    const b = target?.closest?.('[data-variant-badge], [data-hit-variant]');
     if (b) {
-      const n = Number(b.dataset.variantBadge);
+      const n = Number(b.dataset.variantBadge ?? b.dataset.hitVariant);
       showVariant(n);
       variantCards.find(c => Number(c.dataset.variantCard) === n)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -469,8 +508,21 @@ function initFullscreen({ section, parts, pitchData, pitchText, routeId, state, 
 
   // Tocco: su una sosta mostra il tiro; doppio tocco ingrandisce (o torna all'inizio)
   function tap(x, y) {
-    const g = document.elementFromPoint(x, y)?.closest?.('[data-sketch-pitch]');
-    if (g && canvas.contains(g)) { choose(Number(g.dataset.sketchPitch)); lastTap = null; return; }
+    const el = pickLine(document.elementFromPoint(x, y), x, y);
+    const g = el?.closest?.('[data-sketch-pitch], [data-hit-seg], [data-seg-label]');
+    if (g && canvas.contains(g)) {
+      const i = Number(g.dataset.sketchPitch ?? g.dataset.hitSeg ?? g.dataset.segLabel);
+      choose(g.dataset.hitSeg !== undefined && i === selected ? -1 : i);
+      lastTap = null; return;
+    }
+    // Variante (linea o bollino): si accende sullo schizzo grande (di nuovo: si spegne)
+    const v = el?.closest?.('[data-hit-variant], [data-variant-badge]');
+    if (v && canvas.contains(v)) {
+      const n = v.dataset.hitVariant ?? v.dataset.variantBadge;
+      const on = !canvas.querySelector(`path[data-variant="${n}"].is-on`);
+      canvas.querySelectorAll('path[data-variant], [data-variant-badge]').forEach(x2 => x2.classList.toggle('is-on', on && (x2.dataset.variant ?? x2.dataset.variantBadge) === n));
+      lastTap = null; return;
+    }
     const now = Date.now();
     if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
       if (view.s > 1.2) view.s = 1; else zoomAt(local(x, y), 2.5);
