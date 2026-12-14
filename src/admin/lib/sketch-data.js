@@ -49,6 +49,7 @@ export function serializePart(p) {
   if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
   if (p.wall && ((p.wall.zones || []).length || (p.wall.lines || []).length || (p.wall.labels || []).length)) {
     o.wall = { style: p.wall.style === 'scuro' ? 'scuro' : 'classico', detail: p.wall.detail || 2 };
+    if ([0, 1, 2, 3].includes(p.wall.trees)) o.wall.trees = p.wall.trees;
     if (p.wall.off) o.wall.off = true;
     if (p.wall.show === 'entrambi') o.wall.show = 'entrambi';
     if (p.wall.show === 'entrambi' && p.wall.start === 'disegno') o.wall.start = 'disegno';

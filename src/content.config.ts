@@ -143,6 +143,8 @@ const parteSchizzo = (image: () => z.ZodTypeAny) => z.object({
   wall: z.object({
     style: z.enum(['classico', 'scuro']).default('classico'),
     detail: z.number().int().min(1).max(3).default(2),
+    // cespugli isolati sulla roccia: 0 nessuno, 1 pochi, 2 medi, 3 molti (senza: come detail)
+    trees: z.number().int().min(0).max(3).optional(),
     off: z.boolean().optional(),
     show: z.enum(['entrambi']).optional(),
     start: z.enum(['disegno']).optional(),

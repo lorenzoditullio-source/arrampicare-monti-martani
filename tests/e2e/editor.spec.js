@@ -901,6 +901,10 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole('button', { name: 'Molto' }).click();
   await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
+  // cespugli scelti a parte dal dettaglio della roccia
+  await dialog.getByRole('group', { name: 'Cespugli sulla roccia' }).getByRole('button', { name: 'Nessuno' }).click();
+  await expect(dialog.getByRole('group', { name: 'Cespugli sulla roccia' }).getByRole('button', { name: 'Nessuno' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole('button', { name: 'Scuro' }).click();
   await dialog.getByRole('button', { name: 'Usa questo disegno' }).click();
   if (hadWall) await page.getByRole('dialog', { name: 'Sostituire il disegno della parete?' }).getByRole('button', { name: 'Sostituisci il disegno' }).click();
@@ -918,6 +922,7 @@ test('schizzo: disegno della parete dalla foto, gomma e ritorno alla foto', asyn
   const w0 = y.sketchParts[0].wall;
   expect(w0.style).toBe('scuro');
   expect(w0.detail).toBe(3);
+  expect(w0.trees).toBe(0);
   expect(w0.zones.length).toBeGreaterThan(0);
   const before = w0.zones.length + w0.lines.length;
   // Gomma: si tocca lo schizzo finché qualcosa sparisce

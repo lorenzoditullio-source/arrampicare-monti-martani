@@ -39,19 +39,21 @@ export function framedPixels(img, photo) {
 }
 
 /** Disegno della parete (unità dello schizzo) dai pixel della cornice */
-export function wallFromPixels(pixels, { detail, style, overlays }) {
-  const t = traceWall(pixels, { detail, overlays, smooth: false });
+export function wallFromPixels(pixels, { detail, trees, style, overlays }) {
+  const t = traceWall(pixels, { detail, bushes: trees, overlays, smooth: false });
   const kx = SKETCH_W / pixels.width, ky = SKETCH_H / pixels.height;
   const conv = pts => ptsString(pts.map(([x, y]) => [x * kx, y * ky]));
   return {
     style,
     detail,
+    trees,
     zones: t.regions.map(r => ({ kind: r.cls, pts: conv(r.loop) })),
     lines: t.lines.map(conv),
   };
 }
 
 const DETAILS = [[1, 'Poco'], [2, 'Medio'], [3, 'Molto']];
+const TREES = [[0, 'Nessuno'], [1, 'Pochi'], [2, 'Medi'], [3, 'Molti']];
 const STYLES = [
   ['classico', 'Classico', 'background:#e4e4e2;border:1.5px solid #1c1917;box-shadow:inset -7px -7px 0 #8e8e8a'],
   ['scuro', 'Scuro', 'background:#78716c;border:1.5px solid #e7e5e4;box-shadow:inset -7px -7px 0 #3a4532'],
@@ -59,6 +61,7 @@ const STYLES = [
 
 export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUse, onClose }) {
   const [detail, setDetail] = useState(part.wall?.detail || 2);
+  const [trees, setTrees] = useState([0, 1, 2, 3].includes(part.wall?.trees) ? part.wall.trees : part.wall?.detail || 2);
   const [wallStyle, setWallStyle] = useState(part.wall?.style || 'classico');
   const [overlays, setOverlays] = useState(true);
   const [status, setStatus] = useState('working');
@@ -84,7 +87,7 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
         }
         // un attimo di respiro: compare «Preparo il disegno…» prima del calcolo
         await new Promise(r => setTimeout(r, 30));
-        const w = wallFromPixels(pixels.current, { detail, style: wallStyle, overlays });
+        const w = wallFromPixels(pixels.current, { detail, trees, style: wallStyle, overlays });
         if (!alive) return;
         setWall(w);
         setStatus(w.zones.length || w.lines.length ? 'ready' : 'empty');
@@ -93,7 +96,7 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
       }
     })();
     return () => { alive = false; };
-  }, [detail, overlays]);
+  }, [detail, trees, overlays]);
 
   const shown = wall ? { ...wall, style: wallStyle } : null;
   const preview = shown ? renderSketchSvg({ part: { ...part, wall: shown }, pitches, style, hasPhoto: false, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: 'Anteprima del disegno della parete' }) : '';
@@ -127,9 +130,16 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
           </figure>
           <div class="flex flex-col gap-4 sm:col-span-2 lg:col-span-1">
             <div class="flex flex-col gap-1.5">
-              <span class="text-xs font-bold uppercase tracking-wide text-stone-500">Dettaglio</span>
-              <div role="group" aria-label="Dettaglio" class="grid grid-cols-3 gap-1">
+              <span class="text-xs font-bold uppercase tracking-wide text-stone-500">Dettaglio della roccia</span>
+              <div role="group" aria-label="Dettaglio della roccia" class="grid grid-cols-3 gap-1">
                 {DETAILS.map(([n, label]) => <button type="button" aria-pressed={detail === n} onClick={() => setDetail(n)} class={btn(detail === n)}>{label}</button>)}
+              </div>
+              <span class="text-xs text-stone-500">Zone d'ombra e linee: fessure, cenge, diedri.</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="text-xs font-bold uppercase tracking-wide text-stone-500">Cespugli sulla roccia</span>
+              <div role="group" aria-label="Cespugli sulla roccia" class="grid grid-cols-4 gap-1">
+                {TREES.map(([n, label]) => <button type="button" aria-pressed={trees === n} onClick={() => setTrees(n)} class={`${btn(trees === n)} px-1`}>{label}</button>)}
               </div>
             </div>
             <div class="flex flex-col gap-1.5">

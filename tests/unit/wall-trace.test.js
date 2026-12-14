@@ -185,3 +185,60 @@ test('foto e disegno insieme: cosa si vede nella guida e con cosa si apre', asyn
   // riletto dal file resta uguale
   assert.equal(wallMode(normalizePart(serializePart(both))), 'entrambi');
 });
+
+/** Foto con calcare arancio al sole, ombra bruna sulla roccia e bosco verde scuro un po' velato */
+function warmPhoto(W = 160, H = 154) {
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g = grain(x, y);
+    let c = [112, 130, 148]; // cielo velato
+    if (y > 30) c = [189 + g, 150 + g, 103 + g]; // calcare arancio al sole
+    if (y > 30 && x > 95 && y < 90) c = [100 + g, 82 + g, 60 + g]; // ombra bruna sulla roccia
+    if (y > 100) c = [49 + g, 56 + g, 46 + g]; // bosco scuro
+    data.set([...c, 255], (y * W + x) * 4);
+  }
+  return { width: W, height: H, data };
+}
+
+test('disegno della parete: con il calcare arancio il bosco resta bosco e l\'ombra bruna resta roccia', () => {
+  const t = traceWall(warmPhoto(), { detail: 2, smooth: false });
+  assert.ok(kindAt(t, 'veg', [60, 130]), 'il bosco scuro è vegetazione');
+  assert.ok(!kindAt(t, 'veg', [125, 60]), 'l\'ombra bruna non è vegetazione');
+  assert.ok(kindAt(t, 'rock', [125, 60]), 'l\'ombra bruna è roccia');
+});
+
+/** Bosco a ferro di cavallo attorno a una placca: il suo centro cade sulla roccia chiara */
+function ringPhoto(W = 160, H = 154) {
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const g = grain(x, y);
+    let c = [90, 140, 205];
+    if (y > 20) c = [182 + g, 181 + g, 178 + g];
+    if (y > 70 && !(x > 55 && x < 105 && y > 90)) c = [64 + g, 74 + g, 52 + g]; // bosco attorno alla placca
+    data.set([...c, 255], (y * W + x) * 4);
+  }
+  return { width: W, height: H, data };
+}
+
+test('disegno della parete: un bosco grande non diventa un «cespuglio» che buca il disegno', () => {
+  const t = traceWall(ringPhoto(), { detail: 3, smooth: false });
+  // nessun ciuffo (anello piccolo da 9 punti) grande o appoggiato sul bosco
+  const tufts = t.regions.filter(r => r.cls === 'veg' && r.loop.length === 9);
+  for (const b of tufts) {
+    const xs = b.loop.map(p => p[0]);
+    assert.ok(Math.max(...xs) - Math.min(...xs) < 40, 'un ciuffo grande come il bosco');
+  }
+  assert.ok(kindAt(t, 'veg', [20, 120]), 'il bosco a sinistra è vegetazione');
+  assert.ok(kindAt(t, 'veg', [140, 120]), 'il bosco a destra è vegetazione');
+});
+
+test('disegno della parete: cespugli scelti a parte, anche nessuno', () => {
+  const none = traceWall(fakePhoto(), { detail: 3, bushes: 0, smooth: false });
+  assert.equal(none.regions.filter(r => r.cls === 'veg' && inLoop(r.loop, [125, 62])).length, 0, 'con «Nessuno» il cespuglio isolato non c\'è');
+  const some = traceWall(fakePhoto(), { detail: 1, bushes: 3, smooth: false });
+  assert.equal(some.regions.filter(r => r.cls === 'veg' && inLoop(r.loop, [125, 62])).length, 1, 'con «Molti» c\'è anche col dettaglio Poco');
+  // il dato si conserva: normalizza e salva
+  const part = normalizePart({ wall: { style: 'classico', detail: 2, trees: 0, zones: [{ kind: 'rock', pts: '0,0 10,0 10,10' }], lines: [] } });
+  assert.equal(part.wall.trees, 0);
+  assert.equal(serializePart(part).wall.trees, 0);
+});

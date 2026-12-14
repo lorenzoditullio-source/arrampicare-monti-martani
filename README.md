@@ -46,10 +46,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
 - **Disegno della parete dalla foto**: l'editor ricava dalla foto (inquadrata come nello
   schizzo) profilo della parete contro il cielo (anche con le nuvole), roccia al sole e in ombra
   (l'ombra si distingue dalla vegetazione dal colore: azzurrognola la roccia, verde-gialla le
-  foglie), vegetazione, cespugli isolati come piccoli ciuffi e i tratti principali della roccia
+  foglie e non rossicce, anche con il calcare arancio e le foto velate), vegetazione, cespugli
+  isolati come piccoli ciuffi e i tratti principali della roccia
   (cenge, fessure lunghe, diedri: linee lunghe e continue, non la grana o i graffi corti),
-  in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio e i
-  tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
+  in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio della
+  roccia, quanti cespugli (anche nessuno) e i tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
   nel «Tutto schermo» e nella scheda da stampare; con la modalità «Parete» si corregge a mano
   (tipo di zona, punti del contorno) e si aggiungono zone, linee, alberi, ghiaioni e scritte
   (es. «LA ROCCA»); si ritocca con la Gomma, si ricalca con la foto sotto (solo nell'editor) e

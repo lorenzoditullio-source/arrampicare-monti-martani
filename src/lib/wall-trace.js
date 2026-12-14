@@ -64,19 +64,24 @@ function removeOverlays(img) {
     const i = y * W + x;
     if (!bad[i] && (bad[i - 1] || bad[i + 1] || bad[i - W] || bad[i + W])) grow[i] = 1;
   }
-  // Riempimento: media dei pixel buoni in una finestra che si allarga
-  for (let i = 0; i < W * H; i++) {
-    if (!grow[i]) continue;
-    const x = i % W, y = (i / W) | 0;
-    for (let rr = 2; rr <= 10; rr += 2) {
+  // Riempimento dal bordo verso l'interno: ogni giro colora i pixel che toccano quelli buoni con
+  // la media dei vicini buoni (anche i cartelli grandi si chiudono)
+  const done = Uint8Array.from(grow, v => 1 - v);
+  for (let round = 0; round < 200; round++) {
+    const add = [];
+    for (let i = 0; i < W * H; i++) {
+      if (done[i]) continue;
+      const x = i % W, y = (i / W) | 0;
       let n = 0, sr = 0, sg = 0, sb = 0;
-      for (let yy = Math.max(0, y - rr); yy <= Math.min(H - 1, y + rr); yy++) for (let xx = Math.max(0, x - rr); xx <= Math.min(W - 1, x + rr); xx++) {
+      for (let yy = Math.max(0, y - 2); yy <= Math.min(H - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(W - 1, x + 2); xx++) {
         const j = yy * W + xx;
-        if (grow[j]) continue;
-        n++; sr += data[j * 4]; sg += data[j * 4 + 1]; sb += data[j * 4 + 2];
+        if (!done[j]) continue;
+        n++; sr += out[j * 4]; sg += out[j * 4 + 1]; sb += out[j * 4 + 2];
       }
-      if (n >= 4) { out[i * 4] = sr / n; out[i * 4 + 1] = sg / n; out[i * 4 + 2] = sb / n; break; }
+      if (n) add.push([i, sr / n, sg / n, sb / n]);
     }
+    if (!add.length) break;
+    for (const [i, r, g, b] of add) { out[i * 4] = r; out[i * 4 + 1] = g; out[i * 4 + 2] = b; done[i] = 1; }
   }
   return { width: W, height: H, data: out, mask: grow };
 }
@@ -229,11 +234,12 @@ function components(mask, W, H) {
 function classify(img) {
   const { width: W, height: H, data } = img;
   const N = W * H;
-  const lum = new Float32Array(N), warm = new Float32Array(N);
+  const lum = new Float32Array(N), warm = new Float32Array(N), green = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
     lum[i] = 0.299 * r + 0.587 * g + 0.114 * b;
     warm[i] = (g - b) / (r + g + b + 1); // verde-giallo > 0, azzurro < 0
+    green[i] = (g - r) / (r + g + b + 1); // foglie ≥ 0, roccia rossiccia o bruna < 0
   }
   const sky = detectSky(img, lum);
   const ground = sky.map(v => 1 - v);
@@ -255,17 +261,23 @@ function classify(img) {
   // sembrare più calda, cioè vegetazione.
   const core = dark.map((d, i) => (d && lum[i] < t ? 1 : 0));
   const wDark = maskedBlur(warm, W, H, 2.5, core.some(Boolean) ? core : dark);
-  const wCut = median(lit) - 0.013;
+  const gDark = maskedBlur(green, W, H, 2.5, core.some(Boolean) ? core : dark);
+  // Con la roccia calda (calcare arancio, foto velate) la roccia al sole è più «gialla» delle
+  // foglie stesse: la soglia non sale oltre un verde-giallo leggero, e per non prendere l'ombra
+  // bruna della roccia per vegetazione le foglie non devono tirare al rosso
+  const wCut = Math.min(median(lit) - 0.013, 0.02);
   const { id, sizes } = components(dark, W, H);
   // Le zone scure piccole (un cespuglio, una fessura) si decidono tutte intere
   const small = Math.max(40, Math.round(N * 0.004));
-  const sum = new Float64Array(sizes.length);
-  for (let i = 0; i < N; i++) if (dark[i]) sum[id[i]] += wDark[i];
+  const sum = new Float64Array(sizes.length), sumG = new Float64Array(sizes.length);
+  for (let i = 0; i < N; i++) if (dark[i]) { sum[id[i]] += wDark[i]; sumG[id[i]] += gDark[i]; }
   for (let i = 0; i < N; i++) {
     if (!dark[i]) continue;
     const k = id[i];
-    const w = sizes[k] <= small ? sum[k] / sizes[k] : wDark[i];
-    cls[i] = w < wCut ? SHADE : VEG;
+    const whole = sizes[k] <= small;
+    const w = whole ? sum[k] / sizes[k] : wDark[i];
+    const gr = whole ? sumG[k] / sizes[k] : gDark[i];
+    cls[i] = w < wCut || gr < -0.035 ? SHADE : VEG;
   }
   // Macchie scure compatte (tonde, non allungate come una fessura o un'ombra): quasi sempre
   // cespugli. Servono per disegnarli come ciuffi e per non farne nascere linee.
@@ -703,12 +715,14 @@ function joinLines(lines, gap, minCos = 0.75) {
 }
 
 /**
- * Disegno della parete. detail = 1, 2 o 3.
+ * Disegno della parete. detail = 1, 2 o 3; bushes = 0 (nessuno), 1, 2 o 3 cespugli isolati.
  * regions: zone come anelli chiusi — veg (vegetazione), rock (tutta la roccia), mid (roccia in
  * ombra, sopra la roccia), dark (ombra profonda, sopra l'ombra); lines: linee della roccia.
  */
-export function traceWall(img, { detail = 2, overlays = true, smooth = true } = {}) {
+export function traceWall(img, { detail = 2, bushes: bushLevel, overlays = true, smooth = true } = {}) {
   const P = DETAIL[detail] || DETAIL[2];
+  // cespugli isolati: si scelgono a parte (0 = nessuno), altrimenti come il dettaglio
+  const B = bushLevel === 0 ? { bushMin: Infinity, bushes: 0 } : DETAIL[bushLevel] || P;
   const W = img.width, H = img.height;
   // overlays: i tracciati disegnati sulla foto si coprono (true) o si tengono (false)
   const clean = overlays ? removeOverlays(img) : img;
@@ -753,10 +767,19 @@ export function traceWall(img, { detail = 2, overlays = true, smooth = true } = 
     for (let i = 0; i < W * H; i++) if (near[i] > 0.04) allowed[i] = 0;
   }
   // Cespugli isolati sulla roccia al sole: ciuffi tondi (zone di vegetazione piccole)
+  // (non le masse grandi di bosco: un «ciuffo» grande come mezza foto copriva tutto)
+  const clearAround = b => {
+    const r = Math.sqrt(b.area / Math.PI) * 1.1 + P.cell;
+    for (let a = 0; a < 8; a++) {
+      const x = clamp(b.x + Math.cos((a * Math.PI) / 4) * r, 0, W - 1), y = clamp(b.y + Math.sin((a * Math.PI) / 4) * r, 0, H - 1);
+      if (cellOf(x, y) === VEG) return false; // sopra il bosco un ciuffo farebbe un buco
+    }
+    return true;
+  };
   const bushes = blobs
-    .filter(b => b.area >= P.bushMin && b.warm > (wCut ?? 0) - 0.012 && cellOf(b.x, b.y) === LIT)
+    .filter(b => b.area >= B.bushMin && b.area <= W * H * 0.006 && b.warm > (wCut ?? 0) - 0.012 && cellOf(b.x, b.y) === LIT && clearAround(b))
     .sort((a, b) => b.area - a.area)
-    .slice(0, P.bushes);
+    .slice(0, B.bushes);
   for (const b of bushes) {
     const r = Math.max(3, Math.sqrt(b.area / Math.PI) * 1.1);
     const loop = [];
