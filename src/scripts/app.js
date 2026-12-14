@@ -12,6 +12,7 @@ import { localDay } from '../lib/alerts.js';
 import { storeKey, storeCache } from '../lib/store.js';
 import { cleanAscent, cleanAscents, newAscent, partnersShort } from '../lib/ascents.js';
 import { backCloses } from './back-close.js';
+import { cleanChanges, nowSecs, pitchChangeKey } from '../lib/transfer.js';
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
@@ -41,17 +42,24 @@ const readPitches = () => {
 };
 // Data, compagni e ruolo delle vie salite (lib/ascents.js): solo per le vie ancora spuntate
 const readAscents = completed => cleanAscents(loadStored(storeKey('ascents'), {}), completed);
+// Quando è cambiata ogni via e ogni tiro (secondi): serve a unire le salite di due
+// dispositivi senza far tornare le vie tolte (lib/transfer.js)
+const readChanges = () => cleanChanges(loadStored(storeKey('changes'), {}));
 const startCompleted = readCompleted();
 export const progress = {
   completed: startCompleted,
   pitches: readPitches(),
   ascents: readAscents(startCompleted),
+  changes: readChanges(),
   // L'ultima via tolta dalle salite, con data e compagni: serve ad «Annulla»
   lastRemoved: null,
   isCompleted(id) { return this.completed.includes(id); },
   /** Spunta o toglie una via; spuntandola, la data è oggi */
+  /** Segna che una via (o un tiro, con pitchChangeKey) è cambiata adesso */
+  touch(key) { this.changes[key] = Math.max(nowSecs(), (this.changes[key] || 0) + 1); },
   toggleCompleted(id) {
     const i = this.completed.indexOf(id);
+    this.touch(id);
     if (i === -1) {
       this.completed.push(id);
       this.ascents[id] = newAscent(this.ascents, id, localDay());
@@ -69,6 +77,7 @@ export const progress = {
     if (!removed || this.completed.includes(removed.id)) return false;
     this.completed.splice(Math.min(removed.index, this.completed.length), 0, removed.id);
     if (removed.ascent) this.ascents[removed.id] = removed.ascent;
+    this.touch(removed.id);
     if (this.lastRemoved === removed) this.lastRemoved = null;
     this.save();
     return true;
@@ -77,23 +86,35 @@ export const progress = {
   ascentOf(id) { return this.ascents[id] || cleanAscent(null); },
   /** Cambia data, compagni e ruolo di una o più vie salite: { id: { date, partners, role } } */
   setAscents(changes) {
-    for (const [id, a] of Object.entries(changes)) if (this.completed.includes(id)) this.ascents[id] = cleanAscent(a);
+    for (const [id, a] of Object.entries(changes)) {
+      if (!this.completed.includes(id)) continue;
+      this.ascents[id] = cleanAscent(a);
+      this.touch(id);
+    }
     this.save();
   },
   isPitchDone(id, idx) { return !!this.pitches[`${id}_${idx}`]; },
   togglePitch(id, idx) {
     const k = `${id}_${idx}`;
     this.pitches[k] = !this.pitches[k];
+    this.touch(pitchChangeKey(k));
     this.save();
     return this.pitches[k];
   },
   /** Quante vie di un elenco di identificativi sono salite */
   countDone(ids) { return ids.filter(id => this.completed.includes(id)).length; },
   /** Sostituisce tutti i progressi (importazione della copia di sicurezza) */
-  replaceAll(completed, pitches, ascents = this.ascents) {
+  replaceAll(completed, pitches, ascents = this.ascents, changes = null) {
+    const before = new Set(this.completed);
     this.completed = [...new Set(completed)];
     this.pitches = { ...pitches };
     this.ascents = ascents;
+    if (changes) this.changes = { ...changes };
+    else {
+      // Senza registro (copia di sicurezza): le vie che entrano o escono cambiano adesso
+      const after = new Set(this.completed);
+      for (const id of new Set([...before, ...after])) if (before.has(id) !== after.has(id)) this.touch(id);
+    }
     this.lastRemoved = null;
     this.save();
   },
@@ -102,6 +123,7 @@ export const progress = {
     storeJSON(storeKey('completed'), this.completed);
     storeJSON(storeKey('pitches'), this.pitches);
     storeJSON(storeKey('ascents'), this.ascents);
+    storeJSON(storeKey('changes'), this.changes);
     updateCompletedCounters();
     document.dispatchEvent(new CustomEvent('progress-changed'));
   },
@@ -114,6 +136,7 @@ function reloadProgress() {
   const completed = readCompleted();
   const pitches = readPitches();
   const ascents = readAscents(completed);
+  progress.changes = readChanges();
   if (JSON.stringify([completed, pitches, ascents]) === JSON.stringify([progress.completed, progress.pitches, progress.ascents])) return;
   progress.completed = completed;
   progress.pitches = pitches;
@@ -122,7 +145,7 @@ function reloadProgress() {
   document.dispatchEvent(new CustomEvent('progress-changed'));
 }
 window.addEventListener('storage', e => {
-  if (e.key === null || [storeKey('completed'), storeKey('pitches'), storeKey('ascents')].includes(e.key)) reloadProgress();
+  if (e.key === null || [storeKey('completed'), storeKey('pitches'), storeKey('ascents'), storeKey('changes')].includes(e.key)) reloadProgress();
 });
 window.addEventListener('pageshow', e => { if (e.persisted) reloadProgress(); });
 

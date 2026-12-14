@@ -1,12 +1,13 @@
 ---
 // "Le mie salite": riepilogo delle vie spuntate (salvate solo su questo dispositivo)
-// e copia di sicurezza (esporta / importa un file).
+// passaggio a un altro dispositivo (link, QR, file) e copia di sicurezza (esporta / importa un file).
 import Base from '../layouts/Base.astro';
 import { getRoutes, getGuide, scriptJson, url, gradeBadgeClass } from '../lib/data.js';
 import { listClimbs, cragClimbIds } from '../lib/climbs.js';
 import { BANDS } from '../lib/crag.js';
 import { iconPaths } from '../lib/icons.js';
 import ShareDay from '../components/ShareDay.astro';
+import TransferSheets from '../components/TransferSheets.astro';
 const guide = await getGuide();
 
 const routes = await getRoutes();
@@ -142,6 +143,8 @@ const data = climbs.map(c => ({
         </div>
       </details>
     </section>
+
+    <TransferSheets />
 
     <section id="backup" aria-labelledby="backup-title" class="backup-card bg-white rounded-3xl p-5 border-2 border-stone-200 shadow-2xs">
       <h2 id="backup-title" class="text-base font-extrabold text-stone-900 mb-1">💾 Copia di sicurezza</h2>

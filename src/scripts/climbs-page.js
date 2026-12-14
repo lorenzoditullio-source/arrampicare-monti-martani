@@ -5,6 +5,7 @@ import { backupFile, parseBackup, mergeProgress, replaceProgress, backupFileName
 import { emptyAscent, onDay } from '../lib/ascents.js';
 import { initDiary } from './diary.js';
 import { initShareDay } from './share-day.js';
+import { initTransfer } from './transfer.js';
 import { storeKey } from '../lib/store.js';
 
 const LAST_BACKUP = storeKey('last_backup');
@@ -141,6 +142,7 @@ export function initClimbsPage() {
   render();
   initDiary(climbs);
   initShareDay(climbs);
+  initTransfer(climbs);
 }
 
 function escapeHtml(s) {

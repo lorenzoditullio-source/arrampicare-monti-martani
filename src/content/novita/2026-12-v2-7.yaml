@@ -1,0 +1,9 @@
+# Novità della versione 2.7 (compaiono una volta a chi torna sulla guida)
+version: v. 2.7
+date: 2026-12-14
+title: Le salite anche sull'altro dispositivo
+items:
+  - text: "In **Le mie salite** c'è **«Passa a un altro dispositivo»**: manda le tue salite dal telefono al computer (o al contrario) con un **link**, oppure con il **codice QR** da inquadrare con l'altro dispositivo. Si **uniscono** a quelle che ci sono già, senza account."
+    requires: salite
+  - text: "Prima di unire vedi **cosa cambia**: le vie nuove, quelle con data o compagni più recenti e quelle **tolte** sull'altro dispositivo. Se le salite sono tante si passa con un **file**: sul computer basta **trascinarlo** sulla pagina."
+    requires: salite

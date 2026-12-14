@@ -16,10 +16,12 @@ export function backupFileName(date = new Date()) {
 }
 
 /** Contenuto del file da salvare */
-export function backupFile({ completed, pitches, ascents = {} }, date = new Date()) {
+export function backupFile({ completed, pitches, ascents = {}, changes = {} }, date = new Date()) {
   return {
     app: BACKUP_APP, version: 2, exportedAt: date.toISOString(),
     completed: [...completed], pitches: { ...pitches }, ascents: cleanAscents(ascents, completed),
+    // Quando è cambiata ogni via (secondi): serve a «Passa a un altro dispositivo» (lib/transfer.js)
+    changes: { ...changes },
   };
 }
 
