@@ -5,7 +5,7 @@ type: falesia
 sector: monte-eolo
 sectorLabel: Monte Eolo — Eremo di Sant’Erasmo
 name: Falesia di Sant’Erasmo
-openers: "Arrampicatori di San Gemini (2010), con il materiale del negozio Alta Quota"
+openers: Arrampicatori di San Gemini (2010), con il materiale del negozio Alta Quota
 difficultyLevel: medio
 length: 39 vie (6 settori)
 pitchesCount: 59
@@ -26,6 +26,8 @@ photo:
 gallery:
   - src: ../../assets/foto/sant-erasmo-cartello-falesia.jpg
     caption: Cartello descrittivo della falesia — foto di Stefano Cudini
+  - src: ../../assets/foto/sant-andrea-scala-a-pioli.jpg
+    caption: Scala a pioli della falesia
 summary: Sito immerso nel verde della Rocchetta di Cesi con ottime zone d'ombra, diviso nei settori Torre Alta, Torre Bassa, Diavoli e Santi, Sasso Est, Mezzogiorno e Sasso Nuovo.
 approach: Da Cesi salire per 4 km fino al parcheggio dell'Eremo di S. Erasmo. Oltrepassare la chiesa verso sinistra nel bosco fino ai ruderi delle Torri, poi scendere ripidamente a sinistra fino alle pareti (15 min).
 descent: Calata sportiva dagli anelli di sosta.
