@@ -9,12 +9,15 @@ openers: Rinchiodata da Alessandro Quadriglia
 difficultyLevel: facile
 length: 11 vie (12 tiri)
 pitchesCount: 12
-protectionType: Fix acciaio inox
+protectionType: "Fix "
 protectionCategory: sport
 exposure: Sud-Est
 season: Primavera - Inverno- Autunno
 altitude: 400 m s.l.m.
 gear: Corda singola, 10-12 rinvii
+beauty: 3
+rock: Solido calcare lavorato
+checkedOn: 2026-12-13
 gps:
   lat: 42.60077
   lng: 12.62582
@@ -23,10 +26,9 @@ parking: park-1
 photo:
   src: ../../assets/foto/la-rocca-panoramica-vie.jpg
   caption: "La Rocca: falesia e panoramica delle vie"
-summary: Falesia situata sotto la rocca diruta che domina la conca ternana, riattrezzata in ottica sportiva con ottima chiodatura a fix inox.
+summary: Storica falesia situata sotto la rocca diruta che domina la conca ternana, riattrezzata nel 2015 da Alessandro Quadriglia in ottica sportiva con ottima chiodatura a fix (c'erano tracce di salite in trad) . Le vie sono prevalentemente su placca di calcare grigio di altezza superiore a 20m. La scalata è tecnica, ma richiede anche una certa forza delle dita. Data l'esposizione è ideale nelle fredde giornate d'inverno, spesso quando la valle sottostante è immersa nel freddo e nella nebbia , in falesia si scala al sole.
 approach: Dal Santuario Madonna dell'Ulivo salire a sinistra nel sottobosco dopo il muretto e seguire il ghiaione verso sinistra fino alla base (15 min).
 descent: Calata sportiva in moulinette dagli anelli di sosta.
-approachTime: 10 min
 approachTrack:
   - - 42.60001
     - 12.62246
@@ -61,41 +63,41 @@ cragRoutes:
     stars: +++
   - name: Olio bollente
     grade: 6a+
-    meters: "-"
+    meters: "20"
     stars: +++
   - name: Parla porco cane
     grade: 6b
-    meters: "-"
+    meters: "20"
     stars: ++++
   - name: Giulia
     grade: 6a+
-    meters: "-"
+    meters: "20"
     stars: +++
   - name: Mitra
     grade: 5c
-    meters: "-"
+    meters: "20"
     stars: +++
   - name: Non sarà un’avventura
     grade: 6b
-    meters: "-"
+    meters: "20"
     stars: ++++
   - name: Clessidre senza tempo
     grade: 6a+
-    meters: "-"
+    meters: "20"
     stars: ++++
   - name: Zazzà
     grade: 6b+
-    meters: "-"
+    meters: "20"
     stars: ++++
   - name: Viaggio in prima classe
     grade: 6b+
-    meters: "-"
+    meters: "20"
     stars: ++++
   - name: Lo spigolo L1
     grade: 5a
-    meters: "-"
+    meters: "12"
     stars: +++
   - name: Lo spigolo L2
     grade: 5c
-    meters: "-"
+    meters: "8"
     stars: +++
