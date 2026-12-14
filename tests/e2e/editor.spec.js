@@ -1014,6 +1014,78 @@ test('schizzo: disegno della parete in stile China, con primo piano sfumato', as
   await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
 });
 
+test('schizzo: correggere il disegno della parete con pennelli, riquadro, linea, spruzzo e gomma', async () => {
+  const r = multipitch[0];
+  await page.goto(`admin/#/vie/${r.id}/schizzo`);
+  await expect(page.getByRole('heading', { name: 'Schizzo della via' })).toBeVisible();
+  await panel('Foto e parete');
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Parete' }).click();
+  await page.click('button:has-text("Rifai il disegno della parete")');
+  const dialog = page.locator('[data-wall-dialog]');
+  const board = dialog.locator('[data-wall-preview]');
+  await expect(dialog.locator('[data-wall-preview="ready"]')).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('group', { name: 'Dettaglio della roccia' }).getByRole('button', { name: 'Medio' }).click();
+  const tools = dialog.getByRole('group', { name: 'Strumenti per correggere il disegno' });
+  const note = dialog.locator('[data-wall-tool-status]');
+  const idle = () => expect(dialog.getByText('Ridisegno…')).toBeHidden({ timeout: 30_000 });
+  await idle();
+  const box = await board.boundingBox();
+  const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
+  async function drag(points) {
+    await page.mouse.move(...at(...points[0]));
+    await page.mouse.down();
+    for (const p of points.slice(1)) await page.mouse.move(...at(...p), { steps: 6 });
+    await page.mouse.up();
+  }
+  // Pennello «È bosco»: il disegno si rifà
+  await tools.getByRole('button', { name: 'È bosco' }).click();
+  await expect(tools.getByRole('button', { name: 'È bosco' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByText('Passa il dito sulla roccia che in realtà è bosco')).toBeVisible();
+  await drag([[0.55, 0.6], [0.7, 0.62], [0.7, 0.75]]);
+  await expect(note).toHaveText('Pennellata «È bosco»: disegno rifatto.');
+  await idle();
+  await expect(board.locator('[data-wall-steps] polyline')).toHaveCount(1);
+  // Ricalcola qui: un riquadro troppo piccolo non vale, uno grande sì
+  await tools.getByRole('button', { name: 'Ricalcola qui' }).click();
+  await drag([[0.2, 0.2], [0.21, 0.21]]);
+  await expect(note).toContainText('Riquadro troppo piccolo');
+  await drag([[0.1, 0.15], [0.5, 0.6]]);
+  await expect(note).toHaveText('Zona ricalcolata con più dettaglio.');
+  await idle();
+  // Linea calamitata
+  await tools.getByRole('button', { name: 'Linea calamitata' }).click();
+  await drag([[0.2, 0.4], [0.35, 0.42], [0.5, 0.45]]);
+  await expect(note).toHaveText('Linea agganciata alla foto.');
+  // Bosco a spruzzo, poi la gomma toglie il primo alberello
+  await tools.getByRole('button', { name: 'Bosco a spruzzo' }).click();
+  await drag([[0.15, 0.85], [0.3, 0.85], [0.45, 0.86]]);
+  await expect(note).toHaveText(/^Seminat[io] \d+ alberell[io]\.$/);
+  await tools.getByRole('button', { name: 'Gomma tratto' }).click();
+  await page.mouse.click(...at(0.15, 0.85));
+  await expect(note).toHaveText(/^Tolt[oa] /);
+  // Annulla l'ultima: torna l'alberello; Ricomincia toglie tutte le correzioni
+  await dialog.getByRole('button', { name: "↶ Annulla l'ultima" }).click();
+  await expect(note).toHaveText("Annullata l'ultima correzione.");
+  // Foto sotto il disegno
+  await dialog.locator('[data-wall-under]').fill('60');
+  await expect(dialog.getByText('60%')).toBeVisible();
+  await expect(board.locator('img')).toHaveCount(1);
+  // Rimettendo lo strumento si torna a scorrere: nessuno scelto
+  await tools.getByRole('button', { name: 'Gomma tratto' }).click();
+  await expect(board).not.toHaveAttribute('data-wall-tool', /./);
+  await idle();
+  await dialog.getByRole('button', { name: 'Usa questo disegno' }).click();
+  await page.getByRole('dialog', { name: 'Sostituire il disegno della parete?' }).getByRole('button', { name: 'Sostituisci il disegno' }).click();
+  await expect(dialog).toBeHidden();
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const w = yamlOf(`src/content/vie/${r.id}.yaml`).sketchParts[0].wall;
+  expect(w.detail).toBe(2);
+  // gli alberelli seminati sono piccole zone di bosco, la linea calamitata una linea
+  expect(w.zones.filter(z => z.kind === 'veg').length).toBeGreaterThan(2);
+  expect(w.lines.length).toBeGreaterThan(0);
+  await page.getByRole('group', { name: 'Cosa disegni' }).getByRole('button', { name: 'Via' }).click();
+});
+
 test('schizzo: eliminare una sosta chiede del tiro, Annulla ripristina, parti', async () => {
   const r = routeWithPitches;
   const before = yamlOf(`src/content/vie/${r.id}.yaml`).pitches.length;

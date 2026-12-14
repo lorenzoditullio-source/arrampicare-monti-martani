@@ -1959,7 +1959,7 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
 
       {ask && (
         // sopra le altre finestre (es. «Sostituire il disegno?» chiesto dalla finestra del disegno della parete)
-        <div class="fixed inset-0 z-[60] bg-stone-900/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setAsk(null); }}>
+        <div class="fixed inset-0 z-[1250] bg-stone-900/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setAsk(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="ask-title" data-ask-dialog class="bg-white rounded-3xl shadow-xl w-full max-w-md p-5 flex flex-col gap-3">
             <h2 id="ask-title" class="text-lg font-extrabold">{ask.title}</h2>
             <p class="text-sm text-stone-700 leading-relaxed">{ask.text}</p>
