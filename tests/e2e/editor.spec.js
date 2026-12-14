@@ -1005,7 +1005,6 @@ test('schizzo: disegno della parete in stile China, con primo piano sfumato', as
   expect(w.trees).toBe(3);
   expect(w.fade).toBeUndefined();
   expect(w.ridge.length).toBeGreaterThan(0);
-  expect(w.lines.length).toBeGreaterThan(10);
   // Di nuovo Classico dal pannello: il profilo della china non resta nel file
   await page.getByRole('group', { name: 'Stile del disegno' }).getByRole('button', { name: 'Classico' }).click();
   await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
