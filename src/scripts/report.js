@@ -6,6 +6,7 @@
 import { loadStored, storeJSON, showToast } from './app.js';
 import { storeKey } from '../lib/store.js';
 import { backCloses } from './back-close.js';
+import { readImageFile } from '../lib/image-file.js';
 
 const QUEUE = storeKey('report_queue');
 const MAX_PHOTOS = 3;
@@ -65,11 +66,8 @@ export async function flushReports() {
 
 /** Foto rimpicciolita in JPEG, come testo base64 (senza «data:…,») */
 async function shrink(file) {
-  let source = typeof createImageBitmap === 'function' ? await createImageBitmap(file).catch(() => null) : null;
-  if (!source) {
-    source = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-  }
-  const w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
+  // anche le foto HEIC di iPhone (convertite al momento se il browser non le legge)
+  const { source, width: w, height: h, close } = await readImageFile(file);
   const canvas = document.createElement('canvas');
   for (let side = MAX_SIDE; ; side = Math.round(side * 0.8)) {
     const k = Math.min(1, side / Math.max(w, h));
@@ -78,7 +76,7 @@ async function shrink(file) {
     canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
     for (const q of QUALITIES) {
       const b64 = canvas.toDataURL('image/jpeg', q).split(',')[1];
-      if (b64.length <= MAX_CHARS || side < 800) return b64;
+      if (b64.length <= MAX_CHARS || side < 800) { close(); return b64; }
     }
   }
 }
@@ -132,7 +130,7 @@ export function initReportForm() {
     const files = [...photoInput.files].slice(0, MAX_PHOTOS - photos.length);
     if (photoInput.files.length > files.length) showToast(`Al massimo ${MAX_PHOTOS} foto.`);
     for (const f of files) {
-      try { photos.push(await shrink(f)); } catch { showToast('Questa foto non si riesce a leggere.'); }
+      try { photos.push(await shrink(f)); } catch (e) { showToast(e?.message || 'Questa foto non si riesce a leggere.'); }
     }
     photoInput.value = '';
     drawThumbs();

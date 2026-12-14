@@ -52,9 +52,10 @@ test('popup della mappa porta all\'elenco del settore', async ({ page }) => {
   await page.locator('.leaflet-marker-icon').nth(idx).dispatchEvent('click');
   await page.locator('.leaflet-popup a:has-text("Vedi schede")').click();
   await expect(page).toHaveURL(new RegExp(`vie/\\?settore=${sector}`));
-  const visible = await page.locator('[data-route-card]:not([data-hidden])').count();
-  expect(visible).toBeGreaterThan(0);
-  expect(visible).toBeLessThanOrEqual(countBy(d => d.sector === sector));
+  // il filtro si applica dopo il caricamento della pagina: si aspetta che l'elenco si stringa
+  const cards = page.locator('[data-route-card]:not([data-hidden])');
+  await expect.poll(() => cards.count()).toBeLessThanOrEqual(countBy(d => d.sector === sector));
+  expect(await cards.count()).toBeGreaterThan(0);
 });
 
 test('elenco: filtri, ricerca e "Segna come salita"', async ({ page }) => {

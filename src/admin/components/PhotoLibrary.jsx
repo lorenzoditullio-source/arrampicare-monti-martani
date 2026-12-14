@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { Button, Icon, icons } from './ui.jsx';
 import { PhotoThumb } from './PhotoPicker.jsx';
 import { preparePhoto, photoChangesFor } from '../lib/photos.js';
+import { IMAGE_ACCEPT } from '../../lib/image-file.js';
 import { PATHS, photoUsage } from '../lib/content.js';
 
 export function PhotoLibrary({ gh, store, save }) {
@@ -64,7 +65,7 @@ export function PhotoLibrary({ gh, store, save }) {
           <p class="text-sm text-stone-500 mt-1">{store.photos.length} foto in <span class="font-mono">src/assets/foto/</span>. Per usarle, sceglile da una scheda o da un capitolo.</p>
         </div>
         <div>
-          <input ref={fileRef} type="file" accept="image/*" multiple class="sr-only" onChange={upload} />
+          <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple class="sr-only" onChange={upload} />
           <Button variant="primary" onClick={() => fileRef.current.click()} disabled={!!busy}><Icon d={icons.upload} size={16} />{busy || 'Carica foto'}</Button>
         </div>
       </div>
