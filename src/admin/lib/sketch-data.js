@@ -1,6 +1,6 @@
 // Schizzo nell'editor: dal formato di lavoro (parti normalizzate) al file YAML e
 // operazioni che tengono insieme soste dello schizzo e tiri della relazione.
-import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue, markCount, VARIANT_FIELDS } from '../../lib/sketch.js';
+import { DEFAULT_STYLE, PHOTO_SHIFT_MAX, sketchParts, sizeValue, markCount, VARIANT_FIELDS, WALL_STYLE_KEYS } from '../../lib/sketch.js';
 
 const r1 = n => Math.round(n * 10) / 10;
 const r2 = n => Math.round(n * 100) / 100;
@@ -48,7 +48,7 @@ export function serializePart(p) {
   if (p.marks && p.marks.length) o.marks = p.marks.map(m => ({ x: clampX(m.x), y: clampY(m.y), type: m.type, ...(m.type === 'chiodo' && markCount(m.n) ? { n: markCount(m.n) } : {}) }));
   if (p.crux && p.crux.length) o.crux = p.crux.map(c => ({ x: clampX(c.x), y: clampY(c.y), grade: String(c.grade ?? '').trim() }));
   if (p.wall && ((p.wall.zones || []).length || (p.wall.lines || []).length || (p.wall.labels || []).length)) {
-    o.wall = { style: p.wall.style === 'scuro' ? 'scuro' : 'classico', detail: p.wall.detail || 2 };
+    o.wall = { style: WALL_STYLE_KEYS.includes(p.wall.style) ? p.wall.style : 'classico', detail: p.wall.detail || 2 };
     if ([0, 1, 2, 3].includes(p.wall.trees)) o.wall.trees = p.wall.trees;
     if (p.wall.off) o.wall.off = true;
     if (p.wall.show === 'entrambi') o.wall.show = 'entrambi';
@@ -57,6 +57,10 @@ export function serializePart(p) {
     o.wall.lines = (p.wall.lines || []).slice();
     const labels = (p.wall.labels || []).filter(l => String(l.text ?? '').trim());
     if (labels.length) o.wall.labels = labels.map(l => ({ x: Math.round(l.x * 10) / 10, y: Math.round(l.y * 10) / 10, text: String(l.text).trim() }));
+    if (o.wall.style === 'china') {
+      if ((p.wall.ridge || []).length) o.wall.ridge = p.wall.ridge.slice();
+      if (p.wall.fade) o.wall.fade = true;
+    }
   }
   const segLabels = (p.segLabels || []).filter(l => Number.isInteger(l.pitchIndex) && (l.pos || Array.isArray(l.at)));
   if (segLabels.length) o.segLabels = segLabels.map(l => (Array.isArray(l.at) ? { pitchIndex: l.pitchIndex, at: labelOffset(l.at) } : { pitchIndex: l.pitchIndex, pos: l.pos }));

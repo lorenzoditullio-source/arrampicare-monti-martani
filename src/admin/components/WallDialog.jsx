@@ -8,7 +8,7 @@ import { photoName } from '../lib/content.js';
 import { photoUrl, ensurePhotoUrl } from '../lib/photos.js';
 import { SKETCH_W, SKETCH_H, photoBox, photoFrame, sketchPhotoStyle, ptsString } from '../../lib/sketch.js';
 import { renderSketchSvg } from '../../lib/sketch-render.js';
-import { traceWall } from '../../lib/wall-trace.js';
+import { traceWall, inkWall } from '../../lib/wall-trace.js';
 
 // Misura del calcolo: lato lungo ~420 px, con le proporzioni della cornice dello schizzo
 const CW = 420;
@@ -39,8 +39,10 @@ export function framedPixels(img, photo) {
 }
 
 /** Disegno della parete (unità dello schizzo) dai pixel della cornice */
-export function wallFromPixels(pixels, { detail, trees, style, overlays }) {
-  const t = traceWall(pixels, { detail, bushes: trees, overlays, smooth: false });
+export function wallFromPixels(pixels, { detail, trees, style, overlays, fade = true }) {
+  // «China»: tante linee nel verso della roccia e il profilo contro il cielo
+  const china = style === 'china';
+  const t = china ? inkWall(pixels, { detail, bushes: trees, overlays }) : traceWall(pixels, { detail, bushes: trees, overlays, smooth: false });
   const kx = SKETCH_W / pixels.width, ky = SKETCH_H / pixels.height;
   const conv = pts => ptsString(pts.map(([x, y]) => [x * kx, y * ky]));
   return {
@@ -49,6 +51,7 @@ export function wallFromPixels(pixels, { detail, trees, style, overlays }) {
     trees,
     zones: t.regions.map(r => ({ kind: r.cls, pts: conv(r.loop) })),
     lines: t.lines.map(conv),
+    ...(china ? { ridge: t.ridge.map(conv), ...(fade ? { fade: true } : {}) } : {}),
   };
 }
 
@@ -57,6 +60,7 @@ const TREES = [[0, 'Nessuno'], [1, 'Pochi'], [2, 'Medi'], [3, 'Molti']];
 const STYLES = [
   ['classico', 'Classico', 'background:#e4e4e2;border:1.5px solid #1c1917;box-shadow:inset -7px -7px 0 #8e8e8a'],
   ['scuro', 'Scuro', 'background:#78716c;border:1.5px solid #e7e5e4;box-shadow:inset -7px -7px 0 #3a4532'],
+  ['china', 'China', 'background:#fff repeating-linear-gradient(45deg,#1c1917 0 1px,transparent 1px 4px);border:1.5px solid #1c1917'],
 ];
 
 export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUse, onClose }) {
@@ -64,6 +68,8 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
   const [trees, setTrees] = useState([0, 1, 2, 3].includes(part.wall?.trees) ? part.wall.trees : part.wall?.detail || 2);
   const [wallStyle, setWallStyle] = useState(part.wall?.style || 'classico');
   const [overlays, setOverlays] = useState(true);
+  const [fade, setFade] = useState(part.wall?.style === 'china' ? !!part.wall.fade : true);
+  const china = wallStyle === 'china';
   const [status, setStatus] = useState('working');
   const [wall, setWall] = useState(null);
   const pixels = useRef(null);
@@ -87,7 +93,7 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
         }
         // un attimo di respiro: compare «Preparo il disegno…» prima del calcolo
         await new Promise(r => setTimeout(r, 30));
-        const w = wallFromPixels(pixels.current, { detail, trees, style: wallStyle, overlays });
+        const w = wallFromPixels(pixels.current, { detail, trees, style: wallStyle, overlays, fade });
         if (!alive) return;
         setWall(w);
         setStatus(w.zones.length || w.lines.length ? 'ready' : 'empty');
@@ -96,9 +102,10 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
       }
     })();
     return () => { alive = false; };
-  }, [detail, trees, overlays]);
+    // classico e scuro hanno lo stesso disegno; la china si calcola a parte
+  }, [detail, trees, overlays, china]);
 
-  const shown = wall ? { ...wall, style: wallStyle } : null;
+  const shown = wall ? (china ? { ...wall, style: wallStyle, fade: fade || undefined } : { ...wall, style: wallStyle, ridge: undefined, fade: undefined }) : null;
   const preview = shown ? renderSketchSvg({ part: { ...part, wall: shown }, pitches, style, hasPhoto: false, calataStart, className: 'absolute inset-0 w-full h-full', ariaLabel: 'Anteprima del disegno della parete' }) : '';
   const btn = on => `min-h-[44px] rounded-xl border text-sm font-bold ${on ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`;
 
@@ -108,7 +115,7 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 id="wall-title" class="text-lg sm:text-xl font-extrabold tracking-tight">Disegna la parete dalla foto</h2>
-            <p class="text-sm text-stone-600 mt-0.5">Profilo della parete, roccia al sole e in ombra, vegetazione, cespugli isolati e fessure principali. Dopo puoi ritoccarlo con la Gomma, e tornare alla foto quando vuoi.</p>
+            <p class="text-sm text-stone-600 mt-0.5">Profilo della parete, roccia al sole e in ombra, vegetazione, cespugli isolati e fessure principali; con lo stile «China», a righe come nelle vecchie guide. Dopo puoi ritoccarlo con la Gomma, e tornare alla foto quando vuoi.</p>
           </div>
           <button type="button" aria-label="Chiudi" onClick={onClose} class="w-11 h-11 shrink-0 rounded-xl border border-stone-200 text-lg text-stone-700">✕</button>
         </div>
@@ -134,24 +141,30 @@ export function WallDialog({ gh, part, pitches, style, calataStart, aspect, onUs
               <div role="group" aria-label="Dettaglio della roccia" class="grid grid-cols-3 gap-1">
                 {DETAILS.map(([n, label]) => <button type="button" aria-pressed={detail === n} onClick={() => setDetail(n)} class={btn(detail === n)}>{label}</button>)}
               </div>
-              <span class="text-xs text-stone-500">Zone d'ombra e linee: fessure, cenge, diedri.</span>
+              <span class="text-xs text-stone-500">{china ? 'Quante linee nel verso della roccia: bancate, fessure, spigoli.' : "Zone d'ombra e linee: fessure, cenge, diedri."}</span>
             </div>
             <div class="flex flex-col gap-1.5">
-              <span class="text-xs font-bold uppercase tracking-wide text-stone-500">Cespugli sulla roccia</span>
-              <div role="group" aria-label="Cespugli sulla roccia" class="grid grid-cols-4 gap-1">
+              <span class="text-xs font-bold uppercase tracking-wide text-stone-500">{china ? 'Alberi e cespugli' : 'Cespugli sulla roccia'}</span>
+              <div role="group" aria-label={china ? 'Alberi e cespugli' : 'Cespugli sulla roccia'} class="grid grid-cols-4 gap-1">
                 {TREES.map(([n, label]) => <button type="button" aria-pressed={trees === n} onClick={() => setTrees(n)} class={`${btn(trees === n)} px-1`}>{label}</button>)}
               </div>
             </div>
             <div class="flex flex-col gap-1.5">
               <span class="text-xs font-bold uppercase tracking-wide text-stone-500">Stile</span>
-              <div role="group" aria-label="Stile" class="grid grid-cols-2 gap-1">
+              <div role="group" aria-label="Stile" class="grid grid-cols-3 gap-1">
                 {STYLES.map(([k, label, sw]) => (
-                  <button type="button" aria-pressed={wallStyle === k} onClick={() => setWallStyle(k)} class={`${btn(wallStyle === k)} inline-flex items-center justify-center gap-2`}>
+                  <button type="button" aria-pressed={wallStyle === k} onClick={() => setWallStyle(k)} class={`${btn(wallStyle === k)} inline-flex flex-col items-center justify-center gap-1 py-1.5 px-1`}>
                     <span aria-hidden="true" class="w-5 h-5 rounded-md" style={sw} />{label}
                   </button>
                 ))}
               </div>
             </div>
+            {china && (
+              <label class="flex items-center gap-2.5 text-sm text-stone-800 min-h-[44px]">
+                <input type="checkbox" data-wall-fade checked={fade} onChange={e => setFade(e.currentTarget.checked)} class="w-5 h-5 accent-orange-700" />
+                Primo piano sfumato (in basso e ai lati)
+              </label>
+            )}
             <label class="flex items-center gap-2.5 text-sm text-stone-800 min-h-[44px]">
               <input type="checkbox" checked={overlays} onChange={e => setOverlays(e.currentTarget.checked)} class="w-5 h-5 accent-orange-700" />
               Ignora i tracciati già disegnati sulla foto

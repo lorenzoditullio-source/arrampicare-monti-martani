@@ -932,6 +932,9 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       commit(withPart(sk, pi, { ...part, wall: { ...w, lines: w.lines.filter((_, i) => i !== best) } }), 'Linea della parete tolta');
       return;
     }
+    // profilo spesso contro il cielo (stile china)
+    const ri = (w.ridge || []).findIndex(l => { const q = nearestOnLine(parsePts(l), x, y, 4); return q && Math.hypot(q[0] - x, q[1] - y) < 4; });
+    if (ri !== -1) { commit(withPart(sk, pi, { ...part, wall: { ...w, ridge: w.ridge.filter((_, i) => i !== ri) } }), 'Profilo della parete tolto'); return; }
     const hits = w.zones.map((z, i) => ({ i, pts: parsePts(z.pts) })).filter(o => o.pts.length >= 3 && inPolygon(o.pts, x, y))
       .map(o => ({ ...o, area: polyArea(o.pts) })).sort((a, b) => a.area - b.area);
     if (!hits.length) { setStatus('Tocca una zona o una linea del disegno della parete'); return; }
@@ -1918,8 +1921,17 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
                   )}
                   {showWall && (
                     <div role="group" aria-label="Stile del disegno" class="flex items-center gap-2 text-sm"><span class="font-bold text-stone-700">Stile</span>
-                      {['classico', 'scuro'].map(s => <button type="button" aria-pressed={(part.wall.style || 'classico') === s} onClick={() => setWall({ ...wallOf(part), style: s }, `Stile del disegno: ${s}`)} class={chip((part.wall.style || 'classico') === s)}>{s === 'classico' ? 'Classico' : 'Scuro'}</button>)}
+                      {['classico', 'scuro', 'china'].map(s => <button type="button" aria-pressed={(part.wall.style || 'classico') === s} onClick={() => setWall({ ...wallOf(part), style: s }, `Stile del disegno: ${s}`)} class={chip((part.wall.style || 'classico') === s)}>{{ classico: 'Classico', scuro: 'Scuro', china: 'China' }[s]}</button>)}
                     </div>
+                  )}
+                  {showWall && part.wall.style === 'china' && (
+                    <label class="inline-flex items-center gap-2 text-sm text-stone-800 min-h-[40px]">
+                      <input type="checkbox" data-wall-fade checked={!!part.wall.fade} onChange={e => setWall({ ...wallOf(part), fade: e.currentTarget.checked || undefined }, e.currentTarget.checked ? 'Primo piano sfumato' : 'Primo piano non sfumato')} class="w-5 h-5 accent-orange-700" />
+                      Primo piano sfumato
+                    </label>
+                  )}
+                  {showWall && part.wall.style === 'china' && !(part.wall.ridge || []).length && part.photo && (
+                    <p class="text-xs text-stone-500">Per le linee a china (verso della roccia e profilo contro il cielo) rifai il disegno dalla foto con lo stile «China».</p>
                   )}
                   <p class="text-xs text-stone-500">Con «Parete» nella barra degli strumenti si correggono zone e contorni, e si aggiungono alberi, ghiaioni e scritte.</p>
                   {showWall && part.photo && (
@@ -1946,7 +1958,8 @@ export function SketchEditor({ gh, store, save, setDirty, id }) {
       <MobileSaveBar onSave={doSave} busy={busy ? 'Salvataggio…' : ''} label={saveLabel} variant={hidden ? 'dark' : 'primary'} />
 
       {ask && (
-        <div class="fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setAsk(null); }}>
+        // sopra le altre finestre (es. «Sostituire il disegno?» chiesto dalla finestra del disegno della parete)
+        <div class="fixed inset-0 z-[60] bg-stone-900/50 flex items-center justify-center p-3" onClick={e => { if (e.target === e.currentTarget) setAsk(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="ask-title" data-ask-dialog class="bg-white rounded-3xl shadow-xl w-full max-w-md p-5 flex flex-col gap-3">
             <h2 id="ask-title" class="text-lg font-extrabold">{ask.title}</h2>
             <p class="text-sm text-stone-700 leading-relaxed">{ask.text}</p>

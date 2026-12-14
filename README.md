@@ -49,8 +49,11 @@ Un pannello web, protetto da password, per modificare la guida da computer o da 
   foglie e non rossicce, anche con il calcare arancio e le foto velate), vegetazione, cespugli
   isolati come piccoli ciuffi e i tratti principali della roccia
   (cenge, fessure lunghe, diedri: linee lunghe e continue, non la grana o i graffi corti),
-  in stile classico (come le relazioni stampate) o scuro, con tre livelli di dettaglio della
-  roccia, quanti cespugli (anche nessuno) e i tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
+  in stile classico (come le relazioni stampate), scuro o «china» (bianco e nero come le vecchie
+  guide disegnate a mano: profilo spesso contro il cielo, tante linee sottili nel verso della
+  roccia, tratteggio nell'ombra profonda, alberelli nel bosco messi dal disegno dentro le zone di
+  vegetazione, primo piano che sfuma in basso e ai lati), con tre livelli di dettaglio della
+  roccia, quanti cespugli o alberi (anche nessuno) e i tracciati già disegnati sulla foto ignorati. Il disegno prende il posto della foto nella guida,
   nel «Tutto schermo» e nella scheda da stampare; con la modalità «Parete» si corregge a mano
   (tipo di zona, punti del contorno) e si aggiungono zone, linee, alberi, ghiaioni e scritte
   (es. «LA ROCCA»); si ritocca con la Gomma, si ricalca con la foto sotto (solo nell'editor) e
