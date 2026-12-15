@@ -1,0 +1,8 @@
+# Novità della versione 2.10 (compaiono una volta a chi torna sulla guida)
+version: v. 2.10
+date: 2026-12-15
+title: Quanto ha piovuto davvero?
+items:
+  - "In Home, nel riquadro **«Oggi»**, c'è la **pioggia misurata** dalle stazioni meteo vicine: quando è piovuto l'ultima volta e quanti millimetri nelle **ultime 24 ore** o negli **ultimi 3 giorni**."
+  - "Tocca **«Mappa delle stazioni»** per vederle tutte sulla mappa, con pioggia, temperatura e umidità. Nella pagina di ogni falesia trovi le **due stazioni più vicine**."
+  - "Le misure arrivano da MeteoHub – Agenzia ItaliaMeteo (dati aperti CC BY) e restano sul telefono: senza campo vedi le ultime lette, con la loro ora."

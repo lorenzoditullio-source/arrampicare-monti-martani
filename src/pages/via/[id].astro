@@ -119,7 +119,7 @@ const cragRows: CragRow[] = withSectors
   : (r.cragRoutes || []).map((cr, i) => ({ cr, i }));
 const guide = await getGuide();
 // Condizioni della roccia nel riquadro «Sole e meteo»: roccia della scheda o della guida
-const rockInfo = { center: guide.mapCenter, altitude: parseAltitude(r.altitude), type: rockTypeOf(r.rock) || guide.rockType, rainFactor: guide.rainFactor };
+const rockInfo = { center: guide.mapCenter, altitude: parseAltitude(r.altitude), type: rockTypeOf(r.rock) || guide.rockType, rainFactor: guide.rainFactor, network: guide.stationNetwork };
 // Punto per sole e meteo: l'attacco, altrimenti il parcheggio
 // Segnalazioni: modulo nella scheda solo se il servizio è configurato (vedi worker/segnalazioni)
 const reportsOn = !!guide.reportsUrl && guide.sections.report !== false;
@@ -873,6 +873,7 @@ const gearFacts = r.type === 'multipitch' ? ([
   import { initReportForm } from '../../scripts/report.js';
   import { initPostcard } from '../../scripts/postcard.js';
   import { initRockObs } from '../../scripts/rock-obs.js';
+  import { initStationsLive } from '../../scripts/stations-live.js';
   initRouteDetail();
   initSun();
   initWeather();
@@ -880,6 +881,7 @@ const gearFacts = r.type === 'multipitch' ? ([
   initWallMode();
   initReportForm();
   initRockObs();
+  initStationsLive();
   initGradeChart();
   initTopo();
   initApproachMap();

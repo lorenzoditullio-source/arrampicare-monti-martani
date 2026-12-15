@@ -840,3 +840,52 @@ html[data-theme='dark'] .obs-dot.hum { background: #d97706; }
 html[data-theme='dark'] .obs-dot.wet { background: #64748b; }
 html[data-theme='dark'] .obs-dot.drip { background: #38bdf8; }
 html[data-theme='dark'] .obs-calc { background: #292524; color: #d6d3d1; border: 1px solid #44403c; }
+
+/* --- Stazioni meteo: pioggia misurata (src/scripts/stations-live.js) --------- */
+.st-box, .st-near { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 16px; border: 1px solid #bae6fd; background: #f0f9ff; }
+.st-box[hidden], .st-near[hidden] { display: none; }
+.st-kicker { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #075985; }
+.st-chip { display: inline-block; font-size: 11px; font-weight: 700; color: #0c4a6e; background: #e0f2fe; border-radius: 999px; padding: 2px 8px; }
+.st-rows { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.st-row { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 3.6rem; align-items: center; gap: 8px; font-size: 13px; color: #1c1917; }
+.st-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.st-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-name span { font-size: 11px; color: #57534e; }
+.st-bar { height: 8px; border-radius: 4px; background: #e0f2fe; overflow: hidden; }
+.st-bar span { display: block; height: 100%; min-width: 0; background: #0284c7; border-radius: 4px; }
+.st-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-zero { color: #78716c; font-weight: 700; }
+.st-maplink { align-self: flex-start; font-size: 13px; font-weight: 800; color: #075985; text-decoration: none; padding: 4px 0; }
+.st-maplink:hover { text-decoration: underline; }
+.st-box .rock-credit { border-color: #bae6fd; }
+.st-near-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.st-near-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #1c1917; }
+.st-km { color: #57534e; font-size: 12px; }
+.st-map-wrap { position: relative; }
+.st-map { height: min(52vh, 480px); border-radius: 24px; border: 1px solid #e7e5e4; overflow: hidden; z-index: 0; }
+.st-switch { position: absolute; top: 10px; right: 10px; z-index: 500; background: rgb(255 255 255 / 0.92); padding: 3px; border-radius: 999px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
+.st-pin { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; min-height: 30px; padding: 3px 9px 3px 7px; border-radius: 999px; background: #fff; color: #0c4a6e; border: 2px solid #0284c7; font-size: 12.5px; font-weight: 800; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); transform: translateX(calc(42px - 50%)); }
+.st-pin svg { color: #0284c7; }
+.st-pin-on { background: #0284c7; color: #fff; }
+.st-pin-on svg { color: #fff; }
+.st-crag { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; color: #9a3412; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.st-crag span { width: 16px; height: 16px; border-radius: 50%; background: #ea580c; border: 3px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+.st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.st-tiles div { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 12px; background: #f0f9ff; }
+.st-tiles span { font-size: 11px; color: #57534e; }
+.st-tiles strong { font-size: 14px; color: #0c4a6e; font-variant-numeric: tabular-nums; }
+html[data-theme='dark'] .st-box, html[data-theme='dark'] .st-near { background: rgb(7 89 133 / 0.22); border-color: rgb(14 165 233 / 0.4); }
+html[data-theme='dark'] .st-kicker, html[data-theme='dark'] .st-maplink { color: #7dd3fc; }
+html[data-theme='dark'] .st-chip { background: rgb(14 165 233 / 0.25); color: #bae6fd; }
+html[data-theme='dark'] .st-row, html[data-theme='dark'] .st-near-row { color: #f5f5f4; }
+html[data-theme='dark'] .st-name span, html[data-theme='dark'] .st-km, html[data-theme='dark'] .st-zero, html[data-theme='dark'] .st-tiles span { color: #c4bdb8; }
+html[data-theme='dark'] .st-bar { background: rgb(14 165 233 / 0.2); }
+html[data-theme='dark'] .st-bar span { background: #38bdf8; }
+html[data-theme='dark'] .st-box .rock-credit { border-color: rgb(14 165 233 / 0.4); }
+html[data-theme='dark'] .st-map { border-color: #44403c; }
+html[data-theme='dark'] .st-switch { background: rgb(28 25 23 / 0.92); }
+html[data-theme='dark'] .st-tiles div { background: rgb(7 89 133 / 0.25); }
+html[data-theme='dark'] .st-tiles strong { color: #e0f2fe; }
+/* Editor: bollini del confronto per stazione (src/admin/components/Stations.jsx) */
+.st-ed-pin { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; min-width: 52px; min-height: 26px; padding: 2px 8px; border-radius: 999px; background: #fff; color: #0c4a6e; border: 2px solid #0284c7; font-size: 12px; font-weight: 800; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); cursor: pointer; }
+.st-ed-off { border-style: dashed; border-color: #a8a29e; color: #a8a29e; text-decoration: line-through; }

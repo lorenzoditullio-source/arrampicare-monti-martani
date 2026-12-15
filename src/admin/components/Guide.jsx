@@ -6,6 +6,7 @@ import { Button, ErrorList, Field, Icon, icons, MobileSaveBar, NumberInput, Repe
 import { DEFAULT_DISCLAIMER, DEFAULT_DISCLAIMER_SHORT } from '../../lib/disclaimer.js';
 import { GpsPickerDialog } from './GpsPicker.jsx';
 import { Settings } from './Settings.jsx';
+import { StationsCompare } from './Stations.jsx';
 import { validateGuide, goatcounterCode } from '../lib/validate.js';
 import { stringifyYaml } from '../lib/content.js';
 import { ACCENTS, accentVars, appNameOf } from '../../lib/theme.js';
@@ -210,6 +211,9 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
                 </select>
                 <p class="text-xs text-stone-500">Se nella zona il meteo previsto sottostima la pioggia, il calcolo la aumenta per non dire «asciutta» troppo presto. Lascia «Nessuna» se non hai confrontato le previsioni con una stazione vera.</p>
               </div>
+              <StationsCompare gh={gh} network={data.stationNetwork || ''} rainFactor={data.rainFactor || 1}
+                exclude={data.stationExclude || []} onExclude={v => set({ stationExclude: v.length ? v : undefined })}
+                onNetwork={v => set({ stationNetwork: v })} onUseFactor={f => set({ rainFactor: f })} />
               <div class="flex flex-wrap items-center gap-3">
                 <Button onClick={() => setPicking(true)}><Icon d={icons.pin} size={16} />Scegli il centro sulla mappa</Button>
                 <span class="text-xs text-stone-500 font-mono">{data.mapCenter?.lat}, {data.mapCenter?.lng}</span>

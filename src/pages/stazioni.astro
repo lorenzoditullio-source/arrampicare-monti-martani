@@ -1,0 +1,53 @@
+---
+// «Stazioni meteo»: pioggia, temperatura e umidità misurate dalle stazioni vicine (MeteoHub).
+// La pagina si riempie sul telefono (src/scripts/stations-live.js). Senza rete di stazioni
+// impostata nell'editor (Personalizza la guida → stationNetwork) la pagina spiega che non c'è.
+import Base from '../layouts/Base.astro';
+import { getGuide, url } from '../lib/data.js';
+
+const guide = await getGuide();
+const net = guide.stationNetwork;
+---
+<Base title="Stazioni meteo" active={null} description={`Pioggia misurata dalle stazioni meteo vicino ai ${guide.shortTitle}: ultime 24 ore, ultimi 3 giorni, temperatura e umidità.`}>
+  <div class="mx-4 mt-4 flex flex-col gap-3 max-w-3xl">
+    <div>
+      <a href={url('')} class="text-sm font-bold text-stone-600 no-underline hover:text-stone-900">← Home</a>
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mt-2">
+        <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Stazioni meteo</h1>
+        {net && <span data-st-status class="st-chip">Carico le misure…</span>}
+      </div>
+    </div>
+    {net ? (
+      <section data-stations-page data-network={net} data-lat={guide.mapCenter.lat} data-lng={guide.mapCenter.lng} class="flex flex-col gap-3">
+        <div class="st-map-wrap">
+          <div data-st-map class="st-map" role="region" aria-label="Mappa delle stazioni meteo"></div>
+          <div role="group" aria-label="Cosa mostrare" class="sun-days st-switch flex gap-1">
+            <button type="button" data-st-period="r24" aria-pressed="false">24 ore</button>
+            <button type="button" data-st-period="r72" aria-pressed="true">3 giorni</button>
+            <button type="button" data-st-period="t" aria-pressed="false">Aria</button>
+          </div>
+        </div>
+        <div data-st-panel class="bg-white rounded-3xl border border-stone-200 p-4 shadow-2xs" hidden>
+          <p class="text-base font-extrabold text-stone-900 m-0" data-st-name></p>
+          <p class="text-xs text-stone-500 m-0" data-st-dist></p>
+          <div class="st-tiles mt-3">
+            <div><span>24 ore</span><strong data-st-r24></strong></div>
+            <div><span>3 giorni</span><strong data-st-r72></strong></div>
+            <div><span>Aria</span><strong data-st-t></strong></div>
+            <div><span>Umidità</span><strong data-st-u></strong></div>
+          </div>
+          <p class="text-sm text-stone-700 mt-3 m-0">Ultima pioggia: <strong data-st-last></strong></p>
+          <p class="text-[11px] text-stone-500 mt-1 m-0" data-st-at></p>
+        </div>
+        <p class="text-[11px] text-stone-500 leading-relaxed m-0">Tocca una stazione per vedere le sue misure. Pioggia sommata ora per ora; i dati arrivano dalla rete delle stazioni ufficiali e possono avere qualche ora di ritardo. <span data-st-credit>Dati: MeteoHub – Agenzia ItaliaMeteo (CC BY)</span></p>
+      </section>
+    ) : (
+      <p class="bg-white rounded-3xl border border-stone-200 p-4 text-sm text-stone-700">Questa guida non ha ancora stazioni meteo collegate.</p>
+    )}
+  </div>
+</Base>
+
+<script>
+  import { initStationsPage } from '../scripts/stations-live.js';
+  initStationsPage();
+</script>

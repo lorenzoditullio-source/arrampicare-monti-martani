@@ -1,0 +1,62 @@
+# Stazioni meteo a confronto con il modello delle condizioni della roccia.
+#
+# Il lunedì e il giovedì mattina scarica le misure delle stazioni vicine al centro della mappa
+# (MeteoHub, Agenzia ItaliaMeteo: dati aperti degli ultimi ~10 giorni) e il modello meteo
+# della guida per gli stessi punti e ore, e le salva nel ramo «stazioni-meteo» (il sito non
+# cambia e non viene ripubblicato). L'editor mostra il confronto in Personalizza la guida →
+# Zona e mappa → Correzione della pioggia.
+#
+# Serve solo la rete di stazioni nella guida (stationNetwork in src/content/guida/info.yaml,
+# es. «dpcn-umbria»): se è vuota il workflow non fa niente. Per lanciarlo subito:
+# Actions → Stazioni meteo → Run workflow.
+name: Stazioni meteo
+
+on:
+  schedule:
+    - cron: '43 5 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stazioni-meteo
+  cancel-in-progress: false
+
+jobs:
+  raccolta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci --ignore-scripts
+
+      - name: Ramo dei dati
+        run: |
+          if git fetch --depth=1 origin stazioni-meteo:stazioni-meteo; then
+            git worktree add dati stazioni-meteo
+          else
+            git worktree add --orphan -b stazioni-meteo dati
+          fi
+
+      - name: Raccolta e confronto
+        run: node tools/stazioni-meteo.mjs dati
+
+      - name: Salva nel ramo stazioni-meteo
+        working-directory: dati
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Niente di nuovo da salvare."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Stazioni meteo: misure fino al $(date -u +%d/%m/%Y)"
+          git push origin stazioni-meteo

@@ -343,6 +343,11 @@ const guida = defineCollection({
     // correzione della pioggia del modello meteo per le condizioni della roccia (1 = nessuna;
     // nei Martani il modello stimava circa metà della pioggia misurata dalle stazioni)
     rainFactor: z.union([z.literal(1), z.literal(1.3), z.literal(1.6), z.literal(2)]).default(1),
+    // rete di stazioni meteo di MeteoHub (es. «dpcn-umbria») da confrontare con il modello per
+    // scegliere la correzione della pioggia (workflow «Stazioni meteo»): vuoto = nessuna raccolta
+    stationNetwork: z.string().regex(/^[a-z0-9_-]*$/, 'solo lettere minuscole, numeri e trattini').default(''),
+    // stazioni lasciate fuori dal confronto della pioggia (nomi come nel riepilogo)
+    stationExclude: z.array(z.string().min(1)).default([]),
     // Icona dell'app: immagine quadrata in src/content/guida/ (vuoto = icona della guida)
     icon: z.string().regex(/^[\w.-]*\.(png|jpe?g|webp)$|^$/i, 'immagine png, jpg o webp').default(''),
     // Parti del sito da mostrare

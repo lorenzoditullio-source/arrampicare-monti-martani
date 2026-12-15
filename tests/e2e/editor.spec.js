@@ -242,6 +242,52 @@ test('copertina: statistiche GoatCounter anche incollando l\'indirizzo intero', 
   expect(yamlOf('src/content/guida/info.yaml').goatcounter).toBe('esempio-guida');
 });
 
+test('stazioni meteo: confronto della pioggia e correzione suggerita', async () => {
+  const total = { hours: 1300, obs: 34.6, mod: 16, ratio: 2.16, rainyObs: 66, rainyMod: 25, hits: 21, tBias: -0.2, uBias: -3 };
+  const t = { tBias: -0.2, uBias: -3, tHours: 600, uHours: 600 };
+  state.seedBranch('stazioni-meteo', {
+    'riepilogo.json': Buffer.from(JSON.stringify({
+      network: 'dpcn-umbria', updated: '2026-12-15T09:00:00Z', days: 60, from: '2026-12-06T00', to: '2026-12-15T09',
+      total,
+      stations: [
+        { name: 'Castagnacupa', la: 42.67, lo: 12.654, hours: 650, obs: 10, mod: 6, ratio: 1.67, rainyObs: 20, rainyMod: 7, hits: 6, ...t },
+        { name: 'Terni', la: 42.56, lo: 12.65, hours: 650, obs: 24.6, mod: 10, ratio: 2.46, rainyObs: 46, rainyMod: 18, hits: 15, ...t },
+      ],
+      suggested: 2,
+    })),
+  });
+  await page.goto('admin/#/vie');
+  await page.goto('admin/#/guida');
+  const field = page.locator('[data-station-network]');
+  await field.fill('');
+  await expect(page.locator('[data-stations-box]')).toHaveCount(0);
+  await field.fill('DPCN-umbria');
+  await expect(field).toHaveValue('dpcn-umbria');
+  const box = page.locator('[data-stations-box]');
+  await expect(box).toContainText('Dal 6/12/2026 al 15/12/2026, 2 stazioni.');
+  await expect(box).toContainText('Pioggia misurata 34,6 mm, il modello ne stimava 16 mm (misurata = 2,16 × modello).');
+  await expect(box).toContainText('Ore di pioggia: 66 misurate, il modello ne ha prese 21 e ne ha segnate 4 in più.');
+  await expect(box).toContainText('temperatura del modello -0,2 °C, umidità -3 punti');
+  await expect(box.locator('[data-stations-advice]')).toContainText('Le stazioni suggeriscono «Doppia»');
+  await box.locator('[data-stations-use]').click();
+  await expect(page.locator('[data-rain-factor]')).toHaveValue('2');
+  await expect(box.locator('[data-stations-advice]')).toContainText('La correzione scelta («Doppia») va bene.');
+  await expect(box.locator('[data-stations-use]')).toHaveCount(0);
+  // stazione per stazione: mappa con il rapporto vera/modello e spunta «Usa»
+  await expect(box.locator('[data-stations-map] .st-ed-pin')).toHaveCount(2);
+  await expect(box.locator('[data-station-row="Terni"]')).toContainText('×2,5');
+  await expect(box.locator('[data-station-row="Terni"]')).toContainText('15 su 46');
+  await box.locator('[data-station-row="Castagnacupa"] [data-station-use]').uncheck();
+  await expect(box).toContainText('Dal 6/12/2026 al 15/12/2026, 1 stazione.');
+  await expect(box).toContainText('Pioggia misurata 24,6 mm, il modello ne stimava 10 mm (misurata = 2,46 × modello).');
+  await expect(box.locator('.st-ed-off')).toHaveCount(1);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const g = yamlOf('src/content/guida/info.yaml');
+  expect(g.stationNetwork).toBe('dpcn-umbria');
+  expect(g.rainFactor).toBe(2);
+  expect(g.stationExclude).toEqual(['Castagnacupa']);
+});
+
 test('personalizza la guida: nome dell\'app, colore, barra, sezioni e icona in un solo salvataggio', async () => {
   await page.goto('admin/#/guida');
   await expect(page.getByRole('heading', { name: 'Personalizza la guida' })).toBeVisible({ timeout: 30_000 });
