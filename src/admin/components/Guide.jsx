@@ -212,6 +212,7 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
                 <p class="text-xs text-stone-500">Se nella zona il meteo previsto sottostima la pioggia, il calcolo la aumenta per non dire «asciutta» troppo presto. Lascia «Nessuna» se non hai confrontato le previsioni con una stazione vera.</p>
               </div>
               <StationsCompare gh={gh} network={data.stationNetwork || ''} rainFactor={data.rainFactor || 1}
+                exclude={data.stationExclude || []} onExclude={v => set({ stationExclude: v.length ? v : undefined })}
                 onNetwork={v => set({ stationNetwork: v })} onUseFactor={f => set({ rainFactor: f })} />
               <div class="flex flex-wrap items-center gap-3">
                 <Button onClick={() => setPicking(true)}><Icon d={icons.pin} size={16} />Scegli il centro sulla mappa</Button>

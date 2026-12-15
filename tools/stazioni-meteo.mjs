@@ -81,7 +81,8 @@ const existing = (await Promise.all(names.map(n => readFile(join(dir, n), 'utf8'
 const files = mergeRows(existing, fresh);
 for (const [name, text] of files) await writeFile(join(dir, name), text);
 const all = [...files.values()].flatMap(parseRows);
-const summary = { network, ...summarizeStations(all, now) };
+const exclude = Array.isArray(info.stationExclude) ? info.stationExclude.map(String) : [];
+const summary = { network, ...summarizeStations(all, now, undefined, exclude) };
 await writeFile(join(dir, STATIONS_SUMMARY), `${JSON.stringify(summary, null, 2)}\n`);
 await writeFile(join(dir, 'LEGGIMI.md'), `# Stazioni meteo a confronto con il modello
 

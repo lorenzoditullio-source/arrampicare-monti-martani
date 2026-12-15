@@ -16,6 +16,9 @@ export default defineConfig({
     baseURL: `http://localhost:${port}${base}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Nessuna richiesta vera verso internet: quello che serve ai test (GitHub, meteo, stazioni,
+    // mappe…) lo rispondono i test con page.route/context.route; il resto fallisce subito
+    proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost,127.0.0.1' },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 950 } } },

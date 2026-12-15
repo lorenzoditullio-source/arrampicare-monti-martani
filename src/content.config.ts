@@ -346,6 +346,8 @@ const guida = defineCollection({
     // rete di stazioni meteo di MeteoHub (es. «dpcn-umbria») da confrontare con il modello per
     // scegliere la correzione della pioggia (workflow «Stazioni meteo»): vuoto = nessuna raccolta
     stationNetwork: z.string().regex(/^[a-z0-9_-]*$/, 'solo lettere minuscole, numeri e trattini').default(''),
+    // stazioni lasciate fuori dal confronto della pioggia (nomi come nel riepilogo)
+    stationExclude: z.array(z.string().min(1)).default([]),
     // Icona dell'app: immagine quadrata in src/content/guida/ (vuoto = icona della guida)
     icon: z.string().regex(/^[\w.-]*\.(png|jpe?g|webp)$|^$/i, 'immagine png, jpg o webp').default(''),
     // Parti del sito da mostrare

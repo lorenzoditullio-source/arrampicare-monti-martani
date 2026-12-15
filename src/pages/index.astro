@@ -116,6 +116,23 @@ const mapData = {
       <div data-weather data-weather-compact data-lat={guide.mapCenter.lat} data-lng={guide.mapCenter.lng}>
         <div data-weather-body><p class="text-xs text-stone-500">Carico le previsioni…</p></div>
       </div>
+      {guide.stationNetwork && (
+        <div data-stations-rain data-network={guide.stationNetwork} data-clat={guide.mapCenter.lat} data-clng={guide.mapCenter.lng} class="st-box mt-3" hidden>
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="st-kicker">Pioggia misurata</h3>
+            <span data-st-stamp class="st-chip"></span>
+          </div>
+          <p data-st-headline class="text-sm font-extrabold text-stone-900 m-0 mt-1"></p>
+          <p data-st-sub class="text-xs text-stone-600 m-0"></p>
+          <div role="group" aria-label="Periodo" class="sun-days flex gap-1 mt-2">
+            <button type="button" data-st-period="r24" aria-pressed="false">Ultime 24 ore</button>
+            <button type="button" data-st-period="r72" aria-pressed="true">Ultimi 3 giorni</button>
+          </div>
+          <ul data-st-rows class="st-rows"></ul>
+          <a href={url('stazioni/')} class="st-maplink">Mappa delle stazioni <span aria-hidden="true">→</span></a>
+          <p class="rock-credit">Stazioni della rete regionale · Dati: <a href="https://meteohub.agenziaitaliameteo.it" target="_blank" rel="noopener noreferrer">MeteoHub – Agenzia ItaliaMeteo</a> (CC BY)</p>
+        </div>
+      )}
       <div class="mt-3 flex flex-col gap-2">
         {recentAlerts.length > 0 && guide.sections.alerts && (
           <a href="#avvisi-title" class:list={['rounded-2xl border px-3.5 py-2.5 text-sm flex gap-2.5 items-start no-underline hover:opacity-90', ALERT_LEVELS[recentAlerts[0].level].box]}>
@@ -313,8 +330,10 @@ const mapData = {
   import { initWeather } from '../scripts/weather.js';
   import { initWhereToday } from '../scripts/where-today.js';
   import { initRockObs } from '../scripts/rock-obs.js';
+  import { initStationsLive } from '../scripts/stations-live.js';
   initMap();
   initWeather();
   initWhereToday();
   initRockObs();
+  initStationsLive();
 </script>

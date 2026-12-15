@@ -20,7 +20,7 @@ export async function getNews() {
     .map(n => ({ id: n.id, ...n.data, items: n.data.items.filter(i => typeof i === 'string' || on[i.requires]).map(i => (typeof i === 'string' ? i : i.text)) }))
     // Un aggiornamento con tutte le voci tolte non si mostra
     .filter(n => n.items.length)
-    .sort((a, b) => b.date - a.date || b.id.localeCompare(a.id));
+    .sort((a, b) => b.date - a.date || b.id.localeCompare(a.id, 'en', { numeric: true }));
 }
 
 export async function getSectors() {

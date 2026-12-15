@@ -245,14 +245,43 @@ function tally(rows) {
     hits: t.hits,
     tBias: t.tHours ? round(t.tDiff / t.tHours) : null,
     uBias: t.uHours ? round(t.uDiff / t.uHours, 0) : null,
+    tHours: t.tHours,
+    uHours: t.uHours,
   };
+}
+
+/** Totali e correzione suggerita dalle sole stazioni usate (non in `exclude`) */
+export function combineStations(stations, exclude = []) {
+  const skip = new Set(exclude);
+  const used = (stations || []).filter(s => !skip.has(s.name));
+  const sum = f => used.reduce((a, s) => a + (s[f] || 0), 0);
+  const wavg = (f, w) => { const n = sum(w); return n ? used.reduce((a, s) => a + (s[f] || 0) * (s[w] || 0), 0) / n : null; };
+  const obs = sum('obs');
+  const mod = sum('mod');
+  const tBias = wavg('tBias', 'tHours');
+  const uBias = wavg('uBias', 'uHours');
+  const total = {
+    hours: sum('hours'),
+    obs: round(obs),
+    mod: round(mod),
+    ratio: mod > 0 ? round(obs / mod, 2) : null,
+    rainyObs: sum('rainyObs'),
+    rainyMod: sum('rainyMod'),
+    hits: sum('hits'),
+    tBias: tBias === null ? null : round(tBias),
+    uBias: uBias === null ? null : round(uBias, 0),
+    tHours: sum('tHours'),
+    uHours: sum('uHours'),
+  };
+  const enough = total.obs >= MIN_RAIN_MM && total.rainyObs >= MIN_RAINY_HOURS && total.mod > 0;
+  return { total, used: used.length, suggested: enough ? nearestFactor(obs / mod) : null };
 }
 
 /**
  * Riepilogo degli ultimi `days` giorni (fino a `now`): totali di tutte le stazioni, una voce per
  * stazione e la correzione suggerita (null se è piovuto troppo poco per dirlo).
  */
-export function summarizeStations(rows, now = new Date(), days = SUMMARY_DAYS) {
+export function summarizeStations(rows, now = new Date(), days = SUMMARY_DAYS, exclude = []) {
   const from = hourKey(new Date(now.getTime() - days * 86400_000));
   const recent = rows.filter(r => r.h >= from);
   const byStation = new Map();
@@ -263,11 +292,10 @@ export function summarizeStations(rows, now = new Date(), days = SUMMARY_DAYS) {
   }
   const names = [...byStation.values()].map(l => l[0].s);
   const stations = [...byStation.values()]
-    .map(l => ({ name: names.filter(n => n === l[0].s).length > 1 ? `${l[0].s} (${l[0].la.toFixed(3)})` : l[0].s, ...tally(l) }))
+    .map(l => ({ name: names.filter(n => n === l[0].s).length > 1 ? `${l[0].s} (${l[0].la.toFixed(3)})` : l[0].s, la: l[0].la, lo: l[0].lo, ...tally(l) }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const total = tally(recent);
+  const { total, suggested } = combineStations(stations, exclude);
   const hoursSeen = recent.map(r => r.h).sort();
-  const enough = total.obs >= MIN_RAIN_MM && total.rainyObs >= MIN_RAINY_HOURS && total.mod > 0;
   return {
     updated: now.toISOString(),
     days,
@@ -275,7 +303,8 @@ export function summarizeStations(rows, now = new Date(), days = SUMMARY_DAYS) {
     to: hoursSeen[hoursSeen.length - 1] || null,
     total,
     stations,
-    suggested: enough ? nearestFactor(total.obs / total.mod) : null,
+    exclude: stations.filter(s => exclude.includes(s.name)).map(s => s.name),
+    suggested,
   };
 }
 
@@ -287,10 +316,11 @@ const num = v => String(v).replace('.', ',');
  * Testi per l'editor dal riepilogo: { period, rain, hours, temp, advice, suggested } oppure null
  * se non c'è ancora niente. `current`: correzione scelta ora nella guida.
  */
-export function stationsText(sum, current = 1) {
+export function stationsText(sum, current = 1, exclude = null) {
   if (!sum?.total || !sum.from) return null;
+  if (exclude) sum = { ...sum, ...combineStations(sum.stations, exclude) };
   const t = sum.total;
-  const n = sum.stations?.length || 0;
+  const n = exclude ? sum.used : sum.stations?.length || 0;
   const out = {
     period: `Dal ${dayIt(sum.from)} al ${dayIt(sum.to)}, ${n} ${n === 1 ? 'stazione' : 'stazioni'}.`,
     rain: t.hours
@@ -311,4 +341,159 @@ export function stationsText(sum, current = 1) {
   else if (sum.suggested === current) out.advice = `La correzione scelta («${factorLabel(current)}») va bene.`;
   else out.advice = `Le stazioni suggeriscono «${factorLabel(sum.suggested)}» (ora è «${factorLabel(current)}»).`;
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Misure in diretta sul sito: il telefono chiede a MeteoHub (che risponde anche ai browser) gli
+// ultimi 3 giorni di pioggia, temperatura e umidità delle stazioni vicine, in una sola richiesta.
+
+/** ore di misure chieste: 3 giorni più un margine per la pioggia delle ultime 72 ore */
+export const LIVE_HOURS = 74;
+/** stazioni oltre questa distanza dal centro della mappa non si mostrano */
+export const LIVE_MAX_KM = 16;
+const LIVE_PRODUCTS = 'B13011 or B12101 or B13003';
+const utcText = d => `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}`;
+
+/** Indirizzo MeteoHub delle ultime LIVE_HOURS ore fino a `now` */
+export function liveUrl(network, center, now = new Date()) {
+  const from = new Date(now.getTime() - LIVE_HOURS * 3600_000);
+  const p = new URLSearchParams({
+    q: `license:CCBY_COMPLIANT;reftime:>=${utcText(from)},<=${utcText(now)};product:${LIVE_PRODUCTS}`,
+    networks: network,
+  });
+  const box = stationBox(center);
+  for (const k of ['lonmin', 'lonmax', 'latmin', 'latmax']) p.set(k, String(box[k]));
+  return `${METEOHUB}?${p}`;
+}
+
+/** Distanza in km fra due punti { lat, lng } */
+export function distanceKm(a, b) {
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r;
+  const dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/** Nome più leggibile: «S.Gemini» → «S. Gemini» */
+const tidyName = s => String(s).replace(/\b([A-Z])\.(?=\S)/g, '$1. ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Risposta MeteoHub → stazioni con le misure recenti, dalla più vicina al centro:
+ * [{ id, name, lat, lng, km, r24, r72, lastRain, t, u, at }]. Pioggia in mm (null se la stazione
+ * non la misura), lastRain = fine dell'ultima ora con almeno 0,2 mm (ms, null se non è piovuto),
+ * t in °C e u in % le ultime misurate, at = ora dell'ultima misura (ms).
+ */
+export function parseLive(json, center, now = new Date()) {
+  const t0 = now.getTime();
+  const out = [];
+  const seen = new Map();
+  for (const st of json?.data || []) {
+    const raw = (st.stat?.details || []).find(d => d.var === 'B01019')?.val;
+    const lat = Number(st.stat?.lat);
+    const lng = Number(st.stat?.lon);
+    if (!raw || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const s = { lat, lng, r24: null, r72: null, lastRain: null, t: null, u: null, at: null, tAt: 0, uAt: 0 };
+    const hours = new Map();
+    for (const prod of st.prod || []) {
+      const isRain = prod.var === 'B13011' && rainMinutes(prod.trange) > 0;
+      if (!isRain && !(['B12101', 'B13003'].includes(prod.var) && prod.trange === '254,0,0')) continue;
+      for (const v of prod.val || []) {
+        if (!Number.isFinite(v?.val) || !v.ref) continue;
+        const t = parseUtc(v.ref).getTime();
+        if (!Number.isFinite(t) || t > t0 + 600_000) continue;
+        s.at = Math.max(s.at || 0, t);
+        if (isRain) {
+          if (t > t0 - 72 * 3600_000) s.r72 = (s.r72 || 0) + v.val;
+          else s.r72 = s.r72 || 0;
+          if (t > t0 - 24 * 3600_000) s.r24 = (s.r24 || 0) + v.val;
+          else s.r24 = s.r24 || 0;
+          const end = new Date(t - 1);
+          end.setUTCMinutes(0, 0, 0);
+          const k = end.getTime() + 3600_000;
+          hours.set(k, (hours.get(k) || 0) + v.val);
+        } else if (prod.var === 'B12101' && t >= s.tAt) {
+          s.tAt = t;
+          s.t = round(v.val - 273.15);
+        } else if (prod.var === 'B13003' && t >= s.uAt) {
+          s.uAt = t;
+          s.u = round(v.val, 0);
+        }
+      }
+    }
+    if (s.r72 === null && s.t === null) continue;
+    for (const [k, mm] of hours) if (mm >= RAINY_MM - 1e-9 && k > (s.lastRain || 0)) s.lastRain = Math.min(k, t0);
+    const km = distanceKm(center, { lat, lng });
+    if (km > LIVE_MAX_KM) continue;
+    out.push({
+      id: `${raw}|${lat}|${lng}`,
+      name: tidyName(raw),
+      lat, lng,
+      km: round(km),
+      r24: s.r24 === null ? null : round(s.r24),
+      r72: s.r72 === null ? null : round(s.r72),
+      lastRain: s.lastRain,
+      t: s.t,
+      u: s.u,
+      at: s.at,
+    });
+  }
+  out.sort((a, b) => a.km - b.km);
+  // stesso nome a meno di 1 km: è la stessa stazione registrata due volte, se ne tiene una
+  // (completando le misure mancanti); più lontane: «S. Gemini», «S. Gemini 2»
+  const kept = [];
+  for (const s of out) {
+    const twin = kept.find(k => k.base === s.name && distanceKm(k, s) < 1);
+    if (twin) {
+      for (const f of ['r24', 'r72', 'lastRain', 't', 'u', 'at']) if (twin[f] === null) twin[f] = s[f];
+      continue;
+    }
+    const n = (seen.get(s.name) || 0) + 1;
+    seen.set(s.name, n);
+    kept.push({ ...s, base: s.name, name: n > 1 ? `${s.name} ${n}` : s.name });
+  }
+  return kept.map(({ base, ...s }) => s);
+}
+
+const ROME = 'Europe/Rome';
+const dayKey = ms => new Intl.DateTimeFormat('en-CA', { timeZone: ROME, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const clock = ms => new Intl.DateTimeFormat('it-IT', { timeZone: ROME, hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+
+/** «oggi alle 9:00», «ieri alle 23:00», «lunedì alle 1:00» (ora italiana) */
+export function whenText(ms, now = new Date()) {
+  const today = dayKey(now.getTime());
+  const yesterday = dayKey(now.getTime() - 86400_000);
+  const d = dayKey(ms);
+  const day = d === today ? 'oggi' : d === yesterday ? 'ieri'
+    : new Intl.DateTimeFormat('it-IT', { timeZone: ROME, weekday: 'long' }).format(new Date(ms));
+  return `${day} alle ${clock(ms)}`;
+}
+
+/** Ora di una misura: «10:00» */
+export const clockText = ms => clock(ms);
+
+/** «1,6 mm» */
+export const mmText = v => (v === null || v === undefined ? '–' : `${num(round(v))} mm`);
+
+/**
+ * Frase in alto per un gruppo di stazioni: { headline, sub }.
+ * Considera la pioggia di almeno 0,2 mm in un'ora.
+ */
+export function liveSummary(list, now = new Date()) {
+  const rain = list.filter(s => s.r72 !== null);
+  if (!rain.length) return null;
+  const last = Math.max(0, ...rain.map(s => s.lastRain || 0));
+  const max72 = rain.reduce((a, s) => (s.r72 > a.r72 ? s : a), rain[0]);
+  const max24 = rain.reduce((a, s) => (s.r24 > a.r24 ? s : a), rain[0]);
+  const hoursAgo = last ? (now.getTime() - last) / 3600_000 : Infinity;
+  if (!last) return { headline: 'Asciutto da almeno 3 giorni', sub: 'Nessuna stazione ha misurato pioggia negli ultimi 3 giorni.' };
+  if (hoursAgo <= 1) return { headline: 'Sta piovendo', sub: `Nelle ultime 24 ore fino a ${mmText(max24.r24)} (${max24.name}).` };
+  if (hoursAgo < 24) {
+    return { headline: `Ha piovuto ${whenText(last, now)}`, sub: `Nelle ultime 24 ore fino a ${mmText(max24.r24)} (${max24.name}).` };
+  }
+  const days = Math.floor(hoursAgo / 24);
+  return {
+    headline: days >= 2 ? `Asciutto da ${days} giorni` : 'Asciutto da più di 24 ore',
+    sub: `Ultima pioggia ${whenText(last, now)}; in 3 giorni fino a ${mmText(max72.r72)} (${max72.name}).`,
+  };
 }

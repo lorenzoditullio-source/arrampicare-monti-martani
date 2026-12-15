@@ -6,8 +6,9 @@
 // src/scripts/rock-page.js), con il meteo orario del centro della guida portato alla quota.
 import { exposureAzimuth } from '../lib/sun.js';
 import RockAsk from './RockAsk.astro';
+import { url } from '../lib/data.js';
 
-interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; rainFactor: number }
+interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; rainFactor: number; network?: string }
 // ask: la domanda «Com'era la roccia?» (solo con il servizio delle segnalazioni attivo)
 interface Ask { routeId: string; routeName: string; places: string[] }
 interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null }
@@ -53,6 +54,17 @@ const hasSun = hasPlace && az !== null;
         <div data-rock-legend></div>
         <p data-rock-seep class="where-note drip m-0" hidden></p>
         <p data-rock-credit class="rock-credit"></p>
+      </div>
+    )}
+    {rock?.network && (
+      <div data-stations-near data-network={rock.network} data-lat={lat} data-lng={lng} data-clat={rock.center.lat} data-clng={rock.center.lng} class="st-near mt-4" hidden>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-stone-900">Pioggia caduta qui vicino</h3>
+          <span data-st-stamp class="text-[11px] text-stone-500"></span>
+        </div>
+        <p class="text-sm text-stone-800 m-0"><strong data-st-headline></strong> Negli ultimi 3 giorni:</p>
+        <ul data-st-rows class="st-near-rows"></ul>
+        <a href={url('stazioni/')} class="st-maplink">Tutte le stazioni sulla mappa <span aria-hidden="true">›</span></a>
       </div>
     )}
     {rock && ask && (
