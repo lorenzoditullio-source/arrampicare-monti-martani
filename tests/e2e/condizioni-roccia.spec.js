@@ -100,3 +100,38 @@ test('senza il meteo ora per ora: niente condizioni della roccia, il resto funzi
   await expect(page.locator('[data-weather]').first()).toHaveAttribute('data-weather-state', /.+/);
   await expect(page.locator('[data-rock-cond]')).toBeHidden();
 });
+
+test('pagina della via: ore passate con le misure delle stazioni vicine', async ({ context, page }) => {
+  test.skip(!guide.stationNetwork, 'nessuna rete di stazioni');
+  const r = routes.find(x => x.data.type === 'falesia' && Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null)
+    || routes.find(x => Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null);
+  test.skip(!r, 'nessuna scheda con punto e esposizione');
+  // recenti.json finto: due stazioni a 1-3 km dal centro, nessuna pioggia nelle ultime 3 settimane
+  // (il modello finto ne dà 30 mm tre giorni fa) e correzione automatica ×1,9
+  const n = 21 * 24;
+  const last = at('10:00').getTime() - 3600_000;
+  const from = new Date(last - (n - 1) * 3600_000).toISOString().slice(0, 13);
+  const series = () => ({ po: Array(n).fill(0), to: Array(n).fill(8), uo: Array(n).fill(60) });
+  const c = guide.mapCenter;
+  const recent = {
+    updated: at('07:00').toISOString(), from, hours: n, exclude: [],
+    stations: [
+      { name: 'Vicina', la: c.lat + 0.01, lo: c.lng, z: 500, ...series() },
+      { name: 'Altra', la: c.lat, lo: c.lng + 0.03, z: 300, ...series() },
+    ],
+    factor: { value: 1.9, base: 1.6, est: 1.9, obs: 40, mod: 20, rainy: 20, updated: at('07:00').toISOString(), note: null, history: [] },
+  };
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\/recenti\.json/, rt => rt.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(recent),
+  }));
+  await page.clock.install({ time: at('10:00') });
+  await page.goto(`via/${r.id}/`);
+  const box = page.locator('[data-rock-cond]');
+  await expect(box).toHaveAttribute('data-rock-state', 'ok');
+  await expect(box.locator('[data-rock-measured]')).toHaveText('Ore passate con le misure di 2 stazioni vicine (dati: MeteoHub – Agenzia ItaliaMeteo, CC BY).');
+  await expect(box.locator('[data-rock-measured] a')).toHaveAttribute('href', 'https://meteohub.agenziaitaliameteo.it');
+  // le stazioni non hanno visto la pioggia del modello: niente avviso delle colate
+  await expect(box.locator('[data-rock-seep]')).toBeHidden();
+  if (guide.rainAuto) await expect(box.locator('[data-rock-factor]')).toHaveText('Pioggia prevista corretta ×1,9 in base alle stazioni.');
+  else await expect(box.locator('[data-rock-factor]')).toHaveCount(0);
+});

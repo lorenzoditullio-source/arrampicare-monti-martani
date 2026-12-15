@@ -50,6 +50,7 @@ export function initRockObs() {
   const url = dialog.dataset.obsUrl;
   const center = { lat: num(dialog.dataset.clat), lng: num(dialog.dataset.clng) };
   const rainFactor = num(dialog.dataset.rain) || 1;
+  let usedFactor = rainFactor; // con la correzione automatica: quella usata dal calcolo
   const $ = sel => dialog.querySelector(sel);
   const form = $('[data-obs-form]');
   const done = $('[data-obs-done]');
@@ -68,7 +69,7 @@ export function initRockObs() {
 
   const current = () => {
     const day = dayInput.value, time = timeInput.value;
-    return { day, time, pred: sim && day && time ? predictedAt(sim, day, time, { rock: ctx.place.rock, rainFactor }) : null };
+    return { day, time, pred: sim && day && time ? predictedAt(sim, day, time, { rock: ctx.place.rock, rainFactor: usedFactor }) : null };
   };
   const showCalc = () => {
     const { day, time, pred } = current();
@@ -105,6 +106,7 @@ export function initRockObs() {
       getRockWeather(center.lat, center.lng, rainFactor).then(res => {
         if (ctx !== forCtx) return;
         sim = res ? placeSimulation(ctx.place, res.weather) || [] : [];
+        usedFactor = res?.weather?.rainFactor ?? rainFactor;
         showCalc();
       }, () => { if (ctx === forCtx) { sim = []; showCalc(); } });
     } else { sim = []; showCalc(); }

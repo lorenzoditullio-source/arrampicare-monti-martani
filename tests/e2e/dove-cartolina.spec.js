@@ -32,6 +32,8 @@ const FORECAST = {
 test.beforeEach(async ({ context, page }) => {
   // Niente statistiche, mappe o segnalazioni vere; il meteo è quello qui sopra
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|workers\.dev/, r => r.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await context.route(/api\.open-meteo\.com/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }));
   page.on('pageerror', e => { throw e; });
   // Il menu «Condividi» del telefono: si tiene il file che si sarebbe mandato

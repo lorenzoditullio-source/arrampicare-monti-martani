@@ -53,9 +53,11 @@ function hourly() {
 export const HOURLY = hourly();
 
 
-/** Niente statistiche, mappe o segnalazioni vere; il meteo è quello qui sopra; novità già viste */
+/** Niente statistiche, mappe, stazioni o segnalazioni vere; il meteo è quello qui sopra; novità già viste */
 export async function mockRockWeather(context, page) {
-  await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|workers\.dev/, r => r.abort());
+  await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|workers\.dev|meteohub\.agenziaitaliameteo\.it/, r => r.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await context.route(/api\.open-meteo\.com/, r => r.fulfill({
     status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
     body: JSON.stringify(/hourly=/.test(r.request().url()) ? HOURLY : FORECAST),

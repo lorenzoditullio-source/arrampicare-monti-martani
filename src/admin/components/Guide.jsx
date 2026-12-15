@@ -2,6 +2,12 @@
 // accesso all'editor. Tutto finisce in src/content/guida/info.yaml, più l'icona dell'app.
 import { useEffect, useState } from 'preact/hooks';
 import { ROCKS, ROCK_TYPES, RAIN_FACTORS } from '../../lib/rock-conditions.js';
+
+/** «+60%», oppure «×1,72» per un valore fissato dalla correzione automatica */
+const rainLabel = v => `«${RAIN_FACTORS.find(f => f.value === v)?.label || `×${String(v).replace('.', ',')}`}»`;
+/** Le correzioni fisse fra cui scegliere, più quella salvata se non è fra queste */
+const rainOptions = v => (RAIN_FACTORS.some(f => f.value === v) ? RAIN_FACTORS
+  : [...RAIN_FACTORS, { value: v, label: `×${String(v).replace('.', ',')}` }].sort((a, b) => a.value - b.value));
 import { Button, ErrorList, Field, Icon, icons, MobileSaveBar, NumberInput, Repeater, Section, Segmented, TextArea, TextInput } from './ui.jsx';
 import { DEFAULT_DISCLAIMER, DEFAULT_DISCLAIMER_SHORT } from '../../lib/disclaimer.js';
 import { GpsPickerDialog } from './GpsPicker.jsx';
@@ -64,6 +70,7 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
   const [iconError, setIconError] = useState('');
   const [picking, setPicking] = useState(false);
   const set = patch => { setData(d => ({ ...d, ...patch })); setDirty(true); };
+  const rainAuto = !!(data.rainAuto && data.stationNetwork);
   const setCenter = patch => set({ mapCenter: { ...data.mapCenter, ...patch } });
   const on = key => data.sections[key] !== false;
   const setSection = (key, v) => set({ sections: { ...data.sections, [key]: v } });
@@ -206,12 +213,17 @@ export function GuideEditor({ store, save, setDirty, config, gh, access, keyExpi
               </div>
               <div class="flex flex-col gap-2">
                 <span class="text-[13px] font-bold text-stone-700">Correzione della pioggia</span>
-                <select aria-label="Correzione della pioggia" class="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold sm:max-w-xs" value={String(data.rainFactor || 1)} onChange={e => set({ rainFactor: Number(e.currentTarget.value) })} data-rain-factor>
-                  {RAIN_FACTORS.map(f => <option value={String(f.value)}>{f.label}</option>)}
+                <select aria-label="Correzione della pioggia" class="min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm font-bold sm:max-w-xs" value={rainAuto ? 'auto' : String(data.rainFactor || 1)}
+                  onChange={e => { const v = e.currentTarget.value; set(v === 'auto' ? { rainAuto: true } : { rainAuto: undefined, rainFactor: Number(v) }); }} data-rain-factor>
+                  {data.stationNetwork && <option value="auto">Automatica (dalle stazioni)</option>}
+                  {rainOptions(data.rainFactor || 1).map(f => <option value={String(f.value)}>{f.label}</option>)}
                 </select>
-                <p class="text-xs text-stone-500">Se nella zona il meteo previsto sottostima la pioggia, il calcolo la aumenta per non dire «asciutta» troppo presto. Lascia «Nessuna» se non hai confrontato le previsioni con una stazione vera.</p>
+                <p class="text-xs text-stone-500" data-rain-hint>{rainAuto
+                  ? `Calcolata ogni 3 ore confrontando la pioggia misurata dalle stazioni con quella prevista. Serve per la previsione e per le ore senza stazioni vicine. Finché non è calcolata, o senza rete, si usa ${rainLabel(data.rainFactor || 1)}.`
+                  : `Se nella zona il meteo previsto sottostima la pioggia, il calcolo la aumenta per non dire «asciutta» troppo presto. Lascia «Nessuna» se non hai confrontato le previsioni con una stazione vera.${data.stationNetwork ? ' Con le stazioni meteo puoi sceglierla «Automatica».' : ''}`}</p>
               </div>
-              <StationsCompare gh={gh} network={data.stationNetwork || ''} rainFactor={data.rainFactor || 1}
+              <StationsCompare gh={gh} network={data.stationNetwork || ''} rainFactor={data.rainFactor || 1} rainAuto={rainAuto}
+                onAuto={() => set({ rainAuto: true })} onFix={v => set({ rainAuto: undefined, rainFactor: v })}
                 exclude={data.stationExclude || []} onExclude={v => set({ stationExclude: v.length ? v : undefined })}
                 onNetwork={v => set({ stationNetwork: v })} onUseFactor={f => set({ rainFactor: f })} />
               <div class="flex flex-wrap items-center gap-3">

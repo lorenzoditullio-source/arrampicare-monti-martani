@@ -26,6 +26,8 @@ let forecastCalls = 0; // solo il meteo dei giorni (non quello ora per ora della
 test.beforeEach(async ({ context, page }) => {
   forecastCalls = 0;
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at/, r => r.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await context.route(/api\.open-meteo\.com/, r => { if (!/hourly=/.test(r.request().url())) forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
   page.on('pageerror', e => { throw e; });
 });

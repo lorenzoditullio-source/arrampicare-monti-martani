@@ -58,11 +58,11 @@ test('misure MeteoHub: ore che finiscono, solo ore di pioggia complete, gradi e 
 test('modello, unione delle righe per mese senza perdere dati e righe rovinate', () => {
   const st = parseMeteoHub([HUB]);
   const points = [...st.values()];
-  const om = points.map((_, i) => ({ hourly: { time: ['2026-12-10T09:00'], precipitation: [2.5], temperature_2m: [7.44 + i], relative_humidity_2m: [85.4] } }));
+  const om = points.map((_, i) => ({ elevation: 130.4 + i, hourly: { time: ['2026-12-10T09:00'], precipitation: [2.5], temperature_2m: [7.44 + i], relative_humidity_2m: [85.4] } }));
   const model = parseModel(om, points);
   const rows = joinRows(st, model);
   const terni = rows.find(r => r.s === 'Terni');
-  assert.deepEqual(terni, { h: '2026-12-10T09', s: 'Terni', la: 42.55967, lo: 12.65037, po: 6, pm: 2.5, to: 8, tm: 7.4, uo: 91, um: 85 });
+  assert.deepEqual(terni, { h: '2026-12-10T09', s: 'Terni', la: 42.55967, lo: 12.65037, z: 130, po: 6, pm: 2.5, to: 8, tm: 7.4, uo: 91, um: 85 });
   assert.equal(monthFile('2026-12-10T09'), '2026-12.jsonl');
 
   const older = [{ ...terni, h: '2026-11-30T23' }, { ...terni, tm: 9, uo: 70 }];

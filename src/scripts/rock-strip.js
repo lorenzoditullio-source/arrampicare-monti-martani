@@ -40,3 +40,16 @@ export function legendHtml(hours = null) {
 
 /** La citazione concordata con l'autore del metodo */
 export const creditHtml = `${GRIP_CREDIT.replace('Grip Conditions', `<a href="${GRIP_URL}" target="_blank" rel="noopener" class="underline underline-offset-2">Grip Conditions</a>`)}.`;
+
+const factorText = v => `×${String(Math.round(v * 100) / 100).replace('.', ',')}`;
+/** Da dove vengono i dati del calcolo: le misure delle stazioni per le ore passate (con il
+ *  credito di MeteoHub) e la correzione automatica della pioggia prevista. '' se non ci sono. */
+export function measuredHtml(weather) {
+  const m = weather?.measured;
+  const parts = [];
+  if (m?.stations) {
+    parts.push(`<span data-rock-measured>Ore passate con le misure di ${m.stations === 1 ? 'una stazione vicina' : `${m.stations} stazioni vicine`} (dati: <a href="https://meteohub.agenziaitaliameteo.it" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">MeteoHub – Agenzia ItaliaMeteo</a>, CC BY).</span>`);
+  }
+  if (weather?.rainAuto && Number.isFinite(weather.rainFactor)) parts.push(`<span data-rock-factor>Pioggia prevista corretta ${factorText(weather.rainFactor)} in base alle stazioni.</span>`);
+  return parts.length ? ` ${parts.join(' ')}` : '';
+}
