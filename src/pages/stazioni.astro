@@ -21,10 +21,10 @@ const net = guide.stationNetwork;
       <section data-stations-page data-network={net} data-lat={guide.mapCenter.lat} data-lng={guide.mapCenter.lng} class="flex flex-col gap-3">
         <div class="st-map-wrap">
           <div data-st-map class="st-map" role="region" aria-label="Mappa delle stazioni meteo"></div>
-          <div role="group" aria-label="Cosa mostrare" class="sun-days st-switch flex gap-1">
-            <button type="button" data-st-period="r24" aria-pressed="false">24 ore</button>
-            <button type="button" data-st-period="r72" aria-pressed="true">3 giorni</button>
-            <button type="button" data-st-period="t" aria-pressed="false">Aria</button>
+          <div role="group" aria-label="Cosa mostrare sulla mappa" class="sun-days st-switch flex gap-1">
+            <button type="button" data-st-period="r24" aria-pressed="false" aria-label="Pioggia nelle ultime 24 ore" title="Pioggia nelle ultime 24 ore"><Fragment set:html={'<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.4 4.4 6.5 8.2 6.5 11.9a6.5 6.5 0 0 1-13 0c0-3.7 3.1-7.5 6.5-11.9z"/></svg>'} />24 ore</button>
+            <button type="button" data-st-period="r72" aria-pressed="true" aria-label="Pioggia negli ultimi 3 giorni" title="Pioggia negli ultimi 3 giorni"><Fragment set:html={'<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.4 4.4 6.5 8.2 6.5 11.9a6.5 6.5 0 0 1-13 0c0-3.7 3.1-7.5 6.5-11.9z"/></svg>'} />3 giorni</button>
+            <button type="button" data-st-period="t" aria-pressed="false" aria-label="Temperatura dell'aria" title="Temperatura dell'aria"><Fragment set:html={'<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>'} />Temp.</button>
           </div>
         </div>
         <div data-st-panel class="bg-white rounded-3xl border border-stone-200 p-4 shadow-2xs" hidden>
@@ -33,7 +33,7 @@ const net = guide.stationNetwork;
           <div class="st-tiles mt-3">
             <div><span>24 ore</span><strong data-st-r24></strong></div>
             <div><span>3 giorni</span><strong data-st-r72></strong></div>
-            <div><span>Aria</span><strong data-st-t></strong></div>
+            <div><span>Temperatura</span><strong data-st-t></strong></div>
             <div><span>Umidità</span><strong data-st-u></strong></div>
           </div>
           <p class="text-sm text-stone-700 mt-3 m-0">Ultima pioggia: <strong data-st-last></strong></p>
