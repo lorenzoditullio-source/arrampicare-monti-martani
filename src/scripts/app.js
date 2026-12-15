@@ -702,16 +702,6 @@ function init() {
   // permette, altrimenti porta alle istruzioni passo passo
   if (!isStandalone()) showInstallButton(true);
 
-  // Invito a installare nella Home (chiudibile, non torna più)
-  const banner = document.getElementById('install-banner');
-  if (banner && !isStandalone() && !loadStored(storeKey('install_banner_closed'), false)) {
-    banner.hidden = false;
-    banner.querySelector('[data-install-banner-close]')?.addEventListener('click', () => {
-      banner.hidden = true;
-      storeJSON(storeKey('install_banner_closed'), true);
-    });
-  }
-
   window.addEventListener('online', updateOnlineIndicator);
   window.addEventListener('offline', updateOnlineIndicator);
   updateOnlineIndicator();

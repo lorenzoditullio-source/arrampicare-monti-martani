@@ -6,7 +6,7 @@ import { gradeIndex } from './grades.js';
 import { cragClimbIds } from './climbs.js';
 import { beautyValue } from './route-info.js';
 import { exposureAzimuth } from './sun.js';
-import { activeAlerts, closedUntil } from './alerts.js';
+import { activeAlerts, closedUntil, isoDay } from './alerts.js';
 import { parseAltitude } from './where-today.js';
 import { rockTypeOf } from './rock-conditions.js';
 
@@ -75,6 +75,8 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       nav: park ? [park.lat, park.lng] : [at.lat, at.lng],
       closedUntil: closedUntil(active) || '',
       closedText: active.find(a => a.level === 'chiusa')?.text || '',
+      // Avviso «attenzione» ancora valido: si vede dentro la proposta
+      warn: active.filter(a => a.level === 'attenzione').map(a => ({ text: a.text, until: a.until ? isoDay(a.until) : '' }))[0] || null,
       meta: meta.filter(Boolean).join(' · '),
       area: sector?.shortName || '',
       climbs,

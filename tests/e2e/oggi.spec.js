@@ -33,13 +33,17 @@ test.beforeEach(async ({ context, page }) => {
 test('home: «Oggi» con meteo di 3 giorni, consiglio e novità', async ({ page }) => {
   await page.goto('./');
   const today = page.locator('[data-today]');
-  await expect(today).toContainText(`Oggi ai ${guide.shortTitle}`);
+  await expect(today).toContainText(`Meteo ai ${guide.shortTitle}`);
   await expect(today.locator('.weather-day')).toHaveCount(3);
   await expect(today.locator('.weather-day').first()).toContainText('Oggi');
   await expect(today.locator('.weather-day').nth(1)).toContainText('Domani');
   await expect(today.locator('[data-weather-advice]')).toContainText('Buone condizioni');
   await expect(today).toContainText('Previsioni Open-Meteo');
-  await expect(today.locator('a[href$="novita/"]')).toBeVisible();
+  // La novità: una riga che si chiude e non torna
+  const news = page.locator('[data-home-news]');
+  await expect(news.locator('a[href$="novita/"]')).toBeVisible();
+  await news.locator('[data-home-news-close]').click();
+  await expect(news).toBeHidden();
   // Seconda apertura: la previsione arriva dal telefono, senza chiederla di nuovo
   await page.reload();
   await expect(today.locator('.weather-day')).toHaveCount(3);

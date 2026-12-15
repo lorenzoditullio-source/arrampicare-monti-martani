@@ -93,6 +93,10 @@ export function initWeather() {
   for (const box of document.querySelectorAll('[data-weather]')) {
     const lat = Number(box.dataset.lat), lng = Number(box.dataset.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    getForecast(lat, lng).then(data => render(box, data));
+    getForecast(lat, lng).then(data => {
+      render(box, data);
+      // La Home ne fa un bottone sulla mappa (src/scripts/home.js)
+      box.dispatchEvent(new CustomEvent('weather-ready', { bubbles: true, detail: data }));
+    });
   }
 }
