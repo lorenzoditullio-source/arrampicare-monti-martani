@@ -1,6 +1,7 @@
 # Informazioni generali della guida (copertina, crediti, bibliografia)
 accent: arancio
 rainFactor: 1.6
+stationNetwork: dpcn-umbria
 header: scuro
 icon: ""
 appName: Guida Monti Martani
