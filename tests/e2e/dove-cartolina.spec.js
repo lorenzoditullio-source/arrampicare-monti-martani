@@ -186,6 +186,9 @@ test('cartolina di una via lunga: formati, opzioni, Condividi e «indietro»', a
   await expect(sheet.locator('[data-card-format="storia"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await canvasSize(page)).toEqual([1080, 1920]);
   expect(await canvasColors(page)).toBeGreaterThan(20);
+  // Le linee invisibili per toccare i tiri restano trasparenti anche fuori dalla pagina:
+  // nella copia dello schizzo per la cartolina facevano macchie nere accanto alla linea
+  for (const fill of await page.locator('.sketch-hit').evaluateAll(els => els.map(el => el.getAttribute('fill')))) expect(fill).toBe('none');
 
   // Quadrata: resta scelta anche dopo
   await sheet.locator('[data-card-format="quadrata"]').click();

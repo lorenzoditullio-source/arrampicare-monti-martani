@@ -44,6 +44,8 @@ function sketchImage(both) {
   const svg = both ? fig?.querySelector('[data-sketch-view="foto"] svg') : fig?.querySelector(':scope > svg');
   if (!svg) return Promise.resolve(null);
   const copy = svg.cloneNode(true);
+  // linee invisibili per toccare i tiri: senza il CSS della pagina sarebbero macchie nere
+  copy.querySelectorAll('.sketch-hit').forEach(el => el.remove());
   copy.querySelectorAll('[style]').forEach(el => el.removeAttribute('style'));
   copy.querySelectorAll('[data-t0]').forEach(el => {
     if (el.dataset.t0) el.setAttribute('transform', el.dataset.t0); else el.removeAttribute('transform');
