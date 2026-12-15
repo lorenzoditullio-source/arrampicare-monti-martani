@@ -49,6 +49,8 @@ export function createGitHubMock() {
     },
     /** File presenti su un altro ramo */
     branchFiles(name) { return [...commits.get(branches.get(name)).files.keys()]; },
+    /** Testo di un file su un altro ramo (null se non c'è) */
+    branchText(name, path) { return commits.get(branches.get(name)).files.get(path)?.toString('utf8') ?? null; },
     /** File presenti su main che iniziano con un percorso (es. 'tracce/') */
     paths(prefix = '') { return [...commits.get(head).files.keys()].filter(p => p.startsWith(prefix)); },
     file(path, ref = head) { const b = commits.get(ref).files.get(path); return b ? b.toString('utf8') : null; },
@@ -94,7 +96,13 @@ export function createGitHubMock() {
       const ref = url.searchParams.get('ref');
       const at = commits.has(ref) ? ref : branches.get(ref) || head;
       const file = commits.get(at).files.get(decodeURI(m[1]));
-      if (!file) return json({ message: 'Not Found' }, 404);
+      if (!file) {
+        // una cartella: l'elenco dei file che contiene
+        const dir = `${decodeURI(m[1]).replace(/\/$/, '')}/`;
+        const names = [...commits.get(at).files.keys()].filter(k => k.startsWith(dir) && !k.slice(dir.length).includes('/'));
+        if (names.length) return json(names.map(k => ({ name: k.slice(dir.length), path: k, type: 'file' })));
+        return json({ message: 'Not Found' }, 404);
+      }
       return route.fulfill({ status: 200, headers: cors, body: file });
     }
     if (method === 'GET' && p === '/commits') {

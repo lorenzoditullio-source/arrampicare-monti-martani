@@ -18,6 +18,7 @@ import { suggest, dayWeather, moodText, clock, climberLevel, fitPlaces, placeSim
 import { seepWarning } from '../lib/rock-conditions.js';
 import { getRockWeather } from './rock-weather.js';
 import { stripHtml, legendHtml, creditHtml } from './rock-strip.js';
+import { showLastAnswer } from './rock-obs.js';
 
 const TYPE_KEY = storeKey('dove_tipo');
 const DONE_KEY = storeKey('dove_anche_fatte');
@@ -278,6 +279,12 @@ export function initWhereToday() {
       $('[data-where-sheet-credit]').innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.`;
     }
     $('[data-where-sheet-reasons]').innerHTML = e.reasons.filter(r => !r.rock || rockBox.hidden).map(li).join('');
+    // «Ci sei stato? Com'era la roccia?»: i dati del posto per la finestra della risposta
+    const ask = $('[data-rock-ask]');
+    if (ask) {
+      Object.assign(ask.dataset, { route: p.id, name: p.name, lat: p.lat ?? '', lng: p.lng ?? '', az: p.az ?? '', alt: p.altitude ?? '', rock: p.rock || '', places: '[]' });
+      showLastAnswer(ask);
+    }
     const open = $('[data-where-sheet-open]');
     open.href = p.href;
     open.textContent = p.type === 'falesia' ? 'Apri la falesia' : 'Apri la via';

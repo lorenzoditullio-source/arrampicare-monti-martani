@@ -812,3 +812,31 @@ html[data-theme='dark'] .rock-credit { border-color: #44403c; }
 html[data-theme='dark'] .rock-day { color: #d6d3d1; }
 html[data-theme='dark'] .where-chip.drip { background: rgb(7 89 133 / 0.35); border-color: rgb(14 165 233 / 0.45); color: #bae6fd; }
 html[data-theme='dark'] .where-note.drip { background: rgb(7 89 133 / 0.3); border-color: rgb(14 165 233 / 0.4); color: #bae6fd; }
+
+/* «Com'era la roccia?» (RockAsk.astro, RockObsForm.astro) */
+.rock-ask { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; border: 1px dashed #d6d3d1; }
+.rock-ask-q { margin: 0; font-size: 14px; font-weight: 800; color: #1c1917; }
+.rock-ask-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 640px) { .rock-ask-btns { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rock-ask-btns button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid #d6d3d1; background: #fff; font-size: 13px; font-weight: 800; color: #1c1917; text-align: left; }
+.rock-ask-btns button:hover { border-color: rgb(var(--acc-600)); background: rgb(var(--acc-50)); }
+.rock-ask-last { margin: 0; font-size: 13px; font-weight: 700; color: #047857; }
+.rock-ask-hint { margin: 0; font-size: 11px; color: #57534e; }
+.obs-dot { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 4px; background: #e7e5e4; }
+.obs-dot.top { background: #047857; }
+.obs-dot.hum { background: #fcd34d; }
+.obs-dot.wet { background: #94a3b8; }
+.obs-dot.drip { background: #0369a1; }
+.obs-calc { margin: 0; font-size: 13px; line-height: 1.45; color: #44403c; background: #f5f5f4; border-radius: 12px; padding: 8px 10px; }
+.obs-calc:empty { display: none; }
+html[data-theme='dark'] .rock-ask { border-color: #57534e; }
+html[data-theme='dark'] .rock-ask-q, html[data-theme='dark'] .rock-ask-btns button { color: #f5f5f4; }
+html[data-theme='dark'] .rock-ask-btns button { background: #292524; border-color: #57534e; }
+html[data-theme='dark'] .rock-ask-btns button:hover { background: rgb(var(--acc-800) / 0.25); }
+html[data-theme='dark'] .rock-ask-last { color: #6ee7b7; }
+html[data-theme='dark'] .rock-ask-hint { color: #c4bdb8; }
+html[data-theme='dark'] .obs-dot.top { background: #10b981; }
+html[data-theme='dark'] .obs-dot.hum { background: #d97706; }
+html[data-theme='dark'] .obs-dot.wet { background: #64748b; }
+html[data-theme='dark'] .obs-dot.drip { background: #38bdf8; }
+html[data-theme='dark'] .obs-calc { background: #292524; color: #d6d3d1; border: 1px solid #44403c; }

@@ -2,6 +2,9 @@
 // Riceve il modulo «Segnala un problema» della scheda e apre una issue su GitHub con
 // l'etichetta «segnalazione»; le foto vanno nel ramo «segnalazioni» (non pubblica il sito).
 // L'editor (/admin/, scheda «Segnalazioni») legge queste issue.
+// Le risposte «Com'era la roccia?» (kind: 'roccia') non diventano issue: si aggiungono, una per
+// riga, al file roccia/osservazioni-AAAA.jsonl dello stesso ramo, l'archivio che l'editor
+// confronta con il calcolo delle condizioni (src/lib/rock-observations.js).
 // Istruzioni per metterlo in funzione: LEGGIMI.md (stessa cartella).
 //
 // Variabili (Cloudflare → Worker → Settings → Variables):
@@ -23,6 +26,9 @@ const MAX_PHOTOS = 3;
 const MAX_PHOTO_CHARS = 1_400_000;   // ~1 MB di JPEG in base64
 const MAX_BODY = 5_000_000;
 const RATE = { max: 6, windowMs: 10 * 60 * 1000 };
+const OBS_STATES = ['asciutta', 'umida', 'bagnata', 'colate'];
+const OBS_ROCKS = ['calcare', 'conglomerato', 'arenaria', 'granito', 'gneiss', 'basalto', 'quarzite'];
+const OBS_MAX_DAYS = 15;             // data scelta da chi risponde: fino a 15 giorni prima
 const seen = new Map();              // limite per indirizzo, per istanza (indicativo)
 
 const json = (data, status, cors) => new Response(JSON.stringify(data), {
@@ -84,6 +90,49 @@ export function validate(body, allowedOrigins = []) {
       name: str(body.name, 60),
       // Permesso di usare le foto nella guida (casella del modulo, facoltativa)
       photoOk: body.photoOk === true && photos.length > 0,
+    },
+  };
+}
+
+const num = (v, min, max, d = 1) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(max, Math.max(min, v)) * 10 ** d) / 10 ** d : null);
+const pick = (v, list) => (list.includes(v) ? v : null);
+
+/** Controlla una risposta «Com'era la roccia?»; restituisce { error } oppure { obs } (la riga dell'archivio) */
+export function validateObs(body, now = new Date()) {
+  if (!body || typeof body !== 'object' || body.v !== 1 || body.kind !== 'roccia') return { error: 'formato' };
+  const route = str(body.route, 80);
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(route)) return { error: 'via' };
+  const o = body.obs && typeof body.obs === 'object' ? body.obs : {};
+  if (!OBS_STATES.includes(o.state)) return { error: 'stato' };
+  const day = str(o.day, 10);
+  const time = str(o.time, 5);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: 'data' };
+  const t = Date.parse(`${day}T12:00:00Z`);
+  // il giorno in Italia può essere già «domani» rispetto all'ora UTC: un giorno di margine
+  if (isNaN(t) || t > now.getTime() + 36 * 3600000 || t < now.getTime() - OBS_MAX_DAYS * 86400000) return { error: 'data' };
+  const p = o.pred && typeof o.pred === 'object' ? o.pred : null;
+  const pred = p && pick(p.verdict, ['perfect', 'ok', 'no']) ? {
+    verdict: p.verdict,
+    kind: pick(p.kind, ['top', 'ok', 'hum', 'wet', 'hot', 'cold', 'wind']),
+    wetState: pick(p.wetState, ['asciutta', 'umida', 'bagnata']),
+    score: num(p.score, 0, 100, 0), grip: num(p.grip, 0, 100, 0),
+    rockT: num(p.rockT, -40, 80), T: num(p.T, -40, 50), RH: num(p.RH, 0, 100, 0), wind: num(p.wind, 0, 300, 0),
+    rain24: num(p.rain24, 0, 1000), rain72: num(p.rain72, 0, 3000),
+    raining: p.raining === true, seep: p.seep === true, factor: num(p.factor, 1, 3),
+  } : null;
+  return {
+    obs: {
+      v: 1,
+      received: now.toISOString(),
+      route,
+      routeName: str(body.routeName, 120) || route,
+      where: str(body.where, 120),
+      day, time, state: o.state,
+      note: str(o.note, 300).replace(/[<>]/g, ''),
+      rock: pick(o.rock, OBS_ROCKS) || '',
+      alt: num(o.alt, -500, 9000, 0),
+      az: num(o.az, 0, 360, 0),
+      pred,
     },
   };
 }
@@ -160,6 +209,39 @@ async function ensureLabel(env) {
   await gh(env, '/labels', { method: 'POST', body: JSON.stringify({ name: LABEL, color: 'ea580c', description: 'Segnalazione dal modulo della guida' }) });
 }
 
+const b64encode = text => {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+const b64decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+/** Aggiunge una riga all'archivio delle risposte sulla roccia (riprova se due arrivano insieme) */
+async function appendObs(env, obs) {
+  await ensureBranch(env);
+  const path = `roccia/osservazioni-${obs.day.slice(0, 4)}.jsonl`;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await gh(env, `/contents/${path}?ref=${BRANCH}`);
+    let text = '', sha;
+    if (cur.ok) {
+      const j = await cur.json();
+      sha = j.sha;
+      // oltre 1 MB GitHub non manda il contenuto: meglio fermarsi che riscrivere il file vuoto
+      if (j.size > 0 && !j.content) throw new Error('archivio troppo grande');
+      text = j.content ? b64decode(j.content) : '';
+    } else if (cur.status !== 404) throw new Error(`archivio: ${cur.status}`);
+    if (text && !text.endsWith('\n')) text += '\n';
+    const res = await gh(env, `/contents/${path}`, {
+      method: 'PUT',
+      body: JSON.stringify({ message: `Roccia osservata: ${obs.route} ${obs.day}`, content: b64encode(text + JSON.stringify(obs) + '\n'), branch: BRANCH, ...(sha ? { sha } : {}) }),
+    });
+    if (res.ok) return;
+    if (res.status !== 409 && res.status !== 422) throw new Error(`archivio: ${res.status}`);
+  }
+  throw new Error('archivio occupato');
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsFor(request, env);
@@ -182,6 +264,17 @@ export default {
 
     const ip = request.headers.get('CF-Connecting-IP') || 'sconosciuto';
     if (limited(ip)) return json({ error: 'troppe segnalazioni, riprova più tardi' }, 429, cors.headers);
+
+    if (body && body.kind === 'roccia') {
+      const { error, obs } = validateObs(body);
+      if (error) return json({ error }, 400, cors.headers);
+      try {
+        await appendObs(env, obs);
+        return json({ ok: true }, 201, cors.headers);
+      } catch {
+        return json({ error: 'servizio non raggiungibile' }, 502, cors.headers);
+      }
+    }
 
     const origins = String(env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
     const { error, report } = validate(body, origins);

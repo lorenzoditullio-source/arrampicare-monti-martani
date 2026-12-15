@@ -28,7 +28,8 @@ const sections = [
     ...(guide.sections.whereToday ? ['In <strong>«Dove vado oggi?»</strong> la striscia è sotto ogni proposta, con le <strong>ore migliori</strong>. Tocca la proposta: nel riquadro «Condizioni della roccia» trovi il perché (quando asciuga, se c\'è condensa, com\'è l\'aderenza).'] : []),
     'Nella pagina di ogni falesia e via, nel riquadro <strong>«Sole e meteo»</strong>, trovi le condizioni di <strong>oggi e dei due giorni dopo</strong> e il giorno migliore.',
     'Sul <strong>calcare</strong>, dopo piogge abbondanti, compare l\'avviso <strong>«Controlla le colate»</strong>: colate e buchi possono gocciolare per giorni anche quando la parete è asciutta, e il calcolo non li vede.',
-    `Resta una <strong>stima</strong>: alberi, muschio, camini e nuvole basse cambiano le cose.${reportsOn ? ' Se ci sei stato e la roccia era diversa, mandaci una segnalazione dalla scheda: ci aiuta a correggere il calcolo.' : ''}`,
+    'Resta una <strong>stima</strong>: alberi, muschio, camini e nuvole basse cambiano le cose.',
+    ...(reportsOn ? ['Ci sei stato? Sotto le condizioni c\'è <strong>«Com\'era la roccia?»</strong>: tocca <strong>Asciutta, Umida, Bagnata o Colate</strong>, controlla <strong>giorno e ora</strong> (puoi rispondere anche dopo, fino a 14 giorni prima) e premi <strong>Invia</strong>. Insieme parte quello che calcolava la guida per quell\'ora: confrontandoli capiamo se il calcolo dice il vero. Le risposte non compaiono sul sito.'] : []),
   ] },
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',

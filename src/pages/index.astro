@@ -4,6 +4,8 @@ import { getGuide, getRoutes, getSectors, getChapters, getMapPoints, getNews, ur
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../lib/alerts.js';
 import { iconPaths } from '../lib/icons.js';
 import { wherePlaces } from '../lib/where-places.js';
+import RockAsk from '../components/RockAsk.astro';
+import RockObsForm from '../components/RockObsForm.astro';
 
 const guide = await getGuide();
 const routes = await getRoutes();
@@ -31,6 +33,8 @@ const cragsCount = routes.filter(r => r.data.type === 'falesia').length;
 
 // «Dove vado oggi?»: i posti fra cui scegliere; il calcolo con il sole e il meteo del giorno
 // si fa sul telefono (src/scripts/where-today.js)
+// «Com'era la roccia?» nella finestra del perché: solo con il servizio delle segnalazioni
+const obsOn = !!guide.sections.whereToday && !!guide.reportsUrl && guide.sections.report !== false;
 const where = guide.sections.whereToday
   ? wherePlaces(routes, { sectors, points, rockType: guide.rockType }).map(({ nav, ...p }) => ({ ...p, href: url(`via/${p.id}/`), navHref: mapsDirectionsUrl(nav[0], nav[1]) }))
   : [];
@@ -272,6 +276,7 @@ const mapData = {
             <ul data-where-sheet-rock-reasons class="flex flex-col gap-2.5"></ul>
             <p data-where-sheet-credit class="rock-credit"></p>
           </div>
+          {obsOn && <RockAsk home />}
           <ul data-where-sheet-reasons class="flex flex-col gap-2.5"></ul>
           <div class="flex gap-2.5">
             <a data-where-sheet-open href={url('vie/')} class="where-primary">Apri la scheda</a>
@@ -300,13 +305,16 @@ const mapData = {
       </section>
     )}
   </div>
+  {obsOn && <RockObsForm url={guide.reportsUrl} center={guide.mapCenter} rainFactor={guide.rainFactor} />}
 </Base>
 
 <script>
   import { initMap } from '../scripts/map.js';
   import { initWeather } from '../scripts/weather.js';
   import { initWhereToday } from '../scripts/where-today.js';
+  import { initRockObs } from '../scripts/rock-obs.js';
   initMap();
   initWeather();
   initWhereToday();
+  initRockObs();
 </script>
