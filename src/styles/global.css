@@ -873,6 +873,7 @@ html[data-theme='dark'] .obs-calc { background: #292524; color: #d6d3d1; border:
 .st-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .st-tiles div { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 12px; background: #f0f9ff; }
 .st-tiles span { font-size: 11px; color: #57534e; }
+.st-switch button { display: inline-flex; align-items: center; gap: 4px; }
 .st-tiles strong { font-size: 14px; color: #0c4a6e; font-variant-numeric: tabular-nums; }
 html[data-theme='dark'] .st-box, html[data-theme='dark'] .st-near { background: rgb(7 89 133 / 0.22); border-color: rgb(14 165 233 / 0.4); }
 html[data-theme='dark'] .st-kicker, html[data-theme='dark'] .st-maplink { color: #7dd3fc; }

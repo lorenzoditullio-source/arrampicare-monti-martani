@@ -90,8 +90,10 @@ test('pagina «Stazioni meteo»: bollini sulla mappa, scelta della stazione, ari
   await pins.nth(1).click();
   await expect(panel.locator('[data-st-name]')).toHaveText('Lontana');
   await expect(panel.locator('[data-st-r72]')).toHaveText('6 mm');
-  await root.getByRole('button', { name: 'Aria' }).click();
+  await expect(panel.locator('[data-st-u]')).toHaveText('non misurata');
+  await root.getByRole('button', { name: "Temperatura dell'aria" }).click();
   await expect(pins.first()).toHaveText('10 °C');
+  await expect(pins.first().locator('path')).toHaveCount(2); // termometro al posto della goccia
   await expect(page.locator('[data-st-status]')).toContainText('misure delle');
   await expect(root.locator('[data-st-credit]')).toContainText('MeteoHub');
 });

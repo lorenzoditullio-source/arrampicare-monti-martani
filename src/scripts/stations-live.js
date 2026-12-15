@@ -140,11 +140,12 @@ export async function initStationsPage() {
   const markers = [];
   const value = s => (period === 't' ? (s.t === null ? '–' : `${String(s.t).replace('.', ',')} °C`) : mmText(s[period]));
   const drop = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5c3.4 4.4 6.5 8.2 6.5 11.9a6.5 6.5 0 0 1-13 0c0-3.7 3.1-7.5 6.5-11.9z"/></svg>';
+  const thermo = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg>';
   const draw = () => {
     markers.forEach(m => m.remove());
     markers.length = 0;
     list.forEach((s, i) => {
-      const html = `<button type="button" class="st-pin${i === sel ? ' st-pin-on' : ''}" aria-label="${esc(s.name)}: ${esc(value(s))}" aria-pressed="${i === sel}">${drop}${esc(value(s))}</button>`;
+      const html = `<button type="button" class="st-pin${i === sel ? ' st-pin-on' : ''}" aria-label="${esc(s.name)}: ${esc(value(s))}" aria-pressed="${i === sel}">${period === 't' ? thermo : drop}${esc(value(s))}</button>`;
       const m = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html, iconSize: [84, 34], iconAnchor: [42, 17] }), keyboard: false })
         .on('click', () => { sel = i; draw(); panel(); })
         .addTo(map);
@@ -160,7 +161,7 @@ export async function initStationsPage() {
     p.querySelector('[data-st-r24]').textContent = mmText(s.r24);
     p.querySelector('[data-st-r72]').textContent = mmText(s.r72);
     p.querySelector('[data-st-t]').textContent = s.t === null ? '–' : `${String(s.t).replace('.', ',')} °C`;
-    p.querySelector('[data-st-u]').textContent = s.u === null ? '–' : `${s.u}%`;
+    p.querySelector('[data-st-u]').textContent = s.u === null ? 'non misurata' : `${s.u}%`;
     p.querySelector('[data-st-last]').textContent = s.r72 === null ? 'questa stazione non misura la pioggia'
       : s.lastRain ? whenText(s.lastRain) : 'nessuna negli ultimi 3 giorni';
     p.querySelector('[data-st-at]').textContent = s.at ? `misurato alle ${clockText(s.at)}` : '';
