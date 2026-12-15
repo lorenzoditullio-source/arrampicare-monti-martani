@@ -91,6 +91,9 @@ function addTouchLines(root) {
     const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     hit.setAttribute('d', p.getAttribute('d'));
     hit.setAttribute('class', 'sketch-hit');
+    // trasparente anche fuori dalla pagina (copia dello schizzo nella cartolina, senza CSS)
+    hit.setAttribute('fill', 'none');
+    hit.setAttribute('stroke', 'none');
     if (p.hasAttribute('data-seg')) hit.dataset.hitSeg = p.dataset.seg;
     else hit.dataset.hitVariant = p.dataset.variant;
     p.after(hit);
