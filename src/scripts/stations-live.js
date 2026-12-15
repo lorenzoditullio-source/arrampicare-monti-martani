@@ -59,6 +59,8 @@ function renderHome(el, data, period) {
   const max = Math.max(3, ...list.map(s => s[period] || 0));
   el.querySelector('[data-st-headline]').textContent = sum?.headline || '';
   el.querySelector('[data-st-sub]').textContent = sum?.sub || '';
+  // La Home ne fa un bottone sulla mappa (src/scripts/home.js)
+  el.dispatchEvent(new CustomEvent('stations-ready', { bubbles: true, detail: sum }));
   el.querySelector('[data-st-stamp]').textContent = stampText(data);
   el.querySelectorAll('[data-st-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stPeriod === period)));
   el.querySelector('[data-st-rows]').innerHTML = list.map(s => {

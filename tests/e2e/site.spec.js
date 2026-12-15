@@ -44,13 +44,17 @@ test('avvertenze: riga in ogni scheda, pagina dal fondo della pagina', async ({ 
   await expect(page.locator('[data-disclaimer-page] p')).toHaveCount(disclaimerOf(guide).paragraphs.length);
 });
 
-test('popup della mappa porta all\'elenco del settore', async ({ page }) => {
+test('scheda del pin della mappa porta all\'elenco del settore', async ({ page }) => {
   const idx = points.findIndex(p => p.data.kind === 'settore' && p.data.sector);
   test.skip(idx < 0, 'nessun pin di settore');
   const sector = points[idx].data.sector;
   await page.goto('./');
   await page.locator('.leaflet-marker-icon').nth(idx).dispatchEvent('click');
-  await page.locator('.leaflet-popup a:has-text("Vedi schede")').click();
+  const sheet = page.locator('#pin-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('[data-pin-title]')).toHaveText(points[idx].data.title);
+  await expect(sheet.locator('[data-pin-nav]')).toHaveAttribute('href', /google\.com\/maps/);
+  await sheet.locator('[data-pin-routes]').click();
   await expect(page).toHaveURL(new RegExp(`vie/\\?settore=${sector}`));
   // il filtro si applica dopo il caricamento della pagina: si aspetta che l'elenco si stringa
   const cards = page.locator('[data-route-card]:not([data-hidden])');
@@ -393,6 +397,8 @@ test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', 
   await expect(dialog.locator('[data-offline-pages]')).toHaveText('✓ Salvate');
   await expect(dialog.locator('[data-offline-tiles]')).toHaveText(/^0\/\d+$/);
   await dialog.locator('form button').click();
+  // «Scarica per l'offline» sta nella linguetta Guida della Home
+  await page.locator('[data-home-tab="guida"]').click();
   await page.click('#offline-photos-btn');
   await expect(page.locator('#offline-photos-label')).toHaveText(/^✓/, { timeout: 90_000 });
   await expect(page.locator('#offline-label')).toHaveText('Pronta offline');
@@ -443,6 +449,7 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   // solo le richieste del download (fetch), non i riquadri della mappa mostrata in pagina
   page.on('request', req => { if (req.resourceType() === 'fetch' && /tile\.opentopomap\.org|arcgisonline\.com/.test(req.url())) tileRequests++; });
   // Doppio tocco: parte un solo download
+  await page.locator('[data-home-tab="guida"]').click();
   await page.locator('#offline-photos-btn').dblclick();
   await expect(page.locator('#offline-photos-label')).toHaveText(/Completa la copia offline \(1 file mancanti\)/, { timeout: 90_000 });
   await expect(page.locator('#offline-label')).toHaveText('Offline parziale');
@@ -718,11 +725,10 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
   await expect(page.locator('[data-total-done]')).toHaveText('1');
 });
 
-test('come si usa: istruzioni per installare sulla Home e invito nella Home', async ({ page }) => {
+test('come si usa: istruzioni per installare sulla Home, dalla linguetta Guida', async ({ page }) => {
   await page.goto('./');
-  const banner = page.locator('#install-banner');
-  await expect(banner).toBeVisible();
-  await banner.getByRole('link', { name: 'Come fare' }).click();
+  await page.locator('[data-home-tab="guida"]').click();
+  await page.locator('[data-home-install]').click();
   await expect(page).toHaveURL(/aiuto\/#installa$/);
   // Su iPhone si apre la scheda iPhone con il passo "Aggiungi alla schermata Home"
   await expect(page.locator('#tab-iphone')).toHaveAttribute('aria-selected', 'true');
@@ -742,11 +748,6 @@ test('come si usa: istruzioni per installare sulla Home e invito nella Home', as
   await page.goto('vie/');
   await page.click('#install-app-btn');
   await expect(page).toHaveURL(/aiuto\/#installa$/);
-  // L'invito chiuso non torna più
-  await page.goto('./');
-  await page.click('[data-install-banner-close]');
-  await page.reload();
-  await expect(page.locator('#install-banner')).toBeHidden();
 });
 
 test('avvicinamento: mappa con parcheggio, attacco, Mapy.cz e «Dove sono»', async ({ page, context }) => {

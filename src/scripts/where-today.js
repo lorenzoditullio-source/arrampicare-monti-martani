@@ -63,25 +63,23 @@ function tryHtml(p, done) {
 }
 
 // Sole sulla parete in piccolo (colonna «Sole» sul computer): barra dall'alba al tramonto e orari
-function sunCell(info, now) {
-  if (!info || info.sunrise === null) return '<span class="text-xs text-stone-500">Esposizione non indicata</span>';
-  const phrase = sunText(info);
-  return `<span class="sun-bar where-sunmini" aria-hidden="true">${sunBarHtml(info, now)}</span><span class="text-xs text-stone-600 leading-snug">${esc(phrase.startsWith('in ombra') ? phrase : `al sole ${phrase}`)}</span>`;
-}
-
-// Una proposta. Sul telefono una scheda; sul computer una riga della tabella (colonne sole,
-// condizioni e giudizio): le parti dell'una o dell'altra vista si nascondono con il CSS.
-// Le condizioni della roccia sotto il nome: striscia delle ore di luce e ore migliori
+// Una proposta: nome, giudizio, avviso, condizioni della roccia (striscia delle ore di luce
+// e ore migliori) e le vie da provare
 function rockHtml(rd, nowHour) {
   if (!rd?.strip?.length) return '';
   const best = rd.window ? `<strong>Ore migliori: ${rd.window.from}–${rd.window.to}</strong>` : 'Nessuna ora buona per la roccia';
   return `<span class="where-rock" data-where-rock>${stripHtml(rd.strip, { window: rd.window, nowHour })}<span class="text-xs text-stone-700">${best}</span></span>`;
 }
 
-function pickHtml(e, i, done, now, nowHour) {
+// Avviso sulla parete (masso instabile, nidificazione…) dentro la proposta
+function warnHtml(w) {
+  if (!w || (w.until && w.until < localDay())) return '';
+  return `<span class="where-warn" data-where-warn><span aria-hidden="true">⚠️</span><span>Avviso: ${esc(w.text)}</span></span>`;
+}
+
+function pickHtml(e, i, done, nowHour) {
   const p = e.place;
   const chips = e.chips.map(chipHtml).join('');
-  const other = e.chips.filter(c => c.kind !== 'sun').map(chipHtml).join('');
   const stars = p.type !== 'falesia' && p.fit ? p.fit.climbs[0]?.stars || 0 : 0;
   const badge = `<span class="where-badge ${e.verdict}">${VERDICT[e.verdict]}</span>`;
   return `<li><button type="button" class="where-pick" data-where-open="${esc(p.id)}">
@@ -90,12 +88,10 @@ function pickHtml(e, i, done, now, nowHour) {
       <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-only-phone">${badge}</span></span>
       ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
       ${chips ? `<span class="where-only-phone where-chips">${chips}</span>` : ''}
+      ${warnHtml(p.warn)}
       ${rockHtml(p.rockDay, nowHour)}
       ${tryHtml(p, done)}
     </span>
-    <span class="where-only-wide where-sun">${sunCell(e.info, now)}</span>
-    <span class="where-only-wide where-chips">${other}</span>
-    <span class="where-only-wide">${badge}</span>
     ${ICON.chevron}
   </button></li>`;
 }
@@ -204,10 +200,8 @@ export function initWhereToday() {
     if (climbsOn) parts.push(levelHtml(level, state.includeDone));
 
     if (s.picks.length) {
-      const now = state.day ? null : nowMinutes();
-      rows.push(`<div class="where-head where-only-wide" aria-hidden="true"><span></span><span>Proposta</span><span>Sole ${dayWord}</span><span>Condizioni</span><span>Giudizio</span><span></span></div>`);
       const nowHour = state.day ? null : new Date().getHours();
-      rows.push(`<ol class="flex flex-col gap-2 where-rows" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done, now, nowHour)).join('')}</ol>`);
+      rows.push(`<ol class="flex flex-col gap-2 where-rows" aria-label="Proposte per ${dayWord}">${s.picks.map((e, i) => pickHtml(e, i, done, nowHour)).join('')}</ol>`);
       const strips = s.picks.map(e => e.place.rockDay?.strip || []).flat();
       if (strips.length) rows.push(legendHtml(strips));
     } else {

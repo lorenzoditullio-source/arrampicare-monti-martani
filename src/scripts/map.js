@@ -33,16 +33,24 @@ function popupHtml(p) {
     </div>`;
 }
 
-export function initMap() {
+// onPoint: se c'è, il tocco su un pin chiama onPoint(punto, marker) invece del fumetto.
+// data-map-static: sui telefoni la mappa non si trascina col dito (si scorre la pagina);
+// la Home la rende trascinabile nella «Mappa grande».
+export function initMap({ onPoint } = {}) {
   const el = document.getElementById('guide-map');
-  if (!el) return;
+  if (!el) return null;
   const data = JSON.parse(el.dataset.map);
+  const touch = window.matchMedia?.('(pointer: coarse)').matches;
 
   const map = L.map(el, {
     center: [data.center.lat, data.center.lng],
     zoom: data.center.zoom,
     scrollWheelZoom: false,
+    dragging: !(touch && el.hasAttribute('data-map-static')),
+    zoomControl: !el.hasAttribute('data-map-static'),
   });
+  // Home: lo zoom in basso a sinistra, sotto i bottoni del meteo
+  if (el.hasAttribute('data-map-static')) L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
   let tileLayer = null;
   const buttons = [...document.querySelectorAll('[data-map-layer]')];
@@ -52,8 +60,10 @@ export function initMap() {
     buttons.forEach(b => {
       const on = b.dataset.mapLayer === key;
       b.setAttribute('aria-pressed', String(on));
-      b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ' +
-        (on ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100');
+      if (!b.closest('.home-map-layers')) {
+        b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ' +
+          (on ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100');
+      }
     });
   }
   buttons.forEach(b => b.addEventListener('click', () => setLayer(b.dataset.mapLayer)));
@@ -69,6 +79,11 @@ export function initMap() {
 
   // I pin si spostano dall'editor (Punti della mappa). I settori stanno sempre sopra i
   // parcheggi: un parcheggio vicino non deve coprire il numero del settore
-  data.points.forEach(p => L.marker([p.lat, p.lng], { icon: markerIcon(p), zIndexOffset: p.kind === 'settore' ? 1000 : 0 })
-    .addTo(map).bindPopup(popupHtml(p)));
+  const markers = data.points.map(p => {
+    const m = L.marker([p.lat, p.lng], { icon: markerIcon(p), zIndexOffset: p.kind === 'settore' ? 1000 : 0, title: p.title, alt: p.title }).addTo(map);
+    if (onPoint) m.on('click', () => onPoint(p, m));
+    else m.bindPopup(popupHtml(p));
+    return m;
+  });
+  return { map, markers, points: data.points, L, touch };
 }

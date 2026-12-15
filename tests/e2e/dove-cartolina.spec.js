@@ -262,26 +262,17 @@ test.describe('computer', () => {
   const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
   test.use({ ...desktop, viewport: { width: 1280, height: 860 } });
 
-  test('home: «Dove vado oggi?» a due colonne, con la tabella delle proposte', async ({ page }) => {
+  test('home: mappa a sinistra, «Dove vado oggi?» nella colonna a destra', async ({ page }) => {
     await page.clock.install({ time: at('10:00') });
     await page.goto('./');
     const box = page.locator('[data-where]');
     await expect(box).toHaveAttribute('data-where-state', 'ok');
-    // A sinistra il giorno (comandi, sole o ombra), a destra le proposte
-    const side = await box.locator('.where-side').boundingBox();
-    const list = await box.locator('[data-where-body]').boundingBox();
-    expect(list.x).toBeGreaterThan(side.x + side.width);
-    await expect(box.locator('[data-where-side] .where-mood')).toBeVisible();
+    const map = await page.locator('[data-home-map]').boundingBox();
+    const card = await box.boundingBox();
+    expect(card.x).toBeGreaterThanOrEqual(map.x + map.width);
+    await expect(box.locator('.where-mood')).toBeVisible();
     const picks = box.locator('.where-pick');
-    if (await picks.count()) {
-      await expect(box.locator('.where-head')).toBeVisible();
-      await expect(box.locator('.where-head')).toContainText('Sole oggi');
-      // Ogni riga: la barra del sole e un solo giudizio visibile
-      const first = picks.first();
-      await expect(first.locator('.where-sun')).toBeVisible();
-      await expect(first.locator('.where-badge:visible')).toHaveCount(1);
-      await expect(first.locator('.where-only-phone').first()).toBeHidden();
-    }
+    if (await picks.count()) await expect(picks.first().locator('.where-badge:visible')).toHaveCount(1);
     await expect(box).not.toContainText('Meglio un altro giorno');
   });
 

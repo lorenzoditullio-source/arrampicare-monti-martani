@@ -49,6 +49,10 @@ test('home: pioggia misurata, 24 ore e 3 giorni, link alla mappa; poi senza rete
   await expect(box).toBeVisible();
   await expect(box.locator('[data-st-headline]')).toHaveText(/^Ha piovuto (oggi|ieri) alle \d{1,2}:00$/);
   await expect(box.locator('[data-st-sub]')).toHaveText('Nelle ultime 24 ore fino a 0,8 mm (Vicina<b>).');
+  // Il titolo sta anche sul bottone della mappa; il dettaglio si apre toccando la riga
+  await expect(page.locator('[data-home-rain]')).toHaveText(/Ha piovuto (oggi|ieri) alle/);
+  await expect(box).toContainText('MeteoHub – Agenzia ItaliaMeteo (CC BY)');
+  await box.locator('summary').click();
   const rows = box.locator('[data-st-row]');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Vicina<b>'); // il nome è testo, non HTML
@@ -71,6 +75,8 @@ test('home: pioggia misurata, 24 ore e 3 giorni, link alla mappa; poi senza rete
   await page.reload();
   await expect(box.locator('[data-st-stamp]')).toContainText('senza rete');
   await expect(box.locator('[data-st-row]')).toHaveCount(2);
+  // dal bottone sulla mappa il dettaglio si apre da solo
+  await page.locator('[data-home-rain]').click();
   await box.getByRole('link', { name: /Mappa delle stazioni/ }).click();
   await expect(page).toHaveURL(/stazioni\/$/);
 });
