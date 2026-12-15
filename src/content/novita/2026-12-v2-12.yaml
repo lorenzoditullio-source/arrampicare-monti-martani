@@ -1,0 +1,8 @@
+# Novità della versione 2.12 (compaiono una volta a chi torna sulla guida)
+version: v. 2.12
+date: 2026-12-15
+title: Condizioni della roccia con la pioggia misurata
+items:
+  - "Le **condizioni della roccia** ora usano la **pioggia, la temperatura e l'umidità misurate** dalle stazioni meteo vicine per le ore passate, portate sulla zona delle pareti. Per le prossime ore resta la previsione."
+  - "La **correzione della pioggia prevista** si aggiorna da sola confrontando ogni giorno le misure con la previsione."
+  - "Nella finestra **«perché»** e nella pagina della falesia trovi quante stazioni sono state usate. Senza campo vale l'ultima lettura salvata sul telefono."

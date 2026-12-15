@@ -21,6 +21,8 @@ const mapOn = guide.sections?.map !== false;
 
 test.beforeEach(async ({ context, page }) => {
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|meteohub\.agenziaitaliameteo\.it/, r => r.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await context.route(/api\.open-meteo\.com/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }));
   if (guide.reportsUrl) await context.route(guide.reportsUrl.replace(/\/?$/, '*'), r => r.abort());
   page.on('pageerror', e => { throw e; });

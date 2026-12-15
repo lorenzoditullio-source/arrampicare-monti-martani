@@ -4,14 +4,15 @@
 // Riquadri: Home (data-stations-rain), pagina della via (data-stations-near), pagina /stazioni/.
 import { loadStored, storeJSON } from './app.js';
 import { storeKey } from '../lib/store.js';
-import { liveUrl, parseLive, liveSummary, distanceKm, whenText, clockText, mmText } from '../lib/stations.js';
+import { liveUrl, parseLive, liveHours, liveSummary, distanceKm, whenText, clockText, mmText } from '../lib/stations.js';
 
 const FRESH = 20 * 60 * 1000;
 const MAX_AGE = 3 * 24 * 60 * 60 * 1000;
 const KEY = storeKey('stazioni_live');
 let pending = null;
 
-/** { at (ms della lettura), list, stale? } oppure null */
+/** { at (ms della lettura), list, hours (ore complete per stazione, per il calcolo della roccia:
+ *  vedi liveHours), stale? } oppure null */
 export function getLiveStations(network, center) {
   if (!pending) pending = load(network, center).finally(() => { pending = null; });
   return pending;
@@ -27,9 +28,10 @@ async function load(network, center) {
     const res = await fetch(liveUrl(network, center), { signal: ctrl.signal, headers: { accept: 'application/json' } });
     clearTimeout(timer);
     if (!res.ok) throw new Error(String(res.status));
-    const list = parseLive(await res.json(), center);
+    const json = await res.json();
+    const list = parseLive(json, center);
     if (!list.length) throw new Error('nessuna stazione');
-    const data = { network, at: Date.now(), list };
+    const data = { network, at: Date.now(), list, hours: liveHours(json) };
     storeJSON(KEY, data);
     return data;
   } catch {

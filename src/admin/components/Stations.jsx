@@ -1,11 +1,12 @@
-// Personalizza la guida → Zona e mappa: rete di stazioni meteo e confronto fra la pioggia
-// misurata e quella del modello (riepilogo.json del ramo «stazioni-meteo», scritto due volte a
-// settimana dal workflow «Stazioni meteo»: vedi src/lib/stations.js).
+// Personalizza la guida → Zona e mappa: rete di stazioni meteo, correzione automatica della
+// pioggia (recenti.json) e confronto fra la pioggia misurata e quella del modello (riepilogo.json),
+// tutti nel ramo «stazioni-meteo» e scritti ogni 3 ore dal workflow «Stazioni meteo»: vedi
+// src/lib/stations.js.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import L from 'leaflet';
 import { Button, Field, TextInput } from './ui.jsx';
 import { TILE_LAYERS } from './GpsPicker.jsx';
-import { STATIONS_BRANCH, STATIONS_SUMMARY, stationsText } from '../../lib/stations.js';
+import { STATIONS_BRANCH, STATIONS_SUMMARY, RECENT_FILE, stationsText, factorInfo } from '../../lib/stations.js';
 import { RAIN_FACTORS } from '../../lib/rock-conditions.js';
 
 const num = v => String(v).replace('.', ',');
@@ -43,8 +44,45 @@ function StationsMap({ stations, exclude, onToggle }) {
   return <div ref={el} class="h-56 rounded-xl border border-sky-200 overflow-hidden z-0" data-stations-map aria-label="Mappa delle stazioni: quanto sbaglia il modello in ognuna" />;
 }
 
-export function StationsCompare({ gh, network, rainFactor, exclude = [], onNetwork, onUseFactor, onExclude }) {
+/** Correzione automatica: valore attuale, su che dati, storia delle ultime settimane */
+function FactorBox({ info, auto, onAuto, onFix }) {
+  const lo = 1, hi = 2.5;
+  const h = v => `${Math.round(Math.max(6, Math.min(100, ((v - lo) / (hi - lo)) * 100)))}%`;
+  return (
+    <div class="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950" data-factor-box>
+      <p class="font-bold mb-1">{auto ? 'Correzione automatica usata adesso' : 'Correzione automatica calcolata'}</p>
+      <p class="text-3xl font-extrabold leading-none" data-factor-value>{info.value}</p>
+      <p class="text-xs text-sky-800 mt-1" data-factor-sub>{info.sub}</p>
+      {info.bars.length > 1 && (
+        <div class="mt-3">
+          <div class="flex items-end gap-1 h-20 border-b border-sky-200" data-factor-bars aria-label="Correzione automatica, una barra per settimana">
+            {info.bars.map(b => (
+              <span key={b.day} class={`flex-1 rounded-t ${b.changed ? 'bg-sky-600' : 'bg-sky-200'}`} style={{ height: h(b.value) }}
+                title={`${b.day}: ×${String(b.value).replace('.', ',')}${b.changed ? '' : ' (non cambiata)'}`} />
+            ))}
+          </div>
+          <p class="text-[11px] text-stone-600 mt-1">Una barra per settimana, l'ultima è oggi. Chiare: settimane senza abbastanza pioggia, la correzione è rimasta quella di prima.</p>
+        </div>
+      )}
+      {info.note && <p class="mt-2" data-factor-note>{info.note}</p>}
+      {info.stale && <p class="mt-2 text-amber-900" data-factor-stale>Non è aggiornata da più di 3 giorni: il sito usa la correzione fissa finché il workflow «Stazioni meteo» non riparte.</p>}
+      {info.suspect.map(name => (
+        <p key={name} class="mt-2 rounded-lg bg-amber-100 text-amber-950 px-2 py-1.5 text-xs" data-factor-suspect>
+          La stazione «{name}» segna 0 mm per molte ore mentre le vicine segnano pioggia: controlla se è guasta (in tabella togli la spunta «Usa»).
+        </p>
+      ))}
+      <div class="flex flex-wrap gap-2 mt-3">
+        {auto
+          ? <Button onClick={() => onFix(info.raw)} data-factor-fix>Fissa {info.value}</Button>
+          : <Button onClick={onAuto} data-factor-auto>Usa l'automatica</Button>}
+      </div>
+    </div>
+  );
+}
+
+export function StationsCompare({ gh, network, rainFactor, rainAuto = false, exclude = [], onNetwork, onUseFactor, onExclude, onAuto, onFix }) {
   const [sum, setSum] = useState(undefined); // undefined = carico, null = niente
+  const [recent, setRecent] = useState(null);
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -55,8 +93,12 @@ export function StationsCompare({ gh, network, rainFactor, exclude = [], onNetwo
       if (e?.status === 404) setSum(null);
       else { setSum(null); setError(e.message || String(e)); }
     }
+    try {
+      setRecent(JSON.parse(await gh.readTextAt(RECENT_FILE, STATIONS_BRANCH)));
+    } catch { setRecent(null); }
   };
-  useEffect(() => { if (gh && network) load(); else setSum(null); }, [gh, Boolean(network)]);
+  useEffect(() => { if (gh && network) load(); else { setSum(null); setRecent(null); } }, [gh, Boolean(network)]);
+  const info = network ? factorInfo(recent) : null;
 
   const text = sum ? stationsText(sum, rainFactor || 1, exclude) : null;
   const toggle = name => onExclude(exclude.includes(name) ? exclude.filter(n => n !== name) : [...exclude, name]);
@@ -68,13 +110,14 @@ export function StationsCompare({ gh, network, rainFactor, exclude = [], onNetwo
       <Field label="Stazioni meteo per il confronto" hint="Rete di stazioni di MeteoHub (Agenzia ItaliaMeteo), es. «dpcn-umbria». Vuoto = nessun confronto.">
         <TextInput value={network} onInput={v => onNetwork(v.trim().toLowerCase())} placeholder="dpcn-umbria" data-station-network />
       </Field>
+      {info && <FactorBox info={info} auto={rainAuto} onAuto={onAuto} onFix={onFix} />}
       {network && (
         <div class="rounded-2xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950" data-stations-box>
           <p class="font-bold mb-1">Pioggia vera e pioggia del modello</p>
           {sum === undefined && <p class="text-stone-600">Carico il confronto…</p>}
           {error && <p class="text-red-700">Confronto non leggibile: {error}</p>}
           {sum === null && !error && (
-            <p data-stations-empty>Le misure non sono ancora arrivate. Si raccolgono da sole il lunedì e il giovedì dopo aver salvato la rete; per farlo subito: su GitHub, Actions → «Stazioni meteo» → Run workflow.</p>
+            <p data-stations-empty>Le misure non sono ancora arrivate. Si raccolgono da sole ogni 3 ore dopo aver salvato la rete; per farlo subito: su GitHub, Actions → «Stazioni meteo» → Run workflow.</p>
           )}
           {text && (
             <div class="flex flex-col gap-1" data-stations-text>
@@ -83,7 +126,7 @@ export function StationsCompare({ gh, network, rainFactor, exclude = [], onNetwo
               {text.hours && <p>{text.hours}</p>}
               {text.temp && <p>{text.temp}</p>}
               <p class="font-bold" data-stations-advice>{text.advice}</p>
-              {text.suggested && text.suggested !== (rainFactor || 1) && (
+              {!rainAuto && text.suggested && text.suggested !== (rainFactor || 1) && (
                 <div><Button onClick={() => onUseFactor(text.suggested)} data-stations-use>Usa «{label(text.suggested)}»</Button></div>
               )}
             </div>

@@ -30,6 +30,16 @@ const news = (await getNews())[0];
 // Vie spuntabili: vie lunghe e singole vie delle falesie
 const climbs = listClimbs(routes);
 const { title, description, active = null, image, jsonLd, reportSubject, home = false } = Astro.props;
+// Stazioni meteo: il calcolo della roccia sul telefono usa le loro misure (src/scripts/rock-weather.js)
+// dal file che il workflow «Stazioni meteo» scrive ogni 3 ore nel ramo «stazioni-meteo»
+const repository = import.meta.env.PUBLIC_GITHUB_REPOSITORY || __GUIDE_REPOSITORY__;
+const stationsAttrs = guide.stationNetwork && repository ? {
+  'data-st-network': guide.stationNetwork,
+  'data-st-url': `https://raw.githubusercontent.com/${repository}/stazioni-meteo/recenti.json`,
+  'data-st-lat': guide.mapCenter.lat,
+  'data-st-lng': guide.mapCenter.lng,
+  'data-rain-auto': guide.rainAuto ? '1' : undefined,
+} : {};
 const fullTitle = title ? `${title} — ${guide.shortTitle}` : `${guide.title} — Guida Open Source ${guide.edition}`;
 const desc = description ?? (guide.description || `Guida open source all'arrampicata nei ${guide.area}: vie multipitch, falesie, mappa degli accessi. Consultabile anche offline.`);
 // Personalizzazione scelta nell'editor
@@ -60,7 +70,7 @@ const allNavItems = [
 const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
 ---
 <!doctype html>
-<html lang="it" style={accentVars(guide.accent)} data-header={guide.header}>
+<html lang="it" style={accentVars(guide.accent)} data-header={guide.header} {...stationsAttrs}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

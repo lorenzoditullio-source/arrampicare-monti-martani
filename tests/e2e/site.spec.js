@@ -22,6 +22,8 @@ test.beforeEach(async ({ context, page }) => {
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
   // Statistiche (GoatCounter): nessuna richiesta vera durante i test
   await context.route(/goatcounter\.com|gc\.zgo\.at/, r => r.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   page.on('pageerror', e => { throw e; });
 });
 
@@ -471,6 +473,8 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, rt => rt.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
   await context.route(/goatcounter\.com|gc\.zgo\.at/, rt => rt.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
 
   // Una pagina di una versione più nuova arrivata dalla rete non sostituisce la copia salvata
   // (i suoi CSS e script non sarebbero nella copia offline)
@@ -902,6 +906,8 @@ test('contatore visite: icona con il numero in fondo alla pagina e nella scheda'
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com/, r => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG_1PX }));
   await context.route(/goatcounter\.com\/counter\//, route => route.fulfill({ status: 403, body: 'Need to enable the setting' }));
   await context.route(/gc\.zgo\.at/, route => route.abort());
+  // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
+  await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await page.goto(`via/${r.id}/?senza-contatore`);
   await expect(page.locator('h1')).toBeVisible();
   await page.waitForTimeout(300);

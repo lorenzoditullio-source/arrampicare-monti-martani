@@ -3,7 +3,7 @@
 // Il meteo orario è quello del centro della guida, lo stesso di «Dove vado oggi?» (una sola
 // richiesta, che resta sul telefono), portato alla quota della parete.
 import { getRockWeather } from './rock-weather.js';
-import { stripHtml, legendHtml, creditHtml } from './rock-strip.js';
+import { stripHtml, legendHtml, creditHtml, measuredHtml } from './rock-strip.js';
 import { placeSimulation, rockDay, seepText } from '../lib/where-today.js';
 import { seepWarning } from '../lib/rock-conditions.js';
 import { localDay } from '../lib/alerts.js';
@@ -68,7 +68,7 @@ export function initRockConditions() {
       seepEl.hidden = !seep;
       if (seep) seepEl.innerHTML = `<span><strong>${seepText(seep)}</strong> Sul calcare colate e buchi possono gocciolare per giorni anche con la parete asciutta: il calcolo non li vede.</span>`;
       box.querySelector('[data-rock-stamp]').textContent = res.stale ? `senza rete: meteo delle ${time(res.at)}` : `meteo delle ${time(res.at)}`;
-      box.querySelector('[data-rock-credit]').innerHTML = `${creditHtml} Meteo ${WEATHER_SOURCE}. È una stima: non vede alberi, muschio e camini.`;
+      box.querySelector('[data-rock-credit]').innerHTML = `${creditHtml} Meteo ${WEATHER_SOURCE}.${measuredHtml(res.weather)} È una stima: non vede alberi, muschio e camini.`;
       box.hidden = false;
       box.dataset.rockState = res.stale ? 'stale' : 'ok';
     }, () => {});

@@ -17,7 +17,7 @@ import { sunText } from '../lib/sun.js';
 import { suggest, dayWeather, moodText, clock, climberLevel, fitPlaces, placeSimulation, rockDay, seepText } from '../lib/where-today.js';
 import { seepWarning } from '../lib/rock-conditions.js';
 import { getRockWeather } from './rock-weather.js';
-import { stripHtml, legendHtml, creditHtml } from './rock-strip.js';
+import { stripHtml, legendHtml, creditHtml, measuredHtml } from './rock-strip.js';
 import { showLastAnswer } from './rock-obs.js';
 
 const TYPE_KEY = storeKey('dove_tipo');
@@ -270,7 +270,7 @@ export function initWhereToday() {
     if (!rockBox.hidden) {
       $('[data-where-sheet-strip]').innerHTML = stripHtml(rd.strip, { window: rd.window, nowHour: state.day ? null : new Date().getHours() }) + legendHtml(rd.strip);
       $('[data-where-sheet-rock-reasons]').innerHTML = e.reasons.filter(r => r.rock).map(li).join('');
-      $('[data-where-sheet-credit]').innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.`;
+      $('[data-where-sheet-credit]').innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.${measuredHtml(state.rock?.weather)}`;
     }
     $('[data-where-sheet-reasons]').innerHTML = e.reasons.filter(r => !r.rock || rockBox.hidden).map(li).join('');
     // «Ci sei stato? Com'era la roccia?»: i dati del posto per la finestra della risposta

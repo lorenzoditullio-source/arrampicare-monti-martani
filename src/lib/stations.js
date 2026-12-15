@@ -1,6 +1,6 @@
 // Stazioni meteo vere a confronto con il modello delle condizioni della roccia.
 //
-// Due volte a settimana il workflow «Stazioni meteo» (tools/stazioni-meteo.mjs) scarica da
+// Ogni 3 ore il workflow «Stazioni meteo» (tools/stazioni-meteo.mjs) scarica da
 // MeteoHub (Agenzia ItaliaMeteo, dati aperti CC BY) le misure delle stazioni vicine al centro
 // della mappa e, per gli stessi punti e le stesse ore, il modello di Open-Meteo usato dalla
 // guida. Le salva nel ramo «stazioni-meteo» (un file per mese, una riga per stazione e ora) e
@@ -14,8 +14,10 @@ export const STATIONS_BRANCH = 'stazioni-meteo';
 export const STATIONS_SUMMARY = 'riepilogo.json';
 export const METEOHUB = 'https://meteohub.agenziaitaliameteo.it/api/observations';
 export const MODEL_API = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
-/** giorni scaricati a ogni giro (MeteoHub tiene aperti circa gli ultimi 10) */
+/** giorni scaricati al primo giro del giorno (MeteoHub tiene aperti circa gli ultimi 10) */
 export const FETCH_DAYS = 9;
+/** giorni scaricati negli altri giri (ogni 3 ore) */
+export const QUICK_FETCH_DAYS = 2;
 /** giorni considerati nel riepilogo */
 export const SUMMARY_DAYS = 60;
 /** ora piovosa: almeno 0,2 mm (come la soglia del calcolo della roccia) */
@@ -133,19 +135,22 @@ export function parseMeteoHub(responses) {
   return stations;
 }
 
-/** Risposta Open-Meteo (uno o più punti, nell'ordine di `points`) → Map «nome|lat|lon» → Map(ora → { pm, tm, um }) */
+/** Risposta Open-Meteo (uno o più punti, nell'ordine di `points`) → Map «nome|lat|lon» → Map(ora → { pm, tm, um, z }).
+ *  z: quota del terreno nel punto della stazione (m), serve a portare la temperatura alla quota delle pareti */
 export function parseModel(json, points) {
   const list = Array.isArray(json) ? json : [json];
   const out = new Map();
   points.forEach((st, i) => {
     const h = list[i]?.hourly;
     if (!h?.time) return;
+    const z = Number.isFinite(list[i]?.elevation) ? Math.round(list[i].elevation) : null;
     const hours = new Map();
     h.time.forEach((t, j) => {
       hours.set(t.slice(0, 13), {
         pm: round(h.precipitation?.[j], 2),
         tm: round(h.temperature_2m?.[j]),
         um: round(h.relative_humidity_2m?.[j], 0),
+        z,
       });
     });
     out.set(`${st.s}|${st.la}|${st.lo}`, hours);
@@ -153,7 +158,7 @@ export function parseModel(json, points) {
   return out;
 }
 
-/** Misure + modello → righe { h, s, la, lo, po, pm, to, tm, uo, um } (null dove manca il dato) */
+/** Misure + modello → righe { h, s, la, lo, z, po, pm, to, tm, uo, um } (null dove manca il dato) */
 export function joinRows(stations, model) {
   const rows = [];
   for (const [id, st] of stations) {
@@ -161,7 +166,7 @@ export function joinRows(stations, model) {
     for (const [h, o] of st.hours) {
       const p = m.get(h) || {};
       rows.push({
-        h, s: st.s, la: st.la, lo: st.lo,
+        h, s: st.s, la: st.la, lo: st.lo, z: p.z ?? null,
         po: o.po ?? null, pm: p.pm ?? null,
         to: o.to ?? null, tm: p.tm ?? null,
         uo: o.uo ?? null, um: p.um ?? null,
@@ -366,6 +371,24 @@ export function liveUrl(network, center, now = new Date()) {
   return `${METEOHUB}?${p}`;
 }
 
+/** Risposta MeteoHub in diretta → le ore complete per stazione, da salvare sul telefono:
+ *  [{ s, la, lo, h: [[ora, po, to, uo]] }] (vedi parseMeteoHub) */
+export function liveHours(json) {
+  return [...parseMeteoHub([json]).values()].map(st => ({
+    s: st.s, la: st.la, lo: st.lo, h: [...st.hours].map(([k, v]) => [k, v.po ?? null, v.to ?? null, v.uo ?? null]),
+  }));
+}
+
+/** Le ore salvate da liveHours → Map come quella di parseMeteoHub (per addLive) */
+export function liveHoursMap(list) {
+  const out = new Map();
+  for (const st of Array.isArray(list) ? list : []) {
+    const hours = new Map((st.h || []).map(([k, po, to, uo]) => [k, { po, to, uo }]));
+    out.set(`${st.s}|${st.la}|${st.lo}`, { s: st.s, la: st.la, lo: st.lo, hours });
+  }
+  return out;
+}
+
 /** Distanza in km fra due punti { lat, lng } */
 export function distanceKm(a, b) {
   const r = Math.PI / 180;
@@ -495,5 +518,273 @@ export function liveSummary(list, now = new Date()) {
   return {
     headline: days >= 2 ? `Asciutto da ${days} giorni` : 'Asciutto da più di 24 ore',
     sub: `Ultima pioggia ${whenText(last, now)}; in 3 giorni fino a ${mmText(max72.r72)} (${max72.name}).`,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Misure nel calcolo della roccia. Ogni 3 ore il workflow scrive nel ramo «stazioni-meteo» il
+// file recenti.json: le ultime 3 settimane di ogni stazione, ora per ora, e la correzione della
+// pioggia ricalcolata. Il telefono lo scarica, ci aggiunge le ultime ore in diretta da MeteoHub
+// e porta le misure sul punto del meteo della guida (mixStations): per il passato pioggia,
+// temperatura e umidità misurate, per il futuro e dove mancano le stazioni il modello.
+
+export const RECENT_FILE = 'recenti.json';
+/** giorni nel file: quelli del calcolo della roccia (ROCK_PAST_DAYS) */
+export const RECENT_DAYS = 21;
+/** stazioni più lontane di così dal punto non contano */
+export const IDW_MAX_KM = 15;
+/** sotto questa distanza la stazione si usa da sola */
+export const IDW_ALONE_KM = 1;
+/** il modello entra nella media come una stazione a questa distanza */
+export const MODEL_AS_KM = 8;
+/** temperatura: -0,65 °C ogni 100 m; punto di rugiada: -0,2 °C ogni 100 m */
+export const LAPSE = 0.0065;
+export const DEW_LAPSE = 0.002;
+/** correzione automatica: peso del valore di partenza (mm), passo al giorno, limiti */
+export const FACTOR_PRIOR_MM = 20;
+export const FACTOR_STEP = 0.1;
+export const FACTOR_MIN = 1;
+export const FACTOR_MAX = 2.5;
+/** giorni di storia della correzione tenuti nel file */
+export const FACTOR_HISTORY = 70;
+/** una stazione è sospetta se segna 0 mm per almeno tante ore mentre le vicine segnano pioggia */
+export const SUSPECT_HOURS = 6;
+
+const okRain = v => Number.isFinite(v) && v >= 0 && v <= 120;
+const okTemp = v => Number.isFinite(v) && v >= -35 && v <= 48;
+const okHum = v => Number.isFinite(v) && v >= 1 && v <= 100;
+
+/** Punto di rugiada (°C) da temperatura e umidità (formula di Magnus) */
+export function dewPoint(T, RH) {
+  const a = 17.62, b = 243.12;
+  const g = Math.log(Math.max(1, Math.min(100, RH)) / 100) + (a * T) / (b + T);
+  return (b * g) / (a - g);
+}
+/** Umidità relativa (%) da temperatura e punto di rugiada */
+export function humidityFrom(T, Td) {
+  const a = 17.62, b = 243.12;
+  return Math.max(1, Math.min(100, 100 * Math.exp((a * Td) / (b + Td) - (a * T) / (b + T))));
+}
+
+const hourMs = h => Date.parse(`${h}:00:00Z`);
+
+/** Nomi delle stazioni come nel riepilogo: con la latitudine se due hanno lo stesso nome */
+function stationNames(groups) {
+  const names = groups.map(l => l[0].s);
+  return groups.map(l => (names.filter(n => n === l[0].s).length > 1 ? `${l[0].s} (${l[0].la.toFixed(3)})` : l[0].s));
+}
+
+/**
+ * Righe dell'archivio → le ultime `days` giorni fino a `now`, una serie oraria per stazione:
+ * { from: «AAAA-MM-GGTHH», hours, stations: [{ name, la, lo, z, po: [], to: [], uo: [], suspect }] }
+ * (null dove manca la misura). Le stazioni in `exclude` restano fuori; i valori impossibili
+ * sono scartati; un buco di un'ora in temperatura e umidità si riempie fra l'ora prima e quella dopo.
+ */
+export function buildRecent(rows, now = new Date(), days = RECENT_DAYS, exclude = []) {
+  const end = new Date(now.getTime());
+  end.setUTCMinutes(0, 0, 0);
+  const n = days * 24;
+  const start = end.getTime() - (n - 1) * 3600_000;
+  const from = hourKey(new Date(start));
+  const byStation = new Map();
+  for (const r of rows) {
+    if (r.h < from || r.h > hourKey(end)) continue;
+    const k = `${r.s}|${r.la}|${r.lo}`;
+    if (!byStation.has(k)) byStation.set(k, []);
+    byStation.get(k).push(r);
+  }
+  const groups = [...byStation.values()];
+  const names = stationNames(groups);
+  const stations = [];
+  groups.forEach((list, gi) => {
+    if (exclude.includes(names[gi])) return;
+    const po = Array(n).fill(null), to = Array(n).fill(null), uo = Array(n).fill(null);
+    let z = null;
+    for (const r of list) {
+      const i = Math.round((hourMs(r.h) - start) / 3600_000);
+      if (i < 0 || i >= n) continue;
+      if (okRain(r.po)) po[i] = r.po;
+      if (okTemp(r.to)) to[i] = r.to;
+      if (okHum(r.uo)) uo[i] = r.uo;
+      if (Number.isFinite(r.z)) z = r.z;
+    }
+    for (const a of [to, uo]) {
+      for (let i = 1; i < n - 1; i++) {
+        if (a[i] === null && a[i - 1] !== null && a[i + 1] !== null) a[i] = round((a[i - 1] + a[i + 1]) / 2, a === uo ? 0 : 1);
+      }
+    }
+    if (!po.some(v => v !== null) && !to.some(v => v !== null)) return;
+    stations.push({ name: names[gi], la: list[0].la, lo: list[0].lo, z, po, to, uo, suspect: false });
+  });
+  // Pluviometro forse guasto: 0 mm mentre tutte le altre (almeno 2) segnano pioggia
+  const last = Math.max(0, n - 72);
+  for (const s of stations) {
+    let bad = 0;
+    for (let i = last; i < n; i++) {
+      if (s.po[i] !== 0) continue;
+      const others = stations.filter(o => o !== s && o.po[i] !== null).map(o => o.po[i]);
+      if (others.length >= 2 && others.every(v => v >= RAINY_MM)) bad += 1;
+    }
+    s.suspect = bad >= SUSPECT_HOURS;
+  }
+  stations.sort((a, b) => a.name.localeCompare(b.name));
+  return { from, hours: n, stations };
+}
+
+/**
+ * Correzione automatica della pioggia. totals: { obs, mod, rainyObs } degli ultimi giorni (vedi
+ * combineStations), base: la correzione scelta nella guida (valore di partenza), prev: la
+ * correzione del giro prima (o null). Stima = (misurata + base × 20 mm) ÷ (modello + 20 mm): con
+ * poca pioggia resta vicina alla base. Si muove una volta al giorno, al massimo di 0,1, e solo
+ * con abbastanza pioggia e se la stima è fra ×1 e ×2,5.
+ * → { value, base, est, obs, mod, rainy, updated, note ('poca' | 'fuori' | null), history: [[giorno, valore, cambiata]] }
+ */
+export function updateFactor(prev, totals, base = 1, now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  const b = Number.isFinite(base) && base > 0 ? base : 1;
+  const old = Number.isFinite(prev?.value) ? prev.value : b;
+  const obs = totals?.obs || 0, mod = totals?.mod || 0, rainy = totals?.rainyObs || 0;
+  const est = round((obs + b * FACTOR_PRIOR_MM) / (mod + FACTOR_PRIOR_MM), 2);
+  const enough = obs >= MIN_RAIN_MM && rainy >= MIN_RAINY_HOURS && mod > 0;
+  const history = Array.isArray(prev?.history) ? prev.history.filter(e => Array.isArray(e) && e[0] < day) : [];
+  const movedToday = Array.isArray(prev?.history) && prev.history.some(e => e[0] === day && e[2]);
+  let value = old, note = null;
+  if (!enough) note = 'poca';
+  else if (est < FACTOR_MIN || est > FACTOR_MAX) note = 'fuori';
+  else if (!movedToday) value = round(old + Math.max(-FACTOR_STEP, Math.min(FACTOR_STEP, est - old)), 2);
+  const changed = movedToday || value !== old;
+  if (movedToday) value = old;
+  history.push([day, value, changed]);
+  return {
+    value, base: b, est, obs: round(obs), mod: round(mod), rainy, updated: now.toISOString(), note,
+    history: history.slice(-FACTOR_HISTORY),
+  };
+}
+
+/** La correzione automatica si usa solo se aggiornata negli ultimi 3 giorni */
+export const factorFresh = (f, now = Date.now()) => Number.isFinite(f?.value) && f.value > 0 && now - Date.parse(f.updated) < 3 * 86400_000;
+
+/**
+ * Le ore in diretta di MeteoHub (parseMeteoHub) aggiunte alle serie di recenti.json: le
+ * stazioni si riconoscono dalla posizione; quelle nuove si aggiungono, il file vince sulle ore
+ * che ha già. → stesso formato, allungato fino all'ultima ora in diretta.
+ */
+export function addLive(recent, live) {
+  if (!recent?.stations || !live?.size) return recent;
+  const start = hourMs(recent.from);
+  let n = recent.hours;
+  for (const st of live.values()) for (const h of st.hours.keys()) n = Math.max(n, Math.round((hourMs(h) - start) / 3600_000) + 1);
+  n = Math.min(n, recent.hours + 4 * 24);
+  const pad = a => [...a, ...Array(Math.max(0, n - a.length)).fill(null)];
+  const stations = recent.stations.map(s => ({ ...s, po: pad(s.po), to: pad(s.to), uo: pad(s.uo) }));
+  const near = (a, b) => Math.abs(a.la - b.la) < 0.002 && Math.abs(a.lo - b.lo) < 0.002;
+  for (const st of live.values()) {
+    let s = stations.find(x => near(x, st));
+    if (!s) {
+      if (recent.exclude?.includes(st.s)) continue;
+      s = { name: st.s, la: st.la, lo: st.lo, z: null, po: Array(n).fill(null), to: Array(n).fill(null), uo: Array(n).fill(null), live: true };
+      stations.push(s);
+    }
+    for (const [h, v] of st.hours) {
+      const i = Math.round((hourMs(h) - start) / 3600_000);
+      if (i < 0 || i >= n) continue;
+      if (s.po[i] === null && okRain(v.po)) s.po[i] = v.po;
+      if (s.to[i] === null && okTemp(v.to)) s.to[i] = v.to;
+      if (s.uo[i] === null && okHum(v.uo)) s.uo[i] = v.uo;
+    }
+  }
+  return { ...recent, hours: n, stations };
+}
+
+/**
+ * Le misure delle stazioni portate sul punto del meteo (weather: vedi parseRockWeather, con la
+ * pioggia del modello già corretta). Per ogni ora passata con almeno una misura entro 15 km:
+ * media pesata con 1 ÷ distanza², il modello come una stazione a 8 km; temperatura portata alla
+ * quota del punto (-0,65 °C ogni 100 m); umidità dal punto di rugiada medio. Vento, sole e nuvole
+ * restano del modello. → weather con le ore aggiornate e measured: { stations, hours, last (unix) }
+ * oppure weather com'era.
+ */
+export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}) {
+  if (!weather?.hours?.length || !recent?.stations?.length) return weather;
+  const here = { lat: Number.isFinite(lat) ? lat : weather.lat, lng: Number.isFinite(lng) ? lng : weather.lng };
+  if (!Number.isFinite(here.lat) || !Number.isFinite(here.lng)) return weather;
+  const zHere = Number.isFinite(weather.elevation) ? weather.elevation : null;
+  let near = recent.stations
+    .map(s => ({ ...s, km: distanceKm(here, { lat: s.la, lng: s.lo }) }))
+    .filter(s => s.km <= IDW_MAX_KM);
+  if (!near.length) return weather;
+  const alone = near.filter(s => s.km < IDW_ALONE_KM);
+  if (alone.length) near = alone;
+  for (const s of near) s.w = 1 / Math.max(s.km, 0.1) ** 2;
+  const wModel = alone.length ? 0 : 1 / MODEL_AS_KM ** 2;
+  const start = hourMs(recent.from);
+  const used = new Set();
+  let count = 0, last = null;
+  const hours = weather.hours.map(h => {
+    if (h.unix * 1000 > now) return h;
+    const i = Math.round((h.unix * 1000 - start) / 3600_000);
+    if (i < 0 || i >= recent.hours) return h;
+    const dz = s => (Number.isFinite(s.z) && zHere !== null ? s.z - zHere : 0);
+    const rain = near.filter(s => okRain(s.po[i]));
+    const temp = near.filter(s => okTemp(s.to[i]));
+    const hum = temp.filter(s => okHum(s.uo[i]));
+    if (!rain.length && !temp.length) return h;
+    const out = { ...h };
+    const avg = (list, f, model) => (list.reduce((a, s) => a + s.w * f(s), 0) + wModel * model) / (list.reduce((a, s) => a + s.w, 0) + wModel);
+    if (rain.length) out.precip = avg(rain, s => s.po[i], h.precip);
+    if (temp.length) out.T = avg(temp, s => s.to[i] + LAPSE * dz(s), h.T);
+    if (hum.length) {
+      const Td = avg(hum, s => dewPoint(s.to[i], s.uo[i]) + DEW_LAPSE * dz(s), h.Td);
+      out.Td = Math.min(Td, out.T);
+      out.RH = humidityFrom(out.T, out.Td);
+    } else if (temp.length) {
+      out.Td = Math.min(h.Td, out.T);
+      out.RH = humidityFrom(out.T, out.Td);
+    }
+    out.measured = rain.length + temp.length > 0;
+    for (const s of [...rain, ...temp]) used.add(s.name);
+    count += 1;
+    last = h.unix;
+    return out;
+  });
+  if (!count) return weather;
+  return { ...weather, hours, measured: { stations: used.size, hours: count, last } };
+}
+
+/**
+ * Testi dell'editor per la correzione automatica (factor di recenti.json):
+ * { value ('×1,72'), sub, note, stale, bars: [{ day, value, changed }] (una per settimana, le
+ * ultime 10), suspect: [nomi] } oppure null se non c'è ancora.
+ */
+export function factorInfo(recent, now = new Date()) {
+  const f = recent?.factor;
+  if (!f || !Number.isFinite(f.value)) return null;
+  const x = v => `×${num(round(v, 2))}`;
+  const n = recent.stations?.length || 0;
+  const days = Math.floor((now.getTime() - Date.parse(f.updated)) / 86400_000);
+  const when = Number.isFinite(days) ? whenText(Date.parse(f.updated), now) : '';
+  const sub = [
+    when && `aggiornata ${when}`,
+    `ultimi ${SUMMARY_DAYS} giorni`,
+    `${num(f.obs)} mm misurati in ${f.rainy} ${f.rainy === 1 ? 'ora' : 'ore'} di pioggia`,
+    `${n} ${n === 1 ? 'stazione' : 'stazioni'}`,
+  ].filter(Boolean).join(' · ');
+  let note = '';
+  if (f.note === 'poca') note = `È piovuto ancora poco per ricalcolarla (servono almeno ${MIN_RAIN_MM} mm e ${MIN_RAINY_HOURS} ore di pioggia): resta ${x(f.value)}.`;
+  else if (f.note === 'fuori') note = `La stima (${x(f.est)}) è fuori dai limiti fra ×${FACTOR_MIN} e ×${num(FACTOR_MAX)}: controlla le stazioni. Resta ${x(f.value)}.`;
+  const history = Array.isArray(f.history) ? f.history : [];
+  const bars = [];
+  for (let i = history.length - 1; i >= 0 && bars.length < 10; i -= 7) {
+    const week = history.slice(Math.max(0, i - 6), i + 1);
+    bars.unshift({ day: history[i][0], value: history[i][1], changed: week.some(e => e[2]) });
+  }
+  return {
+    value: x(f.value),
+    raw: f.value,
+    sub,
+    note,
+    stale: !factorFresh(f, now.getTime()),
+    bars,
+    suspect: (recent.stations || []).filter(s => s.suspect).map(s => s.name),
   };
 }

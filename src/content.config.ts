@@ -342,7 +342,12 @@ const guida = defineCollection({
     rockType: z.enum(['granito', 'gneiss', 'calcare', 'conglomerato', 'arenaria']).default('calcare'),
     // correzione della pioggia del modello meteo per le condizioni della roccia (1 = nessuna;
     // nei Martani il modello stimava circa metà della pioggia misurata dalle stazioni)
-    rainFactor: z.union([z.literal(1), z.literal(1.3), z.literal(1.6), z.literal(2)]).default(1),
+    // (anche un valore fissato dalla correzione automatica, es. 1.72)
+    rainFactor: z.number().min(0.5, 'almeno 0,5').max(3, 'al massimo 3').default(1),
+    // correzione automatica: la calcola il workflow «Stazioni meteo» confrontando la pioggia
+    // misurata con quella del modello (serve stationNetwork); rainFactor resta il valore di
+    // partenza e quello usato se il calcolo non è disponibile
+    rainAuto: z.boolean().default(false),
     // rete di stazioni meteo di MeteoHub (es. «dpcn-umbria») da confrontare con il modello per
     // scegliere la correzione della pioggia (workflow «Stazioni meteo»): vuoto = nessuna raccolta
     stationNetwork: z.string().regex(/^[a-z0-9_-]*$/, 'solo lettere minuscole, numeri e trattini').default(''),

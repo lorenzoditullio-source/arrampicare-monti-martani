@@ -242,7 +242,7 @@ test('copertina: statistiche GoatCounter anche incollando l\'indirizzo intero', 
   expect(yamlOf('src/content/guida/info.yaml').goatcounter).toBe('esempio-guida');
 });
 
-test('stazioni meteo: confronto della pioggia e correzione suggerita', async () => {
+test('stazioni meteo: confronto della pioggia, correzione suggerita e automatica', async () => {
   const total = { hours: 1300, obs: 34.6, mod: 16, ratio: 2.16, rainyObs: 66, rainyMod: 25, hits: 21, tBias: -0.2, uBias: -3 };
   const t = { tBias: -0.2, uBias: -3, tHours: 600, uHours: 600 };
   state.seedBranch('stazioni-meteo', {
@@ -255,6 +255,14 @@ test('stazioni meteo: confronto della pioggia e correzione suggerita', async () 
       ],
       suggested: 2,
     })),
+    'recenti.json': Buffer.from(JSON.stringify({
+      updated: new Date().toISOString(), from: '2026-11-24T10', hours: 504, exclude: [],
+      stations: [{ name: 'Castagnacupa', suspect: false }, { name: 'Terni', suspect: true }],
+      factor: {
+        value: 1.72, base: 1.6, est: 1.85, obs: 48, mod: 24, rainy: 34, updated: new Date().toISOString(), note: null,
+        history: Array.from({ length: 15 }, (_, i) => [`2026-12-${String(i + 1).padStart(2, '0')}`, i < 8 ? 1.6 : 1.72, i === 9]),
+      },
+    })),
   });
   await page.goto('admin/#/vie');
   await page.goto('admin/#/guida');
@@ -263,6 +271,15 @@ test('stazioni meteo: confronto della pioggia e correzione suggerita', async () 
   await expect(page.locator('[data-stations-box]')).toHaveCount(0);
   await field.fill('DPCN-umbria');
   await expect(field).toHaveValue('dpcn-umbria');
+  const rain = page.locator('[data-rain-factor]');
+  await rain.selectOption('1.6');
+  // correzione automatica calcolata dal workflow, non ancora scelta
+  const auto = page.locator('[data-factor-box]');
+  await expect(auto.locator('[data-factor-value]')).toHaveText('×1,72');
+  await expect(auto.locator('[data-factor-sub]')).toContainText('48 mm misurati in 34 ore di pioggia · 2 stazioni');
+  await expect(auto.locator('[data-factor-bars] span')).toHaveCount(3);
+  await expect(auto.locator('[data-factor-suspect]')).toContainText('«Terni» segna 0 mm');
+  await expect(auto.locator('[data-factor-auto]')).toBeVisible();
   const box = page.locator('[data-stations-box]');
   await expect(box).toContainText('Dal 6/12/2026 al 15/12/2026, 2 stazioni.');
   await expect(box).toContainText('Pioggia misurata 34,6 mm, il modello ne stimava 16 mm (misurata = 2,16 × modello).');
@@ -286,6 +303,22 @@ test('stazioni meteo: confronto della pioggia e correzione suggerita', async () 
   expect(g.stationNetwork).toBe('dpcn-umbria');
   expect(g.rainFactor).toBe(2);
   expect(g.stationExclude).toEqual(['Castagnacupa']);
+  expect(g.rainAuto).toBeUndefined();
+
+  // «Automatica»: il valore viene dal workflow; «Fissa» lo tiene come correzione fissa
+  await auto.locator('[data-factor-auto]').click();
+  await expect(rain).toHaveValue('auto');
+  await expect(page.locator('[data-rain-hint]')).toContainText('Calcolata ogni 3 ore');
+  await expect(page.locator('[data-rain-hint]')).toContainText('si usa «Doppia»');
+  await expect(box.locator('[data-stations-use]')).toHaveCount(0);
+  await auto.locator('[data-factor-fix]').click();
+  await expect(rain).toHaveValue('1.72');
+  await expect(rain.locator('option:checked')).toHaveText('×1,72');
+  await rain.selectOption('auto');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  const g2 = yamlOf('src/content/guida/info.yaml');
+  expect(g2.rainAuto).toBe(true);
+  expect(g2.rainFactor).toBe(1.72);
 });
 
 test('personalizza la guida: nome dell\'app, colore, barra, sezioni e icona in un solo salvataggio', async () => {

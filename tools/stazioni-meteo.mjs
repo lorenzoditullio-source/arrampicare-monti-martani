@@ -1,16 +1,19 @@
 // Raccolta delle misure delle stazioni meteo vicine e confronto con il modello della guida.
-// La lancia il workflow «Stazioni meteo» (.github/workflows/stazioni-meteo.yml) due volte a
-// settimana; si può lanciare anche a mano:   node tools/stazioni-meteo.mjs <cartella dei dati>
+// La lancia il workflow «Stazioni meteo» (.github/workflows/stazioni-meteo.yml) ogni 3 ore;
+// si può lanciare anche a mano:   node tools/stazioni-meteo.mjs <cartella dei dati> [--tutto]
 //
 // Legge da src/content/guida/info.yaml il centro della mappa e la rete di stazioni
 // (stationNetwork, es. «dpcn-umbria»: vuota = niente da fare). Scarica gli ultimi giorni da
-// MeteoHub e il modello da Open-Meteo, aggiorna i file dei mesi (AAAA-MM.jsonl) e riepilogo.json
-// nella cartella indicata (nel workflow: il ramo «stazioni-meteo»). Calcoli in src/lib/stations.js.
+// MeteoHub e il modello da Open-Meteo, aggiorna i file dei mesi (AAAA-MM.jsonl), riepilogo.json
+// e recenti.json (ultime 3 settimane per il calcolo della roccia sul telefono e correzione
+// automatica della pioggia) nella cartella indicata (nel workflow: il ramo «stazioni-meteo»).
+// Al primo giro del giorno (o con --tutto) scarica gli ultimi 9 giorni, negli altri gli ultimi 2.
+// Calcoli in src/lib/stations.js.
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import {
-  FETCH_DAYS, STATIONS_SUMMARY, meteoHubUrl, modelUrl, parseMeteoHub, parseModel, joinRows,
+  FETCH_DAYS, QUICK_FETCH_DAYS, STATIONS_SUMMARY, RECENT_FILE, buildRecent, updateFactor, combineStations, meteoHubUrl, modelUrl, parseMeteoHub, parseModel, joinRows,
   parseRows, mergeRows, summarizeStations,
 } from '../src/lib/stations.js';
 
@@ -42,9 +45,11 @@ async function getJson(url, tries = 3) {
   }
 }
 
-// 1. Misure: blocchi di 12 ore dagli ultimi FETCH_DAYS giorni a ora
+// 1. Misure: blocchi di 12 ore dagli ultimi giorni a ora
 const now = new Date();
-const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - FETCH_DAYS));
+const full = process.argv.includes('--tutto') || now.getUTCHours() < 3;
+const fetchDays = full ? FETCH_DAYS : QUICK_FETCH_DAYS;
+const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - fetchDays));
 const responses = [];
 let failed = 0;
 for (let t = first; t < now; t = new Date(t.getTime() + 12 * 3600_000)) {
@@ -84,6 +89,14 @@ const all = [...files.values()].flatMap(parseRows);
 const exclude = Array.isArray(info.stationExclude) ? info.stationExclude.map(String) : [];
 const summary = { network, ...summarizeStations(all, now, undefined, exclude) };
 await writeFile(join(dir, STATIONS_SUMMARY), `${JSON.stringify(summary, null, 2)}\n`);
+
+// 4. Ultime 3 settimane per il telefono e correzione automatica della pioggia
+let prev = null;
+try { prev = JSON.parse(await readFile(join(dir, RECENT_FILE), 'utf8')).factor || null; } catch { /* primo giro */ }
+const base = Number(info.rainFactor) > 0 ? Number(info.rainFactor) : 1;
+const factor = updateFactor(prev, combineStations(summary.stations, exclude).total, base, now);
+const recent = { updated: now.toISOString(), network, exclude, ...buildRecent(all, now, undefined, exclude), factor };
+await writeFile(join(dir, RECENT_FILE), JSON.stringify(recent));
 await writeFile(join(dir, 'LEGGIMI.md'), `# Stazioni meteo a confronto con il modello
 
 Dati raccolti dal workflow «Stazioni meteo» (tools/stazioni-meteo.mjs) e mostrati nell'editor,
@@ -101,8 +114,14 @@ Un file per mese (\`AAAA-MM.jsonl\`), una riga per stazione e ora (UTC, ora che 
 | po, pm | pioggia dell'ora in mm: misurata, modello |
 | to, tm | temperatura in °C alle ore esatte: misurata, modello |
 | uo, um | umidità relativa in %: misurata, modello |
+| z | quota del terreno nel punto della stazione (m, dal modello) |
 
 \`riepilogo.json\`: confronto degli ultimi ${summary.days} giorni e correzione della pioggia suggerita.
+
+\`${RECENT_FILE}\`: le ultime 3 settimane ora per ora di ogni stazione usata (po, to, uo: una lista
+per stazione, dalla prima ora \`from\`), la quota (z) e la correzione automatica della pioggia
+(factor: valore, stima, dati usati e storia giorno per giorno). Lo scarica il telefono per
+calcolare le condizioni della roccia con le misure al posto del modello.
 `);
 const t = summary.total;
-console.log(`Salvate ${fresh.length} righe nuove o aggiornate. Ultimi ${summary.days} giorni: pioggia misurata ${t.obs} mm, modello ${t.mod} mm, correzione suggerita: ${summary.suggested ?? 'ancora nessuna'}.`);
+console.log(`Salvate ${fresh.length} righe nuove o aggiornate (${fetchDays} giorni scaricati). Ultimi ${summary.days} giorni: pioggia misurata ${t.obs} mm, modello ${t.mod} mm, correzione suggerita: ${summary.suggested ?? 'ancora nessuna'}, automatica: ×${factor.value}${factor.note ? ` (${factor.note})` : ''}.`);
