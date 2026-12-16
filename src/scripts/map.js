@@ -67,15 +67,18 @@ export function initMap({ onPoint } = {}) {
     });
   }
   buttons.forEach(b => b.addEventListener('click', () => setLayer(b.dataset.mapLayer)));
-  setLayer('topo');
 
-  // Inquadra tutti i pin, anche sugli schermi stretti degli smartphone
+  // Inquadra tutti i pin, anche sugli schermi stretti degli smartphone. Subito e senza
+  // animazione, prima dello sfondo: non si scaricano riquadri allo zoom di partenza e la
+  // rotella risponde da subito (durante un'animazione Leaflet ignora gli altri zoom)
   if (data.points.length > 1) {
     map.fitBounds(L.latLngBounds(data.points.map(p => [p.lat, p.lng])), {
       padding: [28, 28],
       maxZoom: data.center.zoom,
+      animate: false,
     });
   }
+  setLayer('topo');
 
   // I pin si spostano dall'editor (Punti della mappa). I settori stanno sempre sopra i
   // parcheggi: un parcheggio vicino non deve coprire il numero del settore

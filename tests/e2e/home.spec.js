@@ -178,3 +178,88 @@ test('il menu «⋯» passa sopra i bottoni della mappa; niente bottone «Mappa�
   expect(overlap).toBe(true);
   expect(covered).toEqual([]);
 });
+
+// Sul computer mappa e pannello stanno affiancati
+test.describe('computer', () => {
+  const { defaultBrowserType: _d, ...desktop } = devices['Desktop Chrome'];
+  test.use({ ...desktop, viewport: { width: 1400, height: 900 } });
+
+  // Livello di zoom della mappa: Leaflet lo tiene nella scala di .leaflet-proxy (2^zoom)
+  const mapZoom = page => page.evaluate(() => {
+    const m = (document.querySelector('.leaflet-proxy')?.style.transform || '').match(/scale\(([^)]+)\)/);
+    return m ? Math.round(Math.log2(Number(m[1]))) : null;
+  });
+
+  test('la rotella ingrandisce la mappa; con la mappa in cima alla pagina la fa scorrere', async ({ page }) => {
+    test.skip(!mapOn || points.length < 2, 'guida senza mappa o con un solo punto');
+    await page.goto('./');
+    await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points.length);
+    const map = await page.locator('[data-home-map]').boundingBox();
+    const before = await mapZoom(page);
+    expect(before).not.toBeNull();
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+    await page.mouse.wheel(0, -200);
+    await expect.poll(() => mapZoom(page)).toBeGreaterThan(before);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // Più stretto la mappa sta sopra e la pagina sotto: la rotella fa scorrere la pagina
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.reload();
+    await expect(page.locator('[data-home-resize]')).toBeHidden();
+    await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points.length);
+    const small = await page.locator('[data-home-map]').boundingBox();
+    const zoom = await mapZoom(page);
+    await page.mouse.move(small.x + small.width / 2, small.y + small.height / 2);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await page.waitForTimeout(600);   // il tempo di un eventuale zoom animato
+    expect(await mapZoom(page)).toBe(zoom);
+  });
+
+  test('il bordo tra mappa e pannello si trascina, resta alla visita dopo e torna com’era col doppio clic', async ({ page }) => {
+    test.skip(!mapOn, 'guida senza mappa');
+    await page.goto('./');
+    const handle = page.locator('[data-home-resize]');
+    await expect(handle).toBeVisible();
+    const side = async () => Math.round((await page.locator('.home-side').boundingBox()).width);
+    const start = await side();
+    expect(start).toBe(480);   // 30rem
+    // Trascina il bordo fino alla x indicata
+    const dragTo = async x => {
+      const h = await handle.boundingBox();
+      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, h.y + h.height / 2, { steps: 6 });
+      await page.mouse.up();
+    };
+    const h0 = await handle.boundingBox();
+    await dragTo(h0.x + h0.width / 2 - 150);
+    await expect.poll(side).toBe(start + 150);
+    await expect(handle).toHaveAttribute('aria-valuenow', String(start + 150));
+    // La mappa prende il resto: il suo bordo destro è dove comincia il pannello
+    const map = await page.locator('[data-home-map]').boundingBox();
+    const panel = await page.locator('.home-side').boundingBox();
+    expect(Math.round(map.x + map.width)).toBe(Math.round(panel.x));
+
+    // Alla visita dopo la misura resta
+    await page.reload();
+    await expect.poll(side).toBe(start + 150);
+    // Con le frecce: a destra il pannello si stringe, a sinistra si allarga
+    await handle.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(side).toBe(start + 150 - 32);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(side).toBe(start + 150);
+    // Limiti: almeno 352 px, al massimo il 60% della pagina e non oltre 800 px
+    await dragTo(1390);
+    await expect.poll(side).toBe(352);
+    await dragTo(10);
+    await expect.poll(side).toBe(800);
+
+    // Doppio clic: di nuovo la misura di partenza, anche alla visita dopo
+    await handle.dblclick();
+    await expect.poll(side).toBe(start);
+    await page.reload();
+    await expect.poll(side).toBe(start);
+  });
+});
