@@ -77,7 +77,9 @@ test('home: «Dove vado oggi?» con meteo, perché, domani e tipo ricordato', as
   expect(n).toBeLessThanOrEqual(3);
   if (!n) await expect(box).toContainText(/Oggi nessuna (falesia|via lunga) è davvero adatta/);
 
-  // Sole o ombra: si può chiedere il contrario e tornare alla scelta automatica
+  // Sole o ombra in poche parole, con il bottone accanto: si può chiedere il contrario e tornare
+  // alla scelta automatica
+  await expect(box.locator('.where-mood')).toHaveText(/^(Freddo: pareti al sole|Caldo: pareti all’ombra|Temperature miti: sole e ombra vanno bene) · /);
   const prefer = box.locator('[data-where-prefer]').first();
   const wanted = await prefer.getAttribute('data-where-prefer');
   await prefer.click();
@@ -101,6 +103,14 @@ test('home: «Dove vado oggi?» con meteo, perché, domani e tipo ricordato', as
     await expect(sheet.locator('[data-where-sheet-verdict]')).toHaveText(/^(Ottima|Buona) per oggi$/);
     await expect(sheet.locator('[data-where-sheet-reasons] li').first()).toBeVisible();
     await expect(sheet.locator('[data-where-sheet-open]')).toHaveAttribute('href', new RegExp(`via/${id}/$`));
+    // Ordine: motivi, poi «Come è calcolato» (chiuso); i due bottoni si vedono subito, fermi in basso
+    expect(await sheet.evaluate(d => {
+      const reasons = d.querySelector('[data-where-sheet-reasons]');
+      return !!(reasons.compareDocumentPosition(d.querySelector('[data-where-sheet-how]')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })).toBe(true);
+    await expect(sheet.locator('[data-where-sheet-how]')).not.toHaveAttribute('open', '');
+    await expect(sheet.locator('[data-where-sheet-open]')).toBeInViewport();
+    await expect(sheet.locator('[data-where-sheet-nav]')).toBeInViewport();
     await page.goBack();
     await expect(sheet).toBeHidden();
     await page.waitForFunction(() => !history.state?.overlay);
@@ -309,6 +319,11 @@ test('home: «Dove vado oggi?» propone vie del proprio grado e toglie quelle gi
   // Niente spuntato: prima le vie più belle
   await expect(level).toContainText('Prima le vie più belle');
   await expect(level.locator('[data-where-done]')).not.toBeChecked();
+  // Il riquadro sta dopo le proposte, che restano in alto
+  expect(await box.evaluate(b => {
+    const list = b.querySelector('.where-rows');
+    return !!list && !!(list.compareDocumentPosition(b.querySelector('[data-where-level]')) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
 
   // Si spunta una via di 6a: il livello va dal 5a al 6b; quella via sparisce dalle proposte
   const crag = routes.find(r => r.data.type === 'falesia' && r.data.cragRoutes?.some(c => c.grade === '6a'));

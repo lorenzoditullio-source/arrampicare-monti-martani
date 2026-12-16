@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchNormalize, searchText, searchMatches } from '../../src/lib/search.js';
+import { searchNormalize, searchText, searchMatches, searchRank } from '../../src/lib/search.js';
 
 test('ricerca: minuscole, senza accenti, apostrofi e punteggiatura come spazi', () => {
   assert.equal(searchNormalize('Falesia di Sant’Erasmo'), 'falesia di sant erasmo');
@@ -35,3 +35,16 @@ test('ricerca: il «+» dei gradi resta', () => {
   assert.ok(searchMatches(sei, '6b'));
   assert.ok(searchMatches(seiPiu, '6b'));
 });
+
+test('ordine dei risultati: prima il nome, poi il settore, poi il resto', () => {
+  const card = (name, sector) => ({ name: searchText(name), sector: searchText(sector) });
+  assert.equal(searchRank(card('Via delle Placche', 'Settore Rocca'), 'placche'), 0);
+  assert.equal(searchRank(card('Spigolo Nord', 'Settore Placche Grigie'), 'placche'), 1);
+  assert.equal(searchRank(card('Cactus', 'Settore Rocca'), 'placche'), 2);
+  // Come la ricerca: accenti e apostrofi non contano, anche senza spazi
+  assert.equal(searchRank(card('Falesia di Sant’Erasmo', 'Sant’Erasmo'), "sant'erasmo"), 0);
+  assert.equal(searchRank(card('Diedro', 'Sant’Erasmo'), 'santerasmo'), 1);
+  // Senza ricerca l'ordine non cambia
+  assert.equal(searchRank(card('Cactus', 'Settore Rocca'), '  '), 0);
+});
+

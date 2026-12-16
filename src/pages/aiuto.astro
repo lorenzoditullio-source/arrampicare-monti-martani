@@ -26,7 +26,7 @@ const sections = [
   { id: 'roccia', icon: '🪨', title: 'Condizioni della roccia', items: [
     'Con il meteo <strong>ora per ora</strong> la guida calcola com\'è la roccia in ogni ora di luce: <strong>asciutta o bagnata</strong> dopo la pioggia, la <strong>condensa</strong> del mattino, la temperatura della roccia al sole o all\'ombra, il vento. Il calcolo segue il <strong>metodo di <a href="https://www.gripconditions.com/progetto" target="_blank" rel="noopener" class="underline underline-offset-2">Grip Conditions</a></strong>, usato con il permesso del suo autore.',
     'Lo vedi come una <strong>striscia colorata</strong>: verde scuro perfetta, verde chiaro accettabile, giallo umida, grigio bagnata, rosa troppo calda, azzurro troppo fredda. Le <strong>3 ore migliori</strong> sono riquadrate; quelle già passate sono più chiare.',
-    ...(guide.sections.whereToday ? ['In <strong>«Dove vado oggi?»</strong> la striscia è sotto ogni proposta, con le <strong>ore migliori</strong>. Tocca la proposta: nel riquadro «Condizioni della roccia» trovi il perché (quando asciuga, se c\'è condensa, com\'è l\'aderenza).'] : []),
+    ...(guide.sections.whereToday ? ['In <strong>«Dove vado oggi?»</strong> sotto il nome di ogni proposta ci sono le <strong>ore migliori</strong> e più sotto la striscia. Tocca la proposta: nel riquadro «Condizioni della roccia» trovi il perché (quando asciuga, se c\'è condensa, com\'è l\'aderenza); in fondo, <strong>«Come è calcolato»</strong> spiega il metodo.'] : []),
     'Nella pagina di ogni falesia e via, nel riquadro <strong>«Sole e meteo»</strong>, trovi le condizioni di <strong>oggi e dei due giorni dopo</strong> e il giorno migliore.',
     'Sul <strong>calcare</strong>, dopo piogge abbondanti, compare l\'avviso <strong>«Controlla le colate»</strong>: colate e buchi possono gocciolare per giorni anche quando la parete è asciutta, e il calcolo non li vede.',
     'Resta una <strong>stima</strong>: alberi, muschio, camini e nuvole basse cambiano le cose.',
@@ -36,7 +36,7 @@ const sections = [
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',
     'Per avere anche <strong>foto, schizzi e mappe dei sentieri</strong>, premi <strong>«Scarica tutto per l\'offline»</strong> (nella linguetta Guida della Home o toccando il bollino in alto) quando sei sotto Wi-Fi: circa 11 MB.',
-    'Il bollino in alto dice com\'è la copia: <strong>«Pronta offline»</strong> (verde) = tutto salvato; <strong>«Offline parziale»</strong> = pagine salvate, foto e mappe ancora da scaricare. Toccalo per vedere i dettagli.',
+    'Il bollino in alto dice com\'è la copia: <strong>«Pronta offline»</strong> (verde) = tutto salvato; <strong>«Copia parziale»</strong> = pagine salvate, foto e mappe ancora da scaricare; <strong>«Senza rete»</strong> = non c\'è campo e stai usando la copia salvata sul telefono. Toccalo per vedere i dettagli.',
     'Le mappe salvate sono quelle della zona della guida, vista «Sentieri». Anche senza mappa il sentiero arancione e «Dove sono» funzionano.',
     '<strong>Su iPhone e iPad installa la guida sulla Home</strong>: se la usi solo da Safari, dopo 7 giorni senza aprirla Safari cancella i dati del sito, salite e diario compresi. E ogni tanto fai «Esporta le mie salite».',
     'Quando la guida viene aggiornata, il telefono scarica da solo la nuova versione alla prima apertura con internet.',
@@ -44,7 +44,7 @@ const sections = [
   ] },
   { id: 'cercare', icon: '🔎', title: 'Trovare una via o una falesia', items: [
     'Dalla <strong>mappa</strong> nella Home: tocca un segnaposto e poi «Vedi le schede» per le vie di quel settore, oppure «Naviga» per arrivare al parcheggio. Nella linguetta <strong>Pareti</strong> tocca un\'area per vederla sulla mappa, poi «schede» per aprirle.',
-    'Da <strong>Elenco</strong>: cerca per nome, settore, grado o apritore oppure usa i pulsanti Multipitch, Falesie, Classiche facili, Trad. Il <strong>settore</strong> si sceglie nei filtri; sul telefono settore, ordine e filtri avanzati stanno tutti nel pulsante <strong>«Filtri e ordine»</strong>, che mostra quanti filtri sono attivi.',
+    'Da <strong>Elenco</strong>: cerca per nome, settore, grado o apritore oppure usa i pulsanti Multipitch, Falesie, Classiche facili, Trad. Cercando, in cima vengono le schede che hanno la parola <strong>nel nome</strong>, poi quelle del <strong>settore</strong>, poi le altre. Il <strong>settore</strong> si sceglie nei filtri; sul telefono settore, ordine e filtri avanzati stanno tutti nel pulsante <strong>«Filtri e ordine»</strong>, che mostra quanti filtri sono attivi.',
     'In <strong>«Filtri avanzati»</strong> scegli il grado da… a… e l\'esposizione (sole al mattino, al pomeriggio…). Il filtro resta nell\'indirizzo: puoi condividerlo.',
     'I filtri attivi compaiono come <strong>etichette</strong> sopra l\'elenco: tocca la ✕ di un\'etichetta per toglierlo, oppure «Togli tutti».',
     'Con <strong>«Ordina»</strong> scegli come mettere in fila le schede: ordine della guida, <strong>più vicine a me</strong>, <strong>al sole adesso</strong> (più ore di sole da ora a sera), avvicinamento più breve, grado, bellezza o nome.',

@@ -204,6 +204,7 @@ test('via lunga e diario: scheda «Salita oggi», ruolo, vie senza data, PDF e c
   await page.setInputFiles('#backup-file', { name: 'vecchia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
   await page.click('#import-dialog button[value="replace"]');
   await expect(page.locator('[data-total-done]')).toHaveText('2');
+  await expect(page.locator('[data-total-label]')).toHaveText(/^vie salite su \d+$/);
   await expect(row).toContainText('a comando alternato');
   await expect(diary).toContainText('Senza data');
   const undated = diary.locator(`.diary-undated[data-ascent-edit="${otherLong.id}"]`);

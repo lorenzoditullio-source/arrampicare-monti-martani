@@ -4,7 +4,7 @@
 // richiesta, che resta sul telefono), portato alla quota della parete.
 import { getRockWeather } from './rock-weather.js';
 import { stripHtml, legendHtml, creditHtml, measuredHtml } from './rock-strip.js';
-import { placeSimulation, rockDay, seepText } from '../lib/where-today.js';
+import { placeSimulation, rockDay, seepText, bestRockText } from '../lib/where-today.js';
 import { seepWarning } from '../lib/rock-conditions.js';
 import { localDay } from '../lib/alerts.js';
 import { addDays } from '../lib/ascents.js';
@@ -30,16 +30,6 @@ export function rockDays(sim, today, nowHour, days = DAYS) {
   return out;
 }
 
-/** «Meglio domani, dalle 10 alle 15.» oppure «Nei prossimi giorni la roccia non è in condizione.» */
-export function bestText(days) {
-  const good = days.filter(d => d.rd?.window && d.rd.verdict !== 'no');
-  if (!good.length) return `Nei prossimi ${days.length === 1 ? 'giorno' : `${days.length} giorni`} nessuna finestra buona per la roccia.`;
-  const best = good.reduce((a, d) => (d.rd.score > a.rd.score ? d : a), good[0]);
-  const w = best.rd.window;
-  const what = best.rd.verdict === 'perfect' ? 'Meglio' : 'Accettabile';
-  return `${what} ${best.label.toLowerCase()}, dalle ${w.from} alle ${w.to}.`;
-}
-
 function dayLine(d) {
   const rd = d.rd;
   const tail = !rd ? 'Giornata finita'
@@ -60,7 +50,7 @@ export function initRockConditions() {
       const today = localDay();
       const days = sim ? rockDays(sim, today, new Date().getHours()) : [];
       if (!days.length) return;
-      box.querySelector('[data-rock-best]').textContent = bestText(days);
+      box.querySelector('[data-rock-best]').textContent = bestRockText(days);
       box.querySelector('[data-rock-days]').innerHTML = days.map(dayLine).join('');
       box.querySelector('[data-rock-legend]').innerHTML = legendHtml(days.flatMap(x => x.strip));
       const seep = seepWarning(res.weather.hours, today, place.rock);

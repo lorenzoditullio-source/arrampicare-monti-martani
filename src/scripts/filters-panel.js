@@ -25,7 +25,8 @@ export function initFiltersPanel() {
     if (showCount) showCount.textContent = total;
     if (summary) {
       const where = sector && sector.value !== 'all' ? label(sector) : '';
-      summary.textContent = [total && `${total} ${total === '1' ? 'scheda' : 'schede'}`, where, label(sort)].filter(Boolean).join(' · ');
+      // Il numero delle schede è già scritto sopra («27 schede trovate»): qui solo settore e ordine
+      summary.textContent = [where, label(sort)].filter(Boolean).join(' · ');
     }
   };
 

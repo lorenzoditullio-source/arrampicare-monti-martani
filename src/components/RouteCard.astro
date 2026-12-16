@@ -49,6 +49,7 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
   data-difficulty={r.difficultyLevel}
   data-protection={r.protectionCategory}
   data-search={search}
+  data-search-sector={searchText(r.sectorLabel)}
   data-grade={grade.max ?? ''}
   data-grade-min={grade.min ?? ''}
   data-exposure={exposureCardinals(r.exposure).join(' ')}
@@ -66,7 +67,7 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
 >
   <div>
     <div class="flex items-start justify-between gap-2 mb-1.5">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500 line-clamp-1">{sectorTitle(r.sectorLabel)}</span>
+      <span class="text-xs font-bold uppercase tracking-wider text-stone-600 line-clamp-1">{sectorTitle(r.sectorLabel)}</span>
       {grade.stats
         ? <span class="shrink-0 font-mono text-xs font-extrabold px-2 py-0.5 rounded-lg border border-stone-200 bg-stone-50 text-stone-800 inline-flex items-center gap-1 whitespace-nowrap" title="Dalla via più facile alla più difficile">
             <span class:list={['w-1.5 h-1.5 rounded-full band-dot', `band-${grade.stats.easiest.band.key}`]} aria-hidden="true"></span>{grade.stats.easiest.grade}
@@ -88,8 +89,8 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
         {ALERT_LEVELS[fallback.level].icon} {fallback.text}
       </p>
     )}
-    <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-2">{r.summary}</p>
-    <p data-card-facts class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-stone-600 mb-3">
+    <p class="text-[13px] text-stone-700 line-clamp-2 leading-relaxed mb-2">{r.summary}</p>
+    <p data-card-facts class="flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-stone-700 mb-3">
       <span data-card-distance hidden class="text-stone-900 font-extrabold"></span>
       {approachMin !== null && <span title="Avvicinamento"><span aria-hidden="true">🥾</span> {approachMin} min</span>}
       {exposureShort && <span title="Esposizione"><span aria-hidden="true">🧭</span> {exposureShort}</span>}
@@ -99,14 +100,14 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
 
   <div class="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
     <div class="flex items-center gap-1.5 flex-wrap">
-      <span class:list={['text-[10px] font-bold px-2 py-0.5 rounded-md', isCrag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700']}>
+      <span class:list={['text-xs font-bold px-2 py-0.5 rounded-md', isCrag ? 'bg-blue-50 text-blue-700' : 'bg-orange-50 text-orange-700']}>
         {isCrag ? 'Falesia' : `${r.pitchesCount} ${r.pitchesCount === 1 ? 'tiro' : 'tiri'}`}
       </span>
-      <span class="text-[11px] font-semibold text-stone-500">{isCrag ? cragLength(r.cragRoutes, r.length) : r.length}</span>
+      <span class="text-[13px] font-semibold text-stone-600">{isCrag ? cragLength(r.cragRoutes, r.length) : r.length}</span>
     </div>
     {isCrag ? (
       climbIds.length > 0 && (
-        <span data-progress-of={climbIds.join(' ')} title="Vie salite in questa falesia" class="crag-progress relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-stone-50 text-stone-500 border-stone-200">
+        <span data-progress-of={climbIds.join(' ')} title="Vie salite in questa falesia" class="crag-progress relative z-10 px-2.5 py-1 rounded-lg text-xs font-bold border bg-stone-50 text-stone-700 border-stone-200">
           ✓ <span data-progress-text>0/{climbIds.length}</span>
         </span>
       )
@@ -120,9 +121,9 @@ const overallTitle = overall ? `Grado max ${grade.label}, difficoltà complessiv
         data-label-on="✓ Salita"
         data-label-off="○ Segna salita"
         data-class-on="bg-emerald-600 text-white border-emerald-600"
-        data-class-off="bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
+        data-class-off="bg-stone-50 text-stone-700 border-stone-200 hover:border-emerald-400"
         aria-pressed="false"
-        class="relative z-10 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-stone-50 text-stone-500 border-stone-200 hover:border-emerald-400"
+        class="relative z-10 px-2.5 py-1 rounded-lg text-xs font-bold border transition bg-stone-50 text-stone-700 border-stone-200 hover:border-emerald-400"
       >
         <span data-label>○ Segna salita</span>
       </button>

@@ -222,11 +222,4 @@ function initHomeMap(root, box) {
     const d = root.querySelector('[data-st-details]');
     if (d) d.open = true;
   });
-
-  // --- Bottone «Mappa» quando la mappa è uscita dallo schermo (telefono) --------------------
-  const float = root.querySelector('[data-home-map-float]');
-  if (float && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([en]) => { float.hidden = en.isIntersecting || box.classList.contains('is-full'); }).observe(box);
-    float.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-  }
 }

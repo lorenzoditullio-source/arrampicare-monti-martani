@@ -536,7 +536,7 @@ function updateOnlineIndicator() {
   if (!badge || !label || !dot) return;
   const base = 'whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-stone-800 border border-stone-700 hover:border-stone-500 ';
   if (!navigator.onLine) {
-    label.textContent = 'Offline';
+    label.textContent = 'Senza rete';
     dot.className = 'w-2 h-2 rounded-full bg-amber-400';
     badge.className = base + 'text-amber-300';
     badge.title = pwa.swReady ? 'Stai usando la copia salvata sul dispositivo (tocca per i dettagli)' : 'Connessione assente: alcune parti potrebbero non caricarsi';
@@ -546,7 +546,7 @@ function updateOnlineIndicator() {
     badge.className = base + 'text-emerald-400';
     badge.title = 'Pagine, foto e mappe sono salvate sul dispositivo (tocca per i dettagli)';
   } else if (pwa.swReady) {
-    label.textContent = 'Offline parziale';
+    label.textContent = 'Copia parziale';
     dot.className = 'w-2 h-2 rounded-full bg-orange-400';
     badge.className = base + 'text-orange-300';
     badge.title = 'Le pagine sono salvate; foto e mappe vanno scaricate (tocca per i dettagli)';

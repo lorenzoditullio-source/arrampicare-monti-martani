@@ -34,7 +34,7 @@ const data = climbs.map(c => ({
       <h2 id="totali" class="sr-only">Totali</h2>
       <div class="flex items-baseline gap-2">
         <span data-total-done class="text-4xl font-extrabold tracking-tight text-stone-900">0</span>
-        <span class="text-sm text-stone-600">vie salite su {climbs.length}</span>
+        <span data-total-label class="text-sm text-stone-600">vie salite su {climbs.length}</span>
       </div>
       <div class="flex h-2.5 rounded-full overflow-hidden gap-0.5 my-3 bg-stone-100" aria-hidden="true">
         {BANDS.map(b => <span data-band-seg={b.key} class:list={['grade-bar', `band-${b.key}`]} style="width:0%"></span>)}
