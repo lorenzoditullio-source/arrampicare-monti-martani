@@ -319,10 +319,10 @@ test('home: «Dove vado oggi?» propone vie del proprio grado e toglie quelle gi
   // Niente spuntato: prima le vie più belle
   await expect(level).toContainText('Prima le vie più belle');
   await expect(level.locator('[data-where-done]')).not.toBeChecked();
-  // Il riquadro sta dopo le proposte, che restano in alto
+  // Il riquadro sta dopo le proposte (o dopo «Oggi nessuna … è davvero adatta»), che restano in alto
   expect(await box.evaluate(b => {
-    const list = b.querySelector('.where-rows');
-    return !!list && !!(list.compareDocumentPosition(b.querySelector('[data-where-level]')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const top = b.querySelector('.where-rows, .where-none');
+    return !!top && !!(top.compareDocumentPosition(b.querySelector('[data-where-level]')) & Node.DOCUMENT_POSITION_FOLLOWING);
   })).toBe(true);
 
   // Si spunta una via di 6a: il livello va dal 5a al 6b; quella via sparisce dalle proposte
