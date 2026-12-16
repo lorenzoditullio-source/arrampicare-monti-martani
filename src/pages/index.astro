@@ -112,6 +112,11 @@ const mapData = {
           <button type="button" data-map-layer="topo" aria-pressed="true">Sentieri</button>
           <button type="button" data-map-layer="sat" aria-pressed="false">Satellite</button>
         </div>
+        {/* Computer: il bordo tra la mappa e il pannello si trascina per allargare o
+            stringere il pannello (home.js); sul telefono non c'è */}
+        <div class="home-resize" role="separator" aria-orientation="vertical" tabindex="0"
+          aria-label="Larghezza del pannello: trascina il bordo o usa le frecce; doppio clic per tornare alla misura iniziale"
+          title="Trascina per allargare o stringere il pannello · doppio clic: misura iniziale" data-home-resize></div>
         <button type="button" class="home-fab home-map-close" data-map-full-close aria-label="Chiudi la mappa grande">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
         </button>

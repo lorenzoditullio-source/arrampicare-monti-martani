@@ -1,5 +1,6 @@
 // Home: mappa in alto con i bottoni del meteo, della pioggia e degli avvisi; linguette
-// Oggi · Pareti · Guida; «Mappa grande» a tutto schermo; scheda del pin toccato.
+// Oggi · Pareti · Guida; «Mappa grande» a tutto schermo; scheda del pin toccato. Sul computer
+// la rotella ingrandisce la mappa e il bordo della mappa allarga o stringe il pannello.
 // La linguetta aperta sta nell'indirizzo (#pareti, #guida): «indietro» torna a quella di prima.
 import { initMap } from './map.js';
 import { backCloses } from './back-close.js';
@@ -164,6 +165,16 @@ function initHomeMap(root, box) {
   if (!m) return;
   const { map, markers, points, L, touch } = m;
 
+  // --- Rotella ---------------------------------------------------------------------------
+  // Con mappa e pannello affiancati (computer, da 1024 px) la mappa sta ferma e la pagina
+  // scorre a destra: la rotella ingrandisce la mappa. Più stretto la mappa sta in cima alla
+  // pagina e la rotella fa scorrere la pagina; in «Mappa grande» ingrandisce sempre.
+  const wide = window.matchMedia('(min-width: 1024px)');
+  function syncWheel() { map.scrollWheelZoom[wide.matches || box.classList.contains('is-full') ? 'enable' : 'disable'](); }
+  syncWheel();
+  wide.addEventListener?.('change', syncWheel);
+  initSideResize(box, map, wide);
+
   // --- Mappa grande ----------------------------------------------------------------------
   const fullBack = backCloses(() => setFull(false));
   let locMarker = null;
@@ -172,7 +183,7 @@ function initHomeMap(root, box) {
     box.classList.toggle('is-full', on);
     document.documentElement.classList.toggle('home-map-open', on);
     if (touch) { if (on) map.dragging.enable(); else map.dragging.disable(); }
-    map.scrollWheelZoom[on ? 'enable' : 'disable']();
+    syncWheel();
     setTimeout(() => map.invalidateSize(), 0);
     if (on) { fullBack.opened(); box.querySelector('[data-map-full-close]').focus(); }
     else { fullBack.closed(); box.querySelector('[data-map-full-open]')?.focus({ preventScroll: true }); }
@@ -221,5 +232,78 @@ function initHomeMap(root, box) {
   rain?.addEventListener('click', () => {
     const d = root.querySelector('[data-st-details]');
     if (d) d.open = true;
+  });
+}
+
+// --- Computer: larghezza del pannello a destra -------------------------------------------
+// Il bordo tra la mappa e il pannello si trascina col mouse (o si sposta con le frecce,
+// arrivandoci con Tab): il pannello va da 352 px al 60% della pagina, al massimo 800 px.
+// La misura resta sul dispositivo; il doppio clic torna a quella di partenza (30rem).
+const SIDE_MIN = 352;
+const SIDE_MAX = 800;
+const SIDE_STEP = 32;
+
+function initSideResize(box, map, wide) {
+  const handle = box.querySelector('[data-home-resize]');
+  const main = box.closest('.home-main');
+  if (!handle || !main) return;
+  const key = storeKey('home_side_w');
+  let pref = Math.round(Number(loadStored(key, 0))) || 0;   // 0 = misura di partenza
+  const max = () => Math.max(SIDE_MIN, Math.min(SIDE_MAX, Math.round(main.clientWidth * 0.6)));
+  const clamp = px => Math.round(Math.min(max(), Math.max(SIDE_MIN, px)));
+  const now = () => Math.round(main.getBoundingClientRect().right - box.getBoundingClientRect().right);
+  let frame = 0;
+
+  // La mappa cambia misura: Leaflet la ridisegna tenendo fermo il centro
+  function apply(px) {
+    if (px) main.style.setProperty('--home-side-w', `${clamp(px)}px`);
+    else main.style.removeProperty('--home-side-w');
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      map.invalidateSize({ debounceMoveend: true });
+      if (wide.matches) handle.setAttribute('aria-valuenow', String(now()));
+    });
+  }
+  function save(px) {
+    pref = px ? clamp(px) : 0;
+    storeJSON(key, pref || null);
+    apply(pref);
+  }
+  // Finestra più stretta: il pannello si stringe, ma la misura scelta resta per dopo
+  function sync() {
+    handle.setAttribute('aria-valuemin', String(SIDE_MIN));
+    handle.setAttribute('aria-valuemax', String(max()));
+    apply(pref);
+  }
+  sync();
+  window.addEventListener('resize', sync);
+  wide.addEventListener?.('change', sync);
+
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !wide.matches) return;
+    e.preventDefault();
+    handle.setPointerCapture?.(e.pointerId);
+    const right = main.getBoundingClientRect().right;
+    const grab = right - e.clientX - now();   // quanto lontano dal bordo si è preso
+    let last = 0;
+    document.documentElement.classList.add('home-resizing');
+    const move = ev => { last = Math.max(1, right - ev.clientX - grab); apply(last); };   // 0 vorrebbe dire «misura di partenza»
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      document.documentElement.classList.remove('home-resizing');
+      if (last) save(last);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  });
+  handle.addEventListener('dblclick', () => save(0));
+  handle.addEventListener('keydown', e => {
+    const d = { ArrowLeft: SIDE_STEP, ArrowRight: -SIDE_STEP }[e.key];
+    if (!d || !wide.matches) return;
+    e.preventDefault();
+    save(now() + d);
   });
 }
