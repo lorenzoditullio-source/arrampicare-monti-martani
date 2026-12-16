@@ -287,7 +287,7 @@ export function initWhereToday() {
     // «Ci sei stato? Com'era la roccia?»: i dati del posto per la finestra della risposta
     const ask = $('[data-rock-ask]');
     if (ask) {
-      Object.assign(ask.dataset, { route: p.id, name: p.name, lat: p.lat ?? '', lng: p.lng ?? '', az: p.az ?? '', alt: p.altitude ?? '', rock: p.rock || '', places: '[]' });
+      Object.assign(ask.dataset, { route: p.id, name: p.name, lat: p.lat ?? '', lng: p.lng ?? '', az: p.az ?? '', tilt: p.tilt ?? '', alt: p.altitude ?? '', rock: p.rock || '', places: '[]' });
       showLastAnswer(ask);
     }
     const open = $('[data-where-sheet-open]');

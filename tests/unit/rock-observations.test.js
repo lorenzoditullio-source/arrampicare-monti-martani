@@ -81,7 +81,7 @@ test('testo, righe dell\'archivio e file da scaricare', () => {
   assert.equal(recs.length, 2);
   const csv = obsCsv(recs).trim().split('\n');
   assert.equal(csv.length, 3);
-  assert.match(csv[0], /^giorno;ora;falesia;id;roccia;/);
+  assert.match(csv[0], /^giorno;ora;falesia;id;roccia;quota_m;esposizione_gradi;inclinazione_gradi;osservata;/);
   assert.match(csv[1], /^2026-12-01;10:00;A;a;/);         // in ordine di data
   assert.match(csv[2], /"Sole; ""nord"""/);              // virgolette e separatori protetti
   assert.match(csv[2], /;umida;perfect;top;asciutta;90;/);
@@ -112,6 +112,8 @@ test('servizio: controlla le risposte sulla roccia', () => {
   assert.equal(validateObs(body({ day: '2026-12-01' }), NOW).obs.day, '2026-12-01'); // fino a 15 giorni prima
   assert.equal(validateObs(body({ pred: { verdict: 'boh' } }), NOW).obs.pred, null);
   assert.equal(validateObs(body({ rock: 'marmo', alt: 'alta' }), NOW).obs.rock, '');
+  assert.equal(validateObs(body({ tilt: 110 }), NOW).obs.tilt, 110);
+  assert.equal(validateObs(body(), NOW).obs.tilt, null); // inclinazione non indicata
   assert.equal(validateObs(body({ note: 'x'.repeat(900) }), NOW).obs.note.length, 300);
 });
 

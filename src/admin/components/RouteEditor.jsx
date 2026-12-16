@@ -23,6 +23,7 @@ import { parseYamlFile } from '../lib/content.js';
 import { HistoryPanel, ROUTE_FIELD_LABELS, changedFields } from './History.jsx';
 import { RoutePreviewDialog } from './Preview.jsx';
 import { OVERALL_GRADES, OVERALL_NAMES, overallClass, COMMITMENT, BOLT_SCALES, BEAUTY_MAX, beautyValue } from '../../lib/route-info.js';
+import { TILTS, TILT_LABELS } from '../../lib/rock-conditions.js';
 
 /** Bellezza da 1 a 5 stelle: toccando di nuovo l'ultima stella accesa si toglie il voto */
 function StarPicker({ value, onChange }) {
@@ -44,6 +45,7 @@ function StarPicker({ value, onChange }) {
 
 const overallOptions = [{ value: '', label: '— non indicata —' }, ...OVERALL_GRADES.map(g => ({ value: g, label: `${g} · ${OVERALL_NAMES[overallClass(g)]}` }))];
 const commitmentOptions = [{ value: '', label: '— non indicato —' }, ...COMMITMENT.map(g => ({ value: g, label: g }))];
+const tiltOptions = [{ value: '', label: '— non indicata (verticale) —' }, ...Object.entries(TILTS).map(([k, deg]) => ({ value: k, label: `${TILT_LABELS[k]} (${deg}°)` }))];
 const boltOptions = [{ value: '', label: '— non indicata —' }, ...BOLT_SCALES.map(g => ({ value: g, label: `${g} · ${g.startsWith('S') ? 'via sportiva' : 'via con protezioni da integrare'}` }))];
 
 const clone = v => JSON.parse(JSON.stringify(v ?? null));
@@ -365,6 +367,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
                 </>
               )}
               <Field label="Roccia"><TextInput value={draft.rock || ''} onInput={v => set({ rock: v })} /></Field>
+              <Field label="Inclinazione" hint="Serve al calcolo delle condizioni della roccia"><Select value={draft.inclination || ''} onChange={v => set({ inclination: v || undefined })} options={tiltOptions} data-inclination /></Field>
               <Field label="Informazioni verificate il"><input type="date" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-[15px] text-stone-900 min-h-[44px] focus:outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-200" value={draft.checkedOn ? String(draft.checkedOn).slice(0, 10) : ''} onInput={e => set({ checkedOn: e.currentTarget.value || undefined })} /></Field>
               {multi && <Field label="Via di fuga / ritirata" class="col-span-2 lg:col-span-4"><TextInput value={draft.retreat || ''} onInput={v => set({ retreat: v })} /></Field>}
             </div>

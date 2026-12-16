@@ -70,6 +70,17 @@ export function modelUrl(points, startDay, endDay) {
   return `${MODEL_API}?${p}`;
 }
 
+/** Un buco nelle misure di pioggia fino a tanti minuti (compreso il valore che lo chiude) si
+ *  considera coperto: le stazioni mandano le misure a pacchetti di 10 minuti e, quando un
+ *  pacchetto arriva a metà, l'ultimo valore porta anche la pioggia dei minuti mancanti. A San
+ *  Gemini l'11/12/2026 mancavano i minuti dalle 06:51 alle 06:59 UTC e quello delle 07:00
+ *  segnava 0,6 mm: il valore più alto di tutto il mese, nel momento di pioggia più forte. */
+export const RAIN_GAP_MIN = 10;
+
+/** Le stazioni con lo stesso nome a meno di tanti km sono la stessa stazione registrata due
+ *  volte (a San Gemini due righe a 200 m, con le stesse misure): se ne tiene una */
+export const TWIN_KM = 1;
+
 /** Durata in minuti di una misura di pioggia dal trange di MeteoHub («1,0,60» = 1 minuto) */
 function rainMinutes(trange) {
   const [kind, , secs] = String(trange).split(',').map(Number);
@@ -78,12 +89,13 @@ function rainMinutes(trange) {
 
 /**
  * Risposte MeteoHub → Map «nome|lat|lon» → { s, la, lo, hours: Map(ora → { po, to, uo }) }.
- * Pioggia solo per le ore complete (almeno 55 minuti di misure), temperatura (°C) e umidità
- * all'ora esatta. Le stazioni senza pioggia né temperatura (es. solo livello del fiume) restano fuori.
+ * Pioggia solo per le ore complete (almeno 55 minuti di misure; un buco fino a RAIN_GAP_MIN
+ * minuti è coperto dal valore che lo chiude), temperatura (°C) e umidità all'ora esatta.
+ * Le stazioni senza pioggia né temperatura (es. solo livello del fiume) restano fuori.
  */
 export function parseMeteoHub(responses) {
   const stations = new Map();
-  const minutes = new Map();
+  const rainAt = new Map(); // «nome|lat|lon» → Map(istante ms → minuti della misura)
   for (const json of responses) {
     for (const st of json?.data || []) {
       const name = (st.stat?.details || []).find(d => d.var === 'B01019')?.val;
@@ -110,7 +122,8 @@ export function parseMeteoHub(responses) {
             const row = hours.get(k) || {};
             row.rain = (row.rain || 0) + v.val;
             hours.set(k, row);
-            minutes.set(`${id}|${k}`, (minutes.get(`${id}|${k}`) || 0) + rainStep);
+            if (!rainAt.has(id)) rainAt.set(id, new Map());
+            rainAt.get(id).set(t.getTime(), rainStep);
           } else if (t.getUTCMinutes() === 0) {
             const k = hourKey(t);
             const row = hours.get(k) || {};
@@ -122,10 +135,28 @@ export function parseMeteoHub(responses) {
       }
     }
   }
+  // minuti coperti in ogni ora: ogni misura copre i suoi minuti e, dopo un buco breve, anche
+  // quelli mancanti (ma non oltre l'inizio della sua ora)
+  const minutes = new Map();
+  for (const [id, times] of rainAt) {
+    let prev = null;
+    for (const t of [...times.keys()].sort((a, b) => a - b)) {
+      const step = times.get(t);
+      const since = prev === null ? step : (t - prev) / 60000;
+      const end = new Date(t - 1);
+      end.setUTCMinutes(0, 0, 0);
+      const inHour = (t - end.getTime()) / 60000;
+      const covered = Math.min(since > step && since <= RAIN_GAP_MIN ? since : step, inHour);
+      end.setUTCHours(end.getUTCHours() + 1);
+      const k = `${id}|${hourKey(end)}`;
+      minutes.set(k, (minutes.get(k) || 0) + covered);
+      prev = t;
+    }
+  }
   for (const [id, st] of stations) {
     for (const [k, row] of st.hours) {
       if (row.rain !== undefined) {
-        if ((minutes.get(`${id}|${k}`) || 0) >= 55) row.po = round(row.rain, 2);
+        if ((minutes.get(`${id}|${k}`) || 0) >= 55 - 1e-9) row.po = round(row.rain, 2);
         delete row.rain;
       }
       if (row.po === undefined && row.to === undefined && row.uo === undefined) st.hours.delete(k);
@@ -216,6 +247,41 @@ export function mergeRows(existing, fresh) {
   return files;
 }
 
+const stationKey = r => `${r.s}|${r.la}|${r.lo}`;
+
+/**
+ * Righe dell'archivio con le stazioni gemelle (stesso nome a meno di TWIN_KM) unite in una:
+ * tiene la posizione della prima nell'ordine (nome, lat, lon) e, per ogni ora, i suoi dati;
+ * dove mancano, quelli della gemella. L'archivio resta com'è: si unisce solo nei calcoli.
+ */
+export function mergeTwins(rows) {
+  const list = [];
+  const seen = new Set();
+  for (const r of rows) {
+    const k = stationKey(r);
+    if (!seen.has(k)) { seen.add(k); list.push({ s: r.s, la: r.la, lo: r.lo }); }
+  }
+  list.sort((a, b) => a.s.localeCompare(b.s) || a.la - b.la || a.lo - b.lo);
+  const main = new Map();
+  const kept = [];
+  for (const st of list) {
+    const twin = kept.find(k => k.s === st.s && distanceKm({ lat: k.la, lng: k.lo }, { lat: st.la, lng: st.lo }) < TWIN_KM);
+    main.set(stationKey(st), twin || st);
+    if (!twin) kept.push(st);
+  }
+  if (kept.length === list.length) return rows;
+  const own = r => main.get(stationKey(r)).la === r.la && main.get(stationKey(r)).lo === r.lo;
+  const byKey = new Map();
+  for (const r of [...rows.filter(own), ...rows.filter(r => !own(r))]) {
+    const m = main.get(stationKey(r));
+    const k = `${r.h}|${stationKey(m)}`;
+    const old = byKey.get(k);
+    if (!old) { byKey.set(k, { ...r, la: m.la, lo: m.lo }); continue; }
+    for (const [f, v] of Object.entries(r)) if ((old[f] === null || old[f] === undefined) && v !== null && v !== undefined) old[f] = v;
+  }
+  return [...byKey.values()];
+}
+
 /** Correzione della pioggia più vicina a un rapporto misurata/modello (fra quelle della guida) */
 export function nearestFactor(ratio) {
   if (!Number.isFinite(ratio) || ratio <= 0) return null;
@@ -288,7 +354,7 @@ export function combineStations(stations, exclude = []) {
  */
 export function summarizeStations(rows, now = new Date(), days = SUMMARY_DAYS, exclude = []) {
   const from = hourKey(new Date(now.getTime() - days * 86400_000));
-  const recent = rows.filter(r => r.h >= from);
+  const recent = mergeTwins(rows.filter(r => r.h >= from));
   const byStation = new Map();
   for (const r of recent) {
     const k = `${r.s}|${r.la}|${r.lo}`;
@@ -587,7 +653,7 @@ export function buildRecent(rows, now = new Date(), days = RECENT_DAYS, exclude 
   const start = end.getTime() - (n - 1) * 3600_000;
   const from = hourKey(new Date(start));
   const byStation = new Map();
-  for (const r of rows) {
+  for (const r of mergeTwins(rows)) {
     if (r.h < from || r.h > hourKey(end)) continue;
     const k = `${r.s}|${r.la}|${r.lo}`;
     if (!byStation.has(k)) byStation.set(k, []);
@@ -678,8 +744,11 @@ export function addLive(recent, live) {
   const pad = a => [...a, ...Array(Math.max(0, n - a.length)).fill(null)];
   const stations = recent.stations.map(s => ({ ...s, po: pad(s.po), to: pad(s.to), uo: pad(s.uo) }));
   const near = (a, b) => Math.abs(a.la - b.la) < 0.002 && Math.abs(a.lo - b.lo) < 0.002;
+  // la stessa stazione: stessa posizione, o stesso nome a meno di TWIN_KM (le gemelle)
+  const same = (x, st) => near(x, st)
+    || (x.name.replace(/ \(-?\d+\.\d+\)$/, '') === st.s && distanceKm({ lat: x.la, lng: x.lo }, { lat: st.la, lng: st.lo }) < TWIN_KM);
   for (const st of live.values()) {
-    let s = stations.find(x => near(x, st));
+    let s = stations.find(x => same(x, st));
     if (!s) {
       if (recent.exclude?.includes(st.s)) continue;
       s = { name: st.s, la: st.la, lo: st.lo, z: null, po: Array(n).fill(null), to: Array(n).fill(null), uo: Array(n).fill(null), live: true };

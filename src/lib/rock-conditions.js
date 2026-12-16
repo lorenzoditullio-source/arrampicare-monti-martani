@@ -13,9 +13,13 @@
 // Usato con il permesso dell'autore, con la citazione «Calcolo delle condizioni con il
 // metodo di Grip Conditions» e il link alla pagina, e solo senza scopo di lucro.
 //
-// Una sola aggiunta della guida, che non fa parte del metodo: la correzione della pioggia
-// (rainFactor, in Personalizza la guida). Nei Monti Martani il modello meteo, confrontato con
-// le stazioni della Regione Umbria (dicembre 2026), stimava circa metà della pioggia vera.
+// Aggiunte della guida, che non fanno parte del metodo:
+// - la correzione della pioggia (rainFactor, in Personalizza la guida). Nei Monti Martani il
+//   modello meteo, confrontato con le stazioni della Regione Umbria (dicembre 2026), stimava
+//   circa metà della pioggia vera;
+// - le misure delle stazioni meteo al posto del modello nelle ore passate (stations.js);
+// - la roccia umida non si arrampica: il metodo blocca solo la roccia bagnata, ma un'ora
+//   «umida» colorata di verde confondeva (dicembre 2026).
 
 export const GRIP_CREDIT = 'Calcolo delle condizioni con il metodo di Grip Conditions';
 export const GRIP_URL = 'https://www.gripconditions.com/progetto';
@@ -49,6 +53,10 @@ export function rockTypeOf(text) {
 
 /** Inclinazione: placca 65°, verticale 90°, strapiombo 110° (dall'orizzontale) */
 export const TILTS = { placca: 65, verticale: 90, strapiombo: 110 };
+export const TILT_LABELS = { placca: 'Placca', verticale: 'Verticale', strapiombo: 'Strapiombo' };
+/** Inclinazione scritta nella scheda (campo «Inclinazione») → gradi, o null se non c'è
+ *  (il calcolo allora usa la parete verticale) */
+export const tiltOf = v => (typeof v === 'string' && Object.hasOwn(TILTS, v) ? TILTS[v] : null);
 
 // Costanti fisiche e soglie
 const SIGMA = 5.670374e-8; // Stefan-Boltzmann
@@ -132,6 +140,9 @@ function localParts(unix, tz) {
  * pp, snowDepth, wind, gust, windDir, cloud, ghi, dni, dhi, fl }], sun: { 'AAAA-MM-GG': { rise, set } } }
  * (rise e set in ore decimali). null se la risposta non va. rainFactor moltiplica la pioggia
  * del modello (1 = com'è).
+ * Ogni riga di Open-Meteo è alla fine della sua ora: quella delle 8 porta la pioggia e il sole
+ * caduti fra le 7 e le 8 (e l'aria alle 8). date e hour sono quindi quelli dell'inizio dell'ora
+ * (7): la riga va nel quadretto «7–8» della striscia, e la roccia calcolata è com'è alle 8.
  */
 export function parseRockWeather(json, tz = 'Europe/Rome', { rainFactor = 1 } = {}) {
   const h = json?.hourly;
@@ -139,7 +150,7 @@ export function parseRockWeather(json, tz = 'Europe/Rome', { rainFactor = 1 } = 
   if (!h || !Array.isArray(h.time) || !h.time.length) return null;
   const at = (key, i, d) => (Array.isArray(h[key]) && Number.isFinite(h[key][i]) ? h[key][i] : d);
   const hours = h.time.map((unix, i) => {
-    const { date, hour } = localParts(unix, tz);
+    const { date, hour } = localParts(unix - 3600, tz);
     return {
       unix, date, hour: Math.floor(hour),
       T: at('temperature_2m', i, 5), RH: at('relative_humidity_2m', i, 80), Td: at('dew_point_2m', i, 3),
@@ -314,9 +325,12 @@ export function simulateWall(weather, wall, now = Date.now()) {
     for (const k in f) { if (f[k] < f[limiting]) limiting = k; sum += f[k]; }
     const raw = Math.round(100 * (0.65 * f[limiting] + 0.35 * (sum / 7)));
     let score = raw;
-    const rainRisk = h.pp !== null && h.pp >= RAIN_PROB_CAP && h.unix * 1000 >= now - 3600000;
+    // ore non ancora finite (la riga è alla fine della sua ora): conta la probabilità di pioggia
+    const rainRisk = h.pp !== null && h.pp >= RAIN_PROB_CAP && h.unix * 1000 > now;
     if (rainRisk && score >= PERFECT) { score = PERFECT - 1; limiting = 'rainp'; }
-    const blocked = h.precip >= RAIN_GATE || store >= rock.wetAt || h.gust >= GUST_GATE || Ts < ROCK_T_GATE || h.snowDepth >= SNOW_GATE;
+    // roccia umida o bagnata: No (il metodo blocca solo la bagnata, la guida anche l'umida)
+    const damp = store >= rock.dryAt;
+    const blocked = h.precip >= RAIN_GATE || damp || h.gust >= GUST_GATE || Ts < ROCK_T_GATE || h.snowDepth >= SNOW_GATE;
     const verdict = blocked ? 'no' : score >= PERFECT ? 'perfect' : score >= OK ? 'ok' : 'no';
 
     // Grip index: quanto tiene (sperimentale, non entra nel verdetto)

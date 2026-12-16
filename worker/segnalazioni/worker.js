@@ -132,6 +132,7 @@ export function validateObs(body, now = new Date()) {
       rock: pick(o.rock, OBS_ROCKS) || '',
       alt: num(o.alt, -500, 9000, 0),
       az: num(o.az, 0, 360, 0),
+      tilt: num(o.tilt, 0, 180, 0),
       pred,
     },
   };

@@ -122,7 +122,7 @@ export function parseObsLines(text) {
 
 const CSV_COLUMNS = [
   ['giorno', r => r.day], ['ora', r => r.time], ['falesia', r => r.routeName || r.route], ['id', r => r.route],
-  ['roccia', r => r.rock], ['quota_m', r => r.alt], ['esposizione_gradi', r => r.az],
+  ['roccia', r => r.rock], ['quota_m', r => r.alt], ['esposizione_gradi', r => r.az], ['inclinazione_gradi', r => r.tilt],
   ['osservata', r => r.state],
   ['calcolo_giudizio', r => r.pred?.verdict], ['calcolo_ora', r => r.pred?.kind], ['calcolo_roccia', r => r.pred?.wetState],
   ['calcolo_punteggio', r => r.pred?.score], ['aderenza', r => r.pred?.grip],

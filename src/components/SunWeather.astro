@@ -8,7 +8,7 @@ import { exposureAzimuth } from '../lib/sun.js';
 import RockAsk from './RockAsk.astro';
 import { url } from '../lib/data.js';
 
-interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; rainFactor: number; network?: string }
+interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; tilt?: number | null; rainFactor: number; network?: string }
 // ask: la domanda «Com'era la roccia?» (solo con il servizio delle segnalazioni attivo)
 interface Ask { routeId: string; routeName: string; places: string[] }
 interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null }
@@ -46,7 +46,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
       </div>
     </div>
     {rock && (
-      <div data-rock-cond data-lat={lat} data-lng={lng} data-az={az ?? ''} data-alt={rock.altitude ?? ''} data-rock={rock.type}
+      <div data-rock-cond data-lat={lat} data-lng={lng} data-az={az ?? ''} data-tilt={rock.tilt ?? ''} data-alt={rock.altitude ?? ''} data-rock={rock.type}
         data-clat={rock.center.lat} data-clng={rock.center.lng} data-rain={rock.rainFactor} class="rock-box mt-5" hidden>
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h3 class="text-sm font-extrabold text-stone-900">Condizioni della roccia</h3>
@@ -72,7 +72,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
     )}
     {rock && ask && (
       <RockAsk routeId={ask.routeId} routeName={ask.routeName} places={ask.places} class="mt-3"
-        place={{ lat, lng, az, altitude: rock.altitude, rock: rock.type }} />
+        place={{ lat, lng, az, tilt: rock.tilt, altitude: rock.altitude, rock: rock.type }} />
     )}
   </section>
 )}

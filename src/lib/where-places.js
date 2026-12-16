@@ -8,7 +8,7 @@ import { beautyValue } from './route-info.js';
 import { exposureAzimuth } from './sun.js';
 import { activeAlerts, closedUntil, isoDay } from './alerts.js';
 import { parseAltitude } from './where-today.js';
-import { rockTypeOf } from './rock-conditions.js';
+import { rockTypeOf, tiltOf } from './rock-conditions.js';
 
 /** Il parcheggio in una frase: «Parcheggio Sant'Andrea» → «parcheggio Sant'Andrea»;
  *  se il nome non comincia con «Parcheggio», con la sigla della mappa: «parcheggio P4» */
@@ -28,7 +28,8 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * routes: le schede (raccolta «vie», { id, data }); sectors e points: settori e punti mappa.
  * Restano le falesie con l'elenco delle vie e le vie lunghe, se hanno una posizione
  * (l'attacco o almeno il parcheggio). Per ogni posto:
- * { id, name, type, lat, lng, az, exposure, season, altitude, approach, parking, nav: [lat, lng]
+ * { id, name, type, lat, lng, az, tilt (inclinazione in gradi, null = verticale), exposure, season,
+ *   altitude, approach, parking, nav: [lat, lng]
  *   del parcheggio (o dell'attacco), closedUntil, closedText, meta: «Falesia · 26 vie · 4b – 7a
  *   · 400 m», area: nome breve del settore,
  *   climbs: le vie da spuntare con grado e stelle, per proporre quelle adatte a chi guarda:
@@ -67,6 +68,7 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       lat: at.lat,
       lng: at.lng,
       az: exposureAzimuth(d.exposure),
+      tilt: tiltOf(d.inclination),
       exposure: d.exposure || '',
       season: d.season || '',
       altitude,

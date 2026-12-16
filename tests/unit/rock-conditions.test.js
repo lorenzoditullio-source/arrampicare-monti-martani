@@ -173,8 +173,11 @@ test('lettura della risposta e quota del posto', () => {
   };
   const w = parseRockWeather(json);
   assert.equal(w.hours.length, 2);
-  assert.equal(w.hours[0].date, '2026-11-01');
-  assert.equal(w.hours[0].hour, 0);
+  // la riga di mezzanotte (fine dell'ora) è l'ora fra le 23 e le 24 del giorno prima
+  assert.equal(w.hours[0].date, '2026-10-31');
+  assert.equal(w.hours[0].hour, 23);
+  assert.equal(w.hours[1].date, '2026-11-01');
+  assert.equal(w.hours[1].hour, 0);
   assert.equal(w.hours[1].precip, 0);
   assert.deepEqual(w.sun['2026-11-01'], { rise: 7.5, set: 17 });
   assert.equal(parseRockWeather({}), null);
@@ -239,4 +242,64 @@ test('motivi della roccia: etichetta delle colate, aderenza in parole, tutti nel
   assert.equal(seepText({ mm: 51.2, days: 7 }), 'Negli ultimi 7 giorni sono caduti 51 mm.');
   assert.equal(gripWord(85), 'ottima');
   assert.equal(gripWord(30), 'scarsa');
+});
+
+// --- Correzioni di dicembre 2026: ora della pioggia, roccia umida -------------------------
+
+test('ore: la riga delle 8 porta la pioggia fra le 7 e le 8 e va nel quadretto 7–8', () => {
+  // 11/12/2026: righe alle 07 e alle 08 UTC = 8 e 9 ora italiana
+  const t7 = Date.UTC(2026, 11, 11, 7) / 1000;
+  const json = { latitude: 42.6, longitude: 12.6, hourly: { time: [t7, t7 + 3600], precipitation: [4.6, 0.2] } };
+  const [a, b] = parseRockWeather(json).hours;
+  assert.deepEqual([a.date, a.hour, a.precip], ['2026-12-11', 7, 4.6]);
+  assert.deepEqual([b.date, b.hour], ['2026-12-11', 8]);
+});
+
+test('pioggia dei giorni prima: l\'ora fra le 23 e le 24 conta nel suo giorno, la frase dice quando è finita', async () => {
+  const { rainEndText } = await import('../../src/lib/where-today.js');
+  const list = hours(24 * 4, (i, hour) => ({ precip: i === 24 * 2 + 23 ? 1.2 : 0 }));
+  const date = list[24 * 3].date;
+  const r = rainSince(list, date);
+  assert.equal(r.mm, 1.2);
+  assert.equal(r.last.hour, 23);
+  assert.equal(rainEndText(r.last, date), 'ieri a mezzanotte');
+  assert.equal(rainEndText({ date: '2026-12-13', hour: 16 }, '2026-12-14'), 'ieri alle 17');
+  assert.equal(rainEndText({ date: '2026-12-14', hour: 0 }, '2026-12-14'), 'oggi all’una');
+});
+
+test('roccia umida: il calcolo non dà mai Perfetto o Accettabile, la striscia la colora di giallo', () => {
+  // pioviggine al mattino del secondo giorno, poi sole tiepido e aria secca: la roccia asciuga piano
+  const sun = {};
+  const list = hours(24 * 4, (i, hour) => {
+    const day = Math.floor(i / 24);
+    const rain = day === 2 && hour >= 6 && hour <= 7 ? 0.5 : 0;
+    return { precip: rain, RH: rain ? 95 : 60, T: hour > 9 && hour < 16 ? 12 : 8, Td: 2, cloud: rain ? 100 : 40, wind: 6, dni: hour >= 9 && hour <= 14 && !rain ? 300 : 0, dhi: hour >= 8 && hour <= 15 && !rain ? 60 : 0, ghi: hour >= 8 && hour <= 15 && !rain ? 200 : 0 };
+  });
+  for (const h of list) sun[h.date] = { rise: 7.5, set: 16.8 };
+  const sim = simulateWall({ ...weather(list), sun }, { az: 0, tilt: 90, rock: 'calcare' }, 0);
+  const damp = sim.filter(h => h.wetState === 'umida');
+  assert.ok(damp.length > 0, 'ci sono ore umide');
+  assert.ok(damp.some(h => h.score >= OK), 'con il solo punteggio qualcuna sarebbe andata bene');
+  assert.ok(damp.every(h => h.verdict === 'no'));
+  assert.ok(damp.every(h => hourKind(h) === 'hum'));
+  // la finestra del giorno contiene solo ore asciutte
+  const day = dayConditions(sim, list[24 * 2].date);
+  if (day.window) assert.ok(day.hours.filter(h => h.hour >= day.window.from && h.hour < day.window.to).every(h => h.wetState === 'asciutta'));
+});
+
+test('inclinazione della scheda: gradi per il calcolo, sotto lo strapiombo la pioggia senza vento non arriva', async () => {
+  const { tiltOf, TILT_LABELS } = await import('../../src/lib/rock-conditions.js');
+  const { placeSimulation } = await import('../../src/lib/where-today.js');
+  assert.equal(tiltOf('placca'), 65);
+  assert.equal(tiltOf('strapiombo'), 110);
+  assert.equal(tiltOf(''), null);
+  assert.equal(tiltOf('obliqua'), null);
+  assert.equal(TILT_LABELS.verticale, 'Verticale');
+  const list = hours(24 * 3, (i) => ({ precip: i >= 40 && i < 44 ? 2 : 0, wind: 0, RH: 90 }));
+  const w = weather(list);
+  const place = { lat: 42.6, lng: 12.6, az: 180, altitude: null, rock: 'calcare' };
+  const vertical = placeSimulation(place, w);
+  const over = placeSimulation({ ...place, tilt: 110 }, w);
+  assert.equal(vertical[43].wetState, 'bagnata');
+  assert.notEqual(over[43].wetState, 'bagnata');
 });

@@ -103,7 +103,7 @@ export const ROUTE_FIELD_LABELS = {
   svgPath: 'soste dello schizzo', route: 'tracciato', sketchPhoto: 'foto dello schizzo', sketchParts: 'schizzo', sketchStyle: 'aspetto dello schizzo',
   ordine: 'posizione', alerts: 'avvisi', parking: 'parcheggio', approachTrack: 'sentiero di accesso', descentTrack: 'sentiero di discesa', approachTime: 'tempo di avvicinamento', approachGain: 'dislivello',
   overallGrade: 'difficoltà complessiva', commitment: 'impegno', boltScale: 'scala della chiodatura', beauty: 'bellezza',
-  wallHeight: 'dislivello della via', firstAscentYear: 'anno di apertura', rope: 'corda', belays: 'soste', rock: 'roccia',
+  wallHeight: 'dislivello della via', firstAscentYear: 'anno di apertura', rope: 'corda', belays: 'soste', rock: 'roccia', inclination: 'inclinazione',
   retreat: 'via di fuga', checkedOn: 'data di verifica',
 };
 
