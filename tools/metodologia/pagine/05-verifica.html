@@ -1,0 +1,56 @@
+<h2 id="s12"><span class="num">12</span>La verifica: «Com’era la roccia?»</h2>
+<div class="box semplice">
+  <span class="label">In parole semplici</span>
+  <p>Il calcolo è una stima: per sapere se funziona bisogna confrontarlo con quello che si trova sotto la parete. Nella pagina di ogni falesia e via lunga la guida chiede <strong>«Com’era la roccia?»</strong>. Chi risponde dice com’era, in che giorno e a che ora; il telefono aggiunge che cosa diceva il calcolo per quel giorno e quell’ora. L’autore della guida vede le risposte nell’editor, una per una, accanto al calcolo.</p>
+</div>
+
+<h3 id="s12-1" data-toc><span class="num">12.1</span>La risposta</h3>
+<ul>
+  <li><strong>Com’era</strong>: <em>Asciutta</em>, <em>Umida</em>, <em>Bagnata</em> o <em>Colate</em> (la parete gocciolava da colate o buchi).</li>
+  <li><strong>Giorno e ora</strong>: di solito adesso, ma si può rispondere anche dopo, fino a <strong>14 giorni</strong> prima (non nel futuro).</li>
+  <li><strong>Nota</strong> facoltativa, fino a 300 caratteri.</li>
+</ul>
+<p>Il telefono rifà il calcolo della parete con il meteo che ha già (le ultime 3 settimane) e prende l’ora scelta (conta l’ora intera: le 10:40 sono il quadratino 10–11, cioè la riga delle 11:00). Manda insieme alla risposta i dati della parete usati nel calcolo (roccia, quota, esposizione e inclinazione) e, per quell’ora: giudizio, colore e stato della roccia, punteggio, aderenza, temperatura della roccia e dell’aria, umidità, vento, pioggia delle 24 e delle 72 righe fino a quell’ora compresa, se c’era l’avviso delle colate, e la correzione della pioggia usata. Senza rete la risposta resta sul telefono e parte da sola quando torna il campo.</p>
+<p>Il servizio delle segnalazioni della guida (un piccolo programma su Cloudflare) controlla i valori (data non nel futuro e non più vecchia di 14 giorni, numeri nei limiti, note senza HTML) e aggiunge la risposta come una riga del file <code>roccia/osservazioni-AAAA.jsonl</code>, nel ramo <code>segnalazioni</code> del repository. Le risposte non si vedono sul sito.</p>
+
+<h3 id="s12-2" data-toc><span class="num">12.2</span>Il confronto con il calcolo</h3>
+<p>Per confrontare, risposta e calcolo diventano un <strong>livello di acqua</strong>: 0 asciutta, 1 umida, 2 bagnata.</p>
+<table class="tight">
+  <thead><tr><th style="width:30%"></th><th>Livello</th></tr></thead>
+  <tbody>
+    <tr><td>Risposta</td><td>Asciutta 0 · Umida 1 · Bagnata 2 · Colate 2</td></tr>
+    <tr><td>Calcolo</td><td>il più alto fra il livello del colore dell’ora (bagnata 2, umida 1, gli altri colori 0) e quello dello stato della roccia (bagnata 2, umida 1, asciutta 0)</td></tr>
+  </tbody>
+</table>
+<p>Se i livelli sono uguali la risposta è <strong>d’accordo</strong> con il calcolo; se quello della risposta è più alto la roccia era <strong>più bagnata</strong> del calcolo, se è più basso <strong>più asciutta</strong>. Le colate il calcolo non le vede: una risposta «Colate» è d’accordo se c’era l’avviso delle colate o se il calcolo dava la roccia almeno umida.</p>
+<p><strong>Un consiglio sulla correzione della pioggia.</strong> Quando ci sono almeno 5 risposte con il calcolo, l’editor suggerisce di alzare la correzione se le risposte «più bagnata» sono almeno 3, almeno il doppio delle «più asciutta» e almeno il 30 % del totale; e di abbassarla nel caso opposto.</p>
+
+<h3 id="s12-3" data-toc><span class="num">12.3</span>Il file per i conti</h3>
+<p>Dall’editor si scarica un file CSV (separatore «;», si apre in Excel e LibreOffice) con una riga per risposta, in ordine di data, senza note e senza nomi. Le 23 colonne sono:</p>
+<p class="small"><code>giorno</code> · <code>ora</code> · <code>falesia</code> · <code>id</code> · <code>roccia</code> · <code>quota_m</code> · <code>esposizione_gradi</code> · <code>inclinazione_gradi</code> · <code>osservata</code> · <code>calcolo_giudizio</code> · <code>calcolo_ora</code> · <code>calcolo_roccia</code> · <code>calcolo_punteggio</code> · <code>aderenza</code> · <code>temp_roccia</code> · <code>temp_aria</code> · <code>umidita</code> · <code>vento_kmh</code> · <code>pioggia_24h_mm</code> · <code>pioggia_72h_mm</code> · <code>avviso_colate</code> · <code>correzione_pioggia</code> · <code>confronto</code></p>
+<div class="box nota">
+  <span class="label">Per migliorare il metodo</span>
+  <p>Le proprietà delle rocce e le soglie del metodo sono stime, non ancora controllate con molte uscite vere. Le risposte servono proprio a questo: dire se il calcare dei Monti Martani asciuga più in fretta o più piano di quanto pensa il calcolo, e se la correzione della pioggia è giusta. L’autore di Grip Conditions si è detto interessato alle osservazioni di questa zona per migliorare i parametri del metodo.</p>
+</div>
+
+<h2 id="s13"><span class="num">13</span>Limiti e scelte</h2>
+<p>Il capitolo 3 elenca in breve che cosa il calcolo non vede. Qui gli stessi limiti, e qualche scelta fatta, con il loro effetto.</p>
+<table class="tight">
+  <thead><tr><th style="width:27%">Limite o scelta</th><th>Effetto</th><th style="width:30%">Che cosa si può fare</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Un solo punto di meteo</strong>, il centro della guida</td><td>Tutte le pareti hanno la stessa pioggia, lo stesso vento e lo stesso sole; cambia solo la temperatura con la quota. Per una zona piccola come i Monti Martani va bene.</td><td>Per zone grandi, un punto di meteo per gruppo di falesie.</td></tr>
+    <tr><td><strong>Stazioni quasi tutte in basso</strong> (fra 107 e 291 m; solo Castagnacupa a 769 m)</td><td>La temperatura e il punto di rugiada si correggono per la quota, la pioggia no: in quota può piovere di più.</td><td>Usare stazioni in quota, quando ci saranno.</td></tr>
+    <tr><td><strong>Stazioni doppie</strong></td><td>Una stazione registrata due volte in MeteoHub (come San Gemini) conterebbe il doppio nella media pesata.</td><td>Risolto nella v. 2.13: stesso nome a meno di 1 km vuol dire una stazione sola (§6.4).</td></tr>
+    <tr><td><strong>Minuti mancanti</strong></td><td>Un buco fino a 10 minuti è coperto dalla misura che arriva dopo (§6.2). Con un buco più lungo l’ora di pioggia di quella stazione resta vuota: contano le altre stazioni e il modello.</td><td>Allungare la regola, se i dati mostreranno buchi più lunghi con la pioggia dentro.</td></tr>
+    <tr><td><strong>Il modello come stazione a 8 km</strong></td><td>Con {{st.n}} stazioni vicine il modello pesa circa il {{mod.share}}: una stazione guasta non decide da sola, ma il modello può aggiungere pioggia dove non è piovuto.</td><td>Il peso si può cambiare: è una scelta, non una misura.</td></tr>
+    <tr><td><strong>Una sola correzione della pioggia</strong></td><td>La stessa per piogge deboli e forti, in ogni stagione e per tutte le ore future.</td><td>La correzione automatica la aggiorna piano, con 60 giorni di confronto.</td></tr>
+    <tr><td><strong>Tre inclinazioni</strong></td><td>La scheda dice solo placca, verticale o strapiombo (65°, 90°, 110°); se non lo dice, la parete è verticale. Le placche ricevono più pioggia e più sole di una parete verticale, gli strapiombi molto meno pioggia.</td><td>Compilare il campo <em>Inclinazione</em> nell’editor: le schede dei Martani non lo hanno ancora.</td></tr>
+    <tr><td><strong>Roccia umida = No</strong> (scelta della guida)</td><td>Il metodo di Grip Conditions ferma solo la roccia bagnata; la guida ferma anche quella umida. È più prudente: qualche ora buona in meno, ma mai un’ora verde con la roccia ancora umida.</td><td>Le risposte «Com’era la roccia?» diranno se è troppo prudente.</td></tr>
+    <tr><td><strong>Niente ombre del terreno</strong></td><td>Pareti nel bosco, in una gola o sotto una cresta risultano più al sole e più calde di come sono. La Home tiene conto del bosco per il sole, il calcolo della roccia no.</td><td>Un dato «ombra» nelle schede, o la quota dell’orizzonte.</td></tr>
+    <tr><td><strong>Rocce e soglie non tarate</strong></td><td>Quanta acqua tiene il calcare, quanto in fretta asciuga, da quando è «bagnato»: sono i valori del metodo.</td><td>Le risposte «Com’era la roccia?» (capitolo 12).</td></tr>
+    <tr><td><strong>Colate e fessure</strong></td><td>La riserva delle colate è una semplificazione e l’avviso non sa quali tratti gocciolano.</td><td>Le risposte «Colate» dicono dopo quanta pioggia e per quanti giorni.</td></tr>
+    <tr><td><strong>Errori delle previsioni</strong></td><td>Temporali, nebbia e nuvole basse sono difficili da prevedere. Nelle ore passate le stazioni aiutano; per domani resta il modello.</td><td>Guardare il cielo prima di partire.</td></tr>
+    <tr><td><strong>Un’ora alla volta</strong></td><td>Il calcolo vede le ore, non i minuti: «dalle 12» vuol dire nell’ora fra le 12 e le 13.</td><td>—</td></tr>
+    <tr><td><strong>Partenza inventata</strong> 21 giorni prima</td><td>La roccia parte mezza bagnata e alla temperatura dell’aria. In una prova sul caso del capitolo 10, partire con la roccia asciutta o piena d’acqua non cambia nessun giudizio dal 10 al 15 dicembre; sbagliare di 5 °C le temperature di partenza lascia, 15–20 giorni dopo, al massimo {{pz.dT}} °C sulla roccia e nessuna finestra o giudizio del giorno diverso (appendice D).</td><td>Le tre settimane bastano.</td></tr>
+  </tbody>
+</table>

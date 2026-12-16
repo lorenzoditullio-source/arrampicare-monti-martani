@@ -1,0 +1,63 @@
+<header class="part-title" id="parte-1">
+  <div class="n">Parte 1</div>
+  <h1>In breve</h1>
+  <p>Che cosa significano i colori e le frasi sulle condizioni della roccia, come vengono calcolati e quando non fidarsi. Si legge in cinque minuti.</p>
+</header>
+
+<h2 id="s1"><span class="num">1</span>Cosa vedi nella guida</h2>
+<p>Per ogni falesia e ogni via lunga la guida stima, ora per ora, <strong>com’è la roccia</strong> (asciutta, umida o bagnata) e <strong>se le condizioni sono buone per arrampicare</strong>. Lo fa per oggi e per i giorni seguenti e lo mostra in due posti:</p>
+<ul>
+  <li><strong>«Dove vado oggi?»</strong> nella Home (linguetta <em>Oggi</em>): le pareti migliori per oggi o per domani, ognuna con la sua striscia di ore e con il «perché».</li>
+  <li><strong>La pagina della falesia o della via</strong>, nel riquadro <em>Condizioni della roccia</em>: oggi e i due giorni dopo, con una frase sul giorno migliore.</li>
+</ul>
+
+<figure>
+  {{card}}
+  <figcaption><b>Come appare nell’app.</b> Il riquadro di una parete di prova esposta a sud (calcare, 600 m) come sarebbe apparso sabato 12 dicembre 2026 alle 7, il mattino dopo la pioggia, rifatto con il meteo poi misurato. Ogni quadratino è un’ora di luce; il riquadro nero segna le 3 ore migliori del giorno. I numeri sono quelli veri del calcolo: è il caso del capitolo 10.</figcaption>
+</figure>
+
+<div class="cols">
+  <div>
+    <h4>I colori delle ore</h4>
+    {{legend-table}}
+    <p class="small">Solo le ore verdi sono buone per arrampicare. Con la roccia umida o bagnata l’ora è sempre «No», qualunque sia il punteggio.</p>
+  </div>
+  <div>
+    <h4>Le frasi</h4>
+    <ul class="small">
+      <li><strong>Perfetta / Accettabile dalle 12 alle 15</strong>: le 3 ore di luce di fila migliori del giorno e il loro giudizio. <strong>No</strong> se non ci sono 3 ore buone di fila.</li>
+      <li><strong>Asciutta dalle 12</strong>: prima la roccia non è ancora asciutta. <strong>Asciutta fino alle 15</strong>: dopo torna umida.</li>
+      <li><strong>Condensa fino alle 10</strong>: al mattino l’aria è vicina al punto di rugiada e la roccia fredda può «sudare».</li>
+      <li><strong>Aderenza buona (la migliore alle 13)</strong>: quanto tiene la roccia, con l’ora migliore.</li>
+      <li><strong>Controlla le colate</strong>: è piovuto molto; sul calcare colate e buchi possono gocciolare per giorni.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="s2"><span class="num">2</span>Come lo calcola, in sei passi</h2>
+<ol class="steps">
+  <li><b>Il meteo ora per ora.</b> La guida scarica da <em>Open-Meteo</em>, un servizio gratuito di previsioni, il meteo di ogni ora per un punto al centro della zona: le ultime tre settimane e i prossimi quattro giorni. Temperatura, umidità, pioggia, vento, nuvole, sole.</li>
+  <li><b>Le misure vere al posto del modello.</b> Per le ore già passate pioggia, temperatura e umidità vengono dalle <em>stazioni meteo</em> vicine (rete dell’Umbria pubblicata da MeteoHub, Agenzia ItaliaMeteo). Le stazioni più vicine contano di più.</li>
+  <li><b>La pioggia prevista corretta.</b> Nei Monti Martani il modello meteo stima meno pioggia di quella che cade davvero. La guida confronta ogni giorno la pioggia del modello con quella misurata e corregge la previsione (oggi la moltiplica per {{k}}).</li>
+  <li><b>Il meteo alla quota della parete.</b> L’aria si raffredda di circa 0,65 °C ogni 100 m di salita: il meteo del punto centrale viene portato alla quota di ogni falesia.</li>
+  <li><b>La parete simulata ora per ora.</b> Per ogni parete la guida calcola quanto sole la colpisce (dipende dall’esposizione e dall’ora), quanto si scalda la roccia e quanta acqua c’è sopra: la pioggia la bagna, il sole e il vento la asciugano, di notte si può formare la rugiada; dopo tanta pioggia l’acqua esce anche dalle colate.</li>
+  <li><b>Il giudizio.</b> Ogni ora riceve un punteggio da 0 a 100 da sette fattori: acqua sulla roccia, condensa, temperatura della roccia, vento, gelo, neve, pioggia. Con la roccia umida o bagnata, con la pioggia, con raffiche forti, con la roccia gelata (sotto i −3 °C) o con la neve al suolo l’ora è sempre «No». Il giudizio del giorno è quello delle 3 ore di luce di fila migliori.</li>
+</ol>
+
+<div class="box semplice">
+  <span class="label">Perché tre settimane di meteo passato?</span>
+  <p>Per sapere quanta acqua c’è oggi sulla roccia bisogna «seguirla» nei giorni prima: quanto è piovuto, quanto ha asciugato il sole, quanta acqua è rimasta nelle colate. Il calcolo parte tre settimane fa da una situazione inventata (roccia mezza bagnata), che dopo pochi giorni non conta più.</p>
+</div>
+
+<p>Il metodo è quello di <a href="https://www.gripconditions.com/progetto">Grip Conditions</a>, di Giorgio Pesenti, riscritto nella guida formula per formula e usato con il permesso dell’autore. La guida ci ha aggiunto le misure delle stazioni, la correzione della pioggia, l’avviso delle colate, il confronto con chi va in falesia e una regola più prudente: con la roccia umida non si arrampica.</p>
+
+<h2 id="s3"><span class="num">3</span>Cosa il calcolo non vede</h2>
+<ul>
+  <li><strong>Quello che c’è intorno alla parete:</strong> alberi, muschio, camini, fessure, le montagne che fanno ombra. La parete è un piano libero che guarda in una direzione.</li>
+  <li><strong>Le colate e i buchi che gocciolano:</strong> dopo tanta pioggia la guida avvisa, ma non sa quali tratti gocciolano né per quanto.</li>
+  <li><strong>Le differenze fra una falesia e l’altra</strong> oltre a quota, esposizione e tipo di roccia: il meteo è quello di un solo punto, il centro della guida.</li>
+  <li><strong>L’inclinazione esatta della parete:</strong> la scheda dice solo se è una placca, una parete verticale o uno strapiombo; se non lo dice, la parete è considerata verticale. Le schede dei Martani non lo indicano ancora: si compila nell’editor.</li>
+  <li><strong>Gli errori delle previsioni:</strong> temporali improvvisi, nuvole basse, nebbia. La pioggia è la grandezza più difficile da prevedere.</li>
+  <li><strong>La taratura:</strong> le proprietà delle rocce e le soglie sono stime, non ancora controllate con molte uscite vere. Per questo la guida chiede «Com’era la roccia?» (capitolo 12).</li>
+</ul>
+<p class="stima"><strong>È una stima.</strong> Prima di partire guarda il cielo; arrivato sotto la parete guarda la roccia. La decisione di arrampicare è sempre tua.</p>

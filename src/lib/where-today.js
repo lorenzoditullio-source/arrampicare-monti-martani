@@ -462,7 +462,7 @@ export function rockReasons(rd, { today, day: dayWord = 'oggi', seep = null } = 
     reasons.push({ kind: 'ok', title: 'Roccia asciutta', text: mm ? `${mm}: ormai è asciutta.` : 'Niente pioggia nei giorni prima.' });
   } else if (rd.dryFrom !== null) {
     chips.push({ kind: 'dry', text: `Asciutta dalle ${hh(rd.dryFrom)}` });
-    reasons.push({ kind: 'warn', title: `Asciutta dalle ${hh(rd.dryFrom)}`, text: mm ? `${mm}: prima è ancora umida.` : 'Prima è umida (condensa o rugiada della notte).' });
+    reasons.push({ kind: 'warn', title: `Asciutta dalle ${hh(rd.dryFrom)}`, text: mm ? `${mm}: prima non è ancora asciutta.` : 'Prima è umida (condensa o rugiada della notte).' });
   } else if (rd.dryUntil !== null) {
     chips.push({ kind: 'dry', text: `Asciutta fino alle ${hh(rd.dryUntil)}` });
     reasons.push({ kind: 'warn', title: `Asciutta fino alle ${hh(rd.dryUntil)}`, text: 'Poi torna umida (pioggia o umidità della sera).' });
