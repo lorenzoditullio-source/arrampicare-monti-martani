@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   meteoHubUrl, modelUrl, parseMeteoHub, parseModel, joinRows, parseRows, mergeRows, monthFile,
   summarizeStations, nearestFactor, stationsText, stationBox, combineStations,
-  liveUrl, parseLive, liveSummary, whenText, mmText, distanceKm,
+  liveUrl, parseLive, liveSummary, whenText, mmText, distanceKm, mergeTwins, buildRecent, RAIN_GAP_MIN,
 } from '../../src/lib/stations.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -195,4 +195,44 @@ test('misure in diretta: frasi in italiano', () => {
   assert.equal(liveSummary(list.map(s => ({ ...s, lastRain: null })), NOW).headline, 'Asciutto da almeno 3 giorni');
   assert.equal(liveSummary(list.map(s => ({ ...s, lastRain: Date.parse('2026-12-15T10:00:00Z') })), NOW).headline, 'Sta piovendo');
   assert.equal(liveSummary([], NOW), null);
+});
+
+// --- Correzioni di dicembre 2026: buco nelle misure e stazione registrata due volte --------
+
+test('pioggia: un buco breve nelle misure al minuto è coperto dal valore che lo chiude', () => {
+  // come a San Gemini l'11/12/2026: mancano i minuti dalle 06:51 alle 06:59, alle 07:00 0,6 mm
+  const val = [];
+  for (let m = 1; m <= 50; m++) val.push({ val: m % 2 ? 0.2 : 0, ref: `2026-12-11T06:${pad(m)}:00` });
+  val.push({ val: 0.6, ref: '2026-12-11T07:00:00' });
+  // un'ora dopo un buco di 20 minuti (07:31…07:50): troppo lungo, l'ora resta senza pioggia
+  for (let m = 1; m <= 60; m++) if (m <= 30 || m > 50) val.push({ val: 0, ref: m === 60 ? '2026-12-11T08:00:00' : `2026-12-11T07:${pad(m)}:00` });
+  const st = parseMeteoHub([{ data: [station('S.Gemini', 42.6081, 12.5428, [{ var: 'B13011', trange: '1,0,60', val }])] }]);
+  const hours = st.get('S.Gemini|42.6081|12.5428').hours;
+  assert.equal(hours.get('2026-12-11T07').po, 5.6);
+  assert.equal(hours.has('2026-12-11T08'), false);
+  assert.equal(RAIN_GAP_MIN, 10);
+});
+
+test('stazione registrata due volte (stesso nome a meno di 1 km): una sola nel riepilogo e nel calcolo', () => {
+  const now = new Date('2026-12-12T00:00:00Z');
+  const rows = [];
+  for (let i = 0; i < 12; i++) {
+    const h = `2026-12-11T${pad(i)}`;
+    rows.push({ h, s: 'S.Gemini', la: 42.60889, lo: 12.54056, z: 300, po: i === 7 ? null : 1, pm: 0.5, to: 9, tm: 9, uo: null, um: 90 });
+    rows.push({ h, s: 'S.Gemini', la: 42.6081, lo: 12.5428, z: 291, po: i === 7 ? 4.6 : 1, pm: 0.5, to: 9, tm: 9, uo: null, um: 90 });
+    rows.push({ h, s: 'Terni', la: 42.55967, lo: 12.65037, z: 124, po: 0.5, pm: 0.5, to: 10, tm: 10, uo: 80, um: 85 });
+  }
+  const merged = mergeTwins(rows);
+  assert.equal(merged.length, 24);
+  const gemini = merged.filter(r => r.s === 'S.Gemini');
+  assert.ok(gemini.every(r => r.la === 42.6081 && r.lo === 12.5428 && r.z === 291));
+  assert.equal(gemini.find(r => r.h === '2026-12-11T07').po, 4.6);
+  const sum = summarizeStations(rows, now);
+  assert.deepEqual(sum.stations.map(s => s.name), ['S.Gemini', 'Terni']);
+  assert.equal(sum.stations[0].obs, 15.6);
+  const rec = buildRecent(rows, now, 1);
+  assert.deepEqual(rec.stations.map(s => s.name), ['S.Gemini', 'Terni']);
+  // due stazioni con lo stesso nome lontane fra loro restano due
+  const far = rows.map(r => (r.la === 42.60889 ? { ...r, la: 42.7, lo: 12.6 } : r));
+  assert.deepEqual(summarizeStations(far, now).stations.map(s => s.name), ['S.Gemini (42.608)', 'S.Gemini (42.700)', 'Terni']);
 });

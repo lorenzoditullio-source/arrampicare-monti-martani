@@ -117,6 +117,11 @@ test('dati in più della scheda: scritti solo se compilati', () => {
   assert.equal(falesia.checkedOn, '2026-01-02');
   assert.equal(falesia.overallGrade, undefined);
   assert.equal(falesia.rope, undefined);
+  // Inclinazione: solo i tre valori ammessi, per vie lunghe e falesie
+  assert.equal(buildRouteData({ type: 'falesia', cragRoutes: [], inclination: 'strapiombo' }).inclination, 'strapiombo');
+  assert.equal(buildRouteData({ type: 'multipitch', pitches: [], inclination: 'placca' }).inclination, 'placca');
+  assert.equal('inclination' in buildRouteData({ type: 'falesia', cragRoutes: [], inclination: '' }), false);
+  assert.equal('inclination' in buildRouteData({ type: 'falesia', cragRoutes: [], inclination: 'obliqua' }), false);
 });
 
 test('falesia: i settori con dati si salvano dopo le vie, quelli senza dati no', () => {

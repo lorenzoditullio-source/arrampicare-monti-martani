@@ -228,6 +228,8 @@ const vie = defineCollection({
       altitude: z.string().default(''), // quota (dell'attacco, per le vie lunghe)
       beauty: z.number().int().min(1).max(5).optional(), // bellezza, da 1 a 5 stelle
       rock: z.string().default(''), // tipo e qualità della roccia
+      // inclinazione della parete, per il calcolo delle condizioni della roccia (vuota = verticale)
+      inclination: z.enum(['placca', 'verticale', 'strapiombo']).optional(),
       checkedOn: z.coerce.date().optional(), // informazioni verificate il
       // Scheda nascosta (bozza): salvata, ma fuori dalla guida. Niente pagina, elenco,
       // mappa, ricerca, PDF, «Dove vado oggi?» né uso senza rete (vedi getRoutes in

@@ -15,7 +15,9 @@ test.beforeEach(({ context, page }) => mockRockWeather(context, page));
 
 test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perché', async ({ page }) => {
   test.skip(guide.sections?.whereToday === false, 'senza «Dove vado oggi?»');
-  await page.clock.install({ time: at('10:00') });
+  // Tre giorni dopo la pioggia: il giorno prima una parete a est è ancora umida fino al
+  // pomeriggio, e con la roccia umida la guida non la propone
+  await page.clock.install({ time: new Date(at('10:00').getTime() + 86400000) });
   await page.goto('./');
   const box = page.locator('[data-where]');
   await expect(box).toHaveAttribute('data-where-state', 'ok');

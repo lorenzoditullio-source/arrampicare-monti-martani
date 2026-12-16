@@ -1,0 +1,5329 @@
+{
+ "checks": {
+  "meteo": {
+   "hours": 504,
+   "maxDiff": 0,
+   "measured": {
+    "stations": 5,
+    "hours": 215,
+    "last": 1797372000
+   }
+  },
+  "simulazione": {
+   "ore": 1008,
+   "maxDiff": 5.329070518200751e-15,
+   "giudiziDiversi": 0
+  },
+  "giorni": {
+   "giorni": 12,
+   "diversi": 0
+  },
+  "fattore": {
+   "app": 1.7,
+   "replica": 1.7,
+   "est": [
+    1.94,
+    1.94
+   ]
+  }
+ },
+ "giorni": {
+  "sud": [
+   {
+    "date": "2026-12-10",
+    "verdict": "perfect",
+    "score": 89,
+    "window": {
+     "from": 13,
+     "to": 16
+    },
+    "limiting": "temp",
+    "limitText": "roccia troppo calda",
+    "dryFrom": 9,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 72,
+     "hour": 15
+    },
+    "rainBefore": {
+     "mm": 0.3,
+     "last": null
+    },
+    "condUntil": 8,
+    "seep": null
+   },
+   {
+    "date": "2026-12-11",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "wet",
+    "limitText": "roccia bagnata",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 2,
+     "hour": 14
+    },
+    "rainBefore": {
+     "mm": 0.3,
+     "last": null
+    },
+    "condUntil": 11,
+    "seep": null
+   },
+   {
+    "date": "2026-12-12",
+    "verdict": "perfect",
+    "score": 90,
+    "window": {
+     "from": 14,
+     "to": 17
+    },
+    "limiting": "temp",
+    "limitText": "roccia troppo calda",
+    "dryFrom": 11,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 92,
+     "hour": 16
+    },
+    "rainBefore": {
+     "mm": 5.5,
+     "last": {
+      "unix": 1796979600,
+      "date": "2026-12-11",
+      "hour": 9,
+      "T": 7.85988692069886,
+      "RH": 94.88900775797265,
+      "Td": 7.092886920698859,
+      "precip": 0.24332141413694544,
+      "pp": 75,
+      "snowDepth": 0,
+      "wind": 4,
+      "gust": 34.9,
+      "windDir": 175,
+      "cloud": 94,
+      "ghi": 24,
+      "dni": 7.5,
+      "dhi": 22,
+      "fl": 2000,
+      "measured": true,
+      "rockT": 8.258803827407526,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.1902619733453333,
+       "temp": 1,
+       "wind": 1,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.00853941617438938,
+      "cond": 0,
+      "daylight": true
+     }
+    },
+    "condUntil": null,
+    "seep": null
+   },
+   {
+    "date": "2026-12-13",
+    "verdict": "perfect",
+    "score": 99,
+    "window": {
+     "from": 8,
+     "to": 11
+    },
+    "limiting": null,
+    "limitText": "",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": true,
+    "grip": {
+     "value": 87,
+     "hour": 16
+    },
+    "rainBefore": {
+     "mm": 5.3,
+     "last": {
+      "unix": 1796979600,
+      "date": "2026-12-11",
+      "hour": 9,
+      "T": 7.85988692069886,
+      "RH": 94.88900775797265,
+      "Td": 7.092886920698859,
+      "precip": 0.24332141413694544,
+      "pp": 75,
+      "snowDepth": 0,
+      "wind": 4,
+      "gust": 34.9,
+      "windDir": 175,
+      "cloud": 94,
+      "ghi": 24,
+      "dni": 7.5,
+      "dhi": 22,
+      "fl": 2000,
+      "measured": true,
+      "rockT": 8.258803827407526,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.1902619733453333,
+       "temp": 1,
+       "wind": 1,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.00853941617438938,
+      "cond": 0,
+      "daylight": true
+     }
+    },
+    "condUntil": null,
+    "seep": null
+   },
+   {
+    "date": "2026-12-14",
+    "verdict": "ok",
+    "score": 75,
+    "window": {
+     "from": 12,
+     "to": 15
+    },
+    "limiting": "cond",
+    "limitText": "condensa e umidità",
+    "dryFrom": 12,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 68,
+     "hour": 16
+    },
+    "rainBefore": {
+     "mm": 6.7,
+     "last": {
+      "unix": 1797199200,
+      "date": "2026-12-13",
+      "hour": 22,
+      "T": 5.608976340371198,
+      "RH": 92.4452072859761,
+      "Td": 4.483209838239868,
+      "precip": 0.5968412038701241,
+      "pp": 48,
+      "snowDepth": 0,
+      "wind": 8.6,
+      "gust": 41,
+      "windDir": 165,
+      "cloud": 100,
+      "ghi": 0,
+      "dni": 0,
+      "dhi": 0,
+      "fl": 1900,
+      "measured": true,
+      "rockT": 7.057270861468804,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.5925888637796959,
+       "temp": 1,
+       "wind": 0.9733333333333334,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 24,
+      "raw": 24,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.0145925339670682,
+      "cond": 0,
+      "daylight": false
+     }
+    },
+    "condUntil": 12,
+    "seep": null
+   },
+   {
+    "date": "2026-12-15",
+    "verdict": "perfect",
+    "score": 90,
+    "window": {
+     "from": 10,
+     "to": 13
+    },
+    "limiting": "temp",
+    "limitText": "roccia troppo calda",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": true,
+    "grip": {
+     "value": 74,
+     "hour": 10
+    },
+    "rainBefore": {
+     "mm": 1.6,
+     "last": {
+      "unix": 1797199200,
+      "date": "2026-12-13",
+      "hour": 22,
+      "T": 5.608976340371198,
+      "RH": 92.4452072859761,
+      "Td": 4.483209838239868,
+      "precip": 0.5968412038701241,
+      "pp": 48,
+      "snowDepth": 0,
+      "wind": 8.6,
+      "gust": 41,
+      "windDir": 165,
+      "cloud": 100,
+      "ghi": 0,
+      "dni": 0,
+      "dhi": 0,
+      "fl": 1900,
+      "measured": true,
+      "rockT": 7.057270861468804,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.5925888637796959,
+       "temp": 1,
+       "wind": 0.9733333333333334,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 24,
+      "raw": 24,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.0145925339670682,
+      "cond": 0,
+      "daylight": false
+     }
+    },
+    "condUntil": null,
+    "seep": null
+   }
+  ],
+  "nord": [
+   {
+    "date": "2026-12-10",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "cond",
+    "limitText": "condensa e umidità",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 37,
+     "hour": 14
+    },
+    "rainBefore": {
+     "mm": 0.3,
+     "last": null
+    },
+    "condUntil": 17,
+    "seep": null
+   },
+   {
+    "date": "2026-12-11",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "wet",
+    "limitText": "roccia bagnata",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 0,
+     "hour": 7
+    },
+    "rainBefore": {
+     "mm": 0.3,
+     "last": null
+    },
+    "condUntil": 17,
+    "seep": null
+   },
+   {
+    "date": "2026-12-12",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "wet",
+    "limitText": "roccia bagnata",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 80,
+     "hour": 16
+    },
+    "rainBefore": {
+     "mm": 5.5,
+     "last": {
+      "unix": 1796979600,
+      "date": "2026-12-11",
+      "hour": 9,
+      "T": 7.85988692069886,
+      "RH": 94.88900775797265,
+      "Td": 7.092886920698859,
+      "precip": 0.24332141413694544,
+      "pp": 75,
+      "snowDepth": 0,
+      "wind": 4,
+      "gust": 34.9,
+      "windDir": 175,
+      "cloud": 94,
+      "ghi": 24,
+      "dni": 7.5,
+      "dhi": 22,
+      "fl": 2000,
+      "measured": true,
+      "rockT": 5.685472759306448,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.15,
+       "temp": 0.9842736379653224,
+       "wind": 1,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.00853941617438938,
+      "cond": 0.014674444446407116,
+      "daylight": true
+     }
+    },
+    "condUntil": 10,
+    "seep": null
+   },
+   {
+    "date": "2026-12-13",
+    "verdict": "perfect",
+    "score": 100,
+    "window": {
+     "from": 13,
+     "to": 16
+    },
+    "limiting": null,
+    "limitText": "",
+    "dryFrom": 11,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 97,
+     "hour": 14
+    },
+    "rainBefore": {
+     "mm": 5.3,
+     "last": {
+      "unix": 1796979600,
+      "date": "2026-12-11",
+      "hour": 9,
+      "T": 7.85988692069886,
+      "RH": 94.88900775797265,
+      "Td": 7.092886920698859,
+      "precip": 0.24332141413694544,
+      "pp": 75,
+      "snowDepth": 0,
+      "wind": 4,
+      "gust": 34.9,
+      "windDir": 175,
+      "cloud": 94,
+      "ghi": 24,
+      "dni": 7.5,
+      "dhi": 22,
+      "fl": 2000,
+      "measured": true,
+      "rockT": 5.685472759306448,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.15,
+       "temp": 0.9842736379653224,
+       "wind": 1,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.00853941617438938,
+      "cond": 0.014674444446407116,
+      "daylight": true
+     }
+    },
+    "condUntil": null,
+    "seep": null
+   },
+   {
+    "date": "2026-12-14",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "wet",
+    "limitText": "roccia bagnata",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 0,
+     "hour": 8
+    },
+    "rainBefore": {
+     "mm": 6.7,
+     "last": {
+      "unix": 1797199200,
+      "date": "2026-12-13",
+      "hour": 22,
+      "T": 5.608976340371198,
+      "RH": 92.4452072859761,
+      "Td": 4.483209838239868,
+      "precip": 0.5968412038701241,
+      "pp": 48,
+      "snowDepth": 0,
+      "wind": 8.6,
+      "gust": 41,
+      "windDir": 165,
+      "cloud": 100,
+      "ghi": 0,
+      "dni": 0,
+      "dhi": 0,
+      "fl": 1900,
+      "measured": true,
+      "rockT": 4.642034642081615,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.15,
+       "temp": 0.9321017321040808,
+       "wind": 0.9733333333333334,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.0145925339670682,
+      "cond": 0,
+      "daylight": false
+     }
+    },
+    "condUntil": 17,
+    "seep": null
+   },
+   {
+    "date": "2026-12-15",
+    "verdict": "no",
+    "score": null,
+    "window": null,
+    "limiting": "wet",
+    "limitText": "roccia bagnata",
+    "dryFrom": null,
+    "dryUntil": null,
+    "allDry": false,
+    "grip": {
+     "value": 4,
+     "hour": 14
+    },
+    "rainBefore": {
+     "mm": 1.6,
+     "last": {
+      "unix": 1797199200,
+      "date": "2026-12-13",
+      "hour": 22,
+      "T": 5.608976340371198,
+      "RH": 92.4452072859761,
+      "Td": 4.483209838239868,
+      "precip": 0.5968412038701241,
+      "pp": 48,
+      "snowDepth": 0,
+      "wind": 8.6,
+      "gust": 41,
+      "windDir": 165,
+      "cloud": 100,
+      "ghi": 0,
+      "dni": 0,
+      "dhi": 0,
+      "fl": 1900,
+      "measured": true,
+      "rockT": 4.642034642081615,
+      "wet": 0.5,
+      "wetState": "bagnata",
+      "factors": {
+       "wet": 0,
+       "cond": 0.15,
+       "temp": 0.9321017321040808,
+       "wind": 0.9733333333333334,
+       "frost": 1,
+       "snow": 1,
+       "rain": 0.3
+      },
+      "limiting": "wet",
+      "score": 22,
+      "raw": 22,
+      "rainRisk": false,
+      "verdict": "no",
+      "grip": 0,
+      "evap": 0.0145925339670682,
+      "cond": 0,
+      "daylight": false
+     }
+    },
+    "condUntil": 17,
+    "seep": null
+   }
+  ]
+ },
+ "ora": {
+  "date": "2026-12-12",
+  "hour": 10,
+  "unix": 1797069600,
+  "utc": "2026-12-12T10:00:00.000Z",
+  "input": {
+   "T": 8.22436850631864,
+   "RH": 57.35902556626177,
+   "Td": 0.3117148793176365,
+   "precip": 0.009309958740020672,
+   "wind": 11.4,
+   "gust": 38.9,
+   "windDir": 28,
+   "cloud": 0,
+   "ghi": 362,
+   "dni": 849.9,
+   "dhi": 61,
+   "fl": 1450,
+   "pp": 0,
+   "snowDepth": 0
+  },
+  "centre": {
+   "T": 7.45736850631864,
+   "RH": 60.54266703262966,
+   "Td": 0.3117148793176365,
+   "precip": 0.009309958740020672,
+   "measured": true
+  },
+  "model": {
+   "T": 7.3,
+   "RH": 40,
+   "Td": -5.5,
+   "precip": 0
+  },
+  "sun": {
+   "doy": 346,
+   "hr": 9.5,
+   "g": 5.937108034267012,
+   "eq": 6.309584339770186,
+   "decl": -23.006627962572118,
+   "ha": -23.316103915057454,
+   "cosZ": 0.35755470751067475,
+   "elev": 20.950097974305166,
+   "az": 157.0386167963159
+  },
+  "trace": {
+   "q": 0.0036197674745158106,
+   "den": 1.0919731059484656,
+   "gamma": 0.06277986388947093,
+   "c1": 0.0000052663846765521655,
+   "c2": 0.0000727220521664304,
+   "dt": 600,
+   "sky": 0.5,
+   "ea": 0.6247961959137467,
+   "fu": 5.897128666666666,
+   "TK": 281.3743685063186,
+   "hT": 15.298247791580796,
+   "irr": {
+    "beam": 730.8273458997786,
+    "diffuse": 30.5,
+    "reflected": 36.199999999999996,
+    "total": 797.5273458997787
+   },
+   "sunIn": 478.51640753986715,
+   "skyLoss": 38.718639726439,
+   "Ts0": 9.945181121772457,
+   "deep0": 8.81458914400059,
+   "store0": 0.3405860038331878,
+   "seep0": 0.5099985691940679,
+   "steps": [
+    11.096465233873436,
+    12.150780679766214,
+    13.116294793758081,
+    14.000487003925418,
+    14.810206772068744,
+    15.551726653586355
+   ],
+   "T1a": 15.551726653586355,
+   "pot1": 0.2806238558501683,
+   "kp": 1,
+   "evap1": 0.2806238558501683,
+   "latent": 190.98012412025344,
+   "T1": 12.860483736329112,
+   "pot": 0.21115658893708422,
+   "evap": 0.21115658893708422,
+   "cond": 0,
+   "drip": 0.024872923723407117,
+   "avail": 0.3654589275565949,
+   "deep": 8.870782124449597,
+   "rIn": 0.009309958740020672,
+   "melt": 0,
+   "overflow": 0,
+   "seep": 0.48512564547066084,
+   "store": 0.16361229735953137,
+   "f": {
+    "wet": 0.48055386091495517,
+    "cond": 1,
+    "temp": 1,
+    "wind": 1,
+    "frost": 1,
+    "snow": 1,
+    "rain": 0.9674151444099277
+   },
+   "lim": "wet",
+   "sum": 6.447969005324882,
+   "raw": 63,
+   "score": 63,
+   "risk": false,
+   "blocked": true,
+   "verdict": "no",
+   "airEvap": 0.114128233275614,
+   "grip": 44,
+   "cap": 0.5,
+   "elev": 600
+  },
+  "app": {
+   "rockT": 12.860483736329112,
+   "wet": 0.16361229735953126,
+   "score": 63,
+   "raw": 63,
+   "verdict": "no",
+   "grip": 44,
+   "limiting": "wet",
+   "factors": {
+    "wet": 0.48055386091495533,
+    "cond": 1,
+    "temp": 1,
+    "wind": 1,
+    "frost": 1,
+    "snow": 1,
+    "rain": 0.9674151444099277
+   },
+   "wetState": "bagnata",
+   "kind": "wet"
+  },
+  "prev": {
+   "rockT": 9.945181121772457,
+   "wet": 0.3405860038331877
+  }
+ },
+ "stazioni": [
+  {
+   "name": "S.Gemini",
+   "la": 42.6081,
+   "lo": 12.5428,
+   "z": 291,
+   "km": 5.2136356985717915,
+   "w": 0.036789055371355704,
+   "share": 0.3267071441709718
+  },
+  {
+   "name": "Terni",
+   "la": 42.55967,
+   "lo": 12.65037,
+   "z": 124,
+   "km": 6.417660992561386,
+   "w": 0.02427987551457789,
+   "share": 0.2156187135038725
+  },
+  {
+   "name": "Castagnacupa",
+   "la": 42.67028,
+   "lo": 12.65417,
+   "z": 769,
+   "km": 7.996052803494461,
+   "w": 0.015640430155258234,
+   "share": 0.13889566388835672
+  },
+  {
+   "name": "Narni Scalo",
+   "la": 42.55111,
+   "lo": 12.54278,
+   "z": 107,
+   "km": 8.15695538977162,
+   "w": 0.015029475529952237,
+   "share": 0.13347004915492758
+  },
+  {
+   "name": "Casigliano",
+   "la": 42.70694,
+   "lo": 12.50528,
+   "z": 243,
+   "km": 13.81214462275232,
+   "w": 0.005241767645772976,
+   "share": 0.046549793700103356
+  }
+ ],
+ "modello": {
+  "w": 0.015625,
+  "share": 0.1387586355817681,
+  "z": 718,
+  "lat": 42.648937,
+  "lng": 12.59877
+ },
+ "idw": {
+  "date": "2026-12-11",
+  "hour": 7,
+  "utcKey": "2026-12-11T07",
+  "modelRaw": 2.3,
+  "modelK": 3.9099999999999997,
+  "used": 3.2255547610011517,
+  "modelT": 7.2,
+  "modelTd": 6.4,
+  "modelRH": 95,
+  "usedT": 6.538540342774756,
+  "usedTd": 6.538540342774756,
+  "usedRH": 100,
+  "rows": [
+   {
+    "name": "S.Gemini",
+    "km": 5.2136356985717915,
+    "w": 0.036789055371355704,
+    "z": 291,
+    "dz": -427,
+    "po": 4.6,
+    "to": 9.1,
+    "uo": null,
+    "tz": 6.3245,
+    "td": null
+   },
+   {
+    "name": "Terni",
+    "km": 6.417660992561386,
+    "w": 0.02427987551457789,
+    "z": 124,
+    "dz": -594,
+    "po": 0.6,
+    "to": 10.7,
+    "uo": 83,
+    "tz": 6.8389999999999995,
+    "td": 6.740349788687649
+   },
+   {
+    "name": "Castagnacupa",
+    "km": 7.996052803494461,
+    "w": 0.015640430155258234,
+    "z": 769,
+    "dz": 51,
+    "po": 5.8,
+    "to": 6.5,
+    "uo": null,
+    "tz": 6.8315,
+    "td": null
+   },
+   {
+    "name": "Narni Scalo",
+    "km": 8.15695538977162,
+    "w": 0.015029475529952237,
+    "z": 107,
+    "dz": -611,
+    "po": 1,
+    "to": 9.6,
+    "uo": 94,
+    "tz": 5.6285,
+    "td": 7.458846061698786
+   },
+   {
+    "name": "Casigliano",
+    "km": 13.81214462275232,
+    "w": 0.005241767645772976,
+    "z": 243,
+    "dz": -475,
+    "po": 2.4,
+    "to": 9.5,
+    "uo": null,
+    "tz": 6.4125,
+    "td": null
+   }
+  ]
+ },
+ "pioggia11": {
+  "modelRaw": 4.199999999999999,
+  "modelK": 7.14,
+  "used": 5.178787087099207,
+  "stazioni": [
+   {
+    "name": "Casigliano",
+    "mm": 4.8
+   },
+   {
+    "name": "Castagnacupa",
+    "mm": 10.399999999999999
+   },
+   {
+    "name": "Narni Scalo",
+    "mm": 1.5999999999999999
+   },
+   {
+    "name": "S.Gemini",
+    "mm": 6.4
+   },
+   {
+    "name": "Terni",
+    "mm": 1
+   }
+  ]
+ },
+ "fattore": {
+  "value": 1.7,
+  "base": 1.6,
+  "est": 1.94,
+  "obs": 35.6,
+  "mod": 14.8,
+  "rainy": 57,
+  "updated": "2026-12-16T10:04:27.813Z",
+  "note": null,
+  "history": [
+   [
+    "2026-12-15",
+    1.6,
+    false
+   ],
+   [
+    "2026-12-16",
+    1.7,
+    true
+   ]
+  ],
+  "replica": {
+   "value": 1.7,
+   "est": 1.94,
+   "note": null
+  }
+ },
+ "fattoreEsempi": [
+  {
+   "obs": 8,
+   "mod": 4,
+   "rainy": 5,
+   "base": 1.6,
+   "r": {
+    "value": 1.6,
+    "base": 1.6,
+    "est": 1.67,
+    "obs": 8,
+    "mod": 4,
+    "rainy": 5,
+    "updated": "2026-12-16T10:00:00.000Z",
+    "note": "poca",
+    "history": [
+     [
+      "2026-12-16",
+      1.6,
+      false
+     ]
+    ]
+   }
+  },
+  {
+   "obs": 60,
+   "mod": 20,
+   "rainy": 30,
+   "base": 1.6,
+   "r": {
+    "value": 1.7,
+    "base": 1.6,
+    "est": 2.3,
+    "obs": 60,
+    "mod": 20,
+    "rainy": 30,
+    "updated": "2026-12-16T10:00:00.000Z",
+    "note": null,
+    "history": [
+     [
+      "2026-12-16",
+      1.7,
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "obs": 30,
+   "mod": 30,
+   "rainy": 20,
+   "base": 1.6,
+   "r": {
+    "value": 1.5,
+    "base": 1.6,
+    "est": 1.24,
+    "obs": 30,
+    "mod": 30,
+    "rainy": 20,
+    "updated": "2026-12-16T10:00:00.000Z",
+    "note": null,
+    "history": [
+     [
+      "2026-12-16",
+      1.5,
+      true
+     ]
+    ]
+   }
+  }
+ ],
+ "controllo": {
+  "es0": 0.6108,
+  "es10": 1.2279626193393784,
+  "es20": 2.338281270927446,
+  "evap": 0.11448773148148146,
+  "td": 4.775542625697364,
+  "rh": 70,
+  "sun": {
+   "cosZ": 0.4059561475131199,
+   "elev": 23.951058149622156,
+   "az": 178.14644390816622
+  },
+  "irrSud": 623.0486250206151,
+  "irrNord": 75,
+  "irrPlacca": 676.7525166825835,
+  "rainStrap": 1.3202402006644105,
+  "rainStrapCtrovento": 0,
+  "gamma600": 0.06277986388947093,
+  "c1": 0.0000052663846765521655,
+  "c2": 0.0000727220521664304,
+  "curveTemp": [
+   [
+    -2,
+    0.25
+   ],
+   [
+    10,
+    1
+   ],
+   [
+    18,
+    0.875
+   ],
+   [
+    26,
+    0.55
+   ]
+  ],
+  "alt": {
+   "T": 8.767,
+   "Td": 4,
+   "RH": 71.96274064488917
+  },
+  "idwTest": {
+   "w1": 0.25,
+   "w2": 0.04,
+   "wm": 0.015625,
+   "p": 2.610429447852761
+  },
+  "factor": {
+   "value": 1.7,
+   "base": 1.6,
+   "est": 1.85,
+   "obs": 34.6,
+   "mod": 16,
+   "rainy": 66,
+   "updated": "2026-12-16T10:00:00.000Z",
+   "note": null,
+   "history": [
+    [
+     "2026-12-16",
+     1.7,
+     true
+    ]
+   ]
+  },
+  "seep": [
+   {
+    "mm": 30,
+    "days": 3
+   },
+   null
+  ]
+ },
+ "grafico": [
+  {
+   "unix": 1796860800,
+   "date": "2026-12-10",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.580326768434944,
+   "RH": 93.3686170912115,
+   "sud": {
+    "rockT": 6.8845869820138885,
+    "wet": 0.23108192935375407,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 55,
+    "grip": 27
+   },
+   "nord": {
+    "rockT": 3.991514557900291,
+    "wet": 0.2845883454198129,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 22
+   }
+  },
+  {
+   "unix": 1796864400,
+   "date": "2026-12-10",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.572901035101247,
+   "RH": 93.751611734999,
+   "sud": {
+    "rockT": 6.736842690509332,
+    "wet": 0.20481945980400496,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 57,
+    "grip": 29
+   },
+   "nord": {
+    "rockT": 3.9704580530944127,
+    "wet": 0.28212603800218716,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 22
+   }
+  },
+  {
+   "unix": 1796868000,
+   "date": "2026-12-10",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.201463907875113,
+   "RH": 94.04839175005067,
+   "sud": {
+    "rockT": 6.485880767420469,
+    "wet": 0.17794683833858096,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 60,
+    "grip": 32
+   },
+   "nord": {
+    "rockT": 3.8057214054423025,
+    "wet": 0.2784120631491283,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 36,
+    "grip": 22
+   }
+  },
+  {
+   "unix": 1796871600,
+   "date": "2026-12-10",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.6124953610180546,
+   "RH": 92.19260429559704,
+   "sud": {
+    "rockT": 6.281034017932295,
+    "wet": 0.1525774441889465,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 63,
+    "grip": 35
+   },
+   "nord": {
+    "rockT": 3.5770116365698006,
+    "wet": 0.2707962693435655,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 38,
+    "grip": 23
+   }
+  },
+  {
+   "unix": 1796875200,
+   "date": "2026-12-10",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.1103279054537376,
+   "RH": 91.96564562198118,
+   "sud": {
+    "rockT": 6.048032545825009,
+    "wet": 0.130522998574183,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 69,
+    "grip": 41
+   },
+   "nord": {
+    "rockT": 3.277243255627053,
+    "wet": 0.2621619337106159,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 43,
+    "grip": 23
+   }
+  },
+  {
+   "unix": 1796878800,
+   "date": "2026-12-10",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.584241431617222,
+   "RH": 91.81819358481611,
+   "sud": {
+    "rockT": 5.775233330853214,
+    "wet": 0.11014808292893892,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 72,
+    "grip": 48
+   },
+   "nord": {
+    "rockT": 2.941049904444232,
+    "wet": 0.2520887492472489,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 47,
+    "grip": 24
+   }
+  },
+  {
+   "unix": 1796882400,
+   "date": "2026-12-10",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.1428246996294287,
+   "RH": 92.82313910891052,
+   "sud": {
+    "rockT": 5.456800985724826,
+    "wet": 0.08946874898130633,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 71,
+    "grip": 54
+   },
+   "nord": {
+    "rockT": 2.6232655341940054,
+    "wet": 0.2401355622263234,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 46,
+    "grip": 25
+   }
+  },
+  {
+   "unix": 1796886000,
+   "date": "2026-12-10",
+   "hour": 7,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 1.9023124478034088,
+   "RH": 94.37802578908563,
+   "sud": {
+    "rockT": 5.1782579827474935,
+    "wet": 0.07279246672014344,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 69,
+    "grip": 59
+   },
+   "nord": {
+    "rockT": 2.3441497628615475,
+    "wet": 0.2297394409417732,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 40,
+    "grip": 26
+   }
+  },
+  {
+   "unix": 1796889600,
+   "date": "2026-12-10",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.5367385192705045,
+   "RH": 92.90996333137626,
+   "sud": {
+    "rockT": 6.405739589395937,
+    "wet": 0.05552041719125925,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 72,
+    "grip": 65
+   },
+   "nord": {
+    "rockT": 2.511788432466276,
+    "wet": 0.22116424902702897,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 36,
+    "grip": 27
+   }
+  },
+  {
+   "unix": 1796893200,
+   "date": "2026-12-10",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.033275418285246,
+   "RH": 91.91554364348406,
+   "sud": {
+    "rockT": 9.477782031374748,
+    "wet": 0.03705170798811705,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 3.178484003863427,
+    "wet": 0.21839676838267863,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 36,
+    "grip": 28
+   }
+  },
+  {
+   "unix": 1796896800,
+   "date": "2026-12-10",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.85407203864442,
+   "RH": 90.82282066061268,
+   "sud": {
+    "rockT": 12.872380050495568,
+    "wet": 0.015852508603301056,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 76,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 3.8403931752964593,
+    "wet": 0.21514116246456805,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 29
+   }
+  },
+  {
+   "unix": 1796900400,
+   "date": "2026-12-10",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.497672974395763,
+   "RH": 91.08615258393023,
+   "sud": {
+    "rockT": 16.306417454202503,
+    "wet": 0.0033617155058706556,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 75,
+    "grip": 66
+   },
+   "nord": {
+    "rockT": 4.581126808203392,
+    "wet": 0.22071807118519898,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 29
+   }
+  },
+  {
+   "unix": 1796904000,
+   "date": "2026-12-10",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 8.320293008338744,
+   "RH": 79.71039793014816,
+   "sud": {
+    "rockT": 19.022936165728613,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 88,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 5.434823792484588,
+    "wet": 0.21633339351783376,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 33
+   }
+  },
+  {
+   "unix": 1796907600,
+   "date": "2026-12-10",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.330760461496707,
+   "RH": 75.56887504825542,
+   "sud": {
+    "rockT": 20.036401844298346,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 87,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 6.0714113962017375,
+    "wet": 0.20730989740838554,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 38,
+    "grip": 36
+   }
+  },
+  {
+   "unix": 1796911200,
+   "date": "2026-12-10",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.278372283177868,
+   "RH": 75.85266328612477,
+   "sud": {
+    "rockT": 19.439173643000967,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 88,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 6.325566885367253,
+    "wet": 0.19587468863810897,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 39,
+    "grip": 37
+   }
+  },
+  {
+   "unix": 1796914800,
+   "date": "2026-12-10",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 8.455375307010096,
+   "RH": 79.53612093410689,
+   "sud": {
+    "rockT": 17.02107501589675,
+    "wet": 1.8868160981698373e-8,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 93,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 6.035867647980648,
+    "wet": 0.18804780901956147,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 38,
+    "grip": 36
+   }
+  },
+  {
+   "unix": 1796918400,
+   "date": "2026-12-10",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.831793134885718,
+   "RH": 86.33267809913944,
+   "sud": {
+    "rockT": 13.620953910321031,
+    "wet": 4.971240501836936e-8,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 83,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 5.162759685953367,
+    "wet": 0.18490408863605923,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 38,
+    "grip": 33
+   }
+  },
+  {
+   "unix": 1796922000,
+   "date": "2026-12-10",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.986462770051836,
+   "RH": 87.59939551225294,
+   "sud": {
+    "rockT": 11.085816533516748,
+    "wet": 7.204201930482792e-8,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 81,
+    "grip": 75
+   },
+   "nord": {
+    "rockT": 4.455159718417827,
+    "wet": 0.1819721054837834,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 34
+   }
+  },
+  {
+   "unix": 1796925600,
+   "date": "2026-12-10",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.2758227899945656,
+   "RH": 88.62129715440759,
+   "sud": {
+    "rockT": 9.447808803010242,
+    "wet": 9.056469926059892e-8,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 79,
+    "grip": 74
+   },
+   "nord": {
+    "rockT": 4.019326053596151,
+    "wet": 0.17803731167572606,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 34
+   }
+  },
+  {
+   "unix": 1796929200,
+   "date": "2026-12-10",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.256536145229888,
+   "RH": 90.87325832229685,
+   "sud": {
+    "rockT": 8.395548615136395,
+    "wet": 1.0664260758816005e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 76,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 3.6944634039903157,
+    "wet": 0.17167819232708292,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 34
+   }
+  },
+  {
+   "unix": 1796932800,
+   "date": "2026-12-10",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.838049537335213,
+   "RH": 91.06385289482807,
+   "sud": {
+    "rockT": 7.641714621864088,
+    "wet": 1.1887377742274906e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 75,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 3.4124835028177842,
+    "wet": 0.16460088790365437,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 34
+   }
+  },
+  {
+   "unix": 1796936400,
+   "date": "2026-12-10",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.142130560336358,
+   "RH": 89.17787804105312,
+   "sud": {
+    "rockT": 7.444793959655664,
+    "wet": 1.2730450058288588e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 78,
+    "grip": 74
+   },
+   "nord": {
+    "rockT": 3.51665374953413,
+    "wet": 0.15694493095387596,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 36
+   }
+  },
+  {
+   "unix": 1796940000,
+   "date": "2026-12-10",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.229212382551883,
+   "RH": 90.25858571918099,
+   "sud": {
+    "rockT": 7.215869905615905,
+    "wet": 1.3387007435632516e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 77,
+    "grip": 73
+   },
+   "nord": {
+    "rockT": 3.523840039015964,
+    "wet": 0.15112035761333734,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 37,
+    "grip": 36
+   }
+  },
+  {
+   "unix": 1796943600,
+   "date": "2026-12-10",
+   "hour": 23,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.037445231423022,
+   "RH": 92.799275107092,
+   "sud": {
+    "rockT": 7.092440176409462,
+    "wet": 1.357831931481016e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 73,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 3.6010562964835686,
+    "wet": 0.14591145788415255,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 37,
+    "grip": 37
+   }
+  },
+  {
+   "unix": 1796947200,
+   "date": "2026-12-11",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.647570887920784,
+   "RH": 91.0957998286395,
+   "sud": {
+    "rockT": 7.119596867043963,
+    "wet": 1.3776723766986672e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 74
+   },
+   "nord": {
+    "rockT": 3.7811961505501377,
+    "wet": 0.14207115639091583,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 37,
+    "grip": 39
+   }
+  },
+  {
+   "unix": 1796950800,
+   "date": "2026-12-11",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.026511469734141,
+   "RH": 90.35750819827888,
+   "sud": {
+    "rockT": 7.1659360169126805,
+    "wet": 1.3407370850648633e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 75,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": 3.983637378538748,
+    "wet": 0.13830737153963674,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 37,
+    "grip": 42
+   }
+  },
+  {
+   "unix": 1796954400,
+   "date": "2026-12-11",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.335402215960544,
+   "RH": 90.15508389978183,
+   "sud": {
+    "rockT": 7.223622024123898,
+    "wet": 1.2764282283530187e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 77
+   },
+   "nord": {
+    "rockT": 4.190509018460186,
+    "wet": 0.1348871958789194,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 36,
+    "grip": 44
+   }
+  },
+  {
+   "unix": 1796958000,
+   "date": "2026-12-11",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.2211610168010205,
+   "RH": 87.4438959465965,
+   "sud": {
+    "rockT": 7.440372162265904,
+    "wet": 1.224485369105757e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 67,
+    "grip": 80
+   },
+   "nord": {
+    "rockT": 4.527190472028626,
+    "wet": 0.13245166214366735,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 36,
+    "grip": 46
+   }
+  },
+  {
+   "unix": 1796961600,
+   "date": "2026-12-11",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 8.078210265485293,
+   "RH": 78.76046866914986,
+   "sud": {
+    "rockT": 7.977525696251216,
+    "wet": 1.1332182533276879e-7,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 66,
+    "grip": 89
+   },
+   "nord": {
+    "rockT": 5.114181205963585,
+    "wet": 0.12723821366580634,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 36,
+    "grip": 54
+   }
+  },
+  {
+   "unix": 1796965200,
+   "date": "2026-12-11",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0.2,
+   "pModelK": 0.34,
+   "pUsed": 0.29767536520904103,
+   "measured": true,
+   "T": 7.620057590617033,
+   "RH": 85.95960301520928,
+   "sud": {
+    "rockT": 8.175407930311405,
+    "wet": 0.2976754760732877,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 43,
+    "grip": 7
+   },
+   "nord": {
+    "rockT": 5.4211657562063085,
+    "wet": 0.42491361513973125,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 3
+   }
+  },
+  {
+   "unix": 1796968800,
+   "date": "2026-12-11",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0.7,
+   "pModelK": 1.19,
+   "pUsed": 0.6476364309537664,
+   "measured": true,
+   "T": 7.756902181900448,
+   "RH": 88.69153332619065,
+   "sud": {
+    "rockT": 7.991105691983908,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 21,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.569455371775548,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 19,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796972400,
+   "date": "2026-12-11",
+   "hour": 7,
+   "daylight": true,
+   "pModel": 2.3,
+   "pModelK": 3.9099999999999997,
+   "pUsed": 3.2255547610011517,
+   "measured": true,
+   "T": 7.305540342774757,
+   "RH": 94.86638571668973,
+   "sud": {
+    "rockT": 7.934042929750602,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.5484636684518085,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 21,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796976000,
+   "date": "2026-12-11",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0.8,
+   "pModelK": 1.36,
+   "pUsed": 0.7132310149717298,
+   "measured": true,
+   "T": 7.283992901923304,
+   "RH": 94.86550339587828,
+   "sud": {
+    "rockT": 8.020008879679274,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 23,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.557237521934129,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796979600,
+   "date": "2026-12-11",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0.1,
+   "pModelK": 0.17,
+   "pUsed": 0.24332141413694544,
+   "measured": true,
+   "T": 7.85988692069886,
+   "RH": 94.88900775797265,
+   "sud": {
+    "rockT": 8.258803827407526,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.685472759306448,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796983200,
+   "date": "2026-12-11",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.027779132777671346,
+   "measured": true,
+   "T": 8.549502155761727,
+   "RH": 93.97258056778662,
+   "sud": {
+    "rockT": 9.46897456281113,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 6.270590940939225,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796986800,
+   "date": "2026-12-11",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.240870956325562,
+   "RH": 89.92480590505335,
+   "sud": {
+    "rockT": 10.79583448160833,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 6.81625106438913,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796990400,
+   "date": "2026-12-11",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.599729674822639,
+   "RH": 90.04935381988469,
+   "sud": {
+    "rockT": 11.702504218558374,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 7.312624327113596,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796994000,
+   "date": "2026-12-11",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0.1,
+   "pModelK": 0.17,
+   "pUsed": 0.023588968048900576,
+   "measured": true,
+   "T": 9.986986046311154,
+   "RH": 87.41717384252999,
+   "sud": {
+    "rockT": 12.502142890203158,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 7.646401817880603,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1796997600,
+   "date": "2026-12-11",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.609308085830584,
+   "RH": 83.4770608801892,
+   "sud": {
+    "rockT": 12.778468381933669,
+    "wet": 0.48361027737247364,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 31,
+    "grip": 2
+   },
+   "nord": {
+    "rockT": 7.847363484535884,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797001200,
+   "date": "2026-12-11",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.51070578414456,
+   "RH": 87.69240699887948,
+   "sud": {
+    "rockT": 12.0400423747264,
+    "wet": 0.47948864231890026,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 31,
+    "grip": 2
+   },
+   "nord": {
+    "rockT": 7.534711789177124,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797004800,
+   "date": "2026-12-11",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.963065891055742,
+   "RH": 94.69997810865344,
+   "sud": {
+    "rockT": 10.225740192476993,
+    "wet": 0.4967550167766798,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 6.7261372173369836,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797008400,
+   "date": "2026-12-11",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.16577233624464,
+   "RH": 94.6508758764042,
+   "sud": {
+    "rockT": 8.844935589099018,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.973724902012313,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797012000,
+   "date": "2026-12-11",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.410744666958933,
+   "RH": 94.7158088662399,
+   "sud": {
+    "rockT": 7.847400418488205,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 5.320913068616264,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797015600,
+   "date": "2026-12-11",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.023834772318342,
+   "RH": 94.2400635238629,
+   "sud": {
+    "rockT": 7.117812354727986,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.783575337828522,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797019200,
+   "date": "2026-12-11",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.269484394096034,
+   "RH": 94.78200767162315,
+   "sud": {
+    "rockT": 6.518283857636908,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.295812033349834,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797022800,
+   "date": "2026-12-11",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.942571366297459,
+   "RH": 94.16616926162749,
+   "sud": {
+    "rockT": 6.195992707495253,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.063176285693573,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797026400,
+   "date": "2026-12-11",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.1649261322032185,
+   "RH": 94.73536780736285,
+   "sud": {
+    "rockT": 5.893906254802511,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.8025722192779745,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797030000,
+   "date": "2026-12-11",
+   "hour": 23,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.8683646066775608,
+   "RH": 93.02335434934639,
+   "sud": {
+    "rockT": 5.5585675787124575,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.4894441334115767,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797033600,
+   "date": "2026-12-12",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.027779132777671346,
+   "measured": true,
+   "T": 3.5181935820558654,
+   "RH": 94.05717314560043,
+   "sud": {
+    "rockT": 5.536029200342923,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.501402055853258,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797037200,
+   "date": "2026-12-12",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.378634291494758,
+   "RH": 94.6519822923506,
+   "sud": {
+    "rockT": 5.508170743911952,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.5113606487961575,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797040800,
+   "date": "2026-12-12",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.454809713618061,
+   "RH": 94.70505537760418,
+   "sud": {
+    "rockT": 5.477261393604372,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.5310747541260223,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797044400,
+   "date": "2026-12-12",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.06534142883419436,
+   "measured": true,
+   "T": 3.2692430365566425,
+   "RH": 94.69709144106672,
+   "sud": {
+    "rockT": 5.238042506350769,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.363724380194228,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797048000,
+   "date": "2026-12-12",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.4974986007766278,
+   "RH": 94.70688493595883,
+   "sud": {
+    "rockT": 4.972070094917361,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.2121961797054226,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 23,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797051600,
+   "date": "2026-12-12",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.026694009830985518,
+   "measured": true,
+   "T": 3.631392002784608,
+   "RH": 94.71261724468087,
+   "sud": {
+    "rockT": 4.6744364306002595,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 3.0432991270503926,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797055200,
+   "date": "2026-12-12",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.0739581762896337,
+   "RH": 88.35088106380826,
+   "sud": {
+    "rockT": 4.237910443459061,
+    "wet": 0.4918122833567916,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 1
+   },
+   "nord": {
+    "rockT": 2.5913442547413412,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797058800,
+   "date": "2026-12-12",
+   "hour": 7,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.9225250847461095,
+   "RH": 86.37714203101075,
+   "sud": {
+    "rockT": 3.994948958705721,
+    "wet": 0.48341695028630804,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 2
+   },
+   "nord": {
+    "rockT": 2.305170839842962,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797062400,
+   "date": "2026-12-12",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.209925547127819,
+   "RH": 79.5879159004807,
+   "sud": {
+    "rockT": 6.157880346522542,
+    "wet": 0.44588200088361385,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 35,
+    "grip": 6
+   },
+   "nord": {
+    "rockT": 2.587289441005815,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797066000,
+   "date": "2026-12-12",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.276693222472656,
+   "RH": 67.81470843780973,
+   "sud": {
+    "rockT": 9.945181121772457,
+    "wet": 0.3405860038331877,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 46,
+    "grip": 21
+   },
+   "nord": {
+    "rockT": 3.235123370700626,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797069600,
+   "date": "2026-12-12",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.009309958740020672,
+   "measured": true,
+   "T": 8.22436850631864,
+   "RH": 57.35902556626177,
+   "sud": {
+    "rockT": 12.860483736329112,
+    "wet": 0.16361229735953126,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 63,
+    "grip": 44
+   },
+   "nord": {
+    "rockT": 3.9778864121007866,
+    "wet": 0.49052786377632207,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 30,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797073200,
+   "date": "2026-12-12",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.777424115437183,
+   "RH": 44.097364374378095,
+   "sud": {
+    "rockT": 16.321808961389262,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 95,
+    "grip": 91
+   },
+   "nord": {
+    "rockT": 4.437804447659557,
+    "wet": 0.4326697661690715,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 36,
+    "grip": 10
+   }
+  },
+  {
+   "unix": 1797076800,
+   "date": "2026-12-12",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.417968716480544,
+   "RH": 28.275348196885325,
+   "sud": {
+    "rockT": 19.955008802998073,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 87,
+    "grip": 82
+   },
+   "nord": {
+    "rockT": 4.289432356720619,
+    "wet": 0.3275218775941906,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 47,
+    "grip": 25
+   }
+  },
+  {
+   "unix": 1797080400,
+   "date": "2026-12-12",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.608157304759155,
+   "RH": 25.37500368627882,
+   "sud": {
+    "rockT": 21.683274210665303,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 83,
+    "grip": 77
+   },
+   "nord": {
+    "rockT": 4.163951997576201,
+    "wet": 0.22496566675281485,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 57,
+    "grip": 39
+   }
+  },
+  {
+   "unix": 1797084000,
+   "date": "2026-12-12",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.416254848199662,
+   "RH": 24.344889584365042,
+   "sud": {
+    "rockT": 21.675180189547675,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 83,
+    "grip": 77
+   },
+   "nord": {
+    "rockT": 4.005326859964682,
+    "wet": 0.1392127685112442,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 68,
+    "grip": 55
+   }
+  },
+  {
+   "unix": 1797087600,
+   "date": "2026-12-12",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.300837495260962,
+   "RH": 30.634857035850207,
+   "sud": {
+    "rockT": 18.96014381461435,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 89,
+    "grip": 84
+   },
+   "nord": {
+    "rockT": 3.9284134578432552,
+    "wet": 0.09714902737150603,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 81,
+    "grip": 73
+   }
+  },
+  {
+   "unix": 1797091200,
+   "date": "2026-12-12",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.006533213162301,
+   "RH": 40.90785097856343,
+   "sud": {
+    "rockT": 14.368322923384493,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 99,
+    "grip": 92
+   },
+   "nord": {
+    "rockT": 3.531235088499821,
+    "wet": 0.07648174934088779,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 88,
+    "grip": 80
+   }
+  },
+  {
+   "unix": 1797094800,
+   "date": "2026-12-12",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.708451368031217,
+   "RH": 44.15572576994649,
+   "sud": {
+    "rockT": 11.083226056988883,
+    "wet": 0.0021325114377672635,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 95
+   },
+   "nord": {
+    "rockT": 3.1102185524412573,
+    "wet": 0.062700459853204,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 85,
+    "grip": 83
+   }
+  },
+  {
+   "unix": 1797098400,
+   "date": "2026-12-12",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.120353745863536,
+   "RH": 54.62107204882464,
+   "sud": {
+    "rockT": 8.864652939039626,
+    "wet": 0.006903968100480131,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 90
+   },
+   "nord": {
+    "rockT": 2.6875477739358966,
+    "wet": 0.059168384908772284,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 81,
+    "grip": 80
+   }
+  },
+  {
+   "unix": 1797102000,
+   "date": "2026-12-12",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.589691017573284,
+   "RH": 52.383533408494664,
+   "sud": {
+    "rockT": 7.387334967149827,
+    "wet": 0.010084335364044964,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 90
+   },
+   "nord": {
+    "rockT": 2.324964570785039,
+    "wet": 0.05514963270755245,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 78,
+    "grip": 81
+   }
+  },
+  {
+   "unix": 1797105600,
+   "date": "2026-12-12",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.791540669467558,
+   "RH": 58.458082556208176,
+   "sud": {
+    "rockT": 6.361009880583051,
+    "wet": 0.01365638751004024,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 87
+   },
+   "nord": {
+    "rockT": 2.0079671811258564,
+    "wet": 0.05473735629943275,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 75,
+    "grip": 78
+   }
+  },
+  {
+   "unix": 1797109200,
+   "date": "2026-12-12",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 1.9310345835955594,
+   "RH": 59.27866237387119,
+   "sud": {
+    "rockT": 5.574400123411233,
+    "wet": 0.016275097205085493,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 99,
+    "grip": 86
+   },
+   "nord": {
+    "rockT": 1.6618345358388331,
+    "wet": 0.054085587309189255,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 72,
+    "grip": 76
+   }
+  },
+  {
+   "unix": 1797112800,
+   "date": "2026-12-12",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 1.06413002436887,
+   "RH": 65.18513748209462,
+   "sud": {
+    "rockT": 4.95079606702134,
+    "wet": 0.018962344318450536,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 96,
+    "grip": 82
+   },
+   "nord": {
+    "rockT": 1.325897465627818,
+    "wet": 0.05507622033481742,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 69,
+    "grip": 72
+   }
+  },
+  {
+   "unix": 1797116400,
+   "date": "2026-12-12",
+   "hour": 23,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 1.0125866909442496,
+   "RH": 65.0959384987468,
+   "sud": {
+    "rockT": 4.52828642996606,
+    "wet": 0.02070076616729081,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 95,
+    "grip": 82
+   },
+   "nord": {
+    "rockT": 1.1006273404489337,
+    "wet": 0.05559116758103554,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 67,
+    "grip": 72
+   }
+  },
+  {
+   "unix": 1797120000,
+   "date": "2026-12-13",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 0.4736613457047595,
+   "RH": 63.53670227476876,
+   "sud": {
+    "rockT": 4.228705336587329,
+    "wet": 0.022937299740927418,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 94,
+    "grip": 81
+   },
+   "nord": {
+    "rockT": 0.8788919871698332,
+    "wet": 0.05669280566910561,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 65,
+    "grip": 69
+   }
+  },
+  {
+   "unix": 1797123600,
+   "date": "2026-12-13",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -0.029856083518194132,
+   "RH": 64.80765637490101,
+   "sud": {
+    "rockT": 3.9177374219737477,
+    "wet": 0.02375096986899881,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 92,
+    "grip": 80
+   },
+   "nord": {
+    "rockT": 0.6426549581121218,
+    "wet": 0.056560658375513904,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 63,
+    "grip": 69
+   }
+  },
+  {
+   "unix": 1797127200,
+   "date": "2026-12-13",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 0.006504240279983309,
+   "RH": 65.48563526904327,
+   "sud": {
+    "rockT": 3.722118523757286,
+    "wet": 0.0242657838824894,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 91,
+    "grip": 80
+   },
+   "nord": {
+    "rockT": 0.5073371581751674,
+    "wet": 0.05644667177665583,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 62,
+    "grip": 68
+   }
+  },
+  {
+   "unix": 1797130800,
+   "date": "2026-12-13",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -0.6274216085945511,
+   "RH": 71.13706097591613,
+   "sud": {
+    "rockT": 3.479500016950396,
+    "wet": 0.024853131654851777,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 88,
+    "grip": 77
+   },
+   "nord": {
+    "rockT": 0.318728348427933,
+    "wet": 0.05692161112722288,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 60,
+    "grip": 66
+   }
+  },
+  {
+   "unix": 1797134400,
+   "date": "2026-12-13",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -1.1731979171260978,
+   "RH": 73.16596093734447,
+   "sud": {
+    "rockT": 3.215904355338819,
+    "wet": 0.024938148908058688,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 86,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": 0.10181568079233327,
+    "wet": 0.056852154030343854,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 59,
+    "grip": 65
+   }
+  },
+  {
+   "unix": 1797138000,
+   "date": "2026-12-13",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -1.3274822136043318,
+   "RH": 73.29503505501302,
+   "sud": {
+    "rockT": 3.112136061153677,
+    "wet": 0.02469462733506355,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 85,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": 0.032711996444977895,
+    "wet": 0.056298310584437586,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 58,
+    "grip": 65
+   }
+  },
+  {
+   "unix": 1797141600,
+   "date": "2026-12-13",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -1.6151540060410583,
+   "RH": 72.10906527333826,
+   "sud": {
+    "rockT": 2.888842211804416,
+    "wet": 0.02395986575602304,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 83,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": -0.16127233841832997,
+    "wet": 0.05490117142985357,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 41,
+    "grip": 65
+   }
+  },
+  {
+   "unix": 1797145200,
+   "date": "2026-12-13",
+   "hour": 7,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": -1.6093662626983134,
+   "RH": 72.7211585516277,
+   "sud": {
+    "rockT": 2.719979571085718,
+    "wet": 0.0229097909569822,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 82,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": -0.2866544403971058,
+    "wet": 0.053182318994445914,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 41,
+    "grip": 66
+   }
+  },
+  {
+   "unix": 1797148800,
+   "date": "2026-12-13",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 0.40906838050006833,
+   "RH": 69.00588830550906,
+   "sud": {
+    "rockT": 5.311210143677524,
+    "wet": 0.01861322335641236,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 98,
+    "grip": 81
+   },
+   "nord": {
+    "rockT": 0.2438556069921407,
+    "wet": 0.05194888665862297,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 60,
+    "grip": 70
+   }
+  },
+  {
+   "unix": 1797152400,
+   "date": "2026-12-13",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.2536855982857196,
+   "RH": 62.958498901926035,
+   "sud": {
+    "rockT": 9.892221837702156,
+    "wet": 0.00906435490832545,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 85
+   },
+   "nord": {
+    "rockT": 1.0660553958341035,
+    "wet": 0.049786558462444196,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 67,
+    "grip": 75
+   }
+  },
+  {
+   "unix": 1797156000,
+   "date": "2026-12-13",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.619404988046657,
+   "RH": 53.7558993257746,
+   "sud": {
+    "rockT": 14.66818406671776,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 99,
+    "grip": 86
+   },
+   "nord": {
+    "rockT": 2.591937174404572,
+    "wet": 0.042529864624372964,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 81,
+    "grip": 88
+   }
+  },
+  {
+   "unix": 1797159600,
+   "date": "2026-12-13",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.987651294835618,
+   "RH": 53.25179715869339,
+   "sud": {
+    "rockT": 16.926101998889877,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 94,
+    "grip": 84
+   },
+   "nord": {
+    "rockT": 4.0401548037566775,
+    "wet": 0.03401234163732911,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 93,
+    "grip": 94
+   }
+  },
+  {
+   "unix": 1797163200,
+   "date": "2026-12-13",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.93980664703004,
+   "RH": 48.09909036087169,
+   "sud": {
+    "rockT": 19.721509960154442,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 87,
+    "grip": 80
+   },
+   "nord": {
+    "rockT": 5.165839645483876,
+    "wet": 0.026411726814016913,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 97,
+    "grip": 96
+   }
+  },
+  {
+   "unix": 1797166800,
+   "date": "2026-12-13",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.94057411496606,
+   "RH": 51.13474753735101,
+   "sud": {
+    "rockT": 20.432077332550996,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 86,
+    "grip": 78
+   },
+   "nord": {
+    "rockT": 5.7025407188597175,
+    "wet": 0.020633649220302402,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 99,
+    "grip": 96
+   }
+  },
+  {
+   "unix": 1797170400,
+   "date": "2026-12-13",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 8.58651059016507,
+   "RH": 51.66535812060535,
+   "sud": {
+    "rockT": 20.226680153685965,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 86,
+    "grip": 79
+   },
+   "nord": {
+    "rockT": 6.028528194066571,
+    "wet": 0.016834462644608902,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 97
+   }
+  },
+  {
+   "unix": 1797174000,
+   "date": "2026-12-13",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.591368118496161,
+   "RH": 61.738665777196665,
+   "sud": {
+    "rockT": 17.25568762192066,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 93,
+    "grip": 82
+   },
+   "nord": {
+    "rockT": 5.963553758982052,
+    "wet": 0.016346781699334657,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 92
+   }
+  },
+  {
+   "unix": 1797177600,
+   "date": "2026-12-13",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.280444544086464,
+   "RH": 65.1546427772663,
+   "sud": {
+    "rockT": 13.907067166531904,
+    "wet": 0.0006621781418767519,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 87
+   },
+   "nord": {
+    "rockT": 5.633366924902179,
+    "wet": 0.017155869248992588,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 99,
+    "grip": 90
+   }
+  },
+  {
+   "unix": 1797181200,
+   "date": "2026-12-13",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.561790025112418,
+   "RH": 60.00260932802142,
+   "sud": {
+    "rockT": 11.668930272522495,
+    "wet": 0.0015735555556784468,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 93
+   },
+   "nord": {
+    "rockT": 5.393063409237028,
+    "wet": 0.016802137098529867,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 98,
+    "grip": 93
+   }
+  },
+  {
+   "unix": 1797184800,
+   "date": "2026-12-13",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.691754786551906,
+   "RH": 59.23327039839419,
+   "sud": {
+    "rockT": 10.489123450158596,
+    "wet": 0.0026563343214288044,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 100,
+    "grip": 92
+   },
+   "nord": {
+    "rockT": 5.396144291489957,
+    "wet": 0.01664318572294598,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 98,
+    "grip": 92
+   }
+  },
+  {
+   "unix": 1797188400,
+   "date": "2026-12-13",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.16865050423026787,
+   "measured": true,
+   "T": 6.099020048166407,
+   "RH": 77.89656008254076,
+   "sud": {
+    "rockT": 9.434655661808572,
+    "wet": 0.17266333514212656,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 56,
+    "grip": 16
+   },
+   "nord": {
+    "rockT": 5.144798411561473,
+    "wet": 0.18720754378041832,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 54,
+    "grip": 15
+   }
+  },
+  {
+   "unix": 1797192000,
+   "date": "2026-12-13",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0.1,
+   "pModelK": 0.17,
+   "pUsed": 0.2513955064878896,
+   "measured": true,
+   "T": 5.793445752651366,
+   "RH": 85.21487821795952,
+   "sud": {
+    "rockT": 8.082882263270175,
+    "wet": 0.3709599581626038,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 38,
+    "grip": 4
+   },
+   "nord": {
+    "rockT": 4.800920644276089,
+    "wet": 0.4276469085646406,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 2
+   }
+  },
+  {
+   "unix": 1797195600,
+   "date": "2026-12-13",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.17708190792610143,
+   "measured": true,
+   "T": 5.972415379827915,
+   "RH": 86.00493242052002,
+   "sud": {
+    "rockT": 7.36756238898226,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.685362261537029,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797199200,
+   "date": "2026-12-13",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0.4,
+   "pModelK": 0.68,
+   "pUsed": 0.5968412038701241,
+   "measured": true,
+   "T": 5.608976340371198,
+   "RH": 92.4452072859761,
+   "sud": {
+    "rockT": 7.057270861468804,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.642034642081615,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 22,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797202800,
+   "date": "2026-12-13",
+   "hour": 23,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.19180256986798289,
+   "measured": true,
+   "T": 5.574685397299857,
+   "RH": 94.79478651030657,
+   "sud": {
+    "rockT": 6.846285828740396,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 23,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.485759659800824,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 21,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797206400,
+   "date": "2026-12-14",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.06534142883419436,
+   "measured": true,
+   "T": 5.451691426936026,
+   "RH": 94.7896423233384,
+   "sud": {
+    "rockT": 6.664877894151923,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.295960604827931,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797210000,
+   "date": "2026-12-14",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.009309958740020672,
+   "measured": true,
+   "T": 5.49486602638768,
+   "RH": 94.7914489484819,
+   "sud": {
+    "rockT": 6.789410687542846,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 0
+   },
+   "nord": {
+    "rockT": 4.377145967234607,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797213600,
+   "date": "2026-12-14",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.6418350896211535,
+   "RH": 92.40041271978436,
+   "sud": {
+    "rockT": 6.875706464462495,
+    "wet": 0.49358593006869345,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 1
+   },
+   "nord": {
+    "rockT": 4.447870082072474,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797217200,
+   "date": "2026-12-14",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.302474289515081,
+   "RH": 94.78339121211982,
+   "sud": {
+    "rockT": 6.832047774182461,
+    "wet": 0.48845543046603423,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 1
+   },
+   "nord": {
+    "rockT": 4.363296786416802,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797220800,
+   "date": "2026-12-14",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.7971679453238805,
+   "RH": 94.76213958915957,
+   "sud": {
+    "rockT": 6.50274311776007,
+    "wet": 0.4791437095335689,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 30,
+    "grip": 2
+   },
+   "nord": {
+    "rockT": 4.075586898559918,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797224400,
+   "date": "2026-12-14",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.968380955677548,
+   "RH": 94.7270038252924,
+   "sud": {
+    "rockT": 6.069358401527415,
+    "wet": 0.4607684144393541,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 32,
+    "grip": 4
+   },
+   "nord": {
+    "rockT": 3.761799577896575,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797228000,
+   "date": "2026-12-14",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.026694009830985518,
+   "measured": true,
+   "T": 3.635783318042675,
+   "RH": 94.71280509155388,
+   "sud": {
+    "rockT": 5.595201825117517,
+    "wet": 0.47171668588353355,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 30,
+    "grip": 3
+   },
+   "nord": {
+    "rockT": 3.335751957535657,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797231600,
+   "date": "2026-12-14",
+   "hour": 7,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.3236718524301248,
+   "RH": 94.6994291974779,
+   "sud": {
+    "rockT": 5.166338575580939,
+    "wet": 0.45560890237307694,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 32,
+    "grip": 4
+   },
+   "nord": {
+    "rockT": 2.9627875563847765,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797235200,
+   "date": "2026-12-14",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0.027779132777671346,
+   "measured": true,
+   "T": 4.041036315374139,
+   "RH": 94.73009797346405,
+   "sud": {
+    "rockT": 7.037097939185583,
+    "wet": 0.45225955836297904,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 32,
+    "grip": 4
+   },
+   "nord": {
+    "rockT": 3.183103564086077,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797238800,
+   "date": "2026-12-14",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.7982495793816815,
+   "RH": 94.76218521663046,
+   "sud": {
+    "rockT": 10.171057745005394,
+    "wet": 0.38348142214564807,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 39,
+    "grip": 12
+   },
+   "nord": {
+    "rockT": 3.69257374124893,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797242400,
+   "date": "2026-12-14",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.531247393070592,
+   "RH": 94.79297059076835,
+   "sud": {
+    "rockT": 12.934573765382726,
+    "wet": 0.27074895791877446,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 51,
+    "grip": 23
+   },
+   "nord": {
+    "rockT": 4.222121695504224,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797246000,
+   "date": "2026-12-14",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.3555761697995035,
+   "RH": 94.05046329496098,
+   "sud": {
+    "rockT": 15.106338644806563,
+    "wet": 0.12182067682462208,
+    "kind": "hum",
+    "verdict": "no",
+    "score": 69,
+    "grip": 42
+   },
+   "nord": {
+    "rockT": 4.761617566890831,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797249600,
+   "date": "2026-12-14",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.791552511609654,
+   "RH": 91.75402445021251,
+   "sud": {
+    "rockT": 17.342565129927788,
+    "wet": 0,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 66
+   },
+   "nord": {
+    "rockT": 5.335306736224639,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797253200,
+   "date": "2026-12-14",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.205521415470093,
+   "RH": 90.50279382805444,
+   "sud": {
+    "rockT": 19.1414263682943,
+    "wet": 0,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 75,
+    "grip": 64
+   },
+   "nord": {
+    "rockT": 5.671729750564557,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797256800,
+   "date": "2026-12-14",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.916665341063443,
+   "RH": 90.58979099098823,
+   "sud": {
+    "rockT": 19.261231926118956,
+    "wet": 0,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 75,
+    "grip": 63
+   },
+   "nord": {
+    "rockT": 5.705896183403501,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797260400,
+   "date": "2026-12-14",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.649330751558829,
+   "RH": 93.32497190922453,
+   "sud": {
+    "rockT": 17.178085803029905,
+    "wet": 0.0007699037316279481,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 71,
+    "grip": 64
+   },
+   "nord": {
+    "rockT": 5.5256276512311855,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797264000,
+   "date": "2026-12-14",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.005912675466559,
+   "RH": 94.81276297621608,
+   "sud": {
+    "rockT": 13.491021981843742,
+    "wet": 0.003437191579456456,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 69,
+    "grip": 68
+   },
+   "nord": {
+    "rockT": 4.99382759425206,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797267600,
+   "date": "2026-12-14",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.623725180761307,
+   "RH": 94.7968354807816,
+   "sud": {
+    "rockT": 10.906195401359229,
+    "wet": 0.006398315593000117,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 4.553460281001491,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797271200,
+   "date": "2026-12-14",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.391106050763363,
+   "RH": 94.7871055802109,
+   "sud": {
+    "rockT": 9.241405235769445,
+    "wet": 0.009433250753417458,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 4.214408598980338,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797274800,
+   "date": "2026-12-14",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.889186952751283,
+   "RH": 94.76601919265565,
+   "sud": {
+    "rockT": 8.07450602990316,
+    "wet": 0.012160124540400358,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 3.8687643322896683,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797278400,
+   "date": "2026-12-14",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.663554614777422,
+   "RH": 94.75649872118481,
+   "sud": {
+    "rockT": 7.2351935191690195,
+    "wet": 0.014894815782850353,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 3.522849900790573,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797282000,
+   "date": "2026-12-14",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.55850915442127,
+   "RH": 94.75205758744052,
+   "sud": {
+    "rockT": 6.705463285670459,
+    "wet": 0.017556978006887353,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 3.2855278899318274,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797285600,
+   "date": "2026-12-14",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.3232982735232195,
+   "RH": 94.74209300329402,
+   "sud": {
+    "rockT": 6.328955942210973,
+    "wet": 0.019746397989174703,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 3.099179663255981,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797289200,
+   "date": "2026-12-14",
+   "hour": 23,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.9115454062881585,
+   "RH": 94.64355541632605,
+   "sud": {
+    "rockT": 6.029267730519272,
+    "wet": 0.02134099429192498,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 2.916395645195688,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797292800,
+   "date": "2026-12-15",
+   "hour": 0,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.7200843958981324,
+   "RH": 92.61455960086023,
+   "sud": {
+    "rockT": 5.895407756492803,
+    "wet": 0.021678144303749737,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 73,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 2.8670402221146314,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797296400,
+   "date": "2026-12-15",
+   "hour": 1,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.445124756626872,
+   "RH": 91.98271254449932,
+   "sud": {
+    "rockT": 5.769359078913735,
+    "wet": 0.021464228965904643,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 2.76973346260937,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797300000,
+   "date": "2026-12-15",
+   "hour": 2,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.25771461035592,
+   "RH": 92.12595570052,
+   "sud": {
+    "rockT": 5.659728487431293,
+    "wet": 0.02124473241180524,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 2.66541143375268,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797303600,
+   "date": "2026-12-15",
+   "hour": 3,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.9054490886603923,
+   "RH": 94.10411554107246,
+   "sud": {
+    "rockT": 5.509684752750955,
+    "wet": 0.020893548164216593,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 2.541650908614219,
+    "wet": 0.5,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797307200,
+   "date": "2026-12-15",
+   "hour": 4,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.7649413907305034,
+   "RH": 92.3754809961407,
+   "sud": {
+    "rockT": 5.389619015440666,
+    "wet": 0.020078328138599354,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 73,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 2.419256331756303,
+    "wet": 0.4979978500050822,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 24,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797310800,
+   "date": "2026-12-15",
+   "hour": 5,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.406302913259374,
+   "RH": 92.49548685812485,
+   "sud": {
+    "rockT": 5.21775236104931,
+    "wet": 0.019303991070155777,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 73,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 2.226392985959586,
+    "wet": 0.494718405947624,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797314400,
+   "date": "2026-12-15",
+   "hour": 6,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.2075107634841067,
+   "RH": 93.3839656867027,
+   "sud": {
+    "rockT": 5.040384753979089,
+    "wet": 0.018845569285320666,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 71,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 2.0426888967795143,
+    "wet": 0.49261805686883986,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797318000,
+   "date": "2026-12-15",
+   "hour": 7,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.2838940860565597,
+   "RH": 94.22828059396254,
+   "sud": {
+    "rockT": 4.894879011312107,
+    "wet": 0.018586115699847073,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 70,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 1.9367584587114162,
+    "wet": 0.49295984529123393,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797321600,
+   "date": "2026-12-15",
+   "hour": 8,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 2.9604601619681117,
+   "RH": 91.78963885578253,
+   "sud": {
+    "rockT": 7.117608513715119,
+    "wet": 0.016186182076945645,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 2.2904418765217125,
+    "wet": 0.49306615632337775,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797325200,
+   "date": "2026-12-15",
+   "hour": 9,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.163947376011709,
+   "RH": 92.19883249570971,
+   "sud": {
+    "rockT": 11.007412384613078,
+    "wet": 0.011821844024386201,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 74,
+    "grip": 71
+   },
+   "nord": {
+    "rockT": 2.862628465323958,
+    "wet": 0.4975790046179124,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797328800,
+   "date": "2026-12-15",
+   "hour": 10,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.240160605496427,
+   "RH": 79.05778552189243,
+   "sud": {
+    "rockT": 15.072227276686748,
+    "wet": 0.004569655875411178,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 94,
+    "grip": 74
+   },
+   "nord": {
+    "rockT": 3.6445216024901415,
+    "wet": 0.4958457419476755,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 25,
+    "grip": 0
+   }
+  },
+  {
+   "unix": 1797332400,
+   "date": "2026-12-15",
+   "hour": 11,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.401561782967574,
+   "RH": 75.71375084911362,
+   "sud": {
+    "rockT": 18.637001930009877,
+    "wet": 0.0002995584019446825,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 90,
+    "grip": 70
+   },
+   "nord": {
+    "rockT": 4.35832420731847,
+    "wet": 0.49230195312463054,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 26,
+    "grip": 1
+   }
+  },
+  {
+   "unix": 1797336000,
+   "date": "2026-12-15",
+   "hour": 12,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 8.919042152009437,
+   "RH": 70.9716049657087,
+   "sud": {
+    "rockT": 21.055051864184367,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 85,
+    "grip": 69
+   },
+   "nord": {
+    "rockT": 5.071368698774815,
+    "wet": 0.48528312855180605,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 27,
+    "grip": 2
+   }
+  },
+  {
+   "unix": 1797339600,
+   "date": "2026-12-15",
+   "hour": 13,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.022689142594542,
+   "RH": 66.7559277097039,
+   "sud": {
+    "rockT": 22.03848211789746,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 82,
+    "grip": 69
+   },
+   "nord": {
+    "rockT": 5.584628525245794,
+    "wet": 0.47395173152414427,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 3
+   }
+  },
+  {
+   "unix": 1797343200,
+   "date": "2026-12-15",
+   "hour": 14,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 10.149981857768159,
+   "RH": 70.61851618603504,
+   "sud": {
+    "rockT": 21.43434919450743,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 84,
+    "grip": 69
+   },
+   "nord": {
+    "rockT": 5.873194314750879,
+    "wet": 0.4689578165898847,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 4
+   }
+  },
+  {
+   "unix": 1797346800,
+   "date": "2026-12-15",
+   "hour": 15,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 9.205912557503739,
+   "RH": 76.87838484639873,
+   "sud": {
+    "rockT": 18.83484068891007,
+    "wet": 0,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 89,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 5.751124330742973,
+    "wet": 0.46830058857172313,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 4
+   }
+  },
+  {
+   "unix": 1797350400,
+   "date": "2026-12-15",
+   "hour": 16,
+   "daylight": true,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 7.370634115391316,
+   "RH": 88.5034962112724,
+   "sud": {
+    "rockT": 14.802769369010072,
+    "wet": 0.0008070086628001048,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 79,
+    "grip": 72
+   },
+   "nord": {
+    "rockT": 5.242450057959504,
+    "wet": 0.4714807390155891,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 3
+   }
+  },
+  {
+   "unix": 1797354000,
+   "date": "2026-12-15",
+   "hour": 17,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 6.5406836641067185,
+   "RH": 89.76664597767817,
+   "sud": {
+    "rockT": 11.862381086816557,
+    "wet": 0.0016947388143729192,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 77,
+    "grip": 75
+   },
+   "nord": {
+    "rockT": 4.681899385603283,
+    "wet": 0.47450579169213347,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 3
+   }
+  },
+  {
+   "unix": 1797357600,
+   "date": "2026-12-15",
+   "hour": 18,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.451920494308527,
+   "RH": 87.11522480885773,
+   "sud": {
+    "rockT": 9.803926088834231,
+    "wet": 0.0023281677065680397,
+    "kind": "ok",
+    "verdict": "ok",
+    "score": 81,
+    "grip": 77
+   },
+   "nord": {
+    "rockT": 4.071351257718148,
+    "wet": 0.4710648147216034,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 28,
+    "grip": 3
+   }
+  },
+  {
+   "unix": 1797361200,
+   "date": "2026-12-15",
+   "hour": 19,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 5.204444523066744,
+   "RH": 81.44699844230479,
+   "sud": {
+    "rockT": 8.470965994530122,
+    "wet": 0.002780680011899457,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 90,
+    "grip": 80
+   },
+   "nord": {
+    "rockT": 3.5671403811470976,
+    "wet": 0.460562166535778,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 29,
+    "grip": 4
+   }
+  },
+  {
+   "unix": 1797364800,
+   "date": "2026-12-15",
+   "hour": 20,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 4.317488421029301,
+   "RH": 82.29223138142949,
+   "sud": {
+    "rockT": 7.497468458110186,
+    "wet": 0.003211089996691006,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 89,
+    "grip": 79
+   },
+   "nord": {
+    "rockT": 3.0726770128036236,
+    "wet": 0.44860271440677685,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 30,
+    "grip": 6
+   }
+  },
+  {
+   "unix": 1797368400,
+   "date": "2026-12-15",
+   "hour": 21,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.610688804324201,
+   "RH": 85.14879380255444,
+   "sud": {
+    "rockT": 6.781224301201086,
+    "wet": 0.0036794488763041856,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 84,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": 2.664324200277339,
+    "wet": 0.4390930185970369,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 31,
+    "grip": 6
+   }
+  },
+  {
+   "unix": 1797372000,
+   "date": "2026-12-15",
+   "hour": 22,
+   "daylight": false,
+   "pModel": 0,
+   "pModelK": 0,
+   "pUsed": 0,
+   "measured": true,
+   "T": 3.340075671626368,
+   "RH": 84.69161630509129,
+   "sud": {
+    "rockT": 6.273272667663369,
+    "wet": 0.004016283966175184,
+    "kind": "top",
+    "verdict": "perfect",
+    "score": 85,
+    "grip": 76
+   },
+   "nord": {
+    "rockT": 2.3569380547500733,
+    "wet": 0.4292522317545591,
+    "kind": "wet",
+    "verdict": "no",
+    "score": 32,
+    "grip": 7
+   }
+  }
+ ],
+ "card": {
+  "days": [
+   {
+    "date": "2026-12-12",
+    "i": 0,
+    "label": "Oggi",
+    "rd": {
+     "verdict": "perfect",
+     "score": 90,
+     "window": {
+      "from": 14,
+      "to": 17
+     }
+    },
+    "strip": [
+     {
+      "hour": 7,
+      "kind": "wet"
+     },
+     {
+      "hour": 8,
+      "kind": "wet"
+     },
+     {
+      "hour": 9,
+      "kind": "wet"
+     },
+     {
+      "hour": 10,
+      "kind": "wet"
+     },
+     {
+      "hour": 11,
+      "kind": "top"
+     },
+     {
+      "hour": 12,
+      "kind": "top"
+     },
+     {
+      "hour": 13,
+      "kind": "top"
+     },
+     {
+      "hour": 14,
+      "kind": "top"
+     },
+     {
+      "hour": 15,
+      "kind": "top"
+     },
+     {
+      "hour": 16,
+      "kind": "top"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-13",
+    "i": 1,
+    "label": "Domani",
+    "rd": {
+     "verdict": "perfect",
+     "score": 99,
+     "window": {
+      "from": 8,
+      "to": 11
+     }
+    },
+    "strip": [
+     {
+      "hour": 7,
+      "kind": "top"
+     },
+     {
+      "hour": 8,
+      "kind": "top"
+     },
+     {
+      "hour": 9,
+      "kind": "top"
+     },
+     {
+      "hour": 10,
+      "kind": "top"
+     },
+     {
+      "hour": 11,
+      "kind": "top"
+     },
+     {
+      "hour": 12,
+      "kind": "top"
+     },
+     {
+      "hour": 13,
+      "kind": "top"
+     },
+     {
+      "hour": 14,
+      "kind": "top"
+     },
+     {
+      "hour": 15,
+      "kind": "top"
+     },
+     {
+      "hour": 16,
+      "kind": "top"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-14",
+    "i": 2,
+    "label": "Lunedì",
+    "rd": {
+     "verdict": "ok",
+     "score": 75,
+     "window": {
+      "from": 12,
+      "to": 15
+     }
+    },
+    "strip": [
+     {
+      "hour": 8,
+      "kind": "wet"
+     },
+     {
+      "hour": 9,
+      "kind": "wet"
+     },
+     {
+      "hour": 10,
+      "kind": "wet"
+     },
+     {
+      "hour": 11,
+      "kind": "hum"
+     },
+     {
+      "hour": 12,
+      "kind": "ok"
+     },
+     {
+      "hour": 13,
+      "kind": "ok"
+     },
+     {
+      "hour": 14,
+      "kind": "ok"
+     },
+     {
+      "hour": 15,
+      "kind": "ok"
+     },
+     {
+      "hour": 16,
+      "kind": "ok"
+     }
+    ]
+   }
+  ],
+  "best": "Oggi perfetta dalle 14 alle 17; domani ancora meglio, dalle 8 alle 11."
+ },
+ "reasons12": {
+  "reasons": [
+   {
+    "kind": "warn",
+    "title": "Asciutta dalle 11",
+    "text": "5,5 mm di pioggia nei tre giorni prima, l’ultima ieri alle 10: prima non è ancora asciutta.",
+    "rock": true
+   },
+   {
+    "kind": "ok",
+    "title": "Condizioni perfette dalle 14 alle 17",
+    "text": "Roccia a 14–22°, aderenza ottima (la migliore alle 16).",
+    "rock": true
+   }
+  ],
+  "chips": [
+   {
+    "kind": "dry",
+    "text": "Asciutta dalle 11"
+   }
+  ],
+  "delta": 0.1
+ },
+ "reasons14n": {
+  "reasons": [
+   {
+    "kind": "bad",
+    "title": "Roccia bagnata",
+    "text": "6,7 mm di pioggia nei tre giorni prima, l’ultima ieri alle 23: secondo il calcolo oggi non asciuga.",
+    "short": "roccia bagnata",
+    "rock": true
+   },
+   {
+    "kind": "warn",
+    "title": "Condensa fino alle 17",
+    "text": "L’aria è vicina al punto di rugiada: la roccia fredda può «sudare».",
+    "rock": true
+   },
+   {
+    "kind": "bad",
+    "title": "Condizioni: no",
+    "text": "Non ci sono 3 ore di fila buone: roccia bagnata.",
+    "short": "roccia bagnata",
+    "rock": true
+   }
+  ],
+  "chips": [
+   {
+    "kind": "wet",
+    "text": "Bagnata"
+   }
+  ],
+  "delta": -0.45
+ },
+ "weekday": {
+  "2026-12-10": "Giovedì",
+  "2026-12-11": "Venerdì",
+  "2026-12-12": "Sabato",
+  "2026-12-13": "Domenica",
+  "2026-12-14": "Lunedì",
+  "2026-12-15": "Martedì"
+ }
+}

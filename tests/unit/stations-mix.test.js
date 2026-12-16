@@ -144,6 +144,11 @@ test('ore in diretta aggiunte al file: si riconoscono dalla posizione, il file v
   assert.equal(vicina.to[23], 10); // c'era già nel file
   assert.equal(vicina.to[24], 12);
   assert.equal(out.stations.find(s => s.name === 'Nuova').to[24], 10);
+  // la gemella (stesso nome a 200 m) finisce nella stessa stazione, non in una nuova
+  const twin = { data: [{ stat: { lat: 42.6118, lon: 12.6022, details: [{ var: 'B01019', val: 'Vicina' }] }, prod: [{ var: 'B12101', trange: '254,0,0', val: [{ val: 285.15, ref: '2026-12-15T13:00:00' }] }] }] };
+  const both = addLive(recent, liveHoursMap(liveHours(twin)));
+  assert.equal(both.stations.filter(s => s.name === 'Vicina').length, 1);
+  assert.equal(both.stations.find(s => s.name === 'Vicina').to[24], 12);
 });
 
 test('testi dell\'editor per la correzione automatica', () => {

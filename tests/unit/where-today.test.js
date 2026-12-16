@@ -280,6 +280,8 @@ test('posti fra cui scegliere: falesie con le vie e vie lunghe con una posizione
   assert.equal(a.approach, '10–20 min'); // quello del settore
   assert.equal(a.area, 'Valle');
   assert.equal(a.az, 180);
+  assert.equal(a.tilt, null); // inclinazione non indicata: il calcolo usa la parete verticale
+  assert.equal(wherePlaces([{ ...routes[0], data: { ...routes[0].data, inclination: 'strapiombo' } }], { sectors, points })[0].tilt, 110);
   assert.equal(a.parking, 'parcheggio del bosco');
   assert.deepEqual(a.nav, [42.7, 12.7]); // si naviga fino al parcheggio
   assert.equal(a.closedUntil, '');

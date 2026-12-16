@@ -1,0 +1,163 @@
+<header class="part-title" id="parte-3">
+  <div class="n">Parte 3</div>
+  <h1>Per rifarlo</h1>
+  <p>Tutto quello che serve per ripetere il calcolo da zero, in un altro programma: le costanti in un posto solo, lo schema del calcolo, i valori di controllo, come è stato verificato questo documento, dove sta il codice, i crediti e un glossario.</p>
+</header>
+
+<h2 id="sA"><span class="num">A</span>Costanti e parametri</h2>
+<table class="tight">
+  <thead><tr><th style="width:42%">Che cosa</th><th style="width:30%">Valore</th><th>Dove</th></tr></thead>
+  <tbody>
+    <tr class="sum"><td colspan="3">Meteo</td></tr>
+    <tr><td>Giorni passati · giorni da oggi</td><td>21 · 4</td><td>§8.1</td></tr>
+    <tr><td>Fuso orario · istanti</td><td>Europe/Rome · secondi UTC</td><td>§8.1</td></tr>
+    <tr><td>Giorno e ora di una riga</td><td>all’inizio dell’ora: istante − 3600 s</td><td>§8.1</td></tr>
+    <tr><td>Valori se mancano: <var>T</var>, <var>RH</var>, <var>T</var><sub>d</sub>, <var>z</var><sub>0°</sub></td><td>5 °C, 80 %, 3 °C, 9000 m; gli altri 0</td><td>§8.1</td></tr>
+    <tr><td>Ore di luce senza alba e tramonto</td><td>dalle 7 alle 18</td><td>§8.10</td></tr>
+    <tr class="sum"><td colspan="3">Stazioni</td></tr>
+    <tr><td>Rettangolo di ricerca intorno al centro</td><td>±0,12° lat · ±0,16° lon</td><td>§6.1</td></tr>
+    <tr><td>Ora di pioggia valida</td><td>misure per almeno 55 minuti; una misura copre anche un buco fino a 10 minuti prima di lei, non prima dell’inizio della sua ora</td><td>§6.2</td></tr>
+    <tr><td>Stazioni doppie</td><td>stesso nome a meno di 1 km: una sola (la prima per nome, latitudine, longitudine; i valori mancanti dall’altra)</td><td>§6.4</td></tr>
+    <tr><td>Valori accettati</td><td>pioggia 0–120 mm/h · <var>T</var> −35…48 °C · <var>RH</var> 1–100 %</td><td>§6.4</td></tr>
+    <tr><td>Pluviometro sospetto</td><td>≥ 6 ore in 72 con 0 mm, mentre ≥ 2 altre segnano tutte ≥ 0,2 mm</td><td>§6.4</td></tr>
+    <tr><td>Archivio per il telefono · confronto</td><td>504 ore · 60 giorni</td><td>§6.3</td></tr>
+    <tr><td>Ore in diretta · stessa stazione</td><td>ultime 74 ore · entro 0,002°, o stesso nome entro 1 km</td><td>§6.5</td></tr>
+    <tr><td>Distanza massima · stazioni «sul posto»</td><td>15 km · sotto 1 km</td><td>(6.1)</td></tr>
+    <tr><td>Peso · distanza minima · modello</td><td>1/<var>d</var>² · 0,1 km · come a 8 km (1/64)</td><td>(6.1)</td></tr>
+    <tr><td>Correzione per la quota: <var>T</var> · <var>T</var><sub>d</sub></td><td>+0,0065 °C/m · +0,002 °C/m (per <var>z<sub>i</sub></var> − <var>z</var><sub>0</sub>)</td><td>(6.3) (6.4)</td></tr>
+    <tr><td>Magnus</td><td><var>a</var> = 17,62 · <var>b</var> = 243,12 °C</td><td>(6.5)</td></tr>
+    <tr class="sum"><td colspan="3">Correzione della pioggia</td></tr>
+    <tr><td>Valori a mano</td><td>×1 · ×1,3 · ×1,6 · ×2 (file: 0,5–3)</td><td>§7.2</td></tr>
+    <tr><td>Dati sufficienti</td><td>≥ 15 mm misurati in ≥ 8 ore di pioggia (≥ 0,2 mm)</td><td>§7.3 §7.4</td></tr>
+    <tr><td>Pioggia «di riserva» · passo al giorno · limiti</td><td>20 mm · ±0,1 · fra 1 e 2,5</td><td>(7.1) (7.2)</td></tr>
+    <tr><td>Valida per · storia</td><td>3 giorni · 70 giorni</td><td>§7.4</td></tr>
+    <tr class="sum"><td colspan="3">Parete e roccia</td></tr>
+    <tr><td>Gradiente · spostamento massimo di quota</td><td>0,0065 °C/m · ±1500 m</td><td>(8.1)</td></tr>
+    <tr><td>Inclinazione</td><td>placca 65° · verticale 90° (se manca) · strapiombo 110°</td><td>§8.2</td></tr>
+    <tr><td>Albedo del terreno</td><td>0,2</td><td>(8.7)</td></tr>
+    <tr><td><var>σ</var> · <var>ε</var> · <var>λ</var></td><td>5,670374·10⁻⁸ W m⁻² K⁻⁴ · 0,95 · 2,45·10⁶ J/kg</td><td>(8.11)</td></tr>
+    <tr><td>Passi nell’ora · lunghezza</td><td>6 · 600 s</td><td>(8.12)</td></tr>
+    <tr><td>Temperatura profonda: tempo</td><td>72 ore</td><td>(8.13)</td></tr>
+    <tr><td>Riserva delle colate: massimo · tempo · parte dell’acqua in più</td><td>6 mm · 20 ore · 40 %</td><td>§8.6</td></tr>
+    <tr><td>Pioggia portata dal vento</td><td>0,222 · esponente 0,88</td><td>(8.16)</td></tr>
+    <tr><td>Neve: acqua per metro · neve che conta</td><td>250 mm · 0,03 m</td><td>§8.6</td></tr>
+    <tr><td>Partenza</td><td><var>W</var> = <var>W</var><sub>max</sub>/2 · <var>S</var> = 0 · <var>T</var><sub>p</sub> = media 24 h · <var>T</var><sub>s</sub> = <var>T</var></td><td>§8.10</td></tr>
+    <tr class="sum"><td colspan="3">Giudizio</td></tr>
+    <tr><td>Pesi del punteggio</td><td>0,65 minimo · 0,35 media</td><td>(8.18)</td></tr>
+    <tr><td>Soglie del giudizio</td><td>Perfetta ≥ 82 · Accettabile ≥ 58</td><td>§8.8</td></tr>
+    <tr><td>Pioggia probabile</td><td>≥ 40 % → al massimo 81 (ore non ancora finite)</td><td>§8.8</td></tr>
+    <tr><td>Sempre No</td><td><var>P</var> ≥ 0,2 mm · <var>W</var> ≥ <var>W</var><sub>asc</sub> (umida o bagnata; nel metodo <var>W</var> ≥ <var>W</var><sub>bag</sub>) · raffiche ≥ 60 km/h · <var>T</var><sub>s</sub> &lt; −3 °C · neve ≥ 0,1 m</td><td>§8.8</td></tr>
+    <tr><td>Gelo dallo zero termico</td><td><var>z</var><sub>0°</sub> &lt; <var>z</var> + 150 m e <var>T</var> &lt; 3 °C</td><td>§8.7</td></tr>
+    <tr><td>Aderenza: esponenti · fasce</td><td>0,6 e 0,4 · 80 / 60 / 40 / 20</td><td>(8.19)</td></tr>
+    <tr><td>Finestra del giorno · fattore che limita</td><td>3 ore di luce di fila · media sotto 0,95</td><td>§9.1</td></tr>
+    <tr><td>Condensa al mattino · roccia «troppo calda»</td><td>fattore sotto 0,6 · da 20 °C (colori), media da 10 °C (frasi)</td><td>§9.2 §9.3</td></tr>
+    <tr><td>Avviso delle colate</td><td>calcare, conglomerato · ≥ 25 mm in 3 giorni o ≥ 50 mm in 7</td><td>(9.1)</td></tr>
+    <tr><td>«Dove vado oggi?»: roccia</td><td>+0,10 · −0,05 · −0,45</td><td>§9.4</td></tr>
+  </tbody>
+</table>
+
+<h2 id="sB"><span class="num">B</span>Lo schema del calcolo</h2>
+<p>Il calcolo completo in poche righe, nell’ordine in cui lo fa la guida. Fra parentesi le formule e i paragrafi.</p>
+<div class="pseudo"><span class="c">// 1. Meteo del punto centrale (§8.1)</span>
+ore ← Open-Meteo(centro; 21 giorni prima, 4 giorni da oggi; 15 grandezze; alba, tramonto)
+per ogni riga: giorno e ora ← istante − 1 h, nel fuso di Roma (l’ora che la riga descrive)
+k ← correzione automatica se aggiornata da meno di 3 giorni, altrimenti quella a mano   <span class="c">(§7)</span>
+per ogni ora:  P ← P · k
+
+<span class="c">// 2. Le stazioni nelle ore passate (§6.6)</span>
+stazioni ← recenti.json + ore in diretta da MeteoHub (stesso nome a meno di 1 km: una sola);
+           tenere quelle entro 15 km dal centro
+se qualcuna è entro 1 km: tenere solo quelle e w_M ← 0, altrimenti w_M ← 1/64
+per ogni ora già finita:
+    P  ← media pesata delle P misurate, con il modello (peso w_M)               <span class="c">(6.2)</span>
+    T  ← media pesata di T_i + 0,0065·(z_i − z_0), con il modello               <span class="c">(6.3)</span>
+    Td ← min(T, media pesata di Td_i + 0,002·(z_i − z_0), con il modello)        <span class="c">(6.4)</span>
+    RH ← da T e Td con Magnus                                                    <span class="c">(6.5)</span></div>
+<div class="pseudo"><span class="c">// 3. Ogni parete, ora per ora (§8)</span>
+ore ← meteo portato alla quota z della parete                                 <span class="c">(8.1)</span>
+Tp ← media di T nelle prime 24 ore;  Ts ← T della prima ora;  W ← Wmax/2;  S ← 0
+per ogni ora:
+    ea, f(u), γ, hT, Qcielo                                                     <span class="c">(8.2)(8.10)(8.11)</span>
+    Qsole ← a·(Gdir + Gdif + Grif), sole a metà dell’ora                        <span class="c">(8.3)–(8.8)</span>
+    Ts1 ← 6 passi da Ts con Qlat = 0;   Epot ← f(u)·(es(Ts1) − ea)/24           <span class="c">(8.12)(8.14)</span>
+    g ← S·(1 − e^(−1/20));  S ← S − g;  Wd ← W + g
+    se Epot > 0 e Wd > 0:
+        kp ← Wd/Wpori se Wpori > 0 e Wd ≤ Wpori, altrimenti 1
+        E1 ← min(Epot·kp, Wd);  Qlat ← λ·E1/3600
+        Ts1 ← 6 passi da Ts con Qlat;  Epot ← f(u)·(es(Ts1) − ea)/24
+        E ← min(max(0, Epot)·kp, Wd);  C ← 0
+    altrimenti:  E ← 0;  C ← −Epot se Epot < 0, altrimenti 0
+    Ts ← Ts1;   Tp ← Tp + (Ts − Tp)/72                                          <span class="c">(8.13)</span>
+    Pp ← pioggia sulla parete;  M ← neve sciolta                                <span class="c">(8.16)</span>
+    S ← min(6, S + 0,4·max(0, W + Pp + M − E − Wmax))
+    W ← limita(W + Pp + M + g − E, 0, Wmax);  condensa;  neve                   <span class="c">(8.17)</span>
+    fattori, punteggio, pioggia probabile, giudizio (No anche con W ≥ Wasc), aderenza <span class="c">(§8.7–8.9)</span>
+
+<span class="c">// 4. Ogni giorno (§9)</span>
+ore di luce (oggi: dall’ora attuale) → finestra delle 3 ore, punteggio, giudizio, limite
+→ asciutta dalle / fino alle, pioggia dei 3 giorni prima, condensa, aderenza → frasi e colori
+avviso delle colate dalla pioggia del centro                                    <span class="c">(9.1)</span></div>
+
+<h2 id="sC"><span class="num">C</span>Valori di controllo</h2>
+<p>Valori calcolati con il codice della guida. Chi rifà il calcolo deve ottenere gli stessi numeri (a meno dell’ultima cifra).</p>
+{{controllo-table}}
+
+<h2 id="sD"><span class="num">D</span>Come è stato verificato questo documento</h2>
+<p>Per essere sicuri che il documento basti a rifare il calcolo, il calcolo è stato <strong>riscritto da zero</strong> seguendo solo le formule di queste pagine (un programma separato, senza usare il codice della guida) e confrontato con il codice della guida sugli stessi dati del capitolo 10:</p>
+{{verifica}}
+<p>Una seconda prova ha controllato quanto conta il punto di partenza inventato (§8.10), sulle due pareti del capitolo 10. Con la roccia asciutta o piena d’acqua all’inizio, dal 10 al 15 dicembre non cambia nessun giudizio, né delle ore né dei giorni, e la temperatura della roccia cambia di meno di 0,01 °C. Con le temperature di partenza sbagliate di 5 °C, in più o in meno, la roccia cambia al massimo di {{pz.dT}} °C: finestre e giudizi del giorno restano uguali; cambiano solo l’aderenza del giorno (al massimo di {{pz.grip}} punti), un punteggio del giorno (di {{pz.score}} punto) e {{pz.hours}} ore che erano proprio al limite fra due colori.</p>
+
+<h2 id="sE"><span class="num">E</span>Il codice</h2>
+<p>Il codice della guida è pubblico, nel repository <a href="https://github.com/lorenzoditullio-source/arrampicare-monti-martani">github.com/lorenzoditullio-source/arrampicare-monti-martani</a> (licenza CC0: si può copiare liberamente). Lo stesso codice, senza i contenuti dei Monti Martani, è nel modello per altre guide, <a href="https://github.com/lorenzoditullio-source/guida-arrampicata-template">github.com/lorenzoditullio-source/guida-arrampicata-template</a>. I file del calcolo e di questo documento:</p>
+<table class="tight">
+  <thead><tr><th style="width:40%">File</th><th>Che cosa fa</th></tr></thead>
+  <tbody>
+    <tr><td><code>src/lib/rock-conditions.js</code></td><td>Il calcolo ora per ora (capitolo 8), il giorno, i colori, l’avviso delle colate (capitolo 9).</td></tr>
+    <tr><td><code>src/lib/stations.js</code></td><td>Lettura delle misure di MeteoHub, archivio, confronto, correzione automatica, media pesata delle stazioni (capitoli 6 e 7).</td></tr>
+    <tr><td><code>src/lib/where-today.js</code></td><td>«Dove vado oggi?», meteo alla quota della parete, frasi del giorno migliore e del perché.</td></tr>
+    <tr><td><code>src/lib/rock-observations.js</code></td><td>«Com’era la roccia?»: calcolo per l’ora scelta, confronto, consiglio, CSV (capitolo 12).</td></tr>
+    <tr><td><code>src/lib/sun.js</code></td><td>Dal testo dell’esposizione ai gradi; ore di sole sulla parete per la Home.</td></tr>
+    <tr><td><code>src/scripts/rock-weather.js</code></td><td>Sul telefono: scarica e conserva il meteo, sceglie la correzione, aggiunge le stazioni.</td></tr>
+    <tr><td><code>src/scripts/stations-live.js</code></td><td>Sul telefono: le ultime ore delle stazioni in diretta da MeteoHub.</td></tr>
+    <tr><td><code>src/scripts/rock-page.js</code> · <code>where-today.js</code> · <code>rock-strip.js</code> · <code>rock-obs.js</code></td><td>Pagina della falesia, Home, striscia delle ore e crediti, domanda «Com’era la roccia?».</td></tr>
+    <tr><td><code>tools/stazioni-meteo.mjs</code> · <code>.github/workflows/stazioni-meteo.yml</code></td><td>Il programma che gira su GitHub ogni 3 ore (capitolo 5).</td></tr>
+    <tr><td><code>worker/segnalazioni/worker.js</code></td><td>Il servizio che riceve e archivia le risposte.</td></tr>
+    <tr><td><code>tests/unit/rock-conditions.test.js</code> e gli altri in <code>tests/unit/</code></td><td>I controlli automatici del calcolo, delle stazioni e delle risposte.</td></tr>
+    <tr><td><code>tools/metodologia/</code></td><td>Il programma che produce questo documento: testi, figure, esempi calcolati con il codice della guida e la riscrittura da zero del calcolo usata per la verifica (appendice D).</td></tr>
+    <tr><td><code>public/docs/metodologia-condizioni-roccia.pdf</code></td><td>Questo documento.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="sF"><span class="num">F</span>Crediti, licenze e permessi</h2>
+<ul>
+  <li><strong>Metodo.</strong> Calcolo delle condizioni con il metodo di <a href="https://www.gripconditions.com/progetto">Grip Conditions</a>, di Giorgio Pesenti. Metodo, soglie, curve e proprietà delle rocce sono usati nella guida e nel suo modello con il permesso dell’autore (dicembre 2026), con questa citazione e il link, e senza scopo di lucro. Chi vuole usare il metodo in un altro progetto deve chiederlo all’autore.</li>
+  <li><strong>Formule pubbliche</strong> usate dal metodo: posizione del sole di Spencer (1971) nella forma del NOAA; temperatura della superficie <em>force-restore</em> di Deardorff (1978); pressione di vapore, costante psicrometrica, irraggiamento verso il cielo e vento a 2 m dal manuale FAO 56 (Allen e altri, 1998); funzione del vento di Penman; pioggia portata dal vento secondo ISO 15927-3; formula di Magnus con le costanti della guida WMO n. 8.</li>
+  <li><strong>Dati meteo.</strong> Modello: <a href="https://open-meteo.com">Open-Meteo.com</a>, licenza CC BY 4.0. Stazioni: rete dell’Umbria pubblicata da <a href="https://meteohub.agenziaitaliameteo.it">MeteoHub – Agenzia ItaliaMeteo</a>, licenza CC BY; la guida chiede solo i dati compatibili con questa licenza e li cita come «Dati: MeteoHub – Agenzia ItaliaMeteo (CC BY)».</li>
+  <li><strong>La guida.</strong> Codice: CC0 1.0. Testi: CC BY-NC 4.0. <strong>Questo documento</strong>: CC BY-NC 4.0, come i testi della guida.</li>
+</ul>
+
+<h2 id="sG"><span class="num">G</span>Glossario</h2>
+<dl class="gloss">
+  <dt>Acqua sulla roccia (<var>W</var>)</dt><dd>I millimetri d’acqua che il calcolo «vede» sulla parete: velo in superficie più acqua nei pori.</dd>
+  <dt>Aderenza (Grip index)</dt><dd>Quanto tiene la roccia, da 0 a 100 (§8.9). Non entra nel giudizio.</dd>
+  <dt>Albedo</dt><dd>La parte del sole che il terreno riflette (0,2).</dd>
+  <dt>Azimut</dt><dd>Direzione in gradi da nord in senso orario: est 90°, sud 180°, ovest 270°.</dd>
+  <dt>Colate</dt><dd>Strisce di roccia dove scende l’acqua che esce dalle fessure; dopo tanta pioggia gocciolano per giorni.</dd>
+  <dt>Condensa</dt><dd>Vapore dell’aria che diventa acqua sulla roccia, quando la roccia è più fredda del punto di rugiada.</dd>
+  <dt>Correzione della pioggia (<var>k</var>)</dt><dd>Il numero per cui si moltiplica la pioggia del modello (capitolo 7).</dd>
+  <dt>Costante psicrometrica (<var>γ</var>)</dt><dd>Lega lo scambio di calore e quello di vapore con l’aria; dipende dalla quota.</dd>
+  <dt>Fattore che limita</dt><dd>Il fattore con il voto più basso: quello che rende l’ora, o il giorno, meno buono.</dd>
+  <dt>Finestra</dt><dd>Le 3 ore di luce di fila migliori del giorno.</dd>
+  <dt>Force-restore</dt><dd>Metodo per la temperatura di una superficie: il calore la «spinge», la roccia profonda la «richiama» (§8.5).</dd>
+  <dt>IDW</dt><dd>Media pesata con l’inverso del quadrato della distanza (§6.6).</dd>
+  <dt>Inerzia termica (<var>I</var>)</dt><dd>Quanto una roccia resiste ai cambi di temperatura.</dd>
+  <dt>MeteoHub</dt><dd>Il portale dell’Agenzia ItaliaMeteo che pubblica le misure delle stazioni meteo.</dd>
+  <dt>Modello meteo</dt><dd>Il programma che calcola il meteo su una griglia: Open-Meteo ne mette insieme diversi.</dd>
+  <dt>Ora di luce</dt><dd>Un’ora la cui metà cade fra alba e tramonto.</dd>
+  <dt>Pressione di vapore (<var>e</var><sub>a</sub>, <var>e</var><sub>s</sub>)</dt><dd>Quanto vapore c’è nell’aria (<var>e</var><sub>a</sub>) e quanto ce ne può stare al massimo a quella temperatura (<var>e</var><sub>s</sub>), in kPa.</dd>
+  <dt>Punto di rugiada (<var>T</var><sub>d</sub>)</dt><dd>La temperatura a cui l’aria, raffreddandosi, comincia a fare condensa.</dd>
+  <dt>Radiazione diretta, diffusa, globale</dt><dd>Il sole che arriva dritto dal disco del sole, quello che arriva da tutto il cielo, e la loro somma su un piano orizzontale.</dd>
+  <dt>Riserva delle colate (<var>S</var>)</dt><dd>L’acqua che dopo tanta pioggia entra nelle fessure e poi esce piano (§8.6).</dd>
+  <dt>UTC</dt><dd>L’ora di Greenwich: in inverno un’ora indietro rispetto all’Italia, in estate due.</dd>
+  <dt>Zero termico (<var>z</var><sub>0°</sub>)</dt><dd>La quota a cui l’aria è a 0 °C.</dd>
+</dl>

@@ -1,0 +1,114 @@
+{
+  "sud": {
+    "ore": 504,
+    "partenza": "2026-11-24 23",
+    "asciutta": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.0041,
+      "caso_max_diff_acqua": 0.00017,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 0,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 0,
+      "roccia_entro_005_dopo_giorni": 4.5
+    },
+    "piena": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.0031,
+      "caso_max_diff_acqua": 0.00013,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 0,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 0,
+      "roccia_entro_005_dopo_giorni": 0.54
+    },
+    "piu5": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.2193,
+      "caso_max_diff_acqua": 0.00915,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 3,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 1,
+      "caso_aderenza_max_diff": 1,
+      "roccia_entro_005_dopo_giorni": 21
+    },
+    "meno5": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.2235,
+      "caso_max_diff_acqua": 0.00915,
+      "caso_ore_diverse": 2,
+      "caso_giorni_diversi": 3,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 1,
+      "roccia_entro_005_dopo_giorni": 21
+    }
+  },
+  "nord": {
+    "ore": 504,
+    "partenza": "2026-11-24 23",
+    "asciutta": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.003,
+      "caso_max_diff_acqua": 0.0005,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 0,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 0,
+      "roccia_entro_005_dopo_giorni": 0.5
+    },
+    "piena": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.0024,
+      "caso_max_diff_acqua": 0.00038,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 0,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 0,
+      "roccia_entro_005_dopo_giorni": 0.54
+    },
+    "piu5": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.1683,
+      "caso_max_diff_acqua": 0.02633,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 3,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 2,
+      "roccia_entro_005_dopo_giorni": 21
+    },
+    "meno5": {
+      "uguale_da_ora": 504,
+      "uguale_dopo_giorni": null,
+      "uguale_dal": null,
+      "caso_max_diff_roccia": 0.17,
+      "caso_max_diff_acqua": 0.03006,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 3,
+      "caso_giudizio_o_finestra_diversi": 0,
+      "caso_punteggio_giorno_max_diff": 0,
+      "caso_aderenza_max_diff": 3,
+      "roccia_entro_005_dopo_giorni": 21
+    }
+  }
+}

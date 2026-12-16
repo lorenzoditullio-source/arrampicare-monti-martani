@@ -1,0 +1,112 @@
+<h2 id="s9"><span class="num">9</span>Dal calcolo al giudizio del giorno</h2>
+<div class="box semplice">
+  <span class="label">In parole semplici</span>
+  <p>Un giorno è buono se ci sono almeno <strong>3 ore di luce di fila</strong> in cui si arrampica bene. La guida cerca le 3 ore di fila con la media più alta e senza nessuna ora «No»: quelle sono la finestra del giorno («Perfetta dalle 12 alle 15»). Poi aggiunge le frasi: da che ora è asciutta, quanto è piovuto prima, che cosa limita, quanto tiene la roccia.</p>
+</div>
+
+<h3 id="s9-1" data-toc><span class="num">9.1</span>Le 3 ore migliori</h3>
+<ol>
+  <li>Si prendono le <strong>ore di luce</strong> del giorno. Per <strong>oggi</strong> solo quelle dall’ora attuale in poi (le ore già passate restano nella striscia, ma non contano per il giudizio).</li>
+  <li>Si provano tutti i gruppi di <strong>3 ore di luce di fila</strong>. Un gruppo vale solo se nessuna delle 3 ore è «No».</li>
+  <li>Il valore di un gruppo è la <strong>media dei 3 punteggi</strong>. Se in almeno una delle 3 ore c’è «pioggia probabile» (§8.8) la media non può superare 81.</li>
+  <li>Vince il gruppo con la media più alta (a parità, quello con la media più alta prima del limite di 81; poi il primo). Il punteggio del giorno è la media arrotondata; il giudizio è <strong>Perfetta</strong> da 82, <strong>Accettabile</strong> da 58, altrimenti <strong>No</strong>. La finestra va dall’inizio della prima ora alla fine della terza: le ore 12, 13 e 14 danno «dalle 12 alle 15».</li>
+  <li>Se nessun gruppo vale, il giorno è <strong>No</strong>.</li>
+</ol>
+<p><strong>Che cosa limita il giorno.</strong> Si fa la media di ogni fattore sulle 3 ore della finestra e si prende quella più bassa, solo se è sotto 0,95 (altrimenti niente limita). Se il giorno è accettabile per la pioggia probabile e nessun fattore è sotto 0,95, il limite è «pioggia probabile». Se il giorno è No, il limite è il fattore con la media più bassa su tutte le ore di luce. In parole: acqua → «roccia bagnata» se nessuna ora di luce è asciutta e almeno una è bagnata, «roccia umida» se nessuna ora di luce è asciutta, altrimenti «roccia umida o bagnata»; condensa → «condensa e umidità», vento → «vento», gelo → «gelo», neve → «neve», pioggia → «pioggia»; per la temperatura si guarda la temperatura media della roccia nella finestra (o in tutte le ore di luce): sotto 10 °C «roccia fredda», altrimenti «roccia troppo calda».</p>
+
+<h3 id="s9-2" data-toc><span class="num">9.2</span>Le frasi del giorno</h3>
+<p>Con le stesse ore di luce (per oggi, dall’ora attuale) la guida ricava:</p>
+<ul>
+  <li><strong>Asciutta dalle <var>h</var></strong>: la prima ora non è asciutta, una delle successive sì; <var>h</var> è la prima ora asciutta. <strong>Asciutta fino alle <var>h</var></strong>: la prima ora è asciutta ma non tutte; <var>h</var> è la prima ora non asciutta. <strong>Asciutta</strong>: tutte le ore sono asciutte. <strong>Bagnata</strong> o <strong>Umida</strong>: nessuna ora è asciutta (bagnata se almeno un’ora è bagnata).</li>
+  <li><strong>La pioggia dei tre giorni prima</strong> (il giorno stesso escluso): la somma di <var>P</var>, arrotondata a 0,1 mm, e l’ultima ora con almeno 0,2 mm, che la frase scrive come «l’ultima ieri alle <var>h</var> + 1», con <var>h</var> l’ora della guida, cioè l’inizio dell’ora (§8.1): la pioggia dell’ora <var>h</var> è caduta fra <var>h</var> e <var>h</var> + 1, quindi <var>h</var> + 1 è l’ora in cui ha smesso di piovere. Con <var>h</var> + 1 = 24 la frase dice «a mezzanotte», con <var>h</var> + 1 = 1 «all’una». Si scrive solo da 0,2 mm in su.</li>
+  <li><strong>Condensa fino alle <var>h</var></strong>: dalla prima ora, finché il fattore condensa resta sotto 0,6; <var>h</var> è la fine dell’ultima di queste ore. Si scrive solo se non c’è già «Asciutta dalle».</li>
+  <li><strong>L’aderenza del giorno</strong>: quella più alta fra le ore di luce, con la sua ora (a parità, la prima).</li>
+</ul>
+<table class="tight">
+  <thead><tr><th style="width:24%">Quando</th><th style="width:28%">Titolo</th><th>Testo</th></tr></thead>
+  <tbody>
+    <tr><td>Tutte le ore asciutte</td><td>Roccia asciutta</td><td>«{{fr.allDry}}» Senza pioggia: «Niente pioggia nei giorni prima.»</td></tr>
+    <tr><td>Asciutta da un’ora</td><td>{{fr.dryTitle}}</td><td>«{{fr.dry}}» Senza pioggia: «Prima è umida (condensa o rugiada della notte).»</td></tr>
+    <tr><td>Asciutta fino a un’ora</td><td>Asciutta fino alle 15</td><td>«Poi torna umida (pioggia o umidità della sera).»</td></tr>
+    <tr><td>Nessuna ora asciutta</td><td>Roccia bagnata (o umida)</td><td>«{{fr.wet}}»</td></tr>
+    <tr><td>Condensa al mattino</td><td>Condensa fino alle 10</td><td>«L’aria è vicina al punto di rugiada: la roccia fredda può “sudare”.»</td></tr>
+    <tr><td>Giorno Perfetta</td><td>{{fr.perfTitle}}</td><td>«{{fr.perf}}» Le temperature sono la minima e la massima della roccia nelle 3 ore, arrotondate.</td></tr>
+    <tr><td>Giorno Accettabile</td><td>{{fr.okTitle}}</td><td>«{{fr.ok}}»</td></tr>
+    <tr><td>Giorno No</td><td>Condizioni: no</td><td>«Non ci sono 3 ore di fila buone: roccia bagnata.»</td></tr>
+    <tr><td>Avviso delle colate (§9.6)</td><td>Controlla le colate</td><td>«Negli ultimi 3 giorni sono caduti 38 mm. Colate e buchi possono gocciolare per giorni anche con la parete asciutta: il calcolo non li vede.»</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s9-3" data-toc><span class="num">9.3</span>I colori delle ore</h3>
+<p>Ogni ora di luce della striscia prende il colore della <strong>prima</strong> regola che vale, in quest’ordine. Le 3 ore della finestra hanno il bordo nero, se il giorno non è No. Un’ora con la roccia umida o bagnata ha sempre il giudizio No (§8.8): non è mai verde.</p>
+<table class="tight">
+  <thead><tr><th style="width:6%"></th><th style="width:20%">Colore</th><th>Regola</th></tr></thead>
+  <tbody>
+    <tr><td><i class="sw top"></i></td><td>Perfetta</td><td>giudizio dell’ora Perfetta</td></tr>
+    <tr><td><i class="sw ok"></i></td><td>Accettabile</td><td>giudizio dell’ora Accettabile</td></tr>
+    <tr><td><i class="sw wet"></i></td><td>Bagnata</td><td>piove (<var>P</var> ≥ 0,2 mm), roccia bagnata, o almeno 10 cm di neve</td></tr>
+    <tr><td><i class="sw hum"></i></td><td>Umida</td><td>roccia umida, o il fattore che limita è acqua, condensa, pioggia o pioggia probabile</td></tr>
+    <tr><td><i class="sw hot"></i> <i class="sw cold"></i></td><td>Troppo calda / fredda</td><td>limita la temperatura: troppo calda con la roccia da 20 °C in su, altrimenti troppo fredda</td></tr>
+    <tr><td><i class="sw cold"></i></td><td>Troppo fredda</td><td>limita il gelo o la neve</td></tr>
+    <tr><td><i class="sw wind"></i></td><td>Troppo vento</td><td>limita il vento</td></tr>
+    <tr><td><i class="sw hum"></i></td><td>Umida</td><td>in tutti gli altri casi</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s9-4" data-toc><span class="num">9.4</span>Nella Home: «Dove vado oggi?»</h3>
+<p>La Home propone le pareti migliori per oggi (o per domani, a scelta). Ogni parete ha un punteggio, più o meno fra 0 e 1, fatto di più parti; le condizioni della roccia sono una di queste:</p>
+<table class="tight">
+  <thead><tr><th style="width:32%">Parte</th><th>Effetto sul punteggio</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Sole o ombra</strong></td><td>0,35 + 0,65 × <var>s</var>. Con la massima del giorno, portata alla quota della parete, fino a 16 °C si cerca il sole (<var>s</var> = parte delle ore di arrampicata al sole), da 25 °C l’ombra (<var>s</var> = parte all’ombra), in mezzo va bene tutto (<var>s</var> = 0,6 + 0,4 · (1 − 2 · |parte al sole − 0,5|)). Senza esposizione <var>s</var> = 0,5.</td></tr>
+    <tr class="hl"><td><strong>Condizioni della roccia</strong></td><td><strong>+0,10</strong> se il giorno è Perfetta, <strong>−0,05</strong> se è Accettabile, <strong>−0,45</strong> se è No.</td></tr>
+    <tr><td>Stagione consigliata dalla guida</td><td>+0,10 se è la sua stagione, −0,45 se non lo è.</td></tr>
+    <tr><td>Avvicinamento</td><td>Oltre 20 minuti, −0,03 ogni 10 minuti, al massimo −0,12.</td></tr>
+    <tr><td>Vie adatte a chi guarda</td><td>Fino a +0,15 secondo le stelle; −0,15 se restano solo vie più facili del proprio grado.</td></tr>
+    <tr><td>Temporale o neve previsti</td><td>−0,15.</td></tr>
+    <tr><td>Vento forte su una via lunga</td><td>−0,10 da 40 km/h.</td></tr>
+  </tbody>
+</table>
+<p>La parete è <strong>ottima</strong> da 0,85, <strong>buona</strong> da 0,65; sotto è sconsigliata. Per oggi la finestra parte dall’ora attuale; se nella giornata di arrampicata (dalle 9 alle 18, o fino al tramonto) resta meno di un’ora, la Home passa da sola a domani.</p>
+<div class="box nota">
+  <span class="label">Se il meteo orario non arriva</span>
+  <p>Senza il meteo ora per ora (senza rete e senza dati salvati) la Home usa una stima più semplice, con la pioggia giornaliera dei due giorni prima: sotto 1 mm la roccia è asciutta; da 1 a 4 mm −0,12 all’ombra e −0,03 al sole; da 4 mm in su −0,30 all’ombra, −0,03 al sole se il giorno prima non è piovuto, altrimenti −0,12. «All’ombra» vuol dire nel bosco o al sole per meno del 40 % delle ore.</p>
+</div>
+
+<h3 id="s9-5" data-toc><span class="num">9.5</span>Nella pagina della falesia</h3>
+<p>Il riquadro <em>Condizioni della roccia</em> mostra <strong>oggi, domani e dopodomani</strong>: per ogni giorno la striscia delle ore di luce (oggi con le ore già passate) e il giudizio («Perfetta dalle 12 alle 15», «No: nessuna finestra buona», «Giornata finita» se oggi non restano ore di luce). Sopra c’è una frase sul giorno migliore:</p>
+<ul>
+  <li>contano i giorni con una finestra e un giudizio diverso da No; il migliore è quello con il punteggio più alto;</li>
+  <li>se oggi va bene: «Oggi perfetta dalle 9 alle 12.»; se un altro giorno è davvero meglio (almeno 5 punti in più, oppure perfetta contro accettabile) si aggiunge «; domani ancora meglio, dalle 11 alle 14» (se oggi è perfetta) o «; meglio domani, dalle 11 alle 14»;</li>
+  <li>se oggi non va: «Meglio domani, dalle 10 alle 15.» («Accettabile domani…» se il migliore è accettabile); se nessun giorno va: «Nei prossimi 3 giorni nessuna finestra buona per la roccia.»</li>
+</ul>
+<p>Sotto ci sono l’avviso delle colate, se serve, e la riga dei crediti: «Calcolo delle condizioni con il metodo di Grip Conditions. Meteo Open-Meteo. Ore passate con le misure di {{st.n}} stazioni vicine (dati: MeteoHub – Agenzia ItaliaMeteo, CC BY). Pioggia prevista corretta ×1,7 in base alle stazioni. È una stima: non vede alberi, muschio e camini.»</p>
+
+<h3 id="s9-6" data-toc><span class="num">9.6</span>L’avviso delle colate</h3>
+<p>Sul calcare e sul conglomerato, dopo tanta pioggia, colate, buchi e fessure gocciolano per giorni anche quando la parete è asciutta. Il calcolo ne tiene conto solo in parte (la riserva delle colate del §8.6), quindi la guida aggiunge un avviso, che non cambia il punteggio:</p>
+<div class="eq"><div class="f">avviso se la roccia è calcare o conglomerato e: pioggia dei 3 giorni prima ≥ 25 mm, oppure pioggia dei 7 giorni prima ≥ 50 mm<span class="w">Pioggia del punto centrale, con le misure delle stazioni e la correzione; il giorno stesso non conta. Il testo dice i millimetri e i giorni: «Negli ultimi 3 giorni sono caduti 38 mm.»</span></div><div class="no">(9.1)</div></div>
+
+<h2 id="s10"><span class="num">10</span>Un caso reale: 10–15 dicembre 2026</h2>
+<p>Per vedere il calcolo al lavoro abbiamo rifatto tutto come lo avrebbe fatto il telefono <strong>il 16 dicembre 2026 alle 11</strong>:</p>
+<ul>
+  <li>meteo di Open-Meteo per il centro della guida dal 25 novembre al 15 dicembre, preso dall’archivio delle previsioni (le stesse 15 grandezze, ora per ora);</li>
+  <li>le misure delle {{st.n}} stazioni del file <code>recenti.json</code> di quella mattina, rifatto con le regole della v. 2.13 (San Gemini una volta sola e i minuti mancanti coperti, §6.2 e §6.4), e la correzione della pioggia di quel giorno, <strong>×{{k}}</strong>;</li>
+  <li>due <strong>pareti di prova</strong> nel centro della guida, di calcare, verticali, a 600 m: una guarda a <strong>sud</strong>, l’altra a <strong>nord</strong>.</li>
+</ul>
+<p>Tutte le ore dal 10 al 15 dicembre sono già passate, quindi pioggia, temperatura e umidità vengono dalle stazioni (con il modello come «stazione a 8 km»).</p>
+<figure>
+  {{svg:caso}}
+  <figcaption><b>Sei giorni di calcolo.</b> In alto la pioggia di ogni ora usata nel calcolo (barre) e quella del modello corretta ×{{k}} (trattini). Poi l’acqua sulla roccia delle due pareti, con le soglie del calcare: sotto 0,04 mm asciutta, da 0,15 mm bagnata. Poi la temperatura della roccia e quella dell’aria a 600 m. In basso le strisce delle ore di luce come nell’app, con la finestra del giorno. Le fasce grigie sono le ore di buio.</figcaption>
+</figure>
+{{giorni-table}}
+<h4>Che cosa si vede</h4>
+<ul>
+  <li><strong>11 dicembre, la pioggia.</strong> Fra le 5 e le 10 piove: per il calcolo {{p11.used}} mm in tutto il giorno. Il modello da solo ne dava {{p11.model}} mm, che con la correzione sarebbero diventati {{p11.modelK}}; le stazioni hanno misurato quantità molto diverse ({{p11.list}}) e nelle ore passate conta la loro media pesata. Nell’ora più piovosa, fra le 7 e le 8, San Gemini misura 4,6 mm grazie alla regola dei minuti mancanti (§6.2): è l’esempio del §6.6. Tutte e due le pareti si riempiono d’acqua (0,5 mm, il massimo del calcare).</li>
+  <li><strong>12 dicembre, la parete a sud.</strong> Il sole basso di dicembre batte quasi in pieno su una parete verticale a sud: la roccia arriva a {{c12.rock}} °C con l’aria a {{c12.air}} °C. L’acqua evapora in poche ore: la roccia è bagnata fino alle 11 e asciutta dalle 11 (il quadratino 10–11 è ancora grigio, l’11–12 è già verde). Giudizio: <strong>perfetta dalle 14 alle 17</strong>, come nel riquadro del capitolo 1.</li>
+  <li><strong>La parete a nord</strong> non vede il sole: la roccia resta sotto gli 8 °C e asciuga solo con l’aria secca. Il 12 resta bagnata fino alle 14 e poi umida fino a sera; il 13 è asciutta dalle 11 e diventa <strong>perfetta dalle 13 alle 16</strong> (roccia fresca, aria asciutta).</li>
+  <li><strong>13 dicembre sera</strong> piove di nuovo, poco ({{p13.used}} mm). Il 14 la parete a sud è di nuovo asciutta dalle 12 (accettabile dalle 12 alle 15: limita la condensa); quella a nord resta bagnata il 14 e il 15: in dicembre, all’ombra, bastano pochi millimetri per giorni di roccia bagnata.</li>
+</ul>
+
+<h2 id="s11"><span class="num">11</span>Un’ora passo per passo</h2>
+<p>Il quadratino 10–11 del 12 dicembre sulla parete a sud del capitolo 10 (riga di Open-Meteo delle 11:00 locali, cioè le 10:00 UTC: sole e pioggia fra le 10 e le 11, roccia alle 11), con tutti i passaggi. È l’ultima ora ancora bagnata prima della finestra: mostra perché un’ora con un punteggio da «Accettabile» resta «No» quando la roccia è bagnata. I numeri sono arrotondati per la stampa; il calcolo usa tutte le cifre. Chi rifà il calcolo può controllare qui ogni passaggio.</p>
+{{ora-table}}

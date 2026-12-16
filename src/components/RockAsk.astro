@@ -3,13 +3,13 @@
 // I dati del posto stanno negli attributi (la finestra del perché in Home li cambia ogni volta).
 import { OBS_STATES, OBS_MAX_DAYS } from '../lib/rock-observations.js';
 
-interface Place { lat?: number; lng?: number; az?: number | null; altitude?: number | null; rock?: string }
+interface Place { lat?: number; lng?: number; az?: number | null; tilt?: number | null; altitude?: number | null; rock?: string }
 interface Props { routeId?: string; routeName?: string; place?: Place; places?: string[]; class?: string; home?: boolean }
 const { routeId = '', routeName = '', place = {}, places = [], class: cls = '', home = false } = Astro.props;
 const DOT = { asciutta: 'top', umida: 'hum', bagnata: 'wet', colate: 'drip' };
 ---
 <div data-rock-ask={home ? 'home' : ''} data-route={routeId} data-name={routeName} data-lat={place.lat ?? ''} data-lng={place.lng ?? ''}
-  data-az={place.az ?? ''} data-alt={place.altitude ?? ''} data-rock={place.rock ?? ''} data-places={JSON.stringify(places)} class:list={['rock-ask', cls]}>
+  data-az={place.az ?? ''} data-tilt={place.tilt ?? ''} data-alt={place.altitude ?? ''} data-rock={place.rock ?? ''} data-places={JSON.stringify(places)} class:list={['rock-ask', cls]}>
   <p class="rock-ask-q">{home ? 'Ci sei stato? Com\'era la roccia?' : 'Sei stato qui? Com\'era la roccia?'}</p>
   <div class="rock-ask-btns">
     {Object.entries(OBS_STATES).map(([v, s]) => (

@@ -1,0 +1,224 @@
+<header class="part-title" id="parte-2">
+  <div class="n">Parte 2</div>
+  <h1>Come funziona</h1>
+  <p>Da dove arrivano i dati, come vengono usate le stazioni meteo e come si arriva, ora per ora, al giudizio sulla roccia. Ogni capitolo comincia con una spiegazione semplice e poi entra nel dettaglio dei calcoli.</p>
+</header>
+
+<h2 id="s4"><span class="num">4</span>Le fonti dei dati</h2>
+<table>
+  <thead><tr><th style="width:27%">Fonte</th><th>Che cosa dà</th><th style="width:21%">Quando</th><th style="width:13%">Licenza</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Open-Meteo</strong>, previsione<br><span class="small muted">api.open-meteo.com</span></td><td>Il meteo di ogni ora nel punto centrale della guida: le 3 settimane passate e i 4 giorni da oggi. Quindici grandezze (§8.1), alba e tramonto.</td><td>Dal telefono, al massimo una volta l’ora</td><td>CC BY 4.0</td></tr>
+    <tr><td><strong>Open-Meteo</strong>, archivio delle previsioni<br><span class="small muted">historical-forecast-api.open-meteo.com</span></td><td>Lo stesso modello, già archiviato, nei punti delle stazioni: pioggia, temperatura, umidità e quota del terreno. Serve al confronto con le misure.</td><td>Ogni 3 ore, su GitHub</td><td>CC BY 4.0</td></tr>
+    <tr><td><strong>MeteoHub</strong>, Agenzia ItaliaMeteo<br><span class="small muted">rete «dpcn-umbria»</span></td><td>Le misure delle stazioni intorno al centro della guida: pioggia, temperatura e umidità. Si chiedono solo i dati con licenza compatibile con CC BY.</td><td>Ogni 3 ore su GitHub (archivio) e dal telefono (ultime 74 ore)</td><td>CC BY</td></tr>
+    <tr><td><strong>Le schede della guida</strong></td><td>Per ogni falesia e via: posizione, esposizione, quota, tipo di roccia. Per la guida: centro della mappa, roccia della zona, rete di stazioni, correzione della pioggia.</td><td>Quando si pubblica la guida</td><td>—</td></tr>
+    <tr><td><strong>Chi arrampica</strong></td><td>Le risposte a «Com’era la roccia?»: giorno, ora e stato della roccia. Servono solo a verificare il calcolo.</td><td>Quando qualcuno risponde</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s5"><span class="num">5</span>Il percorso dei dati</h2>
+<p>Il calcolo delle condizioni avviene <strong>sul telefono</strong> di chi usa la guida, ogni volta che apre la Home o la pagina di una falesia. Un piccolo programma che gira <strong>su GitHub ogni 3 ore</strong> prepara le misure delle stazioni; l’<strong>editor</strong> della guida serve all’autore per controllare stazioni, correzione della pioggia e risposte di chi va in falesia.</p>
+
+<div class="flow">
+  <div class="lane">
+    <div class="lane-h"><b>Fonti</b><span>dati aperti e dati della guida</span></div>
+    <div class="row">
+      <div class="node src"><b>Open-Meteo</b><small>modello meteo: previsione ora per ora e archivio delle previsioni</small></div>
+      <div class="arr"></div>
+      <div class="node src"><b>MeteoHub</b><small>stazioni della rete «dpcn-umbria»: pioggia, temperatura, umidità</small></div>
+      <div class="arr"></div>
+      <div class="node src"><b>Schede della guida</b><small>posizione, esposizione, quota e roccia di ogni falesia</small></div>
+      <div class="arr"></div>
+      <div class="node src"><b>Chi arrampica</b><small>«Com’era la roccia?»: giorno, ora e stato della roccia</small></div>
+    </div>
+  </div>
+  <div class="down">↓</div>
+  <div class="lane">
+    <div class="lane-h"><b>Ogni 3 ore, su GitHub</b><span>workflow «Stazioni meteo» · ramo «stazioni-meteo»</span></div>
+    <div class="row">
+      <div class="node"><b>1 · Scarica</b><small>misure delle stazioni degli ultimi 2 o 9 giorni e il modello negli stessi punti e nelle stesse ore</small></div>
+      <div class="arr">→</div>
+      <div class="node"><b>2 · Archivia</b><small>una riga per stazione e ora nei file del mese (AAAA-MM.jsonl)</small></div>
+      <div class="arr">→</div>
+      <div class="node"><b>3 · Confronta</b><small>ultimi 60 giorni: pioggia misurata e del modello (riepilogo.json)</small></div>
+      <div class="arr">→</div>
+      <div class="node key"><b>4 · Prepara</b><small>recenti.json: ultime 3 settimane ora per ora e correzione automatica della pioggia</small></div>
+    </div>
+  </div>
+  <div class="down">↓</div>
+  <div class="lane">
+    <div class="lane-h"><b>Sul telefono</b><span>quando si apre la Home o la pagina di una falesia</span></div>
+    <div class="row">
+      <div class="node"><b>5 · Meteo</b><small>Open-Meteo nel centro: 21 giorni prima e 4 dopo; pioggia × correzione</small></div>
+      <div class="arr">→</div>
+      <div class="node key"><b>6 · Misure</b><small>nelle ore passate: recenti.json e ore in diretta, media pesata sul centro</small></div>
+      <div class="arr">→</div>
+      <div class="node"><b>7 · Parete</b><small>meteo portato alla sua quota; esposizione e roccia dalla scheda</small></div>
+      <div class="arr">→</div>
+      <div class="node key"><b>8 · Ora per ora</b><small>sole, temperatura della roccia, acqua, sette fattori, punteggio</small></div>
+      <div class="arr">→</div>
+      <div class="node out"><b>9 · Giorno</b><small>le 3 ore migliori, striscia, frasi, avvisi</small></div>
+    </div>
+  </div>
+  <div class="down">↓</div>
+  <div class="lane">
+    <div class="lane-h"><b>Si vede e si verifica</b><span>sito e editor della guida</span></div>
+    <div class="row">
+      <div class="node out"><b>«Dove vado oggi?»</b><small>Home: le pareti migliori per oggi o per domani</small></div>
+      <div class="arr"></div>
+      <div class="node out"><b>Pagina della falesia</b><small>oggi e i due giorni dopo, avviso delle colate</small></div>
+      <div class="arr"></div>
+      <div class="node fb"><b>Risposte</b><small>«Com’era la roccia?» con il calcolo di quel giorno e di quell’ora</small></div>
+      <div class="arr">→</div>
+      <div class="node fb"><b>Editor</b><small>confronto con il calcolo, stazioni usate, correzione della pioggia</small></div>
+    </div>
+  </div>
+</div>
+<p class="small muted" style="margin-bottom:5mm">Bordo arancio: i passaggi in cui entrano le stazioni meteo. Bordo verde: quello che si vede nella guida. Bordo blu: la verifica.</p>
+
+<h3 id="s5-1" data-toc><span class="num">5.1</span>Ogni 3 ore, su GitHub</h3>
+<p>Il workflow «Stazioni meteo» parte otto volte al giorno, ai minuti 17 delle ore 0, 3, 6, … 21 (ora UTC). Al primo giro del giorno scarica le misure degli <strong>ultimi 9 giorni</strong> (MeteoHub ne tiene aperti circa 10), negli altri giri degli <strong>ultimi 2</strong>, così le misure arrivate in ritardo vengono recuperate. Per gli stessi punti e le stesse ore scarica anche il modello di Open-Meteo dal suo archivio. Unisce tutto all’archivio, rifà il confronto e scrive i file per il telefono.</p>
+<p>I file stanno in un ramo a parte del repository, <code>stazioni-meteo</code>: così il sito non viene ripubblicato ogni 3 ore. Il telefono li legge direttamente da GitHub.</p>
+
+<h3 id="s5-2" data-toc><span class="num">5.2</span>Sul telefono</h3>
+<p>Quando si apre la Home o la pagina di una falesia, il telefono:</p>
+<ol>
+  <li>scarica da Open-Meteo il meteo ora per ora del <strong>centro della guida</strong> (una sola richiesta per tutte le falesie);</li>
+  <li>scarica <code>recenti.json</code> dal ramo <code>stazioni-meteo</code> e le <strong>ultime ore in diretta</strong> da MeteoHub (le stesse del riquadro «Pioggia misurata» della Home);</li>
+  <li>moltiplica la pioggia del modello per la <strong>correzione</strong> (capitolo 7) e mette le <strong>misure al posto del modello</strong> nelle ore passate (§6.6);</li>
+  <li>per ogni falesia porta il meteo alla <strong>sua quota</strong> e fa il <strong>calcolo ora per ora</strong> con la sua esposizione e la sua roccia (capitolo 8);</li>
+  <li>sceglie le <strong>3 ore migliori</strong> di ogni giorno e scrive striscia, frasi e avvisi (capitolo 9).</li>
+</ol>
+<p>Tutto resta salvato sul telefono: senza rete la guida usa l’ultimo meteo scaricato, fino a 3 giorni, e lo dice («senza rete: meteo delle 9:40»). Se le stazioni non rispondono entro circa 8 secondi, il calcolo va avanti con il solo modello.</p>
+<table class="tight">
+  <thead><tr><th>Dato</th><th class="n">Si riscarica dopo</th><th class="n">Senza rete si usa fino a</th><th class="n">Attesa massima</th></tr></thead>
+  <tbody>
+    <tr><td>Meteo ora per ora (Open-Meteo)</td><td class="n">1 ora</td><td class="n">3 giorni</td><td class="n">10 s</td></tr>
+    <tr><td>Misure delle stazioni (<code>recenti.json</code>)</td><td class="n">30 minuti</td><td class="n">3 giorni</td><td class="n">8 s</td></tr>
+    <tr><td>Stazioni in diretta (MeteoHub)</td><td class="n">20 minuti</td><td class="n">3 giorni</td><td class="n">8 s per il calcolo (20 s per il riquadro)</td></tr>
+  </tbody>
+</table>
+
+<h3 id="s5-3" data-toc><span class="num">5.3</span>Nell’editor</h3>
+<p>In <em>Personalizza la guida → Zona e mappa → Correzione della pioggia</em> l’autore vede il confronto fra stazioni e modello degli ultimi 60 giorni, la correzione suggerita, la correzione automatica con la sua storia, le stazioni con il pluviometro «sospetto» e una mappa con una tabella delle stazioni, dove può decidere quali usare (interruttore <em>Usa</em>). Nella sezione delle risposte vede, una per una, le risposte a «Com’era la roccia?» confrontate con il calcolo (capitolo 12).</p>
+
+<h2 id="s6"><span class="num">6</span>Le stazioni meteo</h2>
+<div class="box semplice">
+  <span class="label">In parole semplici</span>
+  <p>Le stazioni misurano davvero quanto è piovuto e quanto fa caldo, ma sono poche, spesso in basso nei paesi, e a volte si guastano. Il modello meteo invece copre ogni punto, ma sbaglia, soprattutto con la pioggia. La guida usa le misure per le <strong>ore passate</strong> e le «sposta» sul centro della guida: le stazioni vicine contano più di quelle lontane e la temperatura viene corretta per la differenza di quota. Il modello resta per le ore future, per il vento, le nuvole e il sole, e conta come una stazione in più.</p>
+</div>
+
+<h3 id="s6-1" data-toc><span class="num">6.1</span>Quali stazioni</h3>
+<p>Le stazioni sono quelle della rete <strong>«dpcn-umbria»</strong> pubblicate da MeteoHub (rete scelta nelle impostazioni della guida, <code>stationNetwork</code>). Si cercano in un rettangolo intorno al centro della mappa della guida (42,6075 N, 12,6065 E): <strong>±0,12° di latitudine e ±0,16° di longitudine</strong>, cioè circa 13 km per lato dal centro. Nel calcolo entrano solo quelle a <strong>meno di 15 km</strong> dal punto del meteo.</p>
+{{st-table}}
+<figure>
+  {{svg:mappa}}
+  <figcaption><b>Le stazioni usate il 16 dicembre 2026.</b> Il cerchio tratteggiato a 8 km è la distanza a cui «sta» il modello nella media pesata; il cerchio a 15 km è il limite oltre il quale una stazione non conta. Accanto a ogni stazione: distanza dal centro e peso nella media della pioggia quando tutte misurano.</figcaption>
+</figure>
+
+<h3 id="s6-2" data-toc><span class="num">6.2</span>Come si leggono le misure</h3>
+<p>MeteoHub dà le misure nel formato dei servizi meteorologici (codici BUFR). La guida legge quattro grandezze:</p>
+<table class="tight">
+  <thead><tr><th>Codice</th><th>Grandezza</th><th>Come si usa</th></tr></thead>
+  <tbody>
+    <tr><td><code>B01019</code></td><td>Nome della stazione</td><td>Insieme a latitudine e longitudine identifica la stazione.</td></tr>
+    <tr><td><code>B13011</code></td><td>Pioggia caduta (mm) in un intervallo</td><td>La durata è nel campo <code>trange</code> («1,0,<var>s</var>» = <var>s</var> secondi). Le misure si sommano nell’ora in cui finiscono.</td></tr>
+    <tr><td><code>B12101</code></td><td>Temperatura dell’aria (K)</td><td>Valore istantaneo (<code>trange</code> «254,0,0»); si usa quello del minuto 00 e si converte in °C (−273,15).</td></tr>
+    <tr><td><code>B13003</code></td><td>Umidità relativa (%)</td><td>Valore istantaneo del minuto 00.</td></tr>
+  </tbody>
+</table>
+<div class="box nota">
+  <span class="label">L’ora che finisce</span>
+  <p>Tutte le ore delle stazioni sono in UTC e indicano la <strong>fine</strong> dell’ora: la riga «09» ha la pioggia caduta fra le 08:00 e le 09:00 e la temperatura e l’umidità misurate alle 09:00. È la stessa convenzione di Open-Meteo, quindi misure e modello si confrontano ora per ora. Una misura di pioggia che finisce esattamente alle 09:00 va nell’ora «09»; una che finisce alle 09:05 va nell’ora «10». Nella striscia delle ore la guida scrive invece l’ora d’inizio, in ora italiana (§8.1).</p>
+  <p>Un’ora di pioggia vale solo se le misure coprono <strong>almeno 55 minuti</strong>: un’ora con metà dei dati darebbe una pioggia sbagliata per difetto, quindi resta vuota.</p>
+  <p><strong>Minuti mancanti.</strong> Ogni misura copre la sua durata. Se prima di una misura mancano i dati per <strong>al massimo 10 minuti</strong>, la misura copre anche quel buco (la pioggia del buco è dentro la misura che arriva dopo), ma mai prima dell’inizio della sua ora; un buco più lungo resta scoperto. Esempio: a San Gemini, l’11 dicembre, mancano le misure dalle 6:51 alle 6:59 UTC e quella delle 7:00 vale 0,6 mm, troppo per un minuto solo: è la pioggia del buco. Con la regola l’ora «07» ha 60 minuti coperti e vale 4,6 mm; fino alla v. 2.12 ne contava 51 e restava vuota, proprio nell’ora più piovosa del giorno.</p>
+</div>
+<p>Per ogni stazione il workflow chiede anche il modello di Open-Meteo nello stesso punto e nelle stesse ore (pioggia, temperatura e umidità a 2 m) e la <strong>quota del terreno</strong> che Open-Meteo attribuisce a quel punto (<var>z</var>): serve a correggere la temperatura per la quota.</p>
+
+<h3 id="s6-3" data-toc><span class="num">6.3</span>L’archivio</h3>
+<p>L’archivio è nel ramo <code>stazioni-meteo</code>: un file per mese (<code>2026-12.jsonl</code>) con una riga per stazione e ora. Quando una riga arriva di nuovo, i valori nuovi sostituiscono i vecchi, ma un valore mancante non cancella mai uno che c’era.</p>
+<table class="tight">
+  <thead><tr><th>Campo</th><th>Significato</th><th>Campo</th><th>Significato</th></tr></thead>
+  <tbody>
+    <tr><td><code>h</code></td><td>ora UTC che finisce («2026-12-14T09»)</td><td><code>po</code> · <code>pm</code></td><td>pioggia dell’ora (mm): misurata · modello</td></tr>
+    <tr><td><code>s</code></td><td>nome della stazione</td><td><code>to</code> · <code>tm</code></td><td>temperatura (°C): misurata · modello</td></tr>
+    <tr><td><code>la</code> · <code>lo</code></td><td>latitudine · longitudine</td><td><code>uo</code> · <code>um</code></td><td>umidità relativa (%): misurata · modello</td></tr>
+    <tr><td><code>z</code></td><td>quota del terreno nel punto (m, da Open-Meteo)</td><td></td><td></td></tr>
+  </tbody>
+</table>
+<p>Accanto ai file del mese il workflow scrive:</p>
+<ul>
+  <li><code>riepilogo.json</code>: il confronto fra misure e modello degli <strong>ultimi 60 giorni</strong>, stazione per stazione e in totale, con la correzione suggerita (§7.3);</li>
+  <li><code>recenti.json</code>: le <strong>ultime 3 settimane</strong> (504 ore) di ogni stazione usata, come tre serie orarie (pioggia, temperatura, umidità) che partono dall’ora <code>from</code>, con la quota <var>z</var>, il segnale di pluviometro sospetto e la <strong>correzione automatica</strong> della pioggia (§7.4). È il file che scarica il telefono.</li>
+</ul>
+
+<h3 id="s6-4" data-toc><span class="num">6.4</span>Controlli sui dati</h3>
+<ul>
+  <li><strong>Valori impossibili scartati</strong>: pioggia fuori da 0–120 mm in un’ora, temperatura fuori da −35…+48 °C, umidità fuori da 1–100 %.</li>
+  <li><strong>Buchi di un’ora</strong>: se manca la temperatura o l’umidità di una sola ora fra due ore misurate, si usa la media delle due (arrotondata a 0,1 °C o all’1 %). La pioggia mancante non si inventa.</li>
+  <li><strong>Pluviometro sospetto</strong>: nelle ultime 72 ore, si contano le ore in cui una stazione segna 0 mm mentre almeno altre due misurano e <em>tutte</em> segnano almeno 0,2 mm. Con 6 ore o più la stazione è segnalata nell’editor. Non viene tolta da sola: decide l’autore.</li>
+  <li><strong>Stazioni escluse</strong>: quelle spente nell’editor (<code>stationExclude</code>) non entrano nei totali del confronto, nella correzione, in <code>recenti.json</code> né fra le ore in diretta; nel riepilogo restano elencate, per poterle riaccendere.</li>
+</ul>
+<div class="box nota">
+  <span class="label">Una stazione registrata due volte</span>
+  <p>San Gemini compare in MeteoHub due volte, con lo stesso nome, coordinate lontane circa 200 m e le stesse misure. Dalla v. 2.13 due stazioni con <strong>lo stesso nome a meno di 1 km</strong> sono una sola: nel confronto con il modello, nella correzione della pioggia, in <code>recenti.json</code> e fra le ore in diretta si tiene la prima in ordine di nome, latitudine e longitudine, e i valori che le mancano si prendono dall’altra. L’archivio le conserva tutte e due, così come arrivano. Fino alla v. 2.12 San Gemini contava due volte e nella media della pioggia valeva quasi metà del totale.</p>
+</div>
+
+<h3 id="s6-5" data-toc><span class="num">6.5</span>Le ultime ore in diretta</h3>
+<p><code>recenti.json</code> si aggiorna ogni 3 ore. Per non perdere le ultime ore, il telefono chiede direttamente a MeteoHub (che risponde anche ai browser) le misure delle <strong>ultime 74 ore</strong> della stessa rete e dello stesso rettangolo, in una sola richiesta, al massimo ogni 20 minuti. Le misure si leggono come nell’archivio (§6.2) e si aggiungono alle serie di <code>recenti.json</code>:</p>
+<ul>
+  <li>una stazione in diretta è la stessa dell’archivio se latitudine e longitudine differiscono meno di 0,002° (circa 200 m), oppure se ha lo stesso nome ed è a meno di 1 km (§6.4); altrimenti si aggiunge come stazione nuova, se non è fra quelle escluse;</li>
+  <li>un valore in diretta si usa solo dove il file non ha già un valore per quell’ora: <strong>vince il file</strong>;</li>
+  <li>le serie si allungano fino all’ultima ora in diretta (al massimo 4 giorni oltre la fine del file).</li>
+</ul>
+
+<h3 id="s6-6" data-toc><span class="num">6.6</span>Dalle stazioni al centro della guida</h3>
+<p>Le misure servono nel punto del meteo della guida (il centro), che ha la sua quota <var>z</var><sub>0</sub>: la quota che Open-Meteo attribuisce a quel punto, {{z0}} m. Per ogni ora <strong>già passata</strong> (che finisce prima di adesso) in cui almeno una stazione entro 15 km ha una misura valida, la guida fa una <strong>media pesata con l’inverso del quadrato della distanza</strong> (in inglese <em>IDW</em>): una stazione a 5 km conta quattro volte una a 10 km. Il modello entra nella media come una stazione a 8 km.</p>
+<div class="eq"><div class="f"><var>w<sub>i</sub></var> = <span class="fr"><span>1</span><span>max(<var>d<sub>i</sub></var>, 0,1 km)<sup>2</sup></span></span><br><var>w</var><sub>M</sub> = <span class="fr"><span>1</span><span>(8 km)<sup>2</sup></span></span> = 0,015625<span class="w"><var>d<sub>i</sub></var>: distanza della stazione dal punto (formula dell’emisenoverso, raggio terrestre 6371 km). Se una stazione è a meno di 1 km, si usano solo le stazioni sotto 1 km e il modello non conta (<var>w</var><sub>M</sub> = 0).</span></div><div class="no">(6.1)</div></div>
+<p>Pioggia, temperatura e punto di rugiada sono medie pesate fatte <em>solo con le stazioni che hanno quel dato in quell’ora</em>:</p>
+<div class="eq"><div class="f"><var>P</var> = <span class="fr"><span>∑ <var>w<sub>i</sub></var> <var>P<sub>i</sub></var> + <var>w</var><sub>M</sub> · <var>k</var> · <var>P</var><sub>M</sub></span><span>∑ <var>w<sub>i</sub></var> + <var>w</var><sub>M</sub></span></span><span class="w"><var>P<sub>i</sub></var>: pioggia misurata nell’ora (mm); <var>P</var><sub>M</sub>: pioggia del modello; <var>k</var>: correzione della pioggia (capitolo 7).</span></div><div class="no">(6.2)</div></div>
+<div class="eq"><div class="f"><var>T</var> = <span class="fr"><span>∑ <var>w<sub>i</sub></var> [ <var>T<sub>i</sub></var> + 0,0065 · (<var>z<sub>i</sub></var> − <var>z</var><sub>0</sub>) ] + <var>w</var><sub>M</sub> <var>T</var><sub>M</sub></span><span>∑ <var>w<sub>i</sub></var> + <var>w</var><sub>M</sub></span></span><span class="w">La temperatura di ogni stazione viene prima portata alla quota del punto: −0,65 °C ogni 100 m di salita.</span></div><div class="no">(6.3)</div></div>
+<div class="eq"><div class="f"><var>T</var><sub>d</sub> = min( <var>T</var>, <span class="fr"><span>∑ <var>w<sub>i</sub></var> [ <var>T</var><sub>d,<var>i</var></sub> + 0,002 · (<var>z<sub>i</sub></var> − <var>z</var><sub>0</sub>) ] + <var>w</var><sub>M</sub> <var>T</var><sub>d,M</sub></span><span>∑ <var>w<sub>i</sub></var> + <var>w</var><sub>M</sub></span></span> )<span class="w">Il punto di rugiada usa solo le stazioni che misurano temperatura <em>e</em> umidità, e cala di 0,2 °C ogni 100 m. Se in quell’ora c’è la temperatura ma nessuna umidità, <var>T</var><sub>d</sub> = min(<var>T</var>, <var>T</var><sub>d,M</sub>).</span></div><div class="no">(6.4)</div></div>
+<p>Punto di rugiada di una stazione e umidità finale si calcolano con la formula di <strong>Magnus</strong> (<var>a</var> = 17,62; <var>b</var> = 243,12 °C):</p>
+<div class="eq"><div class="f"><var>T</var><sub>d,<var>i</var></sub> = <span class="fr"><span><var>b</var> · <var>μ</var></span><span><var>a</var> − <var>μ</var></span></span>, &nbsp; <var>μ</var> = ln<span class="fr"><span><var>RH<sub>i</sub></var></span><span>100</span></span> + <span class="fr"><span><var>a</var> <var>T<sub>i</sub></var></span><span><var>b</var> + <var>T<sub>i</sub></var></span></span><br><var>RH</var> = 100 · exp(<span class="fr"><span><var>a</var> <var>T</var><sub>d</sub></span><span><var>b</var> + <var>T</var><sub>d</sub></span></span> − <span class="fr"><span><var>a</var> <var>T</var></span><span><var>b</var> + <var>T</var></span></span>)<span class="w"><var>RH<sub>i</sub></var> limitata fra 1 e 100 %; anche l’umidità finale è limitata fra 1 e 100 %.</span></div><div class="no">(6.5)</div></div>
+<p>Vento, raffiche, direzione del vento, nuvole, sole, neve, zero termico e probabilità di pioggia restano <strong>sempre del modello</strong>. Le ore future restano del modello, con la pioggia moltiplicata per <var>k</var>. Le misure delle stazioni non bastano mai da sole: in ogni ora la media comprende anche il modello, salvo con una stazione sotto 1 km.</p>
+
+<h4>Esempio: un’ora di pioggia, {{idw.when}}</h4>
+<p>{{idw.intro}}</p>
+{{idw-table}}
+<p class="small">{{idw.after}}</p>
+
+<h2 id="s7"><span class="num">7</span>La correzione della pioggia</h2>
+<div class="box semplice">
+  <span class="label">In parole semplici</span>
+  <p>Il modello meteo, nei Monti Martani, prevede in media meno pioggia di quella che cade davvero. Se la guida usasse la pioggia così com’è, darebbe la roccia asciutta troppo presto. Per questo la pioggia del modello viene moltiplicata per un numero, la <strong>correzione</strong>: oggi {{k}}. La correzione si sceglie a mano oppure la calcola la guida, poco alla volta, confrontando ogni giorno il modello con le stazioni.</p>
+</div>
+
+<h3 id="s7-1" data-toc><span class="num">7.1</span>Perché serve</h3>
+<p>Confrontato con le stazioni della Regione Umbria nel dicembre 2026, il modello stimava meno della metà della pioggia misurata. Nelle ore passate il problema è risolto dalle misure (§6.6), ma per le ore future c’è solo il modello: senza correzione la pioggia prevista per domani sarebbe troppo poca e la roccia risulterebbe asciutta troppo presto. La correzione serve anche nelle ore passate senza misure e come «stazione a 8 km» nella media pesata.</p>
+
+<h3 id="s7-2" data-toc><span class="num">7.2</span>La correzione scelta a mano</h3>
+<p>Nelle impostazioni della guida (<em>Personalizza la guida → Zona e mappa</em>) si sceglie fra <strong>Nessuna (×1)</strong>, <strong>+30 % (×1,3)</strong>, <strong>+60 % (×1,6)</strong> e <strong>Doppia (×2)</strong>; il file della guida accetta anche altri valori fra 0,5 e 3 (<code>rainFactor</code>). Nei Monti Martani è ×1,6. È il valore usato quando la correzione automatica è spenta o non è aggiornata, ed è il punto di partenza di quella automatica.</p>
+
+<h3 id="s7-3" data-toc><span class="num">7.3</span>Il confronto degli ultimi 60 giorni</h3>
+<p>Ogni 3 ore il workflow confronta, per ogni stazione usata, le ore degli ultimi 60 giorni in cui ci sono sia la pioggia misurata (<var>P</var><sub>mis</sub>) sia quella del modello nello stesso punto (<var>P</var><sub>mod</sub>). Somma le piogge, conta le ore di pioggia (almeno 0,2 mm) misurate e quelle prese anche dal modello, e calcola di quanto il modello sbaglia in media la temperatura e l’umidità. Se la pioggia misurata in totale è <strong>almeno 15 mm</strong> in <strong>almeno 8 ore di pioggia</strong>, suggerisce la correzione della lista (×1; ×1,3; ×1,6; ×2) più vicina al rapporto <var>r</var> = ∑<var>P</var><sub>mis</sub> / ∑<var>P</var><sub>mod</sub>, misurando la vicinanza in proporzione (il valore <var>v</var> con il più piccolo |ln(<var>v</var>/<var>r</var>)|).</p>
+
+<h3 id="s7-4" data-toc><span class="num">7.4</span>La correzione automatica</h3>
+<p>Se nelle impostazioni è attiva la correzione automatica (<code>rainAuto</code>), il workflow ricalcola ogni giorno un valore preciso, non solo uno della lista. Usa gli stessi totali degli ultimi 60 giorni e la correzione scelta a mano <var>k</var><sub>0</sub> come punto di partenza:</p>
+<div class="eq"><div class="f"><var>k</var><sub>stima</sub> = <span class="fr"><span>∑<var>P</var><sub>mis</sub> + 20 mm · <var>k</var><sub>0</sub></span><span>∑<var>P</var><sub>mod</sub> + 20 mm</span></span><span class="w">Arrotondata a 0,01. I 20 mm sono una pioggia «di riserva» che dà ragione a <var>k</var><sub>0</sub>: con poca pioggia la stima resta vicina al valore di partenza, con tanta pioggia si avvicina al rapporto misurata/modello.</span></div><div class="no">(7.1)</div></div>
+<div class="eq"><div class="f"><var>k</var><sub>nuova</sub> = <var>k</var><sub>vecchia</sub> + limita( <var>k</var><sub>stima</sub> − <var>k</var><sub>vecchia</sub>, −0,1, +0,1 )<span class="w">La correzione si muove al massimo di 0,1 al giorno (giorno UTC) e solo se: la pioggia misurata è almeno 15 mm in almeno 8 ore di pioggia; il modello ne ha prevista un po’; la stima è fra ×1 e ×2,5. Altrimenti resta com’è («poca pioggia» o «stima fuori dai limiti»). La storia dei valori degli ultimi 70 giorni resta nel file.</span></div><div class="no">(7.2)</div></div>
+<p>Il telefono usa la correzione automatica solo se è stata aggiornata <strong>negli ultimi 3 giorni</strong>; altrimenti usa quella scelta a mano. Il valore usato è scritto sotto il calcolo («Pioggia prevista corretta ×1,7 in base alle stazioni»).</p>
+<div class="box replica keep">
+  <span class="label">Il calcolo del 16 dicembre 2026</span>
+  <p>Ultimi 60 giorni, che per ora vuol dire dal 7 al 16 dicembre (le misure raccolte finora), {{f.stations}} stazioni: pioggia misurata ∑<var>P</var><sub>mis</sub> = {{f.obs}} mm in {{f.rainy}} ore di pioggia, modello ∑<var>P</var><sub>mod</sub> = {{f.mod}} mm (il rapporto semplice sarebbe {{f.ratio}} e la correzione della lista più vicina {{f.sugg}}). Correzione di partenza <var>k</var><sub>0</sub> = {{f.base}}.</p>
+  <p><var>k</var><sub>stima</sub> = ({{f.obs}} + 20 × {{f.base}}) / ({{f.mod}} + 20) = {{f.num}} / {{f.den}} = <strong>{{f.est}}</strong>. Il giorno prima la correzione era {{f.prev}}: sale al massimo di 0,1 e diventa <strong>{{f.value}}</strong>. Se il tempo resterà simile, nei prossimi giorni salirà ancora, di 0,1 al giorno, verso {{f.est}}.</p>
+</div>
+{{fattore-casi}}
+
+<h3 id="s7-5" data-toc><span class="num">7.5</span>Dove entra nel calcolo</h3>
+<p>La correzione moltiplica la pioggia del modello in <strong>tutte le ore</strong>, passate e future, prima di mettere le misure al posto del modello. Quindi:</p>
+<ul>
+  <li><strong>ore passate con stazioni</strong>: conta soprattutto la pioggia misurata; il modello corretto entra come una stazione a 8 km (6.2);</li>
+  <li><strong>ore passate senza stazioni</strong> e <strong>ore future</strong>: pioggia del modello × <var>k</var>.</li>
+</ul>
+<p>La correzione cambia solo la pioggia: non la probabilità di pioggia, la neve, la temperatura o l’umidità.</p>

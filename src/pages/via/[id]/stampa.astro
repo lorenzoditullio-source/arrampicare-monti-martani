@@ -64,6 +64,7 @@ const gearLine = [
   r.type === 'multipitch' && r.rope && `corda ${r.rope}`,
   r.type === 'multipitch' && r.belays && `soste: ${r.belays}`,
   r.rock && `roccia: ${r.rock}`,
+  r.inclination && `inclinazione: ${r.inclination}`,
 ].filter(Boolean).join(' — ');
 const retreat = r.type === 'multipitch' ? r.retreat : '';
 const checkedOn = checkedText(r.checkedOn);

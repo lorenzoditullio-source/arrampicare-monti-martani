@@ -39,7 +39,7 @@ function contextOf(box) {
   try { places = JSON.parse(d.places || '[]'); } catch { /* niente elenco */ }
   return {
     route: d.route, name: d.name, places: Array.isArray(places) ? places : [],
-    place: { lat: num(d.lat), lng: num(d.lng), az: Number.isFinite(num(d.az)) ? num(d.az) : null, altitude: Number.isFinite(num(d.alt)) ? num(d.alt) : null, rock: d.rock || 'calcare' },
+    place: { lat: num(d.lat), lng: num(d.lng), az: Number.isFinite(num(d.az)) ? num(d.az) : null, tilt: Number.isFinite(num(d.tilt)) ? num(d.tilt) : null, altitude: Number.isFinite(num(d.alt)) ? num(d.alt) : null, rock: d.rock || 'calcare' },
   };
 }
 
@@ -134,7 +134,7 @@ export function initRockObs() {
     const p = ctx.place;
     const obs = {
       day, time, state, note: String(data.get('note') || '').trim(),
-      rock: p.rock, alt: p.altitude, az: p.az, pred,
+      rock: p.rock, alt: p.altitude, az: p.az, tilt: p.tilt, pred,
     };
     const payload = {
       v: 1, kind: 'roccia', route: ctx.route, routeName: ctx.name,

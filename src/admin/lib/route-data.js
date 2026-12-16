@@ -5,6 +5,7 @@ import { serializeSectors } from '../../lib/crag-sectors.js';
 import { cleanTopo } from '../../lib/topo.js';
 import { routeSketchParts, serializeStyle } from './sketch-data.js';
 import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES, beautyValue } from '../../lib/route-info.js';
+import { TILTS } from '../../lib/rock-conditions.js';
 
 /** Oggetto da salvare nel file YAML, con i campi nell'ordine abituale. */
 export function buildRouteData(d) {
@@ -46,6 +47,7 @@ export function buildRouteData(d) {
   }
   if (beautyValue(d.beauty)) out.beauty = beautyValue(d.beauty);
   if (text(d.rock)) out.rock = text(d.rock);
+  if (typeof d.inclination === 'string' && Object.hasOwn(TILTS, d.inclination)) out.inclination = d.inclination;
   if (d.checkedOn) {
     const day = new Date(d.checkedOn);
     if (!Number.isNaN(day.getTime())) out.checkedOn = day.toISOString().slice(0, 10);

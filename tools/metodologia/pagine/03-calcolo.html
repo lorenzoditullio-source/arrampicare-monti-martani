@@ -1,0 +1,148 @@
+<h2 id="s8"><span class="num">8</span>Il calcolo ora per ora</h2>
+<div class="box semplice">
+  <span class="label">In parole semplici</span>
+  <p>La parete è vista come una lastra di roccia libera, che guarda in una direzione. Ogni ora il calcolo fa tre cose: guarda <strong>quanto sole</strong> la colpisce; calcola <strong>quanto si scalda la roccia</strong> (il sole la scalda, l’aria fredda e il cielo sereno la raffreddano, la roccia profonda la frena); tiene il conto dell’<strong>acqua sulla roccia</strong> (la pioggia la aggiunge, l’evaporazione la toglie, di notte la rugiada la riporta, dopo tanta pioggia le colate gocciolano). Alla fine dà un voto a sette fattori e ne ricava il <strong>punteggio dell’ora</strong>. Ogni ora parte da come era finita quella prima: per questo il calcolo comincia tre settimane prima di oggi.</p>
+</div>
+<p>Il calcolo segue il metodo di Grip Conditions, che a sua volta usa formule note: la posizione del sole di Spencer nella forma del NOAA, la temperatura della superficie con il metodo <em>force-restore</em> (Deardorff, 1978), l’evaporazione con la legge di Dalton e la funzione del vento di Penman (FAO 56). In questo capitolo ci sono tutte le formule, nell’ordine in cui la guida le usa; il capitolo 11 le applica a un’ora vera, numero per numero.</p>
+
+<h3 id="s8-1" data-toc><span class="num">8.1</span>I dati di ogni ora</h3>
+<p>Il telefono fa una sola richiesta a Open-Meteo per il punto centrale della guida (coordinate con 3 decimali):</p>
+<div class="pseudo">{{url}}</div>
+<p>La risposta contiene, ora per ora, 21 giorni passati e 4 da oggi (oggi compreso): 600 ore. Gli istanti sono in secondi (<code>unixtime</code>); giorno e ora di ogni riga si leggono nel fuso di Roma <strong>all’inizio della sua ora</strong>, cioè all’istante meno un’ora (vedi il riquadro qui sotto). Le grandezze usate sono queste; se un valore manca si usa quello fra parentesi.</p>
+<table class="tight">
+  <thead><tr><th>Grandezza di Open-Meteo</th><th>Simbolo</th><th>Unità</th><th>Significato</th></tr></thead>
+  <tbody>
+    <tr><td><code>temperature_2m</code></td><td><var>T</var></td><td>°C</td><td>temperatura dell’aria a 2 m (5)</td></tr>
+    <tr><td><code>relative_humidity_2m</code></td><td><var>RH</var></td><td>%</td><td>umidità relativa (80)</td></tr>
+    <tr><td><code>dew_point_2m</code></td><td><var>T</var><sub>d</sub></td><td>°C</td><td>punto di rugiada (3)</td></tr>
+    <tr><td><code>precipitation</code></td><td><var>P</var></td><td>mm</td><td>pioggia e neve fusa cadute nell’ora (0); moltiplicata per la correzione <var>k</var></td></tr>
+    <tr><td><code>precipitation_probability</code></td><td><var>pp</var></td><td>%</td><td>probabilità di pioggia (nessuna)</td></tr>
+    <tr><td><code>snow_depth</code></td><td><var>h</var><sub>n</sub></td><td>m</td><td>neve al suolo (0)</td></tr>
+    <tr><td><code>wind_speed_10m</code></td><td><var>u</var></td><td>km/h</td><td>vento a 10 m (0)</td></tr>
+    <tr><td><code>wind_gusts_10m</code></td><td><var>u</var><sub>r</sub></td><td>km/h</td><td>raffiche (0)</td></tr>
+    <tr><td><code>wind_direction_10m</code></td><td><var>θ</var><sub>v</sub></td><td>°</td><td>direzione da cui soffia il vento (0)</td></tr>
+    <tr><td><code>cloud_cover</code></td><td><var>N</var></td><td>%</td><td>copertura nuvolosa (0)</td></tr>
+    <tr><td><code>shortwave_radiation</code></td><td><var>G</var></td><td>W/m²</td><td>radiazione del sole su un piano orizzontale (0)</td></tr>
+    <tr><td><code>direct_normal_irradiance</code></td><td><var>B</var></td><td>W/m²</td><td>radiazione diretta, su un piano rivolto verso il sole (0)</td></tr>
+    <tr><td><code>diffuse_radiation</code></td><td><var>D</var></td><td>W/m²</td><td>radiazione diffusa dal cielo su un piano orizzontale (0)</td></tr>
+    <tr><td><code>freezing_level_height</code></td><td><var>z</var><sub>0°</sub></td><td>m</td><td>quota dello zero termico (9000)</td></tr>
+    <tr><td><code>snowfall</code></td><td>—</td><td>cm</td><td>neve caduta: chiesta ma non usata</td></tr>
+  </tbody>
+</table>
+<p>Per ogni giorno si leggono anche <strong>alba e tramonto</strong> (<code>daily=sunrise,sunset</code>), in ore locali con i minuti. La risposta dice anche la quota del punto, <var>z</var><sub>0</sub> ({{z0}} m): è quella da cui si parte per portare il meteo alla quota delle pareti.</p>
+<div class="box nota">
+  <span class="label">L’ora «10–11»</span>
+  <p>La riga di Open-Meteo delle 11:00 contiene temperatura, umidità, vento, nuvole e neve <strong>alle 11:00</strong>, e pioggia e radiazione <strong>fra le 10:00 e le 11:00</strong>. Il calcolo di quella riga dà quindi lo stato della roccia <strong>alle 11:00</strong>, alla fine di un’ora di sole e di pioggia. La guida chiama questa riga con l’ora d’inizio: è l’ora «10» del giorno e nella striscia il quadratino <strong>«10–11»</strong>. Il colore di un quadratino è lo stato della roccia <strong>alla fine</strong> della sua ora; «l’ultima pioggia ieri alle 11» vuol dire che ha smesso di piovere alle 11. La posizione del sole si calcola alle 10:30, a metà dell’ora. La riga delle 0:00 è l’ora «23» del giorno prima.</p>
+  <p>Fino alla v. 2.12 la guida chiamava la stessa riga «11» e la mostrava nel quadratino delle 11–12: tutto appariva un’ora più tardi del vero.</p>
+</div>
+
+<h3 id="s8-2" data-toc><span class="num">8.2</span>La parete</h3>
+<p>Per ogni falesia e via lunga la guida prende dalla scheda:</p>
+<ul>
+  <li><strong>posizione</strong> (latitudine e longitudine della falesia, o del parcheggio): serve per la posizione del sole;</li>
+  <li><strong>esposizione</strong> (<var>α</var><sub>p</sub>, la direzione verso cui guarda la parete, in gradi da nord in senso orario): dal testo dell’esposizione, con la rosa dei venti a 16 punte (N 0°, NNE 22,5°, NE 45°, … NNO 337,5°). Se il testo ne nomina più di una («sud e ovest») vale la prima. Se non si capisce, la parete non riceve sole diretto;</li>
+  <li><strong>quota</strong> (<var>z</var>): dal testo della quota («600 m»); se manca, <var>z</var> = <var>z</var><sub>0</sub>;</li>
+  <li><strong>tipo di roccia</strong>: dal testo della roccia della scheda (granito, gneiss, calcare, conglomerato, arenaria); se manca, la roccia della guida, che nei Monti Martani è il <strong>calcare</strong>;</li>
+  <li><strong>inclinazione</strong> (<var>β</var>, dall’orizzontale): dal campo <em>Inclinazione</em> della scheda, con i tre valori del metodo: <strong>placca 65°</strong>, <strong>verticale 90°</strong>, <strong>strapiombo 110°</strong>. Se il campo è vuoto la parete è verticale (<var>β</var> = 90°). Le schede dei Monti Martani non hanno ancora questo dato: per ora sono tutte calcolate verticali.</li>
+</ul>
+<table class="tight">
+  <thead><tr><th>Roccia</th><th class="n">Inerzia termica <var>I</var><br><span class="small muted">J m⁻² K⁻¹ s⁻½</span></th><th class="n">Sole assorbito <var>a</var></th><th class="n">Velo <var>W</var><sub>velo</sub><br><span class="small muted">mm</span></th><th class="n">Pori <var>W</var><sub>pori</sub><br><span class="small muted">mm</span></th><th class="n">Asciutta sotto <var>W</var><sub>asc</sub><br><span class="small muted">mm</span></th><th class="n">Bagnata da <var>W</var><sub>bag</sub><br><span class="small muted">mm</span></th></tr></thead>
+  <tbody>
+    <tr><td>Granito</td><td class="n">2460</td><td class="n">0,70</td><td class="n">0,3</td><td class="n">0</td><td class="n">0,03</td><td class="n">0,12</td></tr>
+    <tr><td>Gneiss</td><td class="n">2420</td><td class="n">0,70</td><td class="n">0,3</td><td class="n">0</td><td class="n">0,03</td><td class="n">0,12</td></tr>
+    <tr class="hl"><td><strong>Calcare</strong></td><td class="n">2290</td><td class="n">0,60</td><td class="n">0,3</td><td class="n">0,2</td><td class="n">0,04</td><td class="n">0,15</td></tr>
+    <tr><td>Conglomerato</td><td class="n">2080</td><td class="n">0,65</td><td class="n">0,3</td><td class="n">0,5</td><td class="n">0,06</td><td class="n">0,25</td></tr>
+    <tr><td>Arenaria</td><td class="n">1930</td><td class="n">0,65</td><td class="n">0,3</td><td class="n">1,2</td><td class="n">0,10</td><td class="n">0,40</td></tr>
+  </tbody>
+  <caption>Proprietà delle rocce del metodo di Grip Conditions. L’inerzia termica dice quanto la roccia resiste ai cambi di temperatura; il velo è l’acqua che resta sulla superficie, i pori quella che entra nella roccia. La roccia può tenere al massimo <var>W</var><sub>max</sub> = <var>W</var><sub>velo</sub> + <var>W</var><sub>pori</sub> (calcare: 0,5 mm). Sotto <var>W</var><sub>asc</sub> è asciutta, da <var>W</var><sub>bag</sub> in su è bagnata, in mezzo è umida.</caption>
+</table>
+
+<h3 id="s8-3" data-toc><span class="num">8.3</span>Il meteo alla quota della parete</h3>
+<p>Il meteo è quello del punto centrale, alla quota <var>z</var><sub>0</sub>. Per ogni parete la temperatura viene spostata alla sua quota; il vapore nell’aria resta lo stesso, quindi il punto di rugiada non cambia (se non supera la temperatura) e l’umidità relativa si ricalcola:</p>
+<div class="eq"><div class="f"><var>T</var>′ = <var>T</var> − 0,0065 · Δ<var>z</var>, &nbsp; Δ<var>z</var> = limita(<var>z</var> − <var>z</var><sub>0</sub>, −1500 m, +1500 m)<br><var>T</var><sub>d</sub>′ = min(<var>T</var><sub>d</sub>, <var>T</var>′)<br><var>RH</var>′ = limita(100 · <span class="fr"><span><var>e</var><sub>s</sub>(<var>T</var><sub>d</sub>′)</span><span><var>e</var><sub>s</sub>(<var>T</var>′)</span></span>, 1, 100)<span class="w">Se |Δ<var>z</var>| &lt; 1 m non cambia niente. Pioggia, vento, sole e il resto restano quelli del punto centrale.</span></div><div class="no">(8.1)</div></div>
+<p>Qui e in tutto il calcolo della parete la pressione di vapore saturo è quella della formula di Tetens usata dalla FAO:</p>
+<div class="eq"><div class="f"><var>e</var><sub>s</sub>(<var>T</var>) = 0,6108 · exp(<span class="fr"><span>17,27 · <var>T</var></span><span><var>T</var> + 237,3</span></span>) &nbsp;kPa<br><var>e</var><sub>a</sub> = <var>e</var><sub>s</sub>(<var>T</var>) · <span class="fr"><span><var>RH</var></span><span>100</span></span><span class="w"><var>e</var><sub>a</sub> è la pressione del vapore che c’è davvero nell’aria. Le stazioni (§6.6) usano invece la formula di Magnus con 17,62 e 243,12: la differenza è di pochi centesimi di grado.</span></div><div class="no">(8.2)</div></div>
+<p>Da qui in avanti <var>T</var>, <var>T</var><sub>d</sub> e <var>RH</var> sono quelli della parete.</p>
+
+<h3 id="s8-4" data-toc><span class="num">8.4</span>Il sole sulla parete</h3>
+<p><strong>Posizione del sole.</strong> Si calcola a metà dell’ora della radiazione (l’istante della riga meno 30 minuti), con il giorno dell’anno <var>n</var> (1 = 1° gennaio, in UTC) e l’ora UTC <var>t</var> con i decimali:</p>
+<div class="eq"><div class="f"><var>Γ</var> = <span class="fr"><span>2π</span><span>365</span></span> · (<var>n</var> − 1 + <span class="fr"><span><var>t</var> − 12</span><span>24</span></span>)<span class="w">Angolo del giorno, in radianti.</span></div><div class="no">(8.3)</div></div>
+<div class="eq"><div class="f"><var>E</var><sub>t</sub> = 229,18 · (0,000075 + 0,001868 cos <var>Γ</var> − 0,032077 sin <var>Γ</var><br><span class="ind"></span>− 0,014615 cos 2<var>Γ</var> − 0,040849 sin 2<var>Γ</var>)<span class="w">Equazione del tempo, in minuti.</span></div><div class="no">(8.4)</div></div>
+<div class="eq"><div class="f"><var>δ</var> = 0,006918 − 0,399912 cos <var>Γ</var> + 0,070257 sin <var>Γ</var> − 0,006758 cos 2<var>Γ</var><br><span class="ind"></span>+ 0,000907 sin 2<var>Γ</var> − 0,002697 cos 3<var>Γ</var> + 0,00148 sin 3<var>Γ</var><span class="w">Declinazione del sole, in radianti.</span></div><div class="no">(8.5)</div></div>
+<div class="eq"><div class="f"><var>ω</var> = <span class="fr"><span>60 <var>t</var> + <var>E</var><sub>t</sub> + 4 <var>λ</var></span><span>4</span></span> − 180°<br>cos <var>Z</var> = sin <var>φ</var> sin <var>δ</var> + cos <var>φ</var> cos <var>δ</var> cos <var>ω</var><br><var>A</var> = atan2( sin <var>ω</var>, cos <var>ω</var> sin <var>φ</var> − tan <var>δ</var> cos <var>φ</var> ) + 180°<span class="w"><var>ω</var>: angolo orario; <var>φ</var>, <var>λ</var>: latitudine e longitudine della parete (gradi, est positiva); <var>Z</var>: distanza del sole dallo zenit (il sole è sopra l’orizzonte se cos <var>Z</var> &gt; 0); <var>A</var>: azimut del sole da nord in senso orario. atan2(<var>y</var>, <var>x</var>) è l’angolo del punto (<var>x</var>, <var>y</var>).</span></div><div class="no">(8.6)</div></div>
+<p><strong>Sole sul piano della parete.</strong> La radiazione che arriva sulla parete inclinata di <var>β</var> e rivolta verso <var>α</var><sub>p</sub> è la somma di tre parti:</p>
+<div class="eq"><div class="f"><var>G</var><sub>dir</sub> = <var>B</var> · max(0, cos <var>Z</var> cos <var>β</var> + sin <var>Z</var> sin <var>β</var> cos(<var>A</var> − <var>α</var><sub>p</sub>))<br><var>G</var><sub>dif</sub> = <var>D</var> · <span class="fr"><span>1 + cos <var>β</var></span><span>2</span></span><br><var>G</var><sub>rif</sub> = <var>G</var> · 0,2 · <span class="fr"><span>1 − cos <var>β</var></span><span>2</span></span><span class="w">Diretta (solo se l’esposizione è nota, <var>B</var> &gt; 0 e il sole è sopra l’orizzonte; altrimenti 0), diffusa dal cielo (modello isotropo) e riflessa dal terreno (albedo 0,2). Per una parete verticale: <var>G</var><sub>dir</sub> = <var>B</var> · max(0, sin <var>Z</var> · cos(<var>A</var> − <var>α</var><sub>p</sub>)), <var>G</var><sub>dif</sub> = <var>D</var>/2, <var>G</var><sub>rif</sub> = 0,1 · <var>G</var>.</span></div><div class="no">(8.7)</div></div>
+<div class="eq"><div class="f"><var>Q</var><sub>sole</sub> = <var>a</var> · (<var>G</var><sub>dir</sub> + <var>G</var><sub>dif</sub> + <var>G</var><sub>rif</sub>)<span class="w">Il calore che il sole dà alla roccia (W/m²): <var>a</var> è la parte assorbita (calcare 0,6).</span></div><div class="no">(8.8)</div></div>
+<p>Il calcolo non vede alberi, creste e montagne che fanno ombra: per lui la parete vede tutto il cielo davanti a sé.</p>
+
+<h3 id="s8-5" data-toc><span class="num">8.5</span>La temperatura della roccia</h3>
+<p>La superficie della roccia (<var>T</var><sub>s</sub>) scambia calore con il sole, con l’aria e con il cielo, ed è «richiamata» verso la temperatura della roccia più in profondità (<var>T</var><sub>p</sub>), che cambia lentamente. È il metodo <em>force-restore</em>:</p>
+<div class="eq"><div class="f"><span class="fr"><span>d<var>T</var><sub>s</sub></span><span>d<var>t</var></span></span> = <var>c</var><sub>1</sub> · [ <var>Q</var><sub>sole</sub> − <var>Q</var><sub>cielo</sub> − <var>Q</var><sub>lat</sub> − <var>h</var><sub>T</sub> (<var>T</var><sub>s</sub> − <var>T</var>) ] − <var>c</var><sub>2</sub> (<var>T</var><sub>s</sub> − <var>T</var><sub>p</sub>)<br><var>c</var><sub>1</sub> = <span class="fr"><span>2 √π</span><span><var>I</var> √86400</span></span> &nbsp;&nbsp; <var>c</var><sub>2</sub> = <span class="fr"><span>2π</span><span>86400</span></span><span class="w">Tempo in secondi; <var>c</var><sub>1</sub> dipende dall’inerzia termica della roccia, <var>c</var><sub>2</sub> è la frequenza del giorno.</span></div><div class="no">(8.9)</div></div>
+<p>I termini di scambio:</p>
+<div class="eq"><div class="f"><var>f</var>(<var>u</var>) = 2,626 + 1,381 · 0,748 · <span class="fr"><span><var>u</var></span><span>3,6</span></span><br><var>γ</var> = 0,000665 · 101,3 · (<span class="fr"><span>293 − 0,0065 <var>z</var></span><span>293</span></span>)<sup>5,26</sup><span class="w"><var>f</var>(<var>u</var>): funzione del vento di Penman (mm al giorno per kPa); <var>u</var>/3,6 porta il vento in m/s e 0,748 lo porta da 10 m a 2 m. <var>γ</var>: costante psicrometrica alla quota della parete (kPa/°C).</span></div><div class="no">(8.10)</div></div>
+<div class="eq"><div class="f"><var>h</var><sub>T</sub> = <span class="fr"><span><var>λ</var> <var>γ</var> <var>f</var>(<var>u</var>)</span><span>86400</span></span> + 4 <var>ε</var> <var>σ</var> <var>T</var><sub>K</sub><sup>3</sup><br><var>Q</var><sub>cielo</sub> = <var>ε</var> · <span class="fr"><span>1 + cos <var>β</var></span><span>2</span></span> · <var>σ</var> <var>T</var><sub>K</sub><sup>4</sup> · max(0, 0,34 − 0,14 <span class="sq">√<var>e</var><sub>a</sub></span>) · (1 − <span class="fr"><span><var>N</var></span><span>100</span></span>)<span class="w"><var>h</var><sub>T</sub>: scambio con l’aria (W m⁻² K⁻¹): il vento porta via il calore e la roccia lo irraggia. <var>Q</var><sub>cielo</sub>: calore perso verso il cielo sereno (formula FAO 56, ridotta dalle nuvole e dalla parte di cielo che la parete vede). <var>T</var><sub>K</sub> = <var>T</var> + 273,15; <var>σ</var> = 5,670374·10⁻⁸ W m⁻² K⁻⁴; <var>ε</var> = 0,95; <var>λ</var> = 2,45·10⁶ J/kg.</span></div><div class="no">(8.11)</div></div>
+<p>L’ora si divide in <strong>6 passi di 10 minuti</strong> (Δ<var>t</var> = 600 s), risolti in modo implicito: partendo da <var>T</var><sub>s</sub> dell’ora prima, si ripete 6 volte</p>
+<div class="eq"><div class="f"><var>T</var><sub>s</sub> ← <span class="fr"><span><var>T</var><sub>s</sub> + Δ<var>t</var> · <var>q</var></span><span>1 + Δ<var>t</var> · (<var>c</var><sub>1</sub> <var>h</var><sub>T</sub> + <var>c</var><sub>2</sub>)</span></span>, &nbsp;&nbsp; <var>q</var> = <var>c</var><sub>1</sub> · (<var>Q</var><sub>sole</sub> − <var>Q</var><sub>cielo</sub> − <var>Q</var><sub>lat</sub> + <var>h</var><sub>T</sub> <var>T</var>) + <var>c</var><sub>2</sub> <var>T</var><sub>p</sub><span class="w"><var>q</var> e il denominatore restano uguali nei 6 passi. <var>Q</var><sub>lat</sub> è il calore portato via dall’evaporazione (§8.6): il primo giro si fa con <var>Q</var><sub>lat</sub> = 0.</span></div><div class="no">(8.12)</div></div>
+<p>Alla fine dell’ora la temperatura profonda segue la superficie, lentamente (in circa 3 giorni):</p>
+<div class="eq"><div class="f"><var>T</var><sub>p</sub> ← <var>T</var><sub>p</sub> + <span class="fr"><span><var>T</var><sub>s</sub> − <var>T</var><sub>p</sub></span><span>72</span></span></div><div class="no">(8.13)</div></div>
+
+<h3 id="s8-6" data-toc><span class="num">8.6</span>L’acqua sulla roccia</h3>
+<p>Il calcolo tiene due conti in millimetri d’acqua: l’<strong>acqua sulla roccia</strong> <var>W</var> (fra 0 e <var>W</var><sub>max</sub>) e la <strong>riserva delle colate</strong> <var>S</var> (fra 0 e 6 mm), l’acqua che dopo tanta pioggia entra nelle fessure e poi esce piano. Ogni ora, nell’ordine:</p>
+<ol class="steps">
+  <li><b>Evaporazione possibile.</b> Con la temperatura della roccia del primo giro (senza <var>Q</var><sub>lat</sub>):
+    <div class="eq"><div class="f"><var>E</var><sub>pot</sub> = <span class="fr"><span><var>f</var>(<var>u</var>) · ( <var>e</var><sub>s</sub>(<var>T</var><sub>s</sub>) − <var>e</var><sub>a</sub> )</span><span>24</span></span> &nbsp;mm/h<span class="w">Legge di Dalton: l’acqua evapora se la roccia è più «secca» dell’aria (<var>E</var><sub>pot</sub> &gt; 0); se è più fredda del punto di rugiada, <var>E</var><sub>pot</sub> &lt; 0 e il vapore si condensa sulla roccia.</span></div><div class="no">(8.14)</div></div></li>
+  <li><b>Le colate gocciolano.</b> Esce una parte della riserva: <var>g</var> = <var>S</var> · (1 − e<sup>−1/20</sup>) ≈ 0,0488 <var>S</var>, e <var>S</var> ← <var>S</var> − <var>g</var>. L’acqua disponibile è <var>W</var><sub>disp</sub> = <var>W</var> + <var>g</var>.</li>
+  <li><b>Evaporazione vera.</b> Se <var>E</var><sub>pot</sub> &gt; 0 e <var>W</var><sub>disp</sub> &gt; 0: nelle rocce con i pori, finito il velo l’acqua risale sempre più piano,
+    <div class="eq"><div class="f"><var>k</var><sub>p</sub> = <span class="fr"><span><var>W</var><sub>disp</sub></span><span><var>W</var><sub>pori</sub></span></span> se <var>W</var><sub>pori</sub> &gt; 0 e <var>W</var><sub>disp</sub> ≤ <var>W</var><sub>pori</sub>, altrimenti 1<br><var>E</var><sub>1</sub> = min(<var>E</var><sub>pot</sub> · <var>k</var><sub>p</sub>, <var>W</var><sub>disp</sub>)<br><var>Q</var><sub>lat</sub> = <span class="fr"><span><var>λ</var> · <var>E</var><sub>1</sub></span><span>3600</span></span></div><div class="no">(8.15)</div></div>
+    Si rifà la temperatura dell’ora (8.12) <em>dallo stesso punto di partenza</em> con questo <var>Q</var><sub>lat</sub> (l’acqua che evapora raffredda la roccia), si ricalcola <var>E</var><sub>pot</sub> con la nuova <var>T</var><sub>s</sub> e si prende <var>E</var> = min(max(0, <var>E</var><sub>pot</sub>) · <var>k</var><sub>p</sub>, <var>W</var><sub>disp</sub>). La <var>T</var><sub>s</sub> del secondo giro è quella dell’ora.</li>
+  <li><b>Condensa.</b> Se invece <var>E</var><sub>pot</sub> &lt; 0, la condensa dell’ora è <var>C</var> = −<var>E</var><sub>pot</sub> e non c’è evaporazione (<var>E</var> = 0).</li>
+  <li><b>Pioggia sulla parete.</b> Su placca e parete verticale (<var>β</var> ≤ 90°) arriva tutta: <var>P</var><sub>p</sub> = <var>P</var>. Sotto uno strapiombo arriva solo quella spinta dal vento verso la parete:
+    <div class="eq"><div class="f"><var>P</var><sub>p</sub> = max(0, <var>P</var> cos <var>β</var> + 0,222 · <span class="fr"><span><var>u</var></span><span>3,6</span></span> · <var>P</var><sup>0,88</sup> · max(0, cos(<var>θ</var><sub>v</sub> − <var>α</var><sub>p</sub>)) · sin <var>β</var>)<span class="w">Con esposizione sconosciuta il termine max(0, cos(…)) vale 0,5. Si usa per le pareti segnate come strapiombo nella scheda.</span></div><div class="no">(8.16)</div></div></li>
+  <li><b>Neve che si scioglie</b> (non sotto gli strapiombi): <var>M</var> = max(0, <var>h</var><sub>n</sub> dell’ora prima − <var>h</var><sub>n</sub>) · 250 mm.</li>
+  <li><b>Si riempie la riserva delle colate.</b> L’acqua che non sta sulla roccia, <var>O</var> = max(0, <var>W</var> + <var>P</var><sub>p</sub> + <var>M</var> − <var>E</var> − <var>W</var><sub>max</sub>), va per il 40 % nella riserva: <var>S</var> ← min(6, <var>S</var> + 0,4 · <var>O</var>). Il resto scola via.</li>
+  <li><b>Nuova acqua sulla roccia.</b>
+    <div class="eq"><div class="f"><var>W</var> ← limita(<var>W</var> + <var>P</var><sub>p</sub> + <var>M</var> + <var>g</var> − <var>E</var>, 0, <var>W</var><sub>max</sub>)<span class="w">Poi, se c’è condensa e <var>W</var> &lt; <var>W</var><sub>velo</sub>: <var>W</var> ← min(<var>W</var><sub>velo</sub>, <var>W</var> + <var>C</var>). Con almeno 3 cm di neve al suolo (non sotto gli strapiombi): <var>W</var> ← max(<var>W</var>, (<var>W</var><sub>asc</sub> + <var>W</var><sub>bag</sub>)/2).</span></div><div class="no">(8.17)</div></div></li>
+</ol>
+<p>Lo <strong>stato della roccia</strong> dell’ora è <em>asciutta</em> se <var>W</var> &lt; <var>W</var><sub>asc</sub>, <em>umida</em> se <var>W</var><sub>asc</sub> ≤ <var>W</var> &lt; <var>W</var><sub>bag</sub>, <em>bagnata</em> se <var>W</var> ≥ <var>W</var><sub>bag</sub> (calcare: sotto 0,04 mm, da 0,15 mm).</p>
+
+<h3 id="s8-7" data-toc><span class="num">8.7</span>I sette fattori</h3>
+<p>Ogni fattore è un numero fra 0 e 1: 1 vuol dire «nessun problema». Quasi tutti si leggono su una <strong>curva a tratti</strong>: una spezzata fra punti (<var>x</var>, <var>y</var>), lineare fra un punto e l’altro e costante prima del primo e dopo l’ultimo. La scriviamo curva(<var>x</var>; (<var>x</var><sub>1</sub>, <var>y</var><sub>1</sub>), (<var>x</var><sub>2</sub>, <var>y</var><sub>2</sub>), …).</p>
+<table class="tight">
+  <thead><tr><th style="width:17%">Fattore</th><th>Formula</th><th style="width:30%">In parole</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Acqua</strong> <var>f</var><sub>acqua</sub></td><td>curva(<var>W</var>; (<var>W</var><sub>asc</sub>, 1), (<var>W</var><sub>bag</sub>, 0,5), (max(<var>W</var><sub>max</sub>, 2<var>W</var><sub>bag</sub>), 0))</td><td>Asciutta 1; bagnata 0,5 o meno.</td></tr>
+    <tr><td><strong>Condensa</strong> <var>f</var><sub>cond</sub></td><td>min( limita((<var>T</var><sub>s</sub> − <var>T</var><sub>d</sub> − 0,5) / 3,5, 0,15, 1), curva(<var>RH</var>; (75, 1), (100, 0,45)) )</td><td>Roccia vicina al punto di rugiada o aria molto umida.</td></tr>
+    <tr><td><strong>Temperatura</strong> <var>f</var><sub>temp</sub></td><td>curva(<var>T</var><sub>s</sub>; (−4, 0,1), (0, 0,4), (4, 0,9), (6, 1), (14, 1), (22, 0,75), (30, 0,35), (38, 0,1))</td><td>Roccia ideale fra 6 e 14 °C.</td></tr>
+    <tr><td><strong>Vento</strong> <var>f</var><sub>vento</sub></td><td>min( curva(<var>u</var>; (0, 1), (30, 1), (50, 0,4)), curva(<var>u</var><sub>r</sub>; (0, 1), (40, 1), (70, 0,2)) )</td><td>Vento oltre 30 km/h, raffiche oltre 40 km/h.</td></tr>
+    <tr><td><strong>Gelo</strong> <var>f</var><sub>gelo</sub></td><td>0,2 se <var>T</var><sub>s</sub> &lt; 0 °C e <var>W</var> &gt; <var>W</var><sub>asc</sub>; altrimenti 0,5 se <var>z</var><sub>0°</sub> &lt; <var>z</var> + 150 m e <var>T</var> &lt; 3 °C; altrimenti 1</td><td>Acqua che gela sulla roccia; zero termico vicino alla parete.</td></tr>
+    <tr><td><strong>Neve</strong> <var>f</var><sub>neve</sub></td><td>curva(<var>h</var><sub>n</sub>; (0,03, 0,5), (0,2, 0,1)) se <var>h</var><sub>n</sub> ≥ 0,03 m; altrimenti 1</td><td>Neve al suolo.</td></tr>
+    <tr><td><strong>Pioggia</strong> <var>f</var><sub>pioggia</sub></td><td>curva(<var>P</var>; (0, 1), (0,2, 0,3))</td><td>Sta piovendo (pioggia dell’aria, non quella sulla parete).</td></tr>
+  </tbody>
+</table>
+<figure>
+  {{svg:curve}}
+  <figcaption><b>Le curve dei fattori e dell’aderenza.</b> In ascissa la grandezza, in ordinata il voto (0–1). Il fattore acqua è quello del calcare; le due curve in basso a destra sono quelle dell’aderenza (§8.9).</figcaption>
+</figure>
+
+<h3 id="s8-8" data-toc><span class="num">8.8</span>Il punteggio e il giudizio dell’ora</h3>
+<p>Il punteggio guarda soprattutto il fattore peggiore, ma anche la media di tutti e sette:</p>
+<div class="eq"><div class="f"><var>p</var> = arrotonda( 100 · [ 0,65 · min<sub><var>i</var></sub> <var>f<sub>i</sub></var> + 0,35 · <span class="fr"><span>1</span><span>7</span></span> ∑<sub><var>i</var></sub> <var>f<sub>i</sub></var> ] )<span class="w">Il fattore più basso è il <strong>fattore che limita</strong> l’ora; a parità vale il primo nell’ordine acqua, condensa, temperatura, vento, gelo, neve, pioggia.</span></div><div class="no">(8.18)</div></div>
+<p><strong>Pioggia probabile.</strong> Nelle ore non ancora finite (quella in corso e le seguenti), se la probabilità di pioggia è almeno 40 % e <var>p</var> ≥ 82, il punteggio scende a 81 e il fattore che limita diventa «pioggia probabile»: un’ora a rischio non può essere «perfetta».</p>
+<p><strong>Il giudizio dell’ora</strong> è <strong>No</strong> in ognuno di questi casi, qualunque sia il punteggio:</p>
+<ul class="small">
+  <li>piove: <var>P</var> ≥ 0,2 mm nell’ora;</li>
+  <li>roccia umida o bagnata: <var>W</var> ≥ <var>W</var><sub>asc</sub>. Il metodo di Grip Conditions ferma solo la roccia bagnata (<var>W</var> ≥ <var>W</var><sub>bag</sub>); dalla v. 2.13 la guida, più prudente, ferma anche quella umida;</li>
+  <li>raffiche di almeno 60 km/h;</li>
+  <li>roccia sotto −3 °C;</li>
+  <li>almeno 10 cm di neve al suolo.</li>
+</ul>
+<p>Altrimenti è <strong>Perfetta</strong> con <var>p</var> ≥ 82, <strong>Accettabile</strong> con 58 ≤ <var>p</var> &lt; 82, <strong>No</strong> sotto 58.</p>
+
+<h3 id="s8-9" data-toc><span class="num">8.9</span>L’aderenza (Grip index)</h3>
+<p>L’aderenza dice quanto «tiene» la roccia. È sperimentale e non entra nel giudizio: la guida la scrive nelle frasi («aderenza ottima, la migliore alle 12»).</p>
+<div class="eq"><div class="f"><var>E</var><sub>aria</sub> = <span class="fr"><span><var>f</var>(<var>u</var>) · ( <var>e</var><sub>s</sub>(<var>T</var>) − <var>e</var><sub>a</sub> )</span><span>24</span></span><br>aderenza = arrotonda( 100 · <var>f</var><sub>acqua</sub> · <var>f</var><sub>pioggia</sub> · <var>g</var><sub>T</sub>(<var>T</var><sub>s</sub>)<sup>0,6</sup> · <var>g</var><sub>E</sub>(<var>E</var><sub>aria</sub>)<sup>0,4</sup> )<span class="w"><var>E</var><sub>aria</sub>: quanto l’aria «asciuga» (mm/h), con la temperatura dell’aria. <var>g</var><sub>T</sub> = curva(<var>T</var><sub>s</sub>; (−5, 0,55), (0, 0,85), (4, 1), (12, 1), (18, 0,8), (24, 0,55), (30, 0,3), (38, 0,1)); <var>g</var><sub>E</sub> = curva(<var>E</var><sub>aria</sub>; (0, 0,35), (0,02, 0,5), (0,06, 0,75), (0,12, 0,95), (0,2, 1)).</span></div><div class="no">(8.19)</div></div>
+<p>In parole: da 80 <em>ottima</em>, da 60 <em>buona</em>, da 40 <em>discreta</em>, da 20 <em>scarsa</em>, sotto 20 <em>nulla</em>.</p>
+
+<h3 id="s8-10" data-toc><span class="num">8.10</span>L’avvio del calcolo e le ore di luce</h3>
+<p>Il calcolo parte dalla prima ora del meteo (21 giorni fa, a mezzanotte) con valori inventati ma ragionevoli: temperatura profonda <var>T</var><sub>p</sub> = media di <var>T</var> nelle prime 24 ore; temperatura della roccia <var>T</var><sub>s</sub> = <var>T</var> della prima ora; acqua <var>W</var> = <var>W</var><sub>max</sub>/2; riserva delle colate <var>S</var> = 0; neve dell’«ora prima» = quella della prima ora. Dopo pochi giorni di meteo vero questi valori non contano più.</p>
+<p>Un’ora <var>h</var> è <strong>di luce</strong> se la sua metà (<var>h</var> + 0,5) cade fra alba e tramonto di quel giorno, letti da Open-Meteo con i minuti; senza alba e tramonto valgono le ore dalle 7 alle 18. Il calcolo si fa per tutte le ore, ma i giudizi del giorno (capitolo 9) usano solo quelle di luce.</p>

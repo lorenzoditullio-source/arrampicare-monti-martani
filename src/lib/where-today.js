@@ -381,7 +381,7 @@ export function placeSimulation(place, weather, now = Date.now()) {
   const dz = Number.isFinite(place.altitude) && Number.isFinite(weather.elevation) ? place.altitude - weather.elevation : 0;
   const hours = hoursAtAltitude(weather.hours, dz);
   const elevation = Number.isFinite(place.altitude) ? place.altitude : weather.elevation;
-  return simulateWall({ ...weather, hours }, { lat: place.lat, lng: place.lng, az: place.az, elevation, rock: place.rock }, now);
+  return simulateWall({ ...weather, hours }, { lat: place.lat, lng: place.lng, az: place.az, tilt: place.tilt, elevation, rock: place.rock }, now);
 }
 
 /**
@@ -426,18 +426,26 @@ export function bestRockText(days) {
 }
 
 const LIMITS = {
-  wet: 'roccia bagnata', cond: 'condensa e umidità', wind: 'vento', frost: 'gelo', snow: 'neve',
+  wet: 'roccia umida o bagnata', cond: 'condensa e umidità', wind: 'vento', frost: 'gelo', snow: 'neve',
   rain: 'pioggia', rainp: 'pioggia probabile',
 };
 /** Il fattore che limita, in parole (per la temperatura: troppo freddo o troppo caldo) */
 export function limitText(day) {
   if (!day?.limiting) return '';
+  if (day.limiting === 'wet' && day.wetState) return `roccia ${day.wetState}`;
   if (day.limiting !== 'temp') return LIMITS[day.limiting] || '';
   const hours = day.window ? day.hours.filter(h => h.hour >= day.window.from && h.hour < day.window.to) : day.hours;
   const t = hours.reduce((a, h) => a + h.rockT, 0) / hours.length;
   return t < 10 ? 'roccia fredda' : 'roccia troppo calda';
 }
 const hh = h => `${h}`;
+/** Quando è finita l'ultima pioggia: la riga dell'ora che inizia alle h va fino alle h+1.
+ *  «ieri alle 17», «oggi all’una», «sabato a mezzanotte» */
+export function rainEndText(last, today) {
+  const end = last.hour + 1;
+  const at = end >= 24 ? 'a mezzanotte' : end === 1 ? 'all’una' : `alle ${end}`;
+  return `${whenText(last.date, today)} ${at}`;
+}
 /** Aderenza in una parola (Grip index di Grip Conditions): «ottima», «buona», «discreta»… */
 export const gripWord = v => ({ ottimo: 'ottima', buono: 'buona', discreto: 'discreta', scarso: 'scarsa', nullo: 'nulla' }[gripBand(v)]);
 const range = w => `dalle ${hh(w.from)} alle ${hh(w.to)}`;
@@ -447,14 +455,14 @@ export function rockReasons(rd, { today, day: dayWord = 'oggi', seep = null } = 
   const reasons = [], chips = [];
   let delta = 0;
   const b = rd.before;
-  const mm = b && b.mm >= 0.2 ? `${String(b.mm).replace('.', ',')} mm di pioggia nei tre giorni prima${b.last ? `, l’ultima ${whenText(b.last.date, today)} alle ${b.last.hour + 1}` : ''}` : '';
+  const mm = b && b.mm >= 0.2 ? `${String(b.mm).replace('.', ',')} mm di pioggia nei tre giorni prima${b.last ? `, l’ultima ${rainEndText(b.last, today)}` : ''}` : '';
   // Roccia asciutta o bagnata
   if (rd.allDry) {
     chips.push({ kind: 'dry', text: 'Asciutta' });
     reasons.push({ kind: 'ok', title: 'Roccia asciutta', text: mm ? `${mm}: ormai è asciutta.` : 'Niente pioggia nei giorni prima.' });
   } else if (rd.dryFrom !== null) {
     chips.push({ kind: 'dry', text: `Asciutta dalle ${hh(rd.dryFrom)}` });
-    reasons.push({ kind: 'warn', title: `Asciutta dalle ${hh(rd.dryFrom)}`, text: mm ? `${mm}: prima è ancora umida.` : 'Prima è umida (condensa o rugiada della notte).' });
+    reasons.push({ kind: 'warn', title: `Asciutta dalle ${hh(rd.dryFrom)}`, text: mm ? `${mm}: prima non è ancora asciutta.` : 'Prima è umida (condensa o rugiada della notte).' });
   } else if (rd.dryUntil !== null) {
     chips.push({ kind: 'dry', text: `Asciutta fino alle ${hh(rd.dryUntil)}` });
     reasons.push({ kind: 'warn', title: `Asciutta fino alle ${hh(rd.dryUntil)}`, text: 'Poi torna umida (pioggia o umidità della sera).' });
