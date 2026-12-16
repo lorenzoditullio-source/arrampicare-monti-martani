@@ -105,7 +105,9 @@ test('elenco sul telefono: pannello «Filtri e ordine» con contatore e riassunt
   await expect(page.locator('#sector-select')).toBeHidden();
   await expect(page.locator('#filters-badge')).toHaveText('2');
   const secLabel = (await page.locator('#sector-select option:checked').innerText()).replace(/\s*\(\d+\)$/, '');
-  await expect(page.locator('#filters-summary')).toHaveText(`${n} ${n === 1 ? 'scheda' : 'schede'} · ${secLabel} · Nome`);
+  // Il numero delle schede è già sopra: nel riassunto solo settore e ordine
+  await expect(page.locator('#filters-summary')).toHaveText(`${secLabel} · Nome`);
+  await expect(page.locator('#routes-count')).toHaveText(String(n));
   // Esc chiude il pannello
   await page.click('#filters-open');
   await page.keyboard.press('Escape');
@@ -392,7 +394,7 @@ test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', 
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready);
   // Pagine salvate, foto e mappe ancora no
-  await expect(page.locator('#offline-label')).toHaveText('Offline parziale');
+  await expect(page.locator('#offline-label')).toHaveText('Copia parziale');
   await page.click('#offline-status-badge');
   const dialog = page.locator('#offline-dialog');
   await expect(dialog).toBeVisible();
@@ -425,7 +427,7 @@ test('offline: pagine mai visitate, foto e mappe scaricate, pannello di stato', 
   // La simulazione offline di Playwright non genera l'evento "offline" per le pagine già
   // caricate: lo inviamo noi per verificare che il badge reagisca.
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-  await expect(page.locator('#offline-label')).toHaveText('Offline');
+  await expect(page.locator('#offline-label')).toHaveText('Senza rete');
   const sec = sectors[0].id;
   await page.goto(`vie/?settore=${sec}`);
   await expect(page.locator('[data-route-card]:not([data-hidden])')).toHaveCount(countBy(d => d.sector === sec));
@@ -454,7 +456,7 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   await page.locator('[data-home-tab="guida"]').click();
   await page.locator('#offline-photos-btn').dblclick();
   await expect(page.locator('#offline-photos-label')).toHaveText(/Completa la copia offline \(1 file mancanti\)/, { timeout: 90_000 });
-  await expect(page.locator('#offline-label')).toHaveText('Offline parziale');
+  await expect(page.locator('#offline-label')).toHaveText('Copia parziale');
   const tilesTotal = await page.evaluate(async () => (await (await fetch('offline-tiles.json')).json()).length);
   expect(tileRequests).toBeLessThanOrEqual(tilesTotal);
   // La foto mancante non è stata sostituita da un'altra misura della stessa foto
@@ -685,6 +687,8 @@ test('le mie salite: totali, vie lunghe, esporta e importa', async ({ page }) =>
   await page.click(`[data-toggle-completed="${v.id}"]`);
   await page.goto('salite/');
   await expect(page.locator('[data-total-done]')).toHaveText('1');
+  // Al singolare: «1 via salita su …»
+  await expect(page.locator('[data-total-label]')).toHaveText(/^via salita su \d+$/);
   await expect(page.locator('[data-backup-status]')).toContainText('Non hai ancora salvato');
   const row = page.locator(`[data-long-row="${v.id}"]`);
   await expect(row.locator('[data-pitch-text]')).toContainText('salita');

@@ -401,6 +401,30 @@ export function rockDay(sim, date, fromHour = null) {
   return { ...day, before: rainSince(sim, date), condUntil, strip };
 }
 
+/**
+ * La frase sul giorno migliore per la roccia (pagina della falesia), partendo da oggi.
+ * days: [{ i (0 = oggi), label («Oggi», «Domani», «Venerdì»), rd: { verdict, score, window } }]
+ *  «Oggi perfetta dalle 9 alle 12; domani ancora meglio, dalle 11 alle 14.»
+ *  «Oggi accettabile dalle 9 alle 12; meglio domani, dalle 11 alle 14.»
+ *  «Meglio domani, dalle 10 alle 15.» (oggi niente)
+ * Un altro giorno si nomina solo se è davvero meglio: giudizio migliore o almeno 5 punti in più.
+ */
+export function bestRockText(days) {
+  const good = days.filter(d => d.rd?.window && d.rd.verdict !== 'no');
+  if (!good.length) return `${days.length === 1 ? days[0].label : `Nei prossimi ${days.length} giorni`} nessuna finestra buona per la roccia.`;
+  const when = d => `dalle ${d.rd.window.from} alle ${d.rd.window.to}`;
+  const name = d => d.label.toLowerCase();
+  const best = good.reduce((a, d) => (d.rd.score > a.rd.score ? d : a), good[0]);
+  const today = good.find(d => d.i === 0);
+  if (!today) return `${best.rd.verdict === 'perfect' ? 'Meglio' : 'Accettabile'} ${name(best)}, ${when(best)}.`;
+  const first = `Oggi ${today.rd.verdict === 'perfect' ? 'perfetta' : 'accettabile'} ${when(today)}`;
+  const better = best !== today && (best.rd.score >= today.rd.score + 5 || (best.rd.verdict === 'perfect' && today.rd.verdict !== 'perfect'));
+  if (!better) return `${first}.`;
+  return today.rd.verdict === 'perfect'
+    ? `${first}; ${name(best)} ancora meglio, ${when(best)}.`
+    : `${first}; meglio ${name(best)}, ${when(best)}.`;
+}
+
 const LIMITS = {
   wet: 'roccia bagnata', cond: 'condensa e umidità', wind: 'vento', frost: 'gelo', snow: 'neve',
   rain: 'pioggia', rainp: 'pioggia probabile',
@@ -558,20 +582,20 @@ export function suggest(places, ctx, { picks = 3, later = 3 } = {}) {
   return { mood, picks: top, later: rest, late, storm: stormy(weather), windy: !!weather && (weather.wind ?? 0) >= WINDY };
 }
 
-/** Frase in cima: «Fa freddo (4°–11°): ti propongo pareti al sole.» */
+/** Frase in cima, in poche parole: «Freddo: pareti al sole». Sta in una riga con il bottone
+ *  per cambiarlo (le temperature sono già nel bottone del meteo sopra la mappa). */
 export function moodText({ mood, prefer = 'auto', weather = null, day }) {
-  const temps = weather && Number.isFinite(weather.tmin) && Number.isFinite(weather.tmax) ? ` (${round(weather.tmin)}°–${round(weather.tmax)}°)` : '';
-  if (prefer === 'sole') return 'Cerchi il sole: ti propongo pareti al sole.';
-  if (prefer === 'ombra') return 'Cerchi l’ombra: ti propongo pareti all’ombra.';
+  if (prefer === 'sole') return 'Cerchi il sole';
+  if (prefer === 'ombra') return 'Cerchi l’ombra';
   if (!weather) {
     const s = seasonOf(day);
-    return mood === 'sole' ? `Senza meteo: ti propongo pareti al sole, come si fa ${SEASON_IN[s]}.`
-      : mood === 'ombra' ? `Senza meteo: ti propongo pareti all’ombra, come si fa ${SEASON_IN[s]}.`
-        : 'Senza meteo: ti propongo le pareti migliori per la stagione.';
+    return mood === 'sole' ? `Senza meteo: pareti al sole, come si fa ${SEASON_IN[s]}`
+      : mood === 'ombra' ? `Senza meteo: pareti all’ombra, come si fa ${SEASON_IN[s]}`
+        : 'Senza meteo: le pareti migliori per la stagione';
   }
-  if (mood === 'sole') return `Fa freddo${temps}: ti propongo pareti al sole.`;
-  if (mood === 'ombra') return `Fa caldo${temps}: ti propongo pareti all’ombra.`;
-  return `Temperature miti${temps}: vanno bene sole e ombra.`;
+  if (mood === 'sole') return 'Freddo: pareti al sole';
+  if (mood === 'ombra') return 'Caldo: pareti all’ombra';
+  return 'Temperature miti: sole e ombra vanno bene';
 }
 
 export { clock };

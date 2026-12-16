@@ -10,7 +10,7 @@ import { OVERALL_CLASSES, BEAUTY_MAX, matchesInfoFilter } from '../lib/route-inf
 import { SORTS, sortBy, distanceKm, distanceText } from '../lib/sorting.js';
 import { sunOnWall, sunText, sunLeft } from '../lib/sun.js';
 import { storeKey } from '../lib/store.js';
-import { searchMatches } from '../lib/search.js';
+import { searchMatches, searchRank, searchText, searchNormalize } from '../lib/search.js';
 
 const LAST = storeKey('list_state');
 const LAST_MAX_AGE = 12 * 60 * 60 * 1000;
@@ -207,9 +207,15 @@ export function initRoutesList() {
     }
   }
 
+  // Con una ricerca: prima le schede che hanno la parola nel nome, poi quelle del settore,
+  // poi le altre; dentro ogni gruppo resta l'ordine scelto
+  const names = new Map(cards.map(c => [c, searchText(c.dataset.name)]));
+  let sortedFor = null;
   function applySort() {
     const key = sortKey[state.sort];
-    const order = key ? sortBy(original, key, { desc: !!DESC[state.sort] }) : original;
+    let order = key ? sortBy(original, key, { desc: !!DESC[state.sort] }) : original;
+    if (searchNormalize(state.q)) order = sortBy(order, c => searchRank({ name: names.get(c), sector: c.dataset.searchSector }, state.q));
+    sortedFor = `${state.sort}|${searchNormalize(state.q)}`;
     grid?.append(...order);
   }
 
@@ -252,6 +258,7 @@ export function initRoutesList() {
   }
 
   function apply() {
+    if (sortedFor !== `${state.sort}|${searchNormalize(state.q)}`) applySort();
     for (const intro of intros) intro.hidden = intro.dataset.sectorIntro !== state.sector;
     let visible = 0;
     for (const card of cards) {

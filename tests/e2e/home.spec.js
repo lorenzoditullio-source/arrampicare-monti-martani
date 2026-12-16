@@ -140,14 +140,41 @@ test('pareti: l\'area toccata si vede sulla mappa, «schede» apre l\'elenco', a
   expect(count).toBeGreaterThan(0);
 });
 
-test('scorrendo giù compare il bottone «Mappa» che riporta in alto', async ({ page }) => {
+test('il menu «⋯» passa sopra i bottoni della mappa; niente bottone «Mappa» galleggiante', async ({ page }) => {
   test.skip(!mapOn, 'guida senza mappa');
   await page.goto('./');
-  const float = page.locator('[data-home-map-float]');
-  await expect(float).toBeHidden();
-  await page.mouse.wheel(0, 1500);
-  await expect(float).toBeVisible();
-  await float.click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
-  await expect(float).toBeHidden();
+  await expect(page.locator('[data-home-map-float]')).toHaveCount(0);
+  // Meteo (e pioggia) in alto a destra, avvisi in basso a sinistra
+  const weather = page.locator('[data-home-weather]');
+  await expect(weather).toBeVisible();
+  const map = await page.locator('[data-home-map]').boundingBox();
+  const w = await weather.boundingBox();
+  expect(map.x + map.width - (w.x + w.width)).toBeLessThan(20);
+  const alerts = page.locator('[data-home-alerts]');
+  if (await alerts.count()) {
+    const a = await alerts.boundingBox();
+    expect(a.x - map.x).toBeLessThan(20);
+    expect(a.y).toBeGreaterThan(map.y + map.height / 2);
+  }
+  // Con il menu aperto, nessun bottone della mappa ci passa sopra (prima ci finivano sopra)
+  await page.locator('#more-menu-btn').click();
+  await expect(page.locator('#more-menu')).toBeVisible();
+  const { covered, overlap } = await page.evaluate(() => {
+    const menu = document.getElementById('more-menu');
+    const r = menu.getBoundingClientRect();
+    const covered = [];
+    for (let x = r.left + 20; x <= r.right - 20; x += 16) {
+      for (let y = r.top + 20; y <= r.bottom - 20; y += 16) {
+        const el = document.elementFromPoint(x, y);
+        if (!menu.contains(el)) covered.push(`${Math.round(x)},${Math.round(y)} ${el?.className}`);
+      }
+    }
+    const overlap = [...document.querySelectorAll('.home-chips > a:not([hidden])')].some(c => {
+      const b = c.getBoundingClientRect();
+      return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+    });
+    return { covered, overlap };
+  });
+  expect(overlap).toBe(true);
+  expect(covered).toEqual([]);
 });

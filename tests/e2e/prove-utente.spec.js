@@ -48,6 +48,41 @@ test('ricerca: apostrofi, accenti, maiuscole e nomi delle vie nelle falesie', as
   await expect(page.locator('#routes-suggest')).toHaveText(/^Prova senza «zzzqqq» \(\d+ schede?\)$/);
 });
 
+test('ricerca: prima le schede con la parola nel nome, poi quelle del settore, poi le altre', async ({ page }) => {
+  await page.goto('vie/');
+  // Una parola che sta nel nome di alcune schede e solo nel resto del testo di altre
+  const q = await page.evaluate(() => {
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim();
+    const cards = [...document.querySelectorAll('[data-route-card]')];
+    const words = new Set(cards.flatMap(c => norm(c.dataset.name).split(' ').filter(w => w.length >= 5)));
+    let best = null;
+    for (const w of words) {
+      const inName = cards.filter(c => norm(c.dataset.name).includes(w)).length;
+      const elsewhere = cards.filter(c => !norm(c.dataset.name).includes(w) && c.dataset.search.includes(w)).length;
+      if (inName && elsewhere && (!best || inName + elsewhere > best.n)) best = { w, n: inName + elsewhere };
+    }
+    return best?.w ?? null;
+  });
+  test.skip(!q, 'nessuna parola adatta nei contenuti');
+  const order = () => page.evaluate(() => [...document.querySelectorAll('#routes-grid [data-route-card]')].map(c => c.dataset.routeId));
+  const before = await order();
+  const search = page.locator('#routes-search');
+  await search.fill(q);
+  const ranks = await page.evaluate(q => {
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim();
+    // come la ricerca: anche senza spazi
+    const hit = t => t.includes(q) || t.replace(/ /g, '').includes(q);
+    return [...document.querySelectorAll('#routes-grid [data-route-card]:not([data-hidden])')]
+      .map(c => (hit(norm(c.dataset.name)) ? 0 : hit(c.dataset.searchSector) ? 1 : 2));
+  }, q);
+  expect(ranks[0]).toBe(0);
+  expect(ranks.at(-1)).toBeGreaterThan(0);
+  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  // Senza ricerca torna l'ordine della guida
+  await search.fill('');
+  expect(await order()).toEqual(before);
+});
+
 test('tasto «indietro»: chiude schizzo a tutto schermo, «In parete» e foto, restando sulla scheda', async ({ page }) => {
   const r = routeWithSketch || routeWithPitches;
   test.skip(!r, 'nessuna via lunga');

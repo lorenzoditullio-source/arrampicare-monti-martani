@@ -31,7 +31,9 @@ test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perch�
   await expect(strip).toHaveAttribute('aria-label', /^Condizioni ora per ora: dalle \d+ alle \d+ /);
   // le ore prima delle 10 sono già passate
   expect(await strip.locator('.rock-h.past').count()).toBeGreaterThan(0);
-  await expect(first.locator('[data-where-rock]')).toContainText(/Ore migliori: \d+–\d+|Nessuna ora buona/);
+  // Le ore migliori stanno subito sotto il nome della falesia
+  await expect(first.locator('[data-where-hours]')).toHaveText(/^Ore migliori: \d+–\d+$|^Nessuna ora buona per la roccia$/);
+  expect(await first.locator('.where-main > *').nth(1).getAttribute('data-where-hours')).not.toBeNull();
   await expect(first.locator('.where-only-phone .where-chip.drip')).toHaveText('Controlla le colate');
   await expect(box.locator('.rock-legend').first()).toBeVisible();
   // La citazione concordata con l'autore del metodo
@@ -47,7 +49,14 @@ test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perch�
   await expect(rock.locator('.rock-strip')).toBeVisible();
   await expect(rock.locator('[data-where-sheet-rock-reasons] li').first()).toBeVisible();
   await expect(rock).toContainText('Controlla le colate');
-  await expect(rock.locator('[data-where-sheet-credit]')).toContainText('Calcolo delle condizioni con il metodo di Grip Conditions');
+  // La citazione sta in «Come è calcolato», chiuso finché non lo si apre
+  const how = sheet.locator('[data-where-sheet-how]');
+  await expect(how).not.toHaveAttribute('open', '');
+  await expect(how.locator('[data-where-sheet-credit]')).toBeHidden();
+  await how.locator('summary').click();
+  await expect(how.locator('[data-where-sheet-credit]')).toBeVisible();
+  await expect(how.locator('[data-where-sheet-credit]')).toContainText('Calcolo delle condizioni con il metodo di Grip Conditions');
+  await expect(how.locator('a[href="https://www.gripconditions.com/progetto"]')).toHaveText('Grip Conditions');
   // nessun motivo della roccia ripetuto fuori dal riquadro
   await expect(sheet.locator('[data-where-sheet-reasons]')).not.toContainText('Controlla le colate');
 
@@ -73,13 +82,21 @@ test('pagina della via: condizioni della roccia per oggi e i due giorni dopo', a
   await expect(box.locator('[data-rock-day]').nth(0)).toContainText('Oggi');
   await expect(box.locator('[data-rock-day]').nth(1)).toContainText('Domani');
   await expect(box.locator('[data-rock-day]').nth(2)).toContainText('Lunedì');
-  await expect(box.locator('[data-rock-best]')).toHaveText(/^(Meglio|Accettabile) (oggi|domani|lunedì), dalle \d+ alle \d+\.$|^Nei prossimi 3 giorni nessuna finestra buona/);
+  await expect(box.locator('[data-rock-best]')).toHaveText(/^Oggi (perfetta|accettabile) dalle \d+ alle \d+(\.|; (domani|lunedì) ancora meglio, dalle \d+ alle \d+\.|; meglio (domani|lunedì), dalle \d+ alle \d+\.)$|^(Meglio|Accettabile) (domani|lunedì), dalle \d+ alle \d+\.$|^Nei prossimi 3 giorni nessuna finestra buona/);
   expect(await box.locator('[data-rock-day]').nth(0).locator('.rock-h.past').count()).toBeGreaterThan(0);
   await expect(box.locator('[data-rock-day]').nth(1).locator('.rock-h.past')).toHaveCount(0);
   await expect(box.locator('[data-rock-seep]')).toBeVisible();
   await expect(box.locator('[data-rock-seep]')).toContainText('Negli ultimi 3 giorni');
   await expect(box.locator('[data-rock-stamp]')).toHaveText(/^meteo delle 10:0\d$/);
   await expect(box.locator('[data-rock-credit] a')).toHaveAttribute('href', 'https://www.gripconditions.com/progetto');
+});
+
+test('pagina della via: nella stima del sole niente parentesi una dentro l’altra', async ({ page }) => {
+  const r = routes.find(x => /\(/.test(x.data.exposure || '') && Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null);
+  test.skip(!r, 'nessuna esposizione con una parentesi');
+  await page.goto(`via/${r.id}/`);
+  const note = page.locator('p', { hasText: /^Stima dall.esposizione/ }).first();
+  await expect(note).toHaveText(/^Stima dall.esposizione \([^()]+\) e dalla data/);
 });
 
 test('senza il meteo ora per ora: niente condizioni della roccia, il resto funziona', async ({ context, page }) => {
@@ -92,6 +109,7 @@ test('senza il meteo ora per ora: niente condizioni della roccia, il resto funzi
   if (await box.count()) {
     await expect(box).toHaveAttribute('data-where-state', 'ok');
     await expect(box.locator('[data-where-rock]')).toHaveCount(0);
+    await expect(box.locator('[data-where-hours]')).toHaveCount(0);
     await expect(box.locator('a[href*="gripconditions"]')).toHaveCount(0);
   }
   const r = routes.find(x => Number.isFinite(x.data.gps?.lat));

@@ -62,13 +62,18 @@ function tryHtml(p, done) {
   return `<span class="where-try"><span class="text-xs font-extrabold text-stone-700">${title}</span>${rows}${more > 0 ? `<span class="text-xs text-stone-500">${more === 1 ? 'e un’altra' : `e altre ${more}`}${fit.level && !fit.easy ? ' del tuo grado' : ''}</span>` : ''}</span>`;
 }
 
-// Sole sulla parete in piccolo (colonna «Sole» sul computer): barra dall'alba al tramonto e orari
-// Una proposta: nome, giudizio, avviso, condizioni della roccia (striscia delle ore di luce
-// e ore migliori) e le vie da provare
+// Una proposta: nome e giudizio, ore migliori per la roccia, avviso, striscia delle ore di luce
+// e le vie da provare
+function hoursHtml(rd) {
+  if (!rd?.strip?.length) return '';
+  return rd.window
+    ? `<span class="where-hours" data-where-hours>Ore migliori: ${rd.window.from}–${rd.window.to}</span>`
+    : '<span class="where-hours none" data-where-hours>Nessuna ora buona per la roccia</span>';
+}
+
 function rockHtml(rd, nowHour) {
   if (!rd?.strip?.length) return '';
-  const best = rd.window ? `<strong>Ore migliori: ${rd.window.from}–${rd.window.to}</strong>` : 'Nessuna ora buona per la roccia';
-  return `<span class="where-rock" data-where-rock>${stripHtml(rd.strip, { window: rd.window, nowHour })}<span class="text-xs text-stone-700">${best}</span></span>`;
+  return `<span class="where-rock" data-where-rock>${stripHtml(rd.strip, { window: rd.window, nowHour })}</span>`;
 }
 
 // Avviso sulla parete (masso instabile, nidificazione…) dentro la proposta
@@ -86,6 +91,7 @@ function pickHtml(e, i, done, nowHour) {
     <span class="where-num ${e.verdict}" aria-hidden="true">${i + 1}</span>
     <span class="where-main flex-1 min-w-0 flex flex-col gap-1.5">
       <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-only-phone">${badge}</span></span>
+      ${hoursHtml(p.rockDay)}
       ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
       ${chips ? `<span class="where-only-phone where-chips">${chips}</span>` : ''}
       ${warnHtml(p.warn)}
@@ -196,8 +202,7 @@ export function initWhereToday() {
       : s.mood === 'sole' ? '<button type="button" data-where-prefer="ombra">Preferisco l’ombra</button>'
         : s.mood === 'ombra' ? '<button type="button" data-where-prefer="sole">Preferisco il sole</button>'
           : '<button type="button" data-where-prefer="sole">Cerco il sole</button> · <button type="button" data-where-prefer="ombra">Cerco l’ombra</button>';
-    parts.push(`<div class="where-mood ${s.mood}">${ICON[s.mood]}<p class="flex-1 m-0">${esc(moodText({ mood: s.mood, prefer: state.prefer, weather: ctx.weather, day: ctx.day }))} ${actions}</p></div>`);
-    if (climbsOn) parts.push(levelHtml(level, state.includeDone));
+    parts.push(`<div class="where-mood ${s.mood}">${ICON[s.mood]}<p class="flex-1 m-0">${esc(moodText({ mood: s.mood, prefer: state.prefer, weather: ctx.weather, day: ctx.day }))} · ${actions}</p></div>`);
 
     if (s.picks.length) {
       const nowHour = state.day ? null : new Date().getHours();
@@ -207,6 +212,8 @@ export function initWhereToday() {
     } else {
       rows.push(`<p class="where-none">${state.day ? 'Domani' : 'Oggi'} nessuna ${what} è davvero adatta.${state.day ? ' Riprova nei prossimi giorni.' : ' <button type="button" data-where-day-go="1" class="font-bold underline underline-offset-2">Guarda domani</button>'}</p>`);
     }
+    // «Prima le vie più belle / Spunta le vie che hai fatto»: dopo le proposte, che restano in alto
+    if (climbsOn) rows.push(levelHtml(level, state.includeDone));
     const left = [];
     const plural = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
     if (fitted.done) left.push(state.type === 'falesia' ? `${plural(fitted.done, 'Una falesia', 'falesie')} dove hai già fatto tutte le vie ${level ? 'del tuo grado' : ''}` : `${plural(fitted.done, 'Una via lunga', 'vie lunghe')} che hai già fatto`);
@@ -267,10 +274,14 @@ export function initWhereToday() {
     const rd = p.rockDay;
     const rockBox = $('[data-where-sheet-rock]');
     rockBox.hidden = !rd?.strip?.length;
+    // La citazione del metodo sta in «Come è calcolato», che si riapre chiuso
+    const credit = $('[data-where-sheet-credit]');
+    credit.hidden = rockBox.hidden;
+    $('[data-where-sheet-how]').open = false;
     if (!rockBox.hidden) {
       $('[data-where-sheet-strip]').innerHTML = stripHtml(rd.strip, { window: rd.window, nowHour: state.day ? null : new Date().getHours() }) + legendHtml(rd.strip);
       $('[data-where-sheet-rock-reasons]').innerHTML = e.reasons.filter(r => r.rock).map(li).join('');
-      $('[data-where-sheet-credit]').innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.${measuredHtml(state.rock?.weather)}`;
+      credit.innerHTML = `${creditHtml} Meteo ${esc(WEATHER_SOURCE)}.${measuredHtml(state.rock?.weather)}`;
     }
     $('[data-where-sheet-reasons]').innerHTML = e.reasons.filter(r => !r.rock || rockBox.hidden).map(li).join('');
     // «Ci sei stato? Com'era la roccia?»: i dati del posto per la finestra della risposta
@@ -306,7 +317,7 @@ export function initWhereToday() {
     state.includeDone = e.target.checked;
     storeJSON(DONE_KEY, state.includeDone);
     render();
-    side.querySelector('[data-where-done]')?.focus({ preventScroll: true });
+    box.querySelector('[data-where-done]')?.focus({ preventScroll: true });
   });
   box.addEventListener('click', e => {
     const go = e.target.closest('[data-where-day-go]');

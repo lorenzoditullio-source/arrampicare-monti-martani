@@ -22,6 +22,8 @@ export function initClimbsPage() {
   function render() {
     const done = climbs.filter(c => progress.isCompleted(c.id));
     document.querySelector('[data-total-done]').textContent = String(done.length);
+    const totalLabel = document.querySelector('[data-total-label]');
+    if (totalLabel) totalLabel.textContent = `${done.length === 1 ? 'via salita' : 'vie salite'} su ${climbs.length}`;
     for (const seg of document.querySelectorAll('[data-band-seg]')) {
       const n = done.filter(c => c.band === seg.dataset.bandSeg).length;
       seg.style.width = done.length ? `${(n / done.length) * 100}%` : '0%';

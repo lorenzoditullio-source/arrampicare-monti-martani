@@ -6,7 +6,7 @@ import { rainBefore } from '../../src/lib/weather.js';
 import { exposureAzimuth } from '../../src/lib/sun.js';
 import {
   parseSeason, inSeason, seasonOf, parseAltitude, isWooded, approachMinutes, exposurePhrase,
-  dayWeather, tempAt, moodFor, stormy, sunChip, whenText, evaluate, laterText, suggest, moodText,
+  dayWeather, tempAt, moodFor, stormy, sunChip, whenText, evaluate, laterText, suggest, moodText, bestRockText,
   climberLevel, fitPlaces,
 } from '../../src/lib/where-today.js';
 import { wherePlaces, parkingName, cragStars } from '../../src/lib/where-places.js';
@@ -228,13 +228,31 @@ test('proposte: la sera la frase del sole e il giudizio dicono la stessa cosa', 
   assert.match(sun.title, /tutto il giorno/);
 });
 
+test('giorno migliore per la roccia: si parte da oggi, poi l’eventuale giorno migliore', () => {
+  const day = (i, label, verdict, score, from, to) => ({ i, label, rd: verdict ? { verdict, score, window: verdict === 'no' ? null : { from, to } } : null });
+  // Oggi va bene ed è il giorno migliore
+  assert.equal(bestRockText([day(0, 'Oggi', 'perfect', 90, 9, 12), day(1, 'Domani', 'ok', 70, 10, 13)]), 'Oggi perfetta dalle 9 alle 12.');
+  // Oggi va bene, domani ancora meglio
+  assert.equal(bestRockText([day(0, 'Oggi', 'perfect', 84, 9, 12), day(1, 'Domani', 'perfect', 93, 11, 14)]), 'Oggi perfetta dalle 9 alle 12; domani ancora meglio, dalle 11 alle 14.');
+  assert.equal(bestRockText([day(0, 'Oggi', 'ok', 66, 9, 12), day(1, 'Domani', 'ok', 60, 11, 14), day(2, 'Venerdì', 'perfect', 88, 10, 13)]), 'Oggi accettabile dalle 9 alle 12; meglio venerdì, dalle 10 alle 13.');
+  // Pochi punti in più non bastano per nominare un altro giorno; un giudizio migliore sì
+  assert.equal(bestRockText([day(0, 'Oggi', 'perfect', 86, 9, 12), day(1, 'Domani', 'perfect', 89, 11, 14)]), 'Oggi perfetta dalle 9 alle 12.');
+  assert.equal(bestRockText([day(0, 'Oggi', 'ok', 80, 9, 12), day(1, 'Domani', 'perfect', 82, 11, 14)]), 'Oggi accettabile dalle 9 alle 12; meglio domani, dalle 11 alle 14.');
+  // Oggi niente (o giornata finita): il giorno migliore dei prossimi
+  assert.equal(bestRockText([day(0, 'Oggi', 'no', 40), day(1, 'Domani', 'perfect', 85, 10, 15)]), 'Meglio domani, dalle 10 alle 15.');
+  assert.equal(bestRockText([day(1, 'Domani', 'ok', 62, 10, 13), day(2, 'Sabato', 'ok', 60, 11, 14)]), 'Accettabile domani, dalle 10 alle 13.');
+  assert.equal(bestRockText([day(0, 'Oggi', 'no', 30), day(1, 'Domani', 'no', 20), day(2, 'Sabato', 'no', 10)]), 'Nei prossimi 3 giorni nessuna finestra buona per la roccia.');
+  assert.equal(bestRockText([day(1, 'Domani', 'no', 20)]), 'Domani nessuna finestra buona per la roccia.');
+});
+
 test('frase in cima: freddo, caldo, mite, senza meteo, scelta a mano', () => {
-  assert.equal(moodText({ mood: 'sole', weather: { tmin: 3.6, tmax: 11.2 }, day: DEC }), 'Fa freddo (4°–11°): ti propongo pareti al sole.');
-  assert.equal(moodText({ mood: 'ombra', weather: { tmin: 19, tmax: 31 }, day: JUL }), 'Fa caldo (19°–31°): ti propongo pareti all’ombra.');
-  assert.equal(moodText({ mood: 'mite', weather: { tmin: 10, tmax: 20 }, day: DEC }), 'Temperature miti (10°–20°): vanno bene sole e ombra.');
-  assert.equal(moodText({ mood: 'sole', weather: null, day: DEC }), 'Senza meteo: ti propongo pareti al sole, come si fa in inverno.');
-  assert.equal(moodText({ mood: 'ombra', weather: null, day: JUL }), 'Senza meteo: ti propongo pareti all’ombra, come si fa d’estate.');
-  assert.equal(moodText({ mood: 'ombra', prefer: 'ombra', weather: { tmin: 1, tmax: 9 }, day: DEC }), 'Cerchi l’ombra: ti propongo pareti all’ombra.');
+  assert.equal(moodText({ mood: 'sole', weather: { tmin: 3.6, tmax: 11.2 }, day: DEC }), 'Freddo: pareti al sole');
+  assert.equal(moodText({ mood: 'ombra', weather: { tmin: 19, tmax: 31 }, day: JUL }), 'Caldo: pareti all’ombra');
+  assert.equal(moodText({ mood: 'mite', weather: { tmin: 10, tmax: 20 }, day: DEC }), 'Temperature miti: sole e ombra vanno bene');
+  assert.equal(moodText({ mood: 'sole', weather: null, day: DEC }), 'Senza meteo: pareti al sole, come si fa in inverno');
+  assert.equal(moodText({ mood: 'ombra', weather: null, day: JUL }), 'Senza meteo: pareti all’ombra, come si fa d’estate');
+  assert.equal(moodText({ mood: 'ombra', prefer: 'ombra', weather: { tmin: 1, tmax: 9 }, day: DEC }), 'Cerchi l’ombra');
+  assert.equal(moodText({ mood: 'mite', weather: null, day: DEC }), 'Senza meteo: le pareti migliori per la stagione');
 });
 
 test('posti fra cui scegliere: falesie con le vie e vie lunghe con una posizione', () => {

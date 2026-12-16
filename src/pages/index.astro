@@ -84,24 +84,26 @@ const mapData = {
         <div id="guide-map" class="home-map-canvas" data-map={JSON.stringify(mapData)} data-map-static>
           <noscript><p class="p-4 text-xs text-stone-600">La mappa richiede JavaScript.</p></noscript>
         </div>
+        {/* In alto a destra, uno sotto l'altro: pioggia misurata e meteo di oggi (così i pin
+            in alto a sinistra restano liberi); gli avvisi in basso a sinistra */}
         <div class="home-chips" data-home-chips>
-          <a href="#meteo" class="home-pill" data-home-weather hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"></path></svg>
-            <span data-home-weather-text></span>
-          </a>
           {guide.stationNetwork && (
             <a href="#pioggia" class="home-pill home-pill-rain" data-home-rain hidden>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"></path></svg>
               <span data-home-rain-text></span>
             </a>
           )}
-          {recentAlerts.length > 0 && (
-            <a href="#avvisi-title" class="home-pill home-pill-alert" data-home-alerts>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
-              <span data-home-alerts-text>{recentAlerts.length === 1 ? '1 avviso' : `${recentAlerts.length} avvisi`}</span>
-            </a>
-          )}
+          <a href="#meteo" class="home-pill" data-home-weather hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"></path></svg>
+            <span data-home-weather-text></span>
+          </a>
         </div>
+        {recentAlerts.length > 0 && (
+          <a href="#avvisi-title" class="home-pill home-pill-alert home-map-alerts" data-home-alerts>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+            <span data-home-alerts-text>{recentAlerts.length === 1 ? '1 avviso' : `${recentAlerts.length} avvisi`}</span>
+          </a>
+        )}
         <button type="button" class="home-pill home-pill-dark home-map-big" data-map-full-open>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
           Mappa grande
@@ -293,13 +295,6 @@ const mapData = {
       </section>
     </div>
 
-    {showMap && (
-      <button type="button" class="home-map-float" data-home-map-float hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3zM9 7v13M15 4v13"></path></svg>
-        Mappa
-      </button>
-    )}
-
     {/* Scheda del pin toccato sulla mappa */}
     {showMap && (
       <dialog id="pin-sheet" aria-labelledby="pin-sheet-title" class="ascent-sheet rounded-t-3xl sm:rounded-3xl p-0 w-full sm:w-[min(92vw,440px)] max-w-full backdrop:bg-stone-900/40 bg-white text-stone-900">
@@ -344,15 +339,20 @@ const mapData = {
             <h3 class="text-sm font-extrabold text-stone-900">Condizioni della roccia</h3>
             <div data-where-sheet-strip class="flex flex-col"></div>
             <ul data-where-sheet-rock-reasons class="flex flex-col gap-2.5"></ul>
-            <p data-where-sheet-credit class="rock-credit"></p>
           </div>
-          {obsOn && <RockAsk home />}
+          {/* Prima i motivi, poi la domanda «Ci sei stato?», poi come è calcolato (chiuso) */}
           <ul data-where-sheet-reasons class="flex flex-col gap-2.5"></ul>
-          <div class="flex gap-2.5">
+          {obsOn && <RockAsk home />}
+          <details class="where-how" data-where-sheet-how>
+            <summary>Come è calcolato</summary>
+            <p data-where-sheet-credit class="rock-credit" hidden></p>
+            <p class="text-xs text-stone-600 leading-relaxed">Calcolo indicativo: usa l’esposizione della parete, la posizione del sole, il meteo e quello che dice la guida. Non vede alberi, montagne vicine e nuvole basse.</p>
+          </details>
+          {/* I due bottoni restano fermi in basso mentre si scorre */}
+          <div class="where-actions flex gap-2.5" data-where-sheet-actions>
             <a data-where-sheet-open href={url('vie/')} class="where-primary">Apri la scheda</a>
             <a data-where-sheet-nav href={url('vie/')} target="_blank" rel="noopener noreferrer" class="where-secondary"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8z"></path></svg>Naviga</a>
           </div>
-          <p class="text-xs text-stone-600 leading-relaxed">Calcolo indicativo: usa l’esposizione della parete, la posizione del sole, il meteo e quello che dice la guida. Non vede alberi, montagne vicine e nuvole basse.</p>
         </div>
       </dialog>
     )}

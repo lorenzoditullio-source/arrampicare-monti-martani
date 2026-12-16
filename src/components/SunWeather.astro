@@ -16,6 +16,9 @@ const { lat, lng, exposure = '', class: cls = '', rock, ask = null } = Astro.pro
 const hasPlace = Number.isFinite(lat) && Number.isFinite(lng);
 const az = exposureAzimuth(exposure);
 const hasSun = hasPlace && az !== null;
+// Tra parentesi nella frase della stima: «Sud-Est (molto ombreggiata)» diventa «Sud-Est, molto
+// ombreggiata», così non ci sono due parentesi una dentro l'altra
+const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s]+|[,\s]+$/g, '').replace(/\s*,\s*,?\s*/g, ', ');
 ---
 {hasPlace && (
   <section id="sole-meteo" aria-labelledby="sole-meteo-title" class:list={['bg-white rounded-3xl p-4 sm:p-5 border border-stone-200 shadow-2xs scroll-mt-32', cls]}>
@@ -34,7 +37,7 @@ const hasSun = hasPlace && az !== null;
           <p data-sun-text class="text-sm font-bold text-stone-800 mb-2"></p>
           <div data-sun-bar role="img" class="sun-bar"></div>
           <div data-sun-ticks class="flex justify-between text-[11px] text-stone-500 mt-1"></div>
-          <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposure}) e dalla data: non tiene conto di alberi e montagne vicine.</p>
+          <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}) e dalla data: non tiene conto di alberi e montagne vicine.</p>
         </div>
       )}
       <div data-weather data-lat={lat} data-lng={lng}>
