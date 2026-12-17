@@ -4,10 +4,14 @@ import Base from '../layouts/Base.astro';
 import { getGuide, url } from '../lib/data.js';
 import { iconPaths } from '../lib/icons.js';
 import { appNameOf } from '../lib/theme.js';
+import { methodDoc, docCardHtml } from '../lib/method-doc.js';
 
 const guide = await getGuide();
 // Il modulo «Segnala un problema» c'è solo se il servizio delle segnalazioni è configurato
 const reportsOn = !!guide.reportsUrl && guide.sections.report !== false;
+// Il documento del metodo (PDF), se la guida lo ha: ultima voce di «Condizioni della roccia»
+const doc = methodDoc();
+const docItem = doc ? [`Vuoi sapere <strong>proprio tutto</strong>? Nel documento <strong>«Condizioni della roccia»</strong> c'è il metodo spiegato passo per passo: da dove arrivano i dati${guide.stationNetwork ? ', come si usano le stazioni meteo' : ''}, un caso vero e tutte le formule per rifare il calcolo.${docCardHtml(doc, url(doc.path))}`] : [];
 const sections = [
   { id: 'oggi', icon: '🏠', title: 'La Home: mappa e linguette', items: [
     'In cima alla Home c\'è la <strong>mappa</strong> delle pareti e dei parcheggi. Sopra la mappa i bottoni dicono il <strong>meteo di oggi</strong>, se ha piovuto e quanti <strong>avvisi</strong> ci sono: toccali per i dettagli. Sul telefono la mappa piccola non si sposta col dito (così scorri la pagina): per muoverla tocca <strong>«Mappa grande»</strong>, che la apre a tutto schermo con <strong>«la mia posizione»</strong>, Sentieri e Satellite. Sul <strong>computer</strong> la mappa sta a sinistra: la <strong>rotella</strong> del mouse la ingrandisce e la rimpicciolisce, e il <strong>bordo</strong> tra la mappa e il pannello si trascina per allargare o stringere il pannello (doppio clic per tornare alla misura di partenza).',
@@ -32,6 +36,7 @@ const sections = [
     'Resta una <strong>stima</strong>: alberi, muschio, camini e nuvole basse cambiano le cose.',
     ...(guide.stationNetwork ? ['Per sapere <strong>quanto ha piovuto davvero</strong>: in Home, nella linguetta «Oggi» sotto il meteo, c\'è la <strong>pioggia misurata</strong> dalle stazioni meteo vicine (ultime 24 ore o ultimi 3 giorni) e nella pagina di ogni falesia le <strong>due stazioni più vicine</strong>. Tocca <strong>«Mappa delle stazioni»</strong> per vederle tutte: tocca un bollino per pioggia, temperatura e umidità (non tutte le stazioni misurano l\'umidità). In alto scegli se vedere la pioggia delle ultime 24 ore, quella degli ultimi 3 giorni o la temperatura. Le misure arrivano da <a href="https://meteohub.agenziaitaliameteo.it" target="_blank" rel="noopener" class="underline underline-offset-2">MeteoHub – Agenzia ItaliaMeteo</a> (CC BY) e restano sul telefono: senza campo vedi le ultime lette, con la loro ora.', 'Le stesse stazioni servono anche al <strong>calcolo della roccia</strong>: per le ore passate usa la pioggia, la temperatura e l\'umidità <strong>misurate</strong> (le stazioni più vicine contano di più, la temperatura è portata alla quota delle pareti), per le prossime ore la previsione. La pioggia prevista è corretta in base a quanto la previsione ha sbagliato nelle ultime settimane. Nella finestra «perché» c\'è scritto quante stazioni sono state usate.'] : []),
     ...(reportsOn ? ['Ci sei stato? Sotto le condizioni c\'è <strong>«Com\'era la roccia?»</strong>: tocca <strong>Asciutta, Umida, Bagnata o Colate</strong>, controlla <strong>giorno e ora</strong> (puoi rispondere anche dopo, fino a 14 giorni prima) e premi <strong>Invia</strong>. Insieme parte quello che calcolava la guida per quell\'ora: confrontandoli capiamo se il calcolo dice il vero. Le risposte non compaiono sul sito.'] : []),
+    ...docItem,
   ] },
   { id: 'offline', icon: '📶', title: 'Usarla senza internet', items: [
     'Basta aprire la guida una volta con internet: le pagine restano sul telefono e funzionano anche in parete, senza campo.',

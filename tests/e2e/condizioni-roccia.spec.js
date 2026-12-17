@@ -3,6 +3,8 @@
 // citazione) e nella pagina della via (oggi e i due giorni dopo). Il meteo ora per ora è
 // finto: tanta pioggia tre giorni fa, poi sereno.
 import { test, expect, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { storageId } from '../../site-config.mjs';
 import { routes, guide } from './content.js';
 import { at, FORECAST, mockRockWeather } from './rock-mock.js';
 import { exposureAzimuth } from '../../src/lib/sun.js';
@@ -11,6 +13,13 @@ const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 test.use({ ...iphone, timezoneId: 'Europe/Rome' });
 
 test.beforeEach(({ context, page }) => mockRockWeather(context, page));
+
+// Il documento del metodo (PDF): i collegamenti ci sono solo se la guida ha il file
+const METHOD_DOC = 'docs/metodologia-condizioni-roccia.pdf';
+const hasDoc = existsSync(`public/${METHOD_DOC}`);
+const DOC_HREF = /\/docs\/metodologia-condizioni-roccia\.pdf$/;
+const rockRoute = () => routes.find(x => x.data.type === 'falesia' && Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null)
+  || routes.find(x => Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null);
 
 
 test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perché', async ({ page }) => {
@@ -154,4 +163,82 @@ test('pagina della via: ore passate con le misure delle stazioni vicine', async 
   await expect(box.locator('[data-rock-seep]')).toBeHidden();
   if (guide.rainAuto) await expect(box.locator('[data-rock-factor]')).toHaveText('Pioggia prevista corretta ×1,9 in base alle stazioni.');
   else await expect(box.locator('[data-rock-factor]')).toHaveCount(0);
+});
+
+test('documento del metodo nel perché di «Dove vado oggi?»; senza rete un avviso nella finestra', async ({ context, page }) => {
+  test.skip(guide.sections?.whereToday === false, 'senza «Dove vado oggi?»');
+  await page.clock.install({ time: new Date(at('10:00').getTime() + 86400000) });
+  await page.goto('./');
+  const box = page.locator('[data-where]');
+  await expect(box).toHaveAttribute('data-where-state', 'ok');
+  if (!hasDoc) {
+    await expect(page.locator('[data-doc-link]')).toHaveCount(0);
+    return;
+  }
+  await box.locator('.where-pick').first().click();
+  const sheet = page.locator('#where-sheet');
+  await expect(sheet.locator('[data-where-sheet-rock]')).toBeVisible();
+  // Sta in «Come è calcolato», sotto la spiegazione: si vede quando lo si apre
+  const how = sheet.locator('[data-where-sheet-how]');
+  const link = how.locator('[data-where-sheet-doc]');
+  await expect(link).toBeHidden();
+  await how.locator('summary').click();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', DOC_HREF);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toContainText('Il metodo spiegato per intero');
+  await expect(link).toContainText(/PDF · \d+ pagine · \d+,\d MB/);
+  // Senza rete, con il documento mai aperto: un avviso dentro la finestra (non sotto di lei)
+  // e nessuna pagina nuova
+  const pages = context.pages().length;
+  await context.setOffline(true);
+  await link.click();
+  const toast = sheet.locator('#toast-box');
+  await expect(toast).toContainText('Senza rete il documento non si apre');
+  await expect(toast).not.toHaveClass(/opacity-0/);
+  expect(context.pages().length).toBe(pages);
+  // Chiusa la finestra, l'avviso torna nella pagina
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('body > #toast-box')).toHaveCount(1);
+  await expect(page.locator('#toast-box')).toHaveClass(/opacity-0/);
+  // Già aperto una volta (il service worker ne tiene una copia): senza rete si apre lo stesso
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const href = await link.evaluate(a => a.href);
+  await page.evaluate(async ([name, u]) => (await caches.open(name)).put(u, new Response('PDF salvato', { headers: { 'Content-Type': 'text/plain' } })), [`${storageId}-pdf-v1`, href]);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await box.locator('.where-pick').first().click();
+  await how.locator('summary').click();
+  const [doc] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await expect(doc.locator('body')).toHaveText('PDF salvato');
+  await expect(page.locator('#toast-box')).toHaveClass(/opacity-0/);
+  await doc.close();
+  await context.setOffline(false);
+});
+
+test('documento del metodo sotto le condizioni della roccia e in «Come si usa»', async ({ page }) => {
+  const r = rockRoute();
+  if (r) {
+    await page.clock.install({ time: at('10:00') });
+    await page.goto(`via/${r.id}/`);
+    const box = page.locator('[data-rock-cond]');
+    await expect(box).toHaveAttribute('data-rock-state', 'ok');
+    if (hasDoc) {
+      const link = box.locator('[data-rock-doc]');
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', DOC_HREF);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveText(/^Il metodo per intero \(PDF, \d+,\d MB\)/);
+    } else await expect(page.locator('[data-doc-link]')).toHaveCount(0);
+  }
+  await page.goto('aiuto/#roccia');
+  const help = page.locator('details#roccia');
+  await expect(help).toHaveAttribute('open', '');
+  if (hasDoc) {
+    const card = help.locator('[data-doc-link]');
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute('href', DOC_HREF);
+    await expect(card).toHaveAttribute('target', '_blank');
+    await expect(card).toContainText(/PDF · \d+ pagine · \d+,\d MB/);
+  } else await expect(page.locator('[data-doc-link]')).toHaveCount(0);
 });

@@ -7,12 +7,15 @@
 import { exposureAzimuth } from '../lib/sun.js';
 import RockAsk from './RockAsk.astro';
 import { url } from '../lib/data.js';
+import { methodDoc, docLinkHtml } from '../lib/method-doc.js';
 
 interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; tilt?: number | null; rainFactor: number; network?: string }
 // ask: la domanda «Com'era la roccia?» (solo con il servizio delle segnalazioni attivo)
 interface Ask { routeId: string; routeName: string; places: string[] }
 interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null }
 const { lat, lng, exposure = '', class: cls = '', rock, ask = null } = Astro.props;
+// Documento del metodo (PDF), sotto la citazione delle condizioni della roccia
+const doc = rock ? methodDoc() : null;
 const hasPlace = Number.isFinite(lat) && Number.isFinite(lng);
 const az = exposureAzimuth(exposure);
 const hasSun = hasPlace && az !== null;
@@ -57,6 +60,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
         <div data-rock-legend></div>
         <p data-rock-seep class="where-note drip m-0" hidden></p>
         <p data-rock-credit class="rock-credit"></p>
+        {doc && <Fragment set:html={docLinkHtml(doc, url(doc.path), { attrs: 'data-rock-doc' })} />}
       </div>
     )}
     {rock?.network && (

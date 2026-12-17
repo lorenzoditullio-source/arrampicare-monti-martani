@@ -491,6 +491,23 @@ test('offline con la rete che cade: download interrotto, doppio tocco, errori de
   await context.setOffline(false);
 });
 
+test('offline: un PDF mai aperto mostra un messaggio invece della pagina bianca', async ({ page, context }) => {
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  // Il documento del metodo (o qualunque PDF non ancora salvato), aperto come pagina
+  await page.goto('docs/metodologia-condizioni-roccia.pdf');
+  await expect(page.locator('h1')).toHaveText('Senza rete il documento non si apre');
+  await expect(page.locator('p')).toHaveText('Riprova quando hai campo.');
+  // «Torna alla guida» riporta alla Home salvata sul telefono
+  await page.getByRole('link', { name: 'Torna alla guida' }).click();
+  await expect(page.locator('[data-home-tab="guida"]')).toBeVisible();
+  // Chi chiede il PDF dal codice (condivisione della scheda) riceve un errore, non la pagina
+  const status = await page.evaluate(async () => (await fetch('docs/metodologia-condizioni-roccia.pdf').catch(() => null))?.status ?? 0);
+  expect(status === 0 || status === 504).toBe(true);
+  await context.setOffline(false);
+});
+
 test('tema scuro: selettore automatico → scuro → chiaro, ricordato', async ({ page }) => {
   await page.goto('./');
   const html = page.locator('html');

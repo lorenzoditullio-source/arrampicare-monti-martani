@@ -807,6 +807,24 @@ html[data-theme='dark'] .rock-h.win { outline-color: #f5f5f4; }
 html[data-theme='dark'] .rock-ticks, html[data-theme='dark'] .rock-legend, html[data-theme='dark'] .rock-credit { color: #c4bdb8; }
 html[data-theme='dark'] .rock-box { background: #1c1917; border-color: #44403c; }
 html[data-theme='dark'] .rock-credit { border-color: #44403c; }
+/* Documento del metodo (PDF): riquadro con icona, titolo e peso; link corto nelle schede */
+.doc-link { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 12px; border: 1px solid #e7e5e4; border-radius: 14px; background: #fff; color: #1c1917; text-decoration: none; }
+.doc-link[hidden] { display: none; }
+.doc-link:hover { border-color: rgb(var(--acc-500)); color: #1c1917; }
+.doc-link .doc-ic { flex: none; color: rgb(var(--acc-700)); }
+.doc-link .doc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.doc-link .doc-tx strong { font-size: 14px; font-weight: 800; line-height: 1.3; }
+.doc-link .doc-tx > span { font-size: 12px; font-weight: 500; line-height: 1.35; color: #57534e; }
+.doc-link .doc-go { flex: none; color: #78716c; }
+.where-how > .doc-link { margin: 0 0 12px; }
+.help-item .doc-link { margin-top: 8px; }
+.rock-doc { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: rgb(var(--acc-700)); text-decoration: none; }
+.rock-doc:hover { text-decoration: underline; }
+html[data-theme='dark'] .doc-link { background: #292524; border-color: #44403c; color: #f5f5f4; }
+html[data-theme='dark'] .doc-link:hover { border-color: rgb(var(--acc-400)); color: #f5f5f4; }
+html[data-theme='dark'] .doc-link .doc-ic, html[data-theme='dark'] .rock-doc { color: rgb(var(--acc-300)); }
+html[data-theme='dark'] .doc-link .doc-tx > span { color: #c4bdb8; }
+html[data-theme='dark'] .doc-link .doc-go { color: #a8a29e; }
 html[data-theme='dark'] .rock-day { color: #d6d3d1; }
 html[data-theme='dark'] .where-chip.drip { background: rgb(7 89 133 / 0.35); border-color: rgb(14 165 233 / 0.45); color: #bae6fd; }
 html[data-theme='dark'] .where-note.drip { background: rgb(7 89 133 / 0.3); border-color: rgb(14 165 233 / 0.4); color: #bae6fd; }
