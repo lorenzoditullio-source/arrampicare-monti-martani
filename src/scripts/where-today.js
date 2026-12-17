@@ -277,6 +277,8 @@ export function initWhereToday() {
     // La citazione del metodo sta in «Come è calcolato», che si riapre chiuso
     const credit = $('[data-where-sheet-credit]');
     credit.hidden = rockBox.hidden;
+    const docLink = $('[data-where-sheet-doc]');
+    if (docLink) docLink.hidden = rockBox.hidden;
     $('[data-where-sheet-how]').open = false;
     if (!rockBox.hidden) {
       $('[data-where-sheet-strip]').innerHTML = stripHtml(rd.strip, { window: rd.window, nowHour: state.day ? null : new Date().getHours() }) + legendHtml(rd.strip);

@@ -1,0 +1,8 @@
+# Novità della versione 2.14 (compaiono una volta a chi torna sulla guida)
+version: v. 2.14
+date: 2026-12-16
+title: Il metodo della roccia in un documento
+items:
+  - "Il **calcolo delle condizioni della roccia** ora si legge per intero in un documento PDF: da dove arrivano i dati, come si usano le stazioni meteo, un caso vero e tutte le formule per rifare il calcolo."
+  - "Lo trovi in tre posti: in **«Dove vado oggi?»** tocca una proposta e apri **«Come è calcolato»**; nella pagina di ogni falesia, in fondo al riquadro **«Condizioni della roccia»**; in **«Come si usa»**, alla voce «Condizioni della roccia»."
+  - "Il documento (2,3 MB) **si apre a parte** e si scarica solo quando lo apri. **Senza rete** un messaggio ti avvisa che non si può aprire: riprova quando hai campo."

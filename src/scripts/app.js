@@ -176,10 +176,20 @@ export function hideToast() {
   // Il pulsante sparisce subito: non si preme un'azione che non si vede più
   setToastAction(null);
 }
-export function showToast(msg, { action = null } = {}) {
+// near: un elemento dentro una finestra aperta (dialog). Il messaggio va dentro quella finestra,
+// altrimenti resterebbe sotto di lei; quando la finestra si chiude torna nella pagina.
+function placeToast(box, near) {
+  const dialog = near?.closest?.('dialog[open]');
+  const host = dialog || document.body;
+  if (box.parentElement === host) return;
+  host.appendChild(box);
+  if (dialog) dialog.addEventListener('close', () => { if (box.parentElement === dialog) document.body.appendChild(box); }, { once: true });
+}
+export function showToast(msg, { action = null, near = null } = {}) {
   const box = document.getElementById('toast-box');
   const label = document.getElementById('toast-message');
   if (!box || !label) return;
+  if (near) placeToast(box, near);
   // Il segno ✓ non va a capo da solo
   label.textContent = String(msg).replace(/ (✓)$/, '\u00a0$1');
   setToastAction(action);
@@ -664,6 +674,31 @@ function initTheme() {
   });
 }
 
+// --- Documento del metodo (PDF) ------------------------------------------------------
+// Il documento si apre a parte e si scarica solo quando lo si apre. Senza rete, se il telefono
+// non l'ha già salvato (il service worker lo tiene dopo la prima apertura), invece di una
+// pagina bianca compare un messaggio. La copia salvata si cerca prima del tocco: aprire la
+// finestra dopo un'attesa la farebbe bloccare dal browser.
+const DOC_OFFLINE_MSG = 'Senza rete il documento non si apre: riprova quando hai campo.';
+function initDocLinks() {
+  if (!document.querySelector('a[data-doc-link]')) return;
+  const saved = new Map();
+  const check = async href => {
+    try { saved.set(href, !!(await window.caches?.match(href, { ignoreSearch: true, ignoreVary: true }))); } catch (e) { saved.set(href, false); }
+  };
+  const refresh = () => document.querySelectorAll('a[data-doc-link]').forEach(a => check(a.href));
+  refresh();
+  window.addEventListener('offline', refresh);
+  const linkOf = e => e.target.closest?.('a[data-doc-link]');
+  document.addEventListener('pointerdown', e => { const a = linkOf(e); if (a) check(a.href); }, true);
+  document.addEventListener('click', e => {
+    const a = linkOf(e);
+    if (!a || navigator.onLine !== false || saved.get(a.href)) return;
+    e.preventDefault();
+    showToast(DOC_OFFLINE_MSG, { near: a });
+  });
+}
+
 // --- Avvio ----------------------------------------------------------------------
 function init() {
   if (redirectLegacyHash()) return;
@@ -691,6 +726,7 @@ function init() {
   updateCompletedCounters();
   refreshCompletedButtons();
   initToastAction();
+  initDocLinks();
   initVisitCounts();
 
   document.getElementById('install-app-btn')?.addEventListener('click', installApp);

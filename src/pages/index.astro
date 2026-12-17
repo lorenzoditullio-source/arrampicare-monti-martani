@@ -5,8 +5,11 @@ import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../lib/alerts.js
 import { wherePlaces } from '../lib/where-places.js';
 import RockAsk from '../components/RockAsk.astro';
 import RockObsForm from '../components/RockObsForm.astro';
+import { methodDoc, docCardHtml } from '../lib/method-doc.js';
 
 const guide = await getGuide();
+// Documento del metodo (PDF): il riquadro compare solo se la guida lo ha
+const doc = methodDoc();
 const routes = await getRoutes();
 const sectors = await getSectors();
 const chapters = await getChapters();
@@ -352,6 +355,8 @@ const mapData = {
             <summary>Come è calcolato</summary>
             <p data-where-sheet-credit class="rock-credit" hidden></p>
             <p class="text-xs text-stone-600 leading-relaxed">Calcolo indicativo: usa l’esposizione della parete, la posizione del sole, il meteo e quello che dice la guida. Non vede alberi, montagne vicine e nuvole basse.</p>
+            {/* Il documento del metodo, insieme alla citazione: solo quando ci sono le condizioni della roccia */}
+            {doc && <Fragment set:html={docCardHtml(doc, url(doc.path), { attrs: 'data-where-sheet-doc hidden' })} />}
           </details>
           {/* I due bottoni restano fermi in basso mentre si scorre */}
           <div class="where-actions flex gap-2.5" data-where-sheet-actions>

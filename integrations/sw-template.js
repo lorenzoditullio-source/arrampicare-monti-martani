@@ -219,8 +219,8 @@ async function staleWhileRevalidate(req, cacheName) {
   return cached || network;
 }
 
-// Schede in PDF: la versione aggiornata dalla rete (cache: 'no-cache' → niente copie
-// vecchie nella cache del browser); senza rete l'ultima scaricata
+// Schede in PDF (e documento del metodo): la versione aggiornata dalla rete (cache: 'no-cache'
+// → niente copie vecchie nella cache del browser); senza rete l'ultima scaricata
 async function networkFirstPdf(req) {
   const cache = await caches.open(PDF_CACHE);
   const u = new URL(req.url);
@@ -230,8 +230,31 @@ async function networkFirstPdf(req) {
     if (resp.ok) cache.put(u.href, resp.clone()).then(() => trimCache(cache, MAX_PDF)).catch(() => {});
     return resp;
   } catch (e) {
-    return (await cache.match(u.href, { ignoreVary: true })) || new Response('', { status: 504, statusText: 'Offline' });
+    const hit = await cache.match(u.href, { ignoreVary: true });
+    if (hit) return hit;
+    // Aperto come pagina (link, nuova finestra): un messaggio invece della pagina bianca.
+    // Chi lo scarica dal codice (condivisione della scheda) riceve l'errore e lo gestisce.
+    if (req.mode === 'navigate') return offlinePdfPage();
+    return new Response('', { status: 504, statusText: 'Offline' });
   }
+}
+
+function offlinePdfPage() {
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Senza rete</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, -apple-system, sans-serif; background: #fafaf9; color: #1c1917; }
+main { max-width: 340px; padding: 24px; }
+h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.3; }
+p { margin: 0 0 20px; color: #44403c; }
+a { display: inline-block; padding: 12px 18px; border-radius: 14px; background: #1c1917; color: #fff; font-weight: 700; text-decoration: none; }
+@media (prefers-color-scheme: dark) { body { background: #0c0a09; color: #f5f5f4; } p { color: #d6d3d1; } a { background: #f5f5f4; color: #1c1917; } }
+</style></head><body><main>
+<h1>Senza rete il documento non si apre</h1>
+<p>Riprova quando hai campo.</p>
+<a href="${BASE}">Torna alla guida</a>
+</main></body></html>`;
+  return new Response(html, { status: 503, statusText: 'Offline', headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
 // ignoreVary: alcuni server rispondono "Vary: Origin" e gli script di modulo e i font
