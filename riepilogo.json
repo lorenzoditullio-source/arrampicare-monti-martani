@@ -1,11 +1,11 @@
 {
   "network": "dpcn-umbria",
-  "updated": "2026-12-17T09:59:47.541Z",
+  "updated": "2026-12-17T13:13:05.067Z",
   "days": 60,
   "from": "2026-12-07T00",
-  "to": "2026-12-17T09",
+  "to": "2026-12-17T12",
   "total": {
-    "hours": 1245,
+    "hours": 1260,
     "obs": 36.2,
     "mod": 14.8,
     "ratio": 2.45,
@@ -14,15 +14,15 @@
     "hits": 18,
     "tBias": -0.3,
     "uBias": -3,
-    "tHours": 1250,
-    "uHours": 500
+    "tHours": 1265,
+    "uHours": 506
   },
   "stations": [
     {
       "name": "Casigliano",
       "la": 42.70694,
       "lo": 12.50528,
-      "hours": 249,
+      "hours": 252,
       "obs": 7.6,
       "mod": 1.2,
       "ratio": 6.33,
@@ -31,14 +31,14 @@
       "hits": 1,
       "tBias": 0.5,
       "uBias": null,
-      "tHours": 250,
+      "tHours": 253,
       "uHours": 0
     },
     {
       "name": "Castagnacupa",
       "la": 42.67028,
       "lo": 12.65417,
-      "hours": 249,
+      "hours": 252,
       "obs": 13.4,
       "mod": 8.2,
       "ratio": 1.63,
@@ -47,14 +47,14 @@
       "hits": 5,
       "tBias": -2,
       "uBias": null,
-      "tHours": 250,
+      "tHours": 253,
       "uHours": 0
     },
     {
       "name": "Narni Scalo",
       "la": 42.55111,
       "lo": 12.54278,
-      "hours": 249,
+      "hours": 252,
       "obs": 3.4,
       "mod": 1,
       "ratio": 3.4,
@@ -63,14 +63,14 @@
       "hits": 2,
       "tBias": 0,
       "uBias": -2,
-      "tHours": 250,
-      "uHours": 250
+      "tHours": 253,
+      "uHours": 253
     },
     {
       "name": "S.Gemini",
       "la": 42.6081,
       "lo": 12.5428,
-      "hours": 249,
+      "hours": 252,
       "obs": 8.4,
       "mod": 2.4,
       "ratio": 3.5,
@@ -79,14 +79,14 @@
       "hits": 5,
       "tBias": 0.2,
       "uBias": null,
-      "tHours": 250,
+      "tHours": 253,
       "uHours": 0
     },
     {
       "name": "Terni",
       "la": 42.55967,
       "lo": 12.65037,
-      "hours": 249,
+      "hours": 252,
       "obs": 3.4,
       "mod": 2,
       "ratio": 1.7,
@@ -95,8 +95,8 @@
       "hits": 5,
       "tBias": -0.1,
       "uBias": -4,
-      "tHours": 250,
-      "uHours": 250
+      "tHours": 253,
+      "uHours": 253
     }
   ],
   "exclude": [],
