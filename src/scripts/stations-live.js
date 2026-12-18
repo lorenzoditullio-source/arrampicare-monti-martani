@@ -1,10 +1,11 @@
-// Pioggia misurata dalle stazioni meteo vicine (src/lib/stations.js): il telefono chiede a
-// MeteoHub gli ultimi 3 giorni in una sola richiesta, al massimo ogni 20 minuti. L'ultima
+// Pioggia (e in Home anche il vento) misurati dalle stazioni meteo vicine (src/lib/stations.js):
+// il telefono chiede a MeteoHub gli ultimi 3 giorni in una sola richiesta, al massimo ogni 20 minuti. L'ultima
 // lettura resta sul telefono: senza rete si mostra quella, con la sua ora (fino a 3 giorni).
 // Riquadri: Home (data-stations-rain), pagina della via (data-stations-near), pagina /stazioni/.
 import { loadStored, storeJSON } from './app.js';
 import { storeKey } from '../lib/store.js';
 import { liveUrl, parseLive, liveHours, liveSummary, distanceKm, whenText, clockText, mmText } from '../lib/stations.js';
+import { windFromName } from '../lib/weather.js';
 
 const FRESH = 20 * 60 * 1000;
 const MAX_AGE = 3 * 24 * 60 * 60 * 1000;
@@ -65,12 +66,37 @@ function renderHome(el, data, period) {
   el.dispatchEvent(new CustomEvent('stations-ready', { bubbles: true, detail: sum }));
   el.querySelector('[data-st-stamp]').textContent = stampText(data);
   el.querySelectorAll('[data-st-period]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stPeriod === period)));
+  const windy = data.list.filter(s => s.w24 !== null && s.w24 !== undefined);
+  el.querySelector('[data-st-period="wind"]').hidden = !windy.length;
+  const note = el.querySelector('[data-st-windnote]');
+  note.hidden = period !== 'wind';
+  if (period === 'wind' && windy.length) {
+    const n = windy.length;
+    note.textContent = `Il vento aiuta la roccia ad asciugare. ${n === 1 ? 'Lo misura solo 1 stazione' : `Lo misurano solo ${n} stazioni`}: in valle può essere molto più debole che sulle creste.`;
+    el.querySelector('[data-st-rows]').innerHTML = windRows(windy);
+    return;
+  }
   el.querySelector('[data-st-rows]').innerHTML = list.map(s => {
     const v = s[period] || 0;
     return `<li class="st-row" data-st-row="${esc(s.name)}">
       <span class="st-name"><strong>${esc(s.name)}</strong><span>${kmText(s.km)}</span></span>
       <span class="st-bar" aria-hidden="true"><span style="width:${Math.round((100 * v) / max)}%"></span></span>
       <span class="st-val${v ? '' : ' st-zero'}">${mmText(v)}</span>
+    </li>`;
+  }).join('');
+}
+
+// Vento delle ultime 24 ore: media, da dove e raffica più forte
+function windRows(list) {
+  const max = Math.max(30, ...list.map(s => s.w24));
+  return list.map(s => {
+    const from = windFromName(s.wd);
+    const gust = s.g24 && s.g24 > s.w24 ? `raffiche fino a ${s.g24} km/h` : '';
+    return `<li class="st-row st-wind" data-st-row="${esc(s.name)}">
+      <span class="st-name"><strong>${esc(s.name)}</strong><span>${kmText(s.km)} · ${s.w24 < 3 ? 'calmo' : from ? `da ${from}` : 'direzione variabile'}</span></span>
+      <span class="st-bar" aria-hidden="true"><span style="width:${Math.round((100 * s.w24) / max)}%"></span></span>
+      <span class="st-val${s.w24 ? '' : ' st-zero'}">${s.w24} km/h</span>
+      ${gust ? `<span class="st-gust">${gust}</span>` : ''}
     </li>`;
   }).join('');
 }

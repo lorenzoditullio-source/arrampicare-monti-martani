@@ -14,10 +14,14 @@ const c = guide.mapCenter;
 const station = (name, dLat, dLng, prod) => ({ stat: { lat: c.lat + dLat, lon: c.lng + dLng, details: [{ var: 'B01019', val: name }] }, prod });
 const rain = list => ({ var: 'B13011', trange: '1,0,60', val: list.map(([h, val]) => ({ ref: ago(h), val })) });
 const temp = (k, h = 0.2) => ({ var: 'B12101', trange: '254,0,0', val: [{ ref: ago(h), val: k }] });
-// Vicina: 2,4 mm 30 ore fa e 0,8 mm 5 ore fa; Lontana: 6 mm 50 ore fa
+// vento ogni 10 minuti nelle ultime 2 ore: m/s e gradi
+const every10 = val => Array.from({ length: 12 }, (_, i) => ({ ref: ago((i + 1) / 6), val }));
+const wind = (ms, deg) => [{ var: 'B11002', trange: '254,0,0', val: every10(ms) }, { var: 'B11001', trange: '254,0,0', val: every10(deg) }];
+// Vicina: 2,4 mm 30 ore fa e 0,8 mm 5 ore fa, vento 5 m/s da sud-est; Lontana: 6 mm 50 ore fa
 const HUB = {
   data: [
-    station('Vicina<b>', 0.02, 0.01, [rain([[30, 2.4], [5, 0.8], [0.3, 0]]), temp(283.15)]),
+    station('Vicina<b>', 0.02, 0.01, [rain([[30, 2.4], [5, 0.8], [0.3, 0]]), temp(283.15), ...wind(5, 135),
+      { var: 'B11041', trange: '2,0,3600', val: [{ ref: ago(1), val: 12.5 }] }]),
     station('Lontana', -0.06, 0.05, [rain([[50, 6]]), temp(281.15)]),
   ],
 };
@@ -57,12 +61,25 @@ test('home: pioggia misurata, 24 ore e 3 giorni, link alla mappa; poi senza rete
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Vicina<b>'); // il nome è testo, non HTML
   // si apre sulle ultime 24 ore; gli ultimi 3 giorni a un tocco
-  await expect(box.getByRole('button', { name: 'Ultime 24 ore' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.getByRole('button', { name: '24 ore', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(rows.first()).toContainText('0,8 mm');
   await expect(rows.nth(1)).toContainText('0 mm');
-  await box.getByRole('button', { name: 'Ultimi 3 giorni' }).click();
+  await box.getByRole('button', { name: '3 giorni', exact: true }).click();
   await expect(rows.first()).toContainText('3,2 mm');
   await expect(rows.nth(1)).toContainText('6 mm');
+  // vento delle ultime 24 ore: solo le stazioni che lo misurano, con la nota
+  await expect(box.locator('[data-st-windnote]')).toBeHidden();
+  await box.getByRole('button', { name: 'Vento 24 ore' }).click();
+  await expect(box.getByRole('button', { name: 'Vento 24 ore' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Vicina<b>');
+  await expect(rows.first()).toContainText('da sud-est');
+  await expect(rows.first()).toContainText('18 km/h');
+  await expect(rows.first()).toContainText('raffiche fino a 45 km/h');
+  await expect(box.locator('[data-st-windnote]')).toHaveText(/Lo misura solo 1 stazione/);
+  await box.getByRole('button', { name: '24 ore', exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(box.locator('[data-st-windnote]')).toBeHidden();
   await expect(box).toContainText('MeteoHub – Agenzia ItaliaMeteo (CC BY)');
   expect(calls).toBe(1);
   // le misure restano sul telefono: ricaricando non si richiedono

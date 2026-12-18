@@ -3,7 +3,7 @@
 // riscarica; senza rete si vede l'ultima salvata (fino a 3 giorni), con la sua ora.
 import { loadStored, storeJSON } from './app.js';
 import { localDay } from '../lib/alerts.js';
-import { weatherUrl, parseWeather, weatherElevation, weatherKind, weatherAdvice, dayLabel, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
+import { weatherUrl, parseWeather, weatherElevation, weatherKind, weatherAdvice, dayLabel, windFrom, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
 import { storeKey } from '../lib/store.js';
 
 const FRESH = 60 * 60 * 1000;
@@ -58,6 +58,14 @@ async function loadForecast(lat, lng, key) {
   }
 }
 
+// Vento previsto: «vento 28 km/h SE» e, sotto, «raffiche 45»
+function windLine(d) {
+  if (d.wind === null || d.wind === undefined) return '';
+  const dir = windFrom(d.windDir);
+  const gust = Number.isFinite(d.gust) && round(d.gust) > round(d.wind) ? `<span data-weather-gust class="text-[10px] text-stone-500">raffiche ${round(d.gust)}</span>` : '';
+  return `<span data-weather-wind class="text-[11px] text-stone-600">vento ${round(d.wind)} km/h${dir ? ` ${dir}` : ''}</span>${gust}`;
+}
+
 function render(box, data) {
   const body = box.querySelector('[data-weather-body]') || box;
   const today = localDay();
@@ -67,7 +75,6 @@ function render(box, data) {
     box.dataset.weatherState = 'empty';
     return;
   }
-  const compact = box.hasAttribute('data-weather-compact');
   const cards = days.map((d, i) => {
     const k = weatherKind(d.code);
     const first = i === 0 && d.date === today;
@@ -76,7 +83,7 @@ function render(box, data) {
       ${icon(k.icon)}<span class="sr-only">${k.label}</span>
       <span class="text-sm font-extrabold text-stone-900">${round(d.tmax)}° <span class="font-semibold text-stone-500">/ ${round(d.tmin)}°</span></span>
       <span class="text-[11px] text-stone-600">pioggia ${d.rain === null ? '–' : `${d.rain}%`}</span>
-      ${compact ? '' : `<span class="text-[11px] text-stone-600">vento ${round(d.wind)} km/h</span>`}
+      ${windLine(d)}
     </div>`;
   }).join('');
   const advice = days[0].date === today ? weatherAdvice(days[0]) : '';

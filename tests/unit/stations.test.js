@@ -161,7 +161,7 @@ const LIVE = {
 
 test('misure in diretta: indirizzo, stazioni vicine, somme di 24 ore e 3 giorni, ultima pioggia', () => {
   const u = new URL(liveUrl('dpcn-umbria', C, NOW));
-  assert.equal(u.searchParams.get('q'), 'license:CCBY_COMPLIANT;reftime:>=2026-12-12 08:20,<=2026-12-15 10:20;product:B13011 or B12101 or B13003');
+  assert.equal(u.searchParams.get('q'), 'license:CCBY_COMPLIANT;reftime:>=2026-12-12 08:20,<=2026-12-15 10:20;product:B13011 or B12101 or B13003 or B11002 or B11001 or B11041');
   assert.equal(u.searchParams.get('networks'), 'dpcn-umbria');
   const list = parseLive(LIVE, C, NOW);
   assert.deepEqual(list.map(s => s.name), ['S. Gemini', 'Terni']);
@@ -177,6 +177,32 @@ test('misure in diretta: indirizzo, stazioni vicine, somme di 24 ore e 3 giorni,
   assert.equal(t.at, Date.parse('2026-12-15T10:10:00Z'));
   assert.ok(Math.abs(t.km - distanceKm(C, { lat: 42.55967, lng: 12.65037 })) < 0.06);
   assert.deepEqual(parseLive({}, C, NOW), []);
+});
+
+test('misure in diretta: vento delle ultime 24 ore (media, raffica, direzione)', () => {
+  // ogni 10 minuti per 2 ore: 5 m/s da 150° e 3 m/s da 170°; più vecchie di 24 ore non contano
+  const refs = Array.from({ length: 12 }, (_, i) => new Date(NOW.getTime() - (i + 1) * 600_000).toISOString().slice(0, 19));
+  const data = { data: [
+    station('Ventosa', 42.6, 12.6, [
+      { var: 'B11002', trange: '254,0,0', val: [...refs.map((ref, i) => ({ ref, val: i % 2 ? 3 : 5 })), { ref: '2026-12-14T09:00:00', val: 40 }] },
+      { var: 'B11001', trange: '254,0,0', val: refs.map((ref, i) => ({ ref, val: i % 2 ? 170 : 150 })) },
+      { var: 'B11041', trange: '2,0,3600', val: [{ ref: '2026-12-15T10:00:00', val: 12.5 }, { ref: '2026-12-14T08:00:00', val: 30 }] },
+    ]),
+    station('Calma', 42.61, 12.61, [{ var: 'B11002', trange: '254,0,0', val: refs.map(ref => ({ ref, val: 0.1 })) }]),
+    station('Poche misure', 42.62, 12.62, [{ var: 'B11002', trange: '254,0,0', val: refs.slice(0, 3).map(ref => ({ ref, val: 9 })) }]),
+  ] };
+  const list = parseLive(data, C, NOW);
+  assert.deepEqual(list.map(s => s.name).sort(), ['Calma', 'Ventosa']);
+  const v = list.find(s => s.name === 'Ventosa');
+  assert.equal(v.w24, 14); // 4 m/s di media
+  assert.equal(v.g24, 45); // 12,5 m/s
+  assert.ok(v.wd > 150 && v.wd < 160); // più vicina a 150°, dove soffiava più forte
+  assert.equal(v.r72, null);
+  const calm = list.find(s => s.name === 'Calma');
+  assert.equal(calm.w24, 0);
+  assert.equal(calm.wd, null);
+  // le stazioni della pioggia senza vento restano senza
+  assert.equal(parseLive(LIVE, C, NOW)[0].w24, null);
 });
 
 test('misure in diretta: frasi in italiano', () => {
