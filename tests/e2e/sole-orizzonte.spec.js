@@ -2,14 +2,24 @@
 // TINITALY): nella scheda di una via lunga le due barre «Uscita» e «Attacco».
 import { test, expect, devices } from '@playwright/test';
 import { routes } from './content.js';
-import { exposureAzimuth } from '../../src/lib/sun.js';
+import { exposureAzimuth, sunOnWall } from '../../src/lib/sun.js';
 import { horizonOf } from '../../src/lib/horizon.js';
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
 test.use({ ...iphone, timezoneId: 'Europe/Rome' });
 
 const sunny = r => Number.isFinite(r.data.gps?.lat) && exposureAzimuth(r.data.exposure) !== null;
-const withTop = routes.find(r => sunny(r) && horizonOf(r.data.horizon)?.top);
+// una via lunga in cui il 21 dicembre il sole all'attacco e in uscita è davvero diverso (in altre
+// vie con l'orizzonte le due ore coincidono e la scheda mostra giustamente una barra sola)
+const winter = new Date(2026, 11, 21);
+const twoBars = r => {
+  const hz = horizonOf(r.data.horizon);
+  if (!hz?.top) return false;
+  const at = horizon => sunOnWall({ lat: r.data.gps.lat, lng: r.data.gps.lng, azimuth: exposureAzimuth(r.data.exposure), day: winter, horizon });
+  const base = at(hz.base), top = at(hz.top);
+  return JSON.stringify(base.intervals) !== JSON.stringify(top.intervals) && top.intervals[0]?.[0] < base.intervals[0]?.[0];
+};
+const withTop = routes.find(r => sunny(r) && twoBars(r));
 const without = routes.find(r => sunny(r) && !r.data.horizon);
 
 test.beforeEach(async ({ context, page }) => {
