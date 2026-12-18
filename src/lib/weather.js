@@ -12,7 +12,7 @@ export function weatherUrl(lat, lng, days = WEATHER_DAYS) {
   const p = new URLSearchParams({
     latitude: lat.toFixed(3),
     longitude: lng.toFixed(3),
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,precipitation_sum',
     timezone: 'Europe/Rome',
     forecast_days: String(days),
     past_days: String(WEATHER_PAST_DAYS),
@@ -20,8 +20,9 @@ export function weatherUrl(lat, lng, days = WEATHER_DAYS) {
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
 
-/** Giorni della risposta: [{date: 'AAAA-MM-GG', code, tmax, tmin, rain, wind, precip}]
- *  rain: probabilità di pioggia (%); precip: pioggia caduta o prevista nel giorno (mm) */
+/** Giorni della risposta: [{date: 'AAAA-MM-GG', code, tmax, tmin, rain, wind, gust, windDir, precip}]
+ *  rain: probabilità di pioggia (%); wind e gust: vento e raffiche massimi (km/h); windDir: da
+ *  dove soffia di più (gradi); precip: pioggia caduta o prevista nel giorno (mm) */
 export function parseWeather(json) {
   const d = json?.daily;
   if (!d || !Array.isArray(d.time)) return [];
@@ -33,9 +34,19 @@ export function parseWeather(json) {
     tmin: num(d.temperature_2m_min, i),
     rain: num(d.precipitation_probability_max, i),
     wind: num(d.wind_speed_10m_max, i),
+    gust: num(d.wind_gusts_10m_max, i),
+    windDir: num(d.wind_direction_10m_dominant, i),
     precip: num(d.precipitation_sum, i),
   }));
 }
+
+const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+const POINT_NAMES = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'];
+const point = deg => (Number.isFinite(deg) ? Math.round((((deg % 360) + 360) % 360) / 45) % 8 : -1);
+/** Da dove soffia il vento, in breve: 155 → «SE» ('' se non si sa) */
+export const windFrom = deg => POINTS[point(deg)] || '';
+/** Da dove soffia il vento, per esteso: 155 → «sud-est» ('' se non si sa) */
+export const windFromName = deg => POINT_NAMES[point(deg)] || '';
 
 /** Quota del punto della previsione (metri), se la risposta la indica */
 export const weatherElevation = json => (Number.isFinite(json?.elevation) ? json.elevation : null);

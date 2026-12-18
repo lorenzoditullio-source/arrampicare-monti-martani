@@ -416,13 +416,15 @@ export function stationsText(sum, current = 1, exclude = null) {
 
 // ---------------------------------------------------------------------------------------------
 // Misure in diretta sul sito: il telefono chiede a MeteoHub (che risponde anche ai browser) gli
-// ultimi 3 giorni di pioggia, temperatura e umidità delle stazioni vicine, in una sola richiesta.
+// ultimi 3 giorni di pioggia, temperatura, umidità e vento delle stazioni vicine, in una sola
+// richiesta. Il vento lo misurano poche stazioni: velocità media ogni 10 minuti (B11002),
+// direzione (B11001) e raffica più forte di ogni ora (B11041).
 
 /** ore di misure chieste: 3 giorni più un margine per la pioggia delle ultime 72 ore */
 export const LIVE_HOURS = 74;
 /** stazioni oltre questa distanza dal centro della mappa non si mostrano */
 export const LIVE_MAX_KM = 16;
-const LIVE_PRODUCTS = 'B13011 or B12101 or B13003';
+const LIVE_PRODUCTS = 'B13011 or B12101 or B13003 or B11002 or B11001 or B11041';
 const utcText = d => `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}`;
 
 /** Indirizzo MeteoHub delle ultime LIVE_HOURS ore fino a `now` */
@@ -469,9 +471,11 @@ const tidyName = s => String(s).replace(/\b([A-Z])\.(?=\S)/g, '$1. ').replace(/\
 
 /**
  * Risposta MeteoHub → stazioni con le misure recenti, dalla più vicina al centro:
- * [{ id, name, lat, lng, km, r24, r72, lastRain, t, u, at }]. Pioggia in mm (null se la stazione
- * non la misura), lastRain = fine dell'ultima ora con almeno 0,2 mm (ms, null se non è piovuto),
- * t in °C e u in % le ultime misurate, at = ora dell'ultima misura (ms).
+ * [{ id, name, lat, lng, km, r24, r72, lastRain, t, u, w24, g24, wd, at }]. Pioggia in mm (null se
+ * la stazione non la misura), lastRain = fine dell'ultima ora con almeno 0,2 mm (ms, null se non è
+ * piovuto), t in °C e u in % le ultime misurate, at = ora dell'ultima misura (ms).
+ * Vento delle ultime 24 ore (null se la stazione non lo misura): w24 = velocità media e g24 =
+ * raffica più forte in km/h, wd = direzione da cui è soffiato di più (gradi, media dei vettori).
  */
 export function parseLive(json, center, now = new Date()) {
   const t0 = now.getTime();
@@ -484,8 +488,21 @@ export function parseLive(json, center, now = new Date()) {
     if (!raw || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     const s = { lat, lng, r24: null, r72: null, lastRain: null, t: null, u: null, at: null, tAt: 0, uAt: 0 };
     const hours = new Map();
+    const speed = new Map(); // ora della misura → m/s
+    const dir = new Map(); // ora della misura → gradi
+    let gust = null;
     for (const prod of st.prod || []) {
       const isRain = prod.var === 'B13011' && rainMinutes(prod.trange) > 0;
+      if (prod.var === 'B11041' || (['B11002', 'B11001'].includes(prod.var) && prod.trange === '254,0,0')) {
+        for (const v of prod.val || []) {
+          if (!Number.isFinite(v?.val) || !v.ref) continue;
+          const t = parseUtc(v.ref).getTime();
+          if (!Number.isFinite(t) || t > t0 + 600_000 || t <= t0 - 24 * 3600_000) continue;
+          if (prod.var === 'B11041') gust = Math.max(gust ?? 0, v.val);
+          else (prod.var === 'B11002' ? speed : dir).set(t, v.val);
+        }
+        continue;
+      }
       if (!isRain && !(['B12101', 'B13003'].includes(prod.var) && prod.trange === '254,0,0')) continue;
       for (const v of prod.val || []) {
         if (!Number.isFinite(v?.val) || !v.ref) continue;
@@ -510,7 +527,8 @@ export function parseLive(json, center, now = new Date()) {
         }
       }
     }
-    if (s.r72 === null && s.t === null) continue;
+    const wind = windOf(speed, dir, gust);
+    if (s.r72 === null && s.t === null && !wind) continue;
     for (const [k, mm] of hours) if (mm >= RAINY_MM - 1e-9 && k > (s.lastRain || 0)) s.lastRain = Math.min(k, t0);
     const km = distanceKm(center, { lat, lng });
     if (km > LIVE_MAX_KM) continue;
@@ -524,6 +542,9 @@ export function parseLive(json, center, now = new Date()) {
       lastRain: s.lastRain,
       t: s.t,
       u: s.u,
+      w24: wind ? wind.w24 : null,
+      g24: wind ? wind.g24 : null,
+      wd: wind ? wind.wd : null,
       at: s.at,
     });
   }
@@ -534,7 +555,7 @@ export function parseLive(json, center, now = new Date()) {
   for (const s of out) {
     const twin = kept.find(k => k.base === s.name && distanceKm(k, s) < 1);
     if (twin) {
-      for (const f of ['r24', 'r72', 'lastRain', 't', 'u', 'at']) if (twin[f] === null) twin[f] = s[f];
+      for (const f of ['r24', 'r72', 'lastRain', 't', 'u', 'w24', 'g24', 'wd', 'at']) if (twin[f] === null) twin[f] = s[f];
       continue;
     }
     const n = (seen.get(s.name) || 0) + 1;
@@ -542,6 +563,23 @@ export function parseLive(json, center, now = new Date()) {
     kept.push({ ...s, base: s.name, name: n > 1 ? `${s.name} ${n}` : s.name });
   }
   return kept.map(({ base, ...s }) => s);
+}
+
+/** Vento delle ultime 24 ore da misure ogni 10 minuti (m/s e gradi): { w24, g24, wd } in km/h,
+ *  oppure null con meno di 6 misure (un'ora). La direzione è la media dei vettori del vento:
+ *  con calma quasi piatta (sotto 1 km/h) non si indica. */
+function windOf(speed, dir, gust) {
+  if (speed.size < 6) return null;
+  let sum = 0, x = 0, y = 0;
+  for (const [t, v] of speed) {
+    sum += v;
+    const d = dir.get(t);
+    if (Number.isFinite(d)) { x += v * Math.sin((d * Math.PI) / 180); y += v * Math.cos((d * Math.PI) / 180); }
+  }
+  const w24 = round((sum / speed.size) * 3.6, 0);
+  const wd = w24 >= 1 && (x || y) ? Math.round(((Math.atan2(x, y) * 180) / Math.PI + 360) % 360) : null;
+  const maxSpeed = Math.max(...speed.values());
+  return { w24, g24: round(Math.max(gust ?? 0, maxSpeed) * 3.6, 0), wd };
 }
 
 const ROME = 'Europe/Rome';

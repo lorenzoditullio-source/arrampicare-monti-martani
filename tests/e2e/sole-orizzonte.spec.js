@@ -27,7 +27,7 @@ test('via lunga con l\'orizzonte: due barre, frase con attacco e uscita, credito
   await expect(box.locator('[data-sun-top-row]')).toBeVisible();
   await expect(box.locator('[data-sun-top-row] .sun-row-label')).toHaveText('Uscita');
   await expect(box.locator('[data-sun-base-label]')).toHaveText('Attacco');
-  await expect(box.locator('[data-sun-text]')).toHaveText(/^Il 21 dicembre: all'attacco .+; in uscita .+/);
+  await expect(box.locator('[data-sun-text]')).toHaveText(/^In inverno \(21 dicembre\): all'attacco .+; in uscita .+/);
   await expect(box.locator('[data-sun-bar-top] .sun-seg')).not.toHaveCount(0);
   const start = sel => box.locator(`${sel} .sun-seg`).first().evaluate(el => parseFloat(el.style.left));
   expect(await start('[data-sun-bar-top]')).toBeLessThan(await start('[data-sun-bar]'));

@@ -19,6 +19,8 @@ const FORECAST = {
     temperature_2m_min: [6, 7, 5],
     precipitation_probability_max: [5, 70, 90],
     wind_speed_10m_max: [10, 15, 30],
+    wind_gusts_10m_max: [10, 32, 55],
+    wind_direction_10m_dominant: [0, 150, 270],
   },
 };
 let forecastCalls = 0; // solo il meteo dei giorni (non quello ora per ora della roccia)
@@ -39,6 +41,9 @@ test('home: «Oggi» con meteo di 3 giorni, consiglio e novità', async ({ page 
   await expect(today.locator('.weather-day')).toHaveCount(3);
   await expect(today.locator('.weather-day').first()).toContainText('Oggi');
   await expect(today.locator('.weather-day').nth(1)).toContainText('Domani');
+  // vento previsto: velocità, da dove, raffiche solo se più forti del vento
+  await expect(today.locator('[data-weather-wind]')).toHaveText(['vento 10 km/h N', 'vento 15 km/h SE', 'vento 30 km/h O']);
+  await expect(today.locator('[data-weather-gust]')).toHaveText(['raffiche 32', 'raffiche 55']);
   await expect(today.locator('[data-weather-advice]')).toContainText('Buone condizioni');
   await expect(today).toContainText('Previsioni Open-Meteo');
   // La novità: una riga che si chiude e non torna
@@ -62,7 +67,7 @@ test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', a
   await expect(sun.locator('[data-sun-ticks]')).toContainText('alba');
   await sun.locator('[data-sun-day-btn="inverno"]').click();
   await expect(sun.locator('[data-sun-day-btn="inverno"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(sun.locator('[data-sun-text]')).toHaveText(/^Il 21 dicembre:/);
+  await expect(sun.locator('[data-sun-text]')).toHaveText(/^In inverno \(21 dicembre\):/);
   await expect(page.locator('[data-sun-fact]').first()).toBeVisible();
   await expect(page.locator('#sole-meteo .weather-day')).toHaveCount(3);
   await expect(page.locator('#sole-meteo')).toContainText('vento');

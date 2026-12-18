@@ -876,6 +876,10 @@ html[data-theme='dark'] .obs-calc { background: #292524; color: #d6d3d1; border:
 .st-bar { height: 8px; border-radius: 4px; background: #e0f2fe; overflow: hidden; }
 .st-bar span { display: block; height: 100%; min-width: 0; background: #0284c7; border-radius: 4px; }
 .st-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* vento: barra verde acqua, raffiche su una riga sotto la barra */
+.st-wind .st-bar { background: #ccfbf1; }
+.st-wind .st-bar span { background: #0d9488; }
+.st-gust { grid-column: 2 / 4; font-size: 11px; color: #57534e; margin-top: -4px; }
 .st-zero { color: #78716c; font-weight: 700; }
 .st-maplink { align-self: flex-start; font-size: 13px; font-weight: 800; color: #075985; text-decoration: none; padding: 4px 0; }
 .st-maplink:hover { text-decoration: underline; }
@@ -904,6 +908,9 @@ html[data-theme='dark'] .st-row, html[data-theme='dark'] .st-near-row { color: #
 html[data-theme='dark'] .st-name span, html[data-theme='dark'] .st-km, html[data-theme='dark'] .st-zero, html[data-theme='dark'] .st-tiles span { color: #c4bdb8; }
 html[data-theme='dark'] .st-bar { background: rgb(14 165 233 / 0.2); }
 html[data-theme='dark'] .st-bar span { background: #38bdf8; }
+html[data-theme='dark'] .st-wind .st-bar { background: rgb(20 184 166 / 0.2); }
+html[data-theme='dark'] .st-wind .st-bar span { background: #2dd4bf; }
+html[data-theme='dark'] .st-gust { color: #c4bdb8; }
 html[data-theme='dark'] .st-box .rock-credit { border-color: rgb(14 165 233 / 0.4); }
 html[data-theme='dark'] .st-map { border-color: #44403c; }
 html[data-theme='dark'] .st-switch { background: rgb(28 25 23 / 0.92); }

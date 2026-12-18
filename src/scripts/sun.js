@@ -4,7 +4,8 @@
 import { sunOnWall, sunText, sunDays, clock } from '../lib/sun.js';
 import { parseProfile } from '../lib/horizon.js';
 
-const DAY_LABEL = { oggi: 'Oggi', estate: 'Il 21 giugno', inverno: 'Il 21 dicembre' };
+// Giorni d'esempio: il più lungo e il più corto dell'anno
+const DAY_LABEL = { oggi: 'Oggi', estate: 'In estate (21 giugno)', inverno: 'In inverno (21 dicembre)' };
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 
 /** Contenuto della barra .sun-bar: le ore al sole e, se now è un minuto del giorno fra

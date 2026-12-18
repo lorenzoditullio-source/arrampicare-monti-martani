@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Rome';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sunPosition, exposureAzimuth, sunOnWall, sunText, clock, inSun, sunLeft, sunDays } from '../../src/lib/sun.js';
-import { weatherUrl, parseWeather, weatherKind, weatherAdvice, dayLabel } from '../../src/lib/weather.js';
+import { weatherUrl, parseWeather, weatherKind, weatherAdvice, dayLabel, windFrom, windFromName } from '../../src/lib/weather.js';
 import { parseMinutes, distanceKm, distanceText, sortBy, SORTS } from '../../src/lib/sorting.js';
 import { newsHtml, newsPlain } from '../../src/lib/news.js';
 
@@ -60,7 +60,16 @@ test('meteo: indirizzo, lettura dei dati, tipo e consiglio', () => {
   assert.equal(u.searchParams.get('past_days'), '2');
   const days = parseWeather({ daily: { time: ['2026-12-07', '2026-12-08'], weather_code: [0, 95], temperature_2m_max: [12, 9], temperature_2m_min: [2, 1], precipitation_probability_max: [0, 80], wind_speed_10m_max: [10, 20] } });
   assert.equal(days.length, 2);
-  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10, precip: null });
+  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10, gust: null, windDir: null, precip: null });
+  // vento previsto: raffiche e direzione da cui soffia
+  assert.match(u.searchParams.get('daily'), /wind_gusts_10m_max/);
+  assert.match(u.searchParams.get('daily'), /wind_direction_10m_dominant/);
+  const windy = parseWeather({ daily: { time: ['2026-12-07'], wind_speed_10m_max: [28], wind_gusts_10m_max: [45], wind_direction_10m_dominant: [150] } });
+  assert.equal(windy[0].gust, 45);
+  assert.equal(windy[0].windDir, 150);
+  assert.deepEqual([0, 44, 155, 200, 270, 337, 359, null].map(windFrom), ['N', 'NE', 'SE', 'S', 'O', 'NO', 'N', '']);
+  assert.equal(windFromName(155), 'sud-est');
+  assert.equal(windFromName(225), 'sud-ovest');
   assert.deepEqual(parseWeather({}), []);
   assert.equal(weatherKind(0).icon, 'sun');
   assert.equal(weatherKind(63).icon, 'rain');

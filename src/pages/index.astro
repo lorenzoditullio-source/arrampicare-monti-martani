@@ -181,17 +181,19 @@ const mapData = {
             <div id="pioggia" data-stations-rain data-network={guide.stationNetwork} data-clat={guide.mapCenter.lat} data-clng={guide.mapCenter.lng} class="st-box st-fold mt-3 scroll-mt-28" hidden>
               <details data-st-details>
                 <summary>
-                  <span class="min-w-0 flex-1"><span class="st-kicker">Pioggia misurata</span> <span data-st-headline class="text-sm font-extrabold text-stone-900"></span></span>
+                  <span class="min-w-0 flex-1"><span class="st-kicker">Pioggia e vento misurati</span> <span data-st-headline class="text-sm font-extrabold text-stone-900"></span></span>
                   <span class="st-more" aria-hidden="true">›</span>
                 </summary>
                 <div class="flex flex-col gap-1.5 pt-2">
                   <span data-st-stamp class="st-chip self-start"></span>
                   <p data-st-sub class="text-xs text-stone-600 m-0"></p>
-                  <div role="group" aria-label="Periodo" class="sun-days flex gap-1 mt-1">
-                    <button type="button" data-st-period="r24" aria-pressed="false">Ultime 24 ore</button>
-                    <button type="button" data-st-period="r72" aria-pressed="true">Ultimi 3 giorni</button>
+                  <div role="group" aria-label="Pioggia o vento" class="sun-days flex gap-1 mt-1">
+                    <button type="button" data-st-period="r24" aria-pressed="true">24 ore</button>
+                    <button type="button" data-st-period="r72" aria-pressed="false">3 giorni</button>
+                    <button type="button" data-st-period="wind" aria-pressed="false" hidden>Vento 24 ore</button>
                   </div>
                   <ul data-st-rows class="st-rows"></ul>
+                  <p data-st-windnote class="text-xs text-stone-600 m-0" hidden></p>
                   <a href={url('stazioni/')} class="st-maplink">Mappa delle stazioni <span aria-hidden="true">→</span></a>
                 </div>
               </details>
