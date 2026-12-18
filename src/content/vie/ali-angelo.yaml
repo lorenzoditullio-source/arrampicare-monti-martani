@@ -21,6 +21,7 @@ season: Primavera, autonno inverno, Estate solo al mattino
 firstAscentYear: 2016
 belays: fix con anello
 beauty: 5
+inclination: verticale
 gps:
   lat: 42.6005
   lng: 12.62693
