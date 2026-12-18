@@ -62,7 +62,7 @@ test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', a
   await expect(sun.locator('[data-sun-ticks]')).toContainText('alba');
   await sun.locator('[data-sun-day-btn="inverno"]').click();
   await expect(sun.locator('[data-sun-day-btn="inverno"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(sun.locator('[data-sun-text]')).toHaveText(/^Il 21 dicembre:/);
+  await expect(sun.locator('[data-sun-text]')).toHaveText(/^In inverno \(21 dicembre\):/);
   await expect(page.locator('[data-sun-fact]').first()).toBeVisible();
   await expect(page.locator('#sole-meteo .weather-day')).toHaveCount(3);
   await expect(page.locator('#sole-meteo')).toContainText('vento');

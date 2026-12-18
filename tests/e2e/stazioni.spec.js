@@ -56,11 +56,13 @@ test('home: pioggia misurata, 24 ore e 3 giorni, link alla mappa; poi senza rete
   const rows = box.locator('[data-st-row]');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Vicina<b>'); // il nome è testo, non HTML
-  await expect(rows.first()).toContainText('3,2 mm');
-  await expect(rows.nth(1)).toContainText('6 mm');
-  await box.getByRole('button', { name: 'Ultime 24 ore' }).click();
+  // si apre sulle ultime 24 ore; gli ultimi 3 giorni a un tocco
+  await expect(box.getByRole('button', { name: 'Ultime 24 ore' })).toHaveAttribute('aria-pressed', 'true');
   await expect(rows.first()).toContainText('0,8 mm');
   await expect(rows.nth(1)).toContainText('0 mm');
+  await box.getByRole('button', { name: 'Ultimi 3 giorni' }).click();
+  await expect(rows.first()).toContainText('3,2 mm');
+  await expect(rows.nth(1)).toContainText('6 mm');
   await expect(box).toContainText('MeteoHub – Agenzia ItaliaMeteo (CC BY)');
   expect(calls).toBe(1);
   // le misure restano sul telefono: ricaricando non si richiedono

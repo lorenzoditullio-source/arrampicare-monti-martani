@@ -104,7 +104,8 @@ export async function initStationsLive() {
   for (const el of boxes) {
     if (!data) { el.hidden = true; continue; }
     if (el.matches('[data-stations-rain]')) {
-      let period = 'r72';
+      // In Home si apre sulle ultime 24 ore: è quella che conta per oggi
+      let period = 'r24';
       renderHome(el, data, period);
       el.querySelectorAll('[data-st-period]').forEach(b => b.addEventListener('click', () => {
         period = b.dataset.stPeriod;
