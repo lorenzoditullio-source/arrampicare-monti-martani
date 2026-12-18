@@ -5,7 +5,7 @@ type: multipitch
 sector: monte-eolo
 sectorLabel: Monte Eolo — Penne di Sant’Andrea
 name: Qualche Volta
-openers: "Non noti"
+openers: Non noti
 gradeMax: 6a
 gradeObbl: 5b
 difficultyLevel: facile
@@ -17,10 +17,19 @@ exposure: Sud
 climbTime: 1h 15m
 descentTime: 20 min (doppie)
 gear: 12 rinvii
+season: primavera, autunno e inverno
+beauty: 3
 gps:
   lat: 42.61269
   lng: 12.5852
   note: A destra di Canti nel Bosco
+horizon:
+  base: 59.5,59.5,60,56.5,54,50.5,45,39.5,35,29,22.5,22.5,24,26,26.5,26.5,27,27.5,28,28.5,29.5,30,32.5,32.5,34,36.5,37,37,34.5,29.5,23.5,19,13,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,15.5,24,31.5,38,43,46.5,49,51,52.5,54,55,55.5,56,56.5,56.5,56.5,58
+  top: 22.5,22,20.5,17,14,11.5,13,14.5,15,15.5,16,16,16,16.5,17.5,18,19,19.5,20,20.5,21,21,21,20,17,14,12.5,10,7,0.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5,6.5,10,11,13.5,17,19,21
+  rise: 75
+  quota: 538
+  lat: 42.61269
+  lng: 12.5852
 parking: punto-p5-parcheggio-aantandrea
 summary: Itinerario sportivo di tre tiri subito a destra di Canti nel Bosco.
 approach: Come per Akuna Matata, attaccando a destra di Canti nel Bosco.
