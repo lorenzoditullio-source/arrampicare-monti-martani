@@ -5,7 +5,7 @@ type: multipitch
 sector: monte-eolo
 sectorLabel: Monte Eolo — Penne di Sant’Andrea
 name: Die Gartenroute
-openers: "Non noti"
+openers: Non noti
 gradeMax: 5a
 gradeObbl: 4b
 difficultyLevel: facile
@@ -21,6 +21,13 @@ gps:
   lat: 42.6124
   lng: 12.5854
   note: Destra Falesia S. Andrea
+horizon:
+  base: 53,51,47.5,41.5,34.5,30,28,26,25.5,26.5,28,29.5,30,31,31.5,32,34,36,37.5,40,42.5,44.5,48.5,50.5,52.5,53,53.5,52.5,50.5,47.5,45,41.5,38,36.5,31.5,25,18,11,6,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0.5,3.5,7.5,12,16,20,25,31,35.5,39.5,42,44.5,46,47.5,49,50.5,52.5,54,54.5
+  top: 40.5,38,32.5,23.5,15.5,15.5,17,18,19.5,20.5,21,22.5,24.5,25.5,25.5,26,27,27.5,28,30,32.5,33.5,36,39.5,40.5,41.5,41.5,39.5,35.5,29.5,24.5,19.5,14,8,1.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.5,5.5,10,15,20,24.5,27.5,30.5,32,35,37.5,39.5,42,42
+  rise: 45
+  quota: 507
+  lat: 42.6124
+  lng: 12.5854
 photo:
   src: ../../assets/foto/die-gartenroute-akuna-matata-tracciato.jpg
   caption: Tracciato di Die Gartenroute foto Pino Calandrella
