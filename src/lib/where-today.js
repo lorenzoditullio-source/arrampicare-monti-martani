@@ -243,7 +243,7 @@ export function evaluate(place, ctx) {
   let info = null;
   let frac = null;
   if (Number.isFinite(place.az) && Number.isFinite(place.lat) && Number.isFinite(place.lng)) {
-    info = sunOnWall({ lat: place.lat, lng: place.lng, azimuth: place.az, day });
+    info = sunOnWall({ lat: place.lat, lng: place.lng, azimuth: place.az, day, horizon: place.hz });
     frac = sunShare(info, nowMin);
     if (wooded) frac *= 0.4;
     chips.push({ kind: 'sun', text: sunChip(info, mood, wooded) });
@@ -381,7 +381,7 @@ export function placeSimulation(place, weather, now = Date.now()) {
   const dz = Number.isFinite(place.altitude) && Number.isFinite(weather.elevation) ? place.altitude - weather.elevation : 0;
   const hours = hoursAtAltitude(weather.hours, dz);
   const elevation = Number.isFinite(place.altitude) ? place.altitude : weather.elevation;
-  return simulateWall({ ...weather, hours }, { lat: place.lat, lng: place.lng, az: place.az, tilt: place.tilt, elevation, rock: place.rock }, now);
+  return simulateWall({ ...weather, hours }, { lat: place.lat, lng: place.lng, az: place.az, tilt: place.tilt, elevation, rock: place.rock, hz: place.hz }, now);
 }
 
 /**

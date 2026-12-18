@@ -9,6 +9,8 @@ import { cragSectorList } from '../../src/lib/crag-sectors.js';
 import { cragStats } from '../../src/lib/crag.js';
 import { validate, issueBody } from '../../worker/segnalazioni/worker.js';
 import { storageId } from '../../site-config.mjs';
+import { utm, horizonOf } from '../../src/lib/horizon.js';
+import { demTiff } from '../dem-tiff.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -180,6 +182,48 @@ test('altre informazioni: difficoltà complessiva, bellezza, corda e data di ver
   expect(y.beauty).toBeUndefined();
   expect(y.boltScale).toBeUndefined();
   expect(y.overallGrade).toBe('AD+');
+});
+
+test('sole e montagne: «Calcola l\'orizzonte» scarica le quote, mostra le ore e salva i profili', async () => {
+  const r = routeWithPitches;
+  test.skip(!(Number.isFinite(r.data.gps?.lat) && Number.isFinite(r.data.gps?.lng)), 'la via di prova non ha le coordinate');
+  const path = `src/content/vie/${r.id}.yaml`;
+  // quote finte: un altopiano 100 m più in alto a est del punto
+  const { e, n } = utm(r.data.gps.lat, r.data.gps.lng);
+  const z = x => (x - e > 100 ? 600 : 500);
+  const asked = [];
+  await page.route('https://tinitaly.pi.ingv.it/**', route => {
+    const url = route.request().url();
+    asked.push(url);
+    const farBox = url.includes('scalefactor');
+    const buf = farBox ? demTiff({ e0: e - 15000, n0: n + 15000, w: 300, h: 300, cell: 100, z }) : demTiff({ e0: e - 2000, n0: n + 2000, w: 400, h: 400, cell: 10, z });
+    route.fulfill({ status: 200, contentType: 'image/tiff', headers: { 'access-control-allow-origin': '*' }, body: Buffer.from(buf) });
+  });
+  const box = page.locator('[data-horizon]');
+  await box.scrollIntoViewIfNeeded();
+  await box.locator('[data-horizon-rise]').fill('120');
+  await box.locator('[data-horizon-compute]').click();
+  await expect(box.locator('[data-horizon-result]')).toContainText('Quota del punto nel modello: 500 m');
+  expect(asked).toHaveLength(2);
+  await expect(box.locator('[data-horizon-compute]')).toHaveText('Ricalcola');
+  // correzione a mano: resta salvata
+  await box.locator('[data-horizon-scale]').fill('80');
+  await expect(box).toContainText('montagne più basse (80%)');
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  let y = yamlOf(path);
+  expect(y.horizon).toMatchObject({ rise: 120, scale: 80, quota: 500, lat: r.data.gps.lat, lng: r.data.gps.lng });
+  expect(y.horizon.base.split(',')).toHaveLength(72);
+  expect(Number(y.horizon.base.split(',')[18])).toBeGreaterThan(35); // il costone a est
+  expect(Number(y.horizon.top.split(',')[18])).toBe(0); // dall'uscita non copre più
+  // il file salvato si legge come profilo valido
+  expect(horizonOf(y.horizon)).not.toBeNull();
+  // «Togli» cancella il dato dalla scheda
+  await box.locator('[data-horizon-clear]').click();
+  await expect(box.locator('[data-horizon-result]')).toHaveCount(0);
+  await saveAndWait(page.locator('button:has-text("Salva e pubblica")').first());
+  y = yamlOf(path);
+  expect(y.horizon).toBeUndefined();
+  await page.unroute('https://tinitaly.pi.ingv.it/**');
 });
 
 test('bozza automatica: le modifiche non salvate si recuperano dopo la chiusura', async () => {

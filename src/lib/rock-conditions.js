@@ -21,6 +21,8 @@
 // - la roccia umida non si arrampica: il metodo blocca solo la roccia bagnata, ma un'ora
 //   «umida» colorata di verde confondeva (dicembre 2026).
 
+import { horizonAt } from './horizon.js';
+
 export const GRIP_CREDIT = 'Calcolo delle condizioni con il metodo di Grip Conditions';
 export const GRIP_URL = 'https://www.gripconditions.com/progetto';
 
@@ -211,13 +213,14 @@ export function sunPosition(unix, lat, lng) {
 }
 
 /** Sole sull'ora che finisce a h.unix (W/m² sul piano della parete): diretto, diffuso, riflesso.
- *  Senza esposizione nota (az null) solo diffuso e riflesso. */
-export function wallIrradiance(h, lat, lng, az, tilt) {
+ *  Senza esposizione nota (az null) solo diffuso e riflesso. Con hz (profilo dell'orizzonte,
+ *  src/lib/horizon.js) il sole diretto arriva solo quando sta sopra le montagne. */
+export function wallIrradiance(h, lat, lng, az, tilt, hz = null) {
   const b = tilt * RAD;
   let beam = 0;
   if (Number.isFinite(az) && h.dni > 0) {
     const s = sunPosition(h.unix - 1800, lat, lng); // a metà dell'ora
-    if (s.cosZ > 0) {
+    if (s.cosZ > 0 && !(hz && Math.asin(Math.min(1, s.cosZ)) / RAD <= horizonAt(hz, s.az / RAD))) {
       const sinZ = Math.sqrt(Math.max(0, 1 - s.cosZ * s.cosZ));
       beam = h.dni * Math.max(0, s.cosZ * Math.cos(b) + sinZ * Math.sin(b) * Math.cos(s.az - az * RAD));
     }
@@ -240,7 +243,7 @@ export function rainOnWall(h, az, tilt) {
 
 /**
  * Tutte le ore per una parete: { lat, lng, az (esposizione in gradi, o null), tilt (gradi),
- * elevation (quota, m), rock (chiave di ROCKS) }. now (ms): da quest'ora in poi conta anche la
+ * elevation (quota, m), rock (chiave di ROCKS), hz (profilo dell'orizzonte, facoltativo) }. now (ms): da quest'ora in poi conta anche la
  * probabilità di pioggia. Ogni ora: { …meteo, rockT, wet (mm), wetState, factors, limiting,
  * score, verdict ('perfect'|'ok'|'no'), grip, evap, cond, daylight }
  */
@@ -273,7 +276,7 @@ export function simulateWall(weather, wall, now = Date.now()) {
     const TK = h.T + 273.15;
     // scambio con l'aria (convezione con il vento + irraggiamento linearizzato)
     const hT = (LAMBDA * gamma * fu) / DAY + 4 * EMISSIVITY * SIGMA * TK ** 3;
-    const sunIn = rock.absorb * wallIrradiance(h, lat, lng, wall.az, tilt);
+    const sunIn = rock.absorb * wallIrradiance(h, lat, lng, wall.az, tilt, wall.hz);
     const skyLoss = EMISSIVITY * skyView * SIGMA * TK ** 4 * Math.max(0, 0.34 - 0.14 * Math.sqrt(ea)) * (1 - h.cloud / 100);
     // force-restore, passi impliciti nell'ora; latent = calore portato via dall'evaporazione (W/m²)
     const surface = latent => {

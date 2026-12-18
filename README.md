@@ -340,6 +340,7 @@ npm test              # test unitari + test nel browser (richiede una build: npm
 | `src/lib/sketch.js`, `src/lib/sketch-render.js` | Geometria e disegno SVG dello schizzo, gli stessi per guida ed editor |
 | `src/lib/data.js` | Lettura dei contenuti e controlli incrociati; `getRoutes()` lascia fuori le schede nascoste (`hidden: true`) e tutte le pagine del sito lo usano |
 | `src/lib/sun.js`, `src/lib/weather.js`, `src/lib/sorting.js` | Sole sulla parete, meteo Open-Meteo, ordinamento dell'elenco |
+| `src/lib/horizon.js`, `src/admin/components/HorizonField.jsx` | Montagne intorno alla parete: nell'editor il pulsante «Calcola l'orizzonte» scarica le quote [TINITALY](https://tinitaly.pi.ingv.it/) (INGV, celle di 10 m, CC BY 4.0, solo Italia) e salva nella scheda 72 angoli (`horizon`); sole, «Dove vado oggi?» e condizioni della roccia contano il sole solo sopra quel profilo. Nelle vie lunghe due profili: attacco e uscita |
 | `src/lib/completeness.js` | Lista di controllo «scheda completa» dell'editor |
 | `src/lib/ascents.js`, `src/lib/backup.js` | Salite con data, compagni e ruolo; diario; copia di sicurezza |
 | `src/lib/pdf.js`, `src/lib/diary-pdf.js` | PDF scritto nel browser senza librerie (testo, linee, logo in JPEG); PDF del diario delle salite con il logo della guida |

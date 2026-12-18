@@ -5,6 +5,7 @@ import { useAutosave, pendingDraft, clearDraft } from '../lib/drafts.js';
 import { useRef } from 'preact/hooks';
 import { PhotoField, PhotoThumb } from './PhotoPicker.jsx';
 import { GpsPickerDialog } from './GpsPicker.jsx';
+import { HorizonField } from './HorizonField.jsx';
 import { gradeColors } from './RoutesList.jsx';
 import { validateRoute } from '../lib/validate.js';
 import { localDay } from '../../lib/alerts.js';
@@ -379,6 +380,7 @@ export function RouteEditor({ gh, store, save, navigate, setDirty, config, id: r
               <Field label="Latitudine"><NumberInput value={draft.gps?.lat} onChange={v => set({ gps: { ...draft.gps, lat: v } })} /></Field>
               <Field label="Longitudine"><NumberInput value={draft.gps?.lng} onChange={v => set({ gps: { ...draft.gps, lng: v } })} /></Field>
               <Field label="Nota sul punto"><TextInput value={draft.gps?.note} onInput={v => set({ gps: { ...draft.gps, note: v } })} /></Field>
+              <HorizonField draft={draft} set={set} />
               <Field label="Avvicinamento" class="sm:col-span-3"><TextArea value={draft.approach} onInput={v => set({ approach: v })} /></Field>
               <Field label="Discesa / calata" class="sm:col-span-3"><TextArea value={draft.descent} onInput={v => set({ descent: v })} /></Field>
             </div>
