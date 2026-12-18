@@ -17,6 +17,12 @@ exposure: Sud
 climbTime: 30 min
 descentTime: 10 min (corda fissa + cengia)
 gear: 14 rinvii
+boltScale: S1
+wallHeight: "45"
+season: primavera, autunni e inverno
+belays: fix
+beauty: 2
+inclination: verticale
 gps:
   lat: 42.6124
   lng: 12.5854
