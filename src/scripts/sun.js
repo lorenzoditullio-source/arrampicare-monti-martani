@@ -2,6 +2,7 @@
 // (oggi, 21 giugno, 21 dicembre) e il dato «Sole oggi» in cima alla scheda.
 // Il calcolo è in src/lib/sun.js e si fa sul telefono, con la data di oggi.
 import { sunOnWall, sunText, sunDays, clock } from '../lib/sun.js';
+import { parseProfile } from '../lib/horizon.js';
 
 const DAY_LABEL = { oggi: 'Oggi', estate: 'Il 21 giugno', inverno: 'Il 21 dicembre' };
 const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -17,16 +18,37 @@ export function sunBarHtml(info, now = null) {
   return parts.join('');
 }
 
-function drawBar(box, info, isToday) {
+const sameSun = (a, b) => JSON.stringify(a.intervals) === JSON.stringify(b.intervals);
+
+/** Frase sotto i pulsanti del giorno. Con due orizzonti diversi (via lunga fra le montagne)
+ *  dice le ore all'attacco e in uscita. */
+export function sunPhrase(info, top = null) {
+  const one = i => { const p = sunText(i); return p.startsWith('in ombra') ? p : `al sole ${p}`; };
+  if (!top || sameSun(info, top)) return one(info);
+  return `all'attacco ${one(info)}; in uscita ${one(top)}`;
+}
+
+// info: sole all'attacco (o l'unico); top: sole in uscita, se la scheda ha i due orizzonti
+function drawBar(box, info, top, isToday) {
   const bar = box.querySelector('[data-sun-bar]');
   const ticks = box.querySelector('[data-sun-ticks]');
   const text = box.querySelector('[data-sun-text]');
   if (!bar || info.sunrise === null) return;
-  bar.innerHTML = sunBarHtml(info, isToday ? nowMinutes() : null);
-  const phrase = sunText(info);
-  bar.setAttribute('aria-label', `Dall'alba alle ${clock(info.sunrise)} al tramonto alle ${clock(info.sunset)}: ${phrase}`);
+  const now = isToday ? nowMinutes() : null;
+  const two = !!top && !sameSun(info, top);
+  const label = (el, i, where) => el.setAttribute('aria-label', `${where}Dall'alba alle ${clock(i.sunrise)} al tramonto alle ${clock(i.sunset)}: ${sunText(i)}`);
+  bar.innerHTML = sunBarHtml(info, now);
+  label(bar, info, two ? 'Attacco. ' : '');
+  const topRow = box.querySelector('[data-sun-top-row]'), topBar = box.querySelector('[data-sun-bar-top]');
+  if (topRow && topBar) {
+    topRow.hidden = !two;
+    if (two) { topBar.innerHTML = sunBarHtml(top, now); label(topBar, top, 'Uscita. '); }
+  }
+  const baseLabel = box.querySelector('[data-sun-base-label]');
+  if (baseLabel) baseLabel.hidden = !two;
+  box.classList.toggle('sun-two', two);
   if (ticks) ticks.innerHTML = `<span>alba ${clock(info.sunrise)}</span><span>tramonto ${clock(info.sunset)}</span>`;
-  if (text) text.textContent = `${DAY_LABEL[box.dataset.sunDay] || 'Oggi'}: ${phrase.startsWith('in ombra') ? phrase : `al sole ${phrase}`}`;
+  if (text) text.textContent = `${DAY_LABEL[box.dataset.sunDay] || 'Oggi'}: ${sunPhrase(info, top)}`;
 }
 
 export function initSun() {
@@ -34,12 +56,15 @@ export function initSun() {
   for (const box of document.querySelectorAll('[data-sun]')) {
     const lat = Number(box.dataset.lat), lng = Number(box.dataset.lng), azimuth = Number(box.dataset.az);
     if (![lat, lng, azimuth].every(Number.isFinite)) continue;
+    // montagne intorno: orizzonte all'attacco e, nelle vie lunghe, in uscita
+    const hz = parseProfile(box.dataset.hz), hzTop = hz && parseProfile(box.dataset.hzTop);
     const cache = {};
-    const infoFor = k => (cache[k] ??= sunOnWall({ lat, lng, azimuth, day: days[k] }));
+    const infoFor = k => (cache[k] ??= sunOnWall({ lat, lng, azimuth, day: days[k], horizon: hz }));
+    const topFor = k => (hzTop ? (cache[`${k}-top`] ??= sunOnWall({ lat, lng, azimuth, day: days[k], horizon: hzTop })) : null);
     const show = k => {
       box.dataset.sunDay = k;
       box.querySelectorAll('[data-sun-day-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sunDayBtn === k)));
-      drawBar(box, infoFor(k), k === 'oggi');
+      drawBar(box, infoFor(k), topFor(k), k === 'oggi');
     };
     box.querySelectorAll('[data-sun-day-btn]').forEach(b => b.addEventListener('click', () => show(b.dataset.sunDayBtn)));
     show('oggi');

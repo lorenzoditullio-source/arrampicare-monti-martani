@@ -21,6 +21,13 @@ gps:
   lat: 42.61266
   lng: 12.5852
   note: A destra di Qualche Volta
+horizon:
+  base: 59.5,60,60,57,54,51,48,44.5,40.5,35.5,29.5,24,25,27,27.5,27.5,28,28.5,29,29.5,30,32,34.5,34.5,36.5,39,39,39.5,36.5,31.5,26,21.5,16,9.5,2.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7.5,16.5,25,32.5,38.5,44,48,51.5,54,55.5,56.5,57.5,58.5,59,59.5,59.5,59,58.5
+  top: 10,11,9.5,10,10,11,12,13.5,14,14,14.5,14.5,14.5,15,15.5,16,17,17.5,18,18.5,19,19,18.5,18,14.5,11.5,8,2,0.5,0.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2.5,6.5,7.5,7.5,8.5,9,9
+  rise: 100
+  quota: 531
+  lat: 42.61266
+  lng: 12.5852
 parking: punto-p5-parcheggio-aantandrea
 summary: Quattro lunghezze di ottima arrampicata che culminano sulla cresta sommitale con rientro sulle calate di Akuna Matata.
 approach: Come per Akuna Matata, sul lato destro del pilastro superiore.

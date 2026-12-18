@@ -4,6 +4,7 @@
 // src/lib/where-today.js. Il meteo è lo stesso del riquadro «Oggi»: una sola richiesta.
 // Le condizioni della roccia ora per ora (metodo di Grip Conditions) arrivano da un secondo
 // meteo orario della zona (src/scripts/rock-weather.js), condiviso con le pagine delle vie.
+import { profileText } from '../lib/horizon.js';
 import { getForecast } from './weather.js';
 import { loadStored, storeJSON, progress } from './app.js';
 import { sunBarHtml } from './sun.js';
@@ -289,7 +290,7 @@ export function initWhereToday() {
     // «Ci sei stato? Com'era la roccia?»: i dati del posto per la finestra della risposta
     const ask = $('[data-rock-ask]');
     if (ask) {
-      Object.assign(ask.dataset, { route: p.id, name: p.name, lat: p.lat ?? '', lng: p.lng ?? '', az: p.az ?? '', tilt: p.tilt ?? '', alt: p.altitude ?? '', rock: p.rock || '', places: '[]' });
+      Object.assign(ask.dataset, { route: p.id, name: p.name, lat: p.lat ?? '', lng: p.lng ?? '', az: p.az ?? '', hz: profileText(p.hz), tilt: p.tilt ?? '', alt: p.altitude ?? '', rock: p.rock || '', places: '[]' });
       showLastAnswer(ask);
     }
     const open = $('[data-where-sheet-open]');

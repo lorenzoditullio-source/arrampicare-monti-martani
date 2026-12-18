@@ -5,6 +5,7 @@
 // Sotto, le condizioni della roccia per oggi e i due giorni dopo (metodo di Grip Conditions,
 // src/scripts/rock-page.js), con il meteo orario del centro della guida portato alla quota.
 import { exposureAzimuth } from '../lib/sun.js';
+import { horizonOf, profileText } from '../lib/horizon.js';
 import RockAsk from './RockAsk.astro';
 import { url } from '../lib/data.js';
 import { methodDoc, docLinkHtml } from '../lib/method-doc.js';
@@ -12,8 +13,11 @@ import { methodDoc, docLinkHtml } from '../lib/method-doc.js';
 interface Rock { center: { lat: number; lng: number }; altitude?: number | null; type: string; tilt?: number | null; rainFactor: number; network?: string }
 // ask: la domanda «Com'era la roccia?» (solo con il servizio delle segnalazioni attivo)
 interface Ask { routeId: string; routeName: string; places: string[] }
-interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null }
-const { lat, lng, exposure = '', class: cls = '', rock, ask = null } = Astro.props;
+// horizon: il dato «horizon» della scheda (montagne intorno), se calcolato nell'editor
+interface Props { lat?: number; lng?: number; exposure?: string; class?: string; rock?: Rock; ask?: Ask | null; horizon?: any }
+const { lat, lng, exposure = '', class: cls = '', rock, ask = null, horizon = null } = Astro.props;
+const hz = horizonOf(horizon);
+const hzBase = profileText(hz?.base), hzTop = profileText(hz?.top);
 // Documento del metodo (PDF), sotto la citazione delle condizioni della roccia
 const doc = rock ? methodDoc() : null;
 const hasPlace = Number.isFinite(lat) && Number.isFinite(lng);
@@ -28,7 +32,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
     <h2 id="sole-meteo-title" class="text-lg sm:text-xl font-extrabold text-stone-900 mb-3">{hasSun ? 'Sole e meteo' : 'Meteo'}</h2>
     <div class:list={['grid gap-5', hasSun && 'md:grid-cols-2']}>
       {hasSun && (
-        <div data-sun data-lat={lat} data-lng={lng} data-az={az} hidden>
+        <div data-sun data-lat={lat} data-lng={lng} data-az={az} data-hz={hzBase || undefined} data-hz-top={hzTop || undefined} hidden>
           <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
             <h3 class="text-sm font-extrabold text-stone-900">Sole sulla parete</h3>
             <div role="group" aria-label="Giorno" class="sun-days flex gap-1">
@@ -38,9 +42,20 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
             </div>
           </div>
           <p data-sun-text class="text-sm font-bold text-stone-800 mb-2"></p>
-          <div data-sun-bar role="img" class="sun-bar"></div>
+          {hzTop && (
+            <div data-sun-top-row class="sun-row" hidden>
+              <span class="sun-row-label">Uscita</span>
+              <div data-sun-bar-top role="img" class="sun-bar"></div>
+            </div>
+          )}
+          <div class="sun-row">
+            {hzTop && <span data-sun-base-label class="sun-row-label" hidden>Attacco</span>}
+            <div data-sun-bar role="img" class="sun-bar"></div>
+          </div>
           <div data-sun-ticks class="flex justify-between text-[11px] text-stone-500 mt-1"></div>
-          <p class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}) e dalla data: non tiene conto di alberi e montagne vicine.</p>
+          {hz
+            ? <p data-sun-note="orizzonte" class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}), dalla data e dalle montagne intorno. Non vede gli alberi. Quote: <a href="https://tinitaly.pi.ingv.it/" target="_blank" rel="noopener" class="underline">TINITALY</a>, INGV (CC BY 4.0).</p>
+            : <p data-sun-note class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}) e dalla data: non tiene conto di alberi e montagne vicine.</p>}
         </div>
       )}
       <div data-weather data-lat={lat} data-lng={lng}>
@@ -49,7 +64,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
       </div>
     </div>
     {rock && (
-      <div data-rock-cond data-lat={lat} data-lng={lng} data-az={az ?? ''} data-tilt={rock.tilt ?? ''} data-alt={rock.altitude ?? ''} data-rock={rock.type}
+      <div data-rock-cond data-lat={lat} data-lng={lng} data-az={az ?? ''} data-hz={hzBase} data-tilt={rock.tilt ?? ''} data-alt={rock.altitude ?? ''} data-rock={rock.type}
         data-clat={rock.center.lat} data-clng={rock.center.lng} data-rain={rock.rainFactor} class="rock-box mt-5" hidden>
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h3 class="text-sm font-extrabold text-stone-900">Condizioni della roccia</h3>
@@ -76,7 +91,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
     )}
     {rock && ask && (
       <RockAsk routeId={ask.routeId} routeName={ask.routeName} places={ask.places} class="mt-3"
-        place={{ lat, lng, az, tilt: rock.tilt, altitude: rock.altitude, rock: rock.type }} />
+        place={{ lat, lng, az, hz: hzBase, tilt: rock.tilt, altitude: rock.altitude, rock: rock.type }} />
     )}
   </section>
 )}

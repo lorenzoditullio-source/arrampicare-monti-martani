@@ -9,6 +9,7 @@ import { closedOn } from '../lib/alerts.js';
 import { OVERALL_CLASSES, BEAUTY_MAX, matchesInfoFilter } from '../lib/route-info.js';
 import { SORTS, sortBy, distanceKm, distanceText } from '../lib/sorting.js';
 import { sunOnWall, sunText, sunLeft } from '../lib/sun.js';
+import { parseProfile } from '../lib/horizon.js';
 import { storeKey } from '../lib/store.js';
 import { searchMatches, searchRank, searchText, searchNormalize } from '../lib/search.js';
 
@@ -180,7 +181,7 @@ export function initRoutesList() {
   for (const card of cards) {
     const lat = num(card.dataset.lat), lng = num(card.dataset.lng), az = num(card.dataset.az);
     if (lat === null || lng === null || az === null) continue;
-    const info = sunOnWall({ lat, lng, azimuth: az, day: now, step: 10 });
+    const info = sunOnWall({ lat, lng, azimuth: az, day: now, step: 10, horizon: parseProfile(card.dataset.hz) });
     sunInfo.set(card, info);
     const el = card.querySelector('[data-card-sun]');
     if (el) { el.textContent = `☀️ ${sunText(info)}`; el.hidden = false; }

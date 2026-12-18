@@ -9,6 +9,7 @@ import { exposureAzimuth } from './sun.js';
 import { activeAlerts, closedUntil, isoDay } from './alerts.js';
 import { parseAltitude } from './where-today.js';
 import { rockTypeOf, tiltOf } from './rock-conditions.js';
+import { horizonOf } from './horizon.js';
 
 /** Il parcheggio in una frase: «Parcheggio Sant'Andrea» → «parcheggio Sant'Andrea»;
  *  se il nome non comincia con «Parcheggio», con la sigla della mappa: «parcheggio P4» */
@@ -69,6 +70,8 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       lng: at.lng,
       az: exposureAzimuth(d.exposure),
       tilt: tiltOf(d.inclination),
+      // orizzonte all'attacco (montagne intorno), se calcolato nell'editor
+      hz: horizonOf(d.horizon)?.base ?? null,
       exposure: d.exposure || '',
       season: d.season || '',
       altitude,

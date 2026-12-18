@@ -11,6 +11,8 @@ import { ACCENT_NAMES } from './lib/theme.js';
 import { PHOTO_SHIFT_MAX } from './lib/sketch.js';
 import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES } from './lib/route-info.js';
 
+// Profilo dell'orizzonte (src/lib/horizon.js): 72 angoli, scritti «12,12.5,…» o come elenco
+const profiloOrizzonte = z.preprocess(v => (typeof v === 'string' ? v.split(',').map(Number) : v), z.array(z.number().min(0).max(90)).length(72));
 const testo = z.string().trim().min(1);
 
 // Una foto con didascalia. `src` è il percorso relativo al file, es.
@@ -230,6 +232,21 @@ const vie = defineCollection({
       rock: z.string().default(''), // tipo e qualità della roccia
       // inclinazione della parete, per il calcolo delle condizioni della roccia (vuota = verticale)
       inclination: z.enum(['placca', 'verticale', 'strapiombo']).optional(),
+      // Orizzonte intorno alla parete, per il sole (src/lib/horizon.js): 72 angoli in gradi,
+      // uno ogni 5° da nord in senso orario, calcolati nell'editor dalle quote TINITALY.
+      // base = all'attacco; top = in uscita (vie lunghe, rise metri più in alto);
+      // scale = correzione a mano in percento; quota = quota TINITALY del punto;
+      // lat/lng = il punto usato nel calcolo (se le coordinate cambiano, l'editor avvisa).
+      // Nel file i profili sono scritti su una riga: «12,12.5,…».
+      horizon: z.object({
+        base: profiloOrizzonte,
+        top: profiloOrizzonte.optional(),
+        rise: z.number().positive().optional(),
+        scale: z.number().min(50).max(150).optional(),
+        quota: z.number().optional(),
+        lat: z.number().optional(),
+        lng: z.number().optional(),
+      }).optional(),
       checkedOn: z.coerce.date().optional(), // informazioni verificate il
       // Scheda nascosta (bozza): salvata, ma fuori dalla guida. Niente pagina, elenco,
       // mappa, ricerca, PDF, «Dove vado oggi?» né uso senza rete (vedi getRoutes in

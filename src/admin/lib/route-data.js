@@ -6,6 +6,7 @@ import { cleanTopo } from '../../lib/topo.js';
 import { routeSketchParts, serializeStyle } from './sketch-data.js';
 import { OVERALL_GRADES, COMMITMENT, BOLT_SCALES, beautyValue } from '../../lib/route-info.js';
 import { TILTS } from '../../lib/rock-conditions.js';
+import { horizonData } from '../../lib/horizon.js';
 
 /** Oggetto da salvare nel file YAML, con i campi nell'ordine abituale. */
 export function buildRouteData(d) {
@@ -53,6 +54,9 @@ export function buildRouteData(d) {
     if (!Number.isNaN(day.getTime())) out.checkedOn = day.toISOString().slice(0, 10);
   }
   if (Object.keys(gps).length) out.gps = gps;
+  // Orizzonte per il sole: vale solo con le coordinate
+  const hz = typeof gps.lat === 'number' && typeof gps.lng === 'number' ? horizonData(d.horizon) : null;
+  if (hz) out.horizon = hz;
   if (d.parking) out.parking = d.parking;
   if (d.photo && d.photo.src) out.photo = { src: d.photo.src, caption: d.photo.caption || '' };
   const gallery = (d.gallery || []).filter(g => g && g.src);

@@ -2,6 +2,7 @@
 // giorni dopo, ora per ora, con il metodo di Grip Conditions (src/lib/rock-conditions.js).
 // Il meteo orario è quello del centro della guida, lo stesso di «Dove vado oggi?» (una sola
 // richiesta, che resta sul telefono), portato alla quota della parete.
+import { parseProfile } from '../lib/horizon.js';
 import { getRockWeather } from './rock-weather.js';
 import { stripHtml, legendHtml, creditHtml, measuredHtml } from './rock-strip.js';
 import { placeSimulation, rockDay, seepText, bestRockText } from '../lib/where-today.js';
@@ -41,7 +42,7 @@ function dayLine(d) {
 export function initRockConditions() {
   document.querySelectorAll('[data-rock-cond]').forEach(box => {
     const d = box.dataset;
-    const place = { lat: num(d.lat), lng: num(d.lng), az: Number.isFinite(num(d.az)) ? num(d.az) : null, tilt: Number.isFinite(num(d.tilt)) ? num(d.tilt) : null, altitude: Number.isFinite(num(d.alt)) ? num(d.alt) : null, rock: d.rock || 'calcare' };
+    const place = { lat: num(d.lat), lng: num(d.lng), hz: parseProfile(d.hz), az: Number.isFinite(num(d.az)) ? num(d.az) : null, tilt: Number.isFinite(num(d.tilt)) ? num(d.tilt) : null, altitude: Number.isFinite(num(d.alt)) ? num(d.alt) : null, rock: d.rock || 'calcare' };
     const clat = num(d.clat), clng = num(d.clng);
     if (![place.lat, place.lng, clat, clng].every(Number.isFinite)) return;
     getRockWeather(clat, clng, num(d.rain) || 1).then(res => {

@@ -1,7 +1,10 @@
 // Sole sulla parete: posizione del sole (formule semplificate NOAA, errore di pochi minuti)
 // e ore in cui batte su una parete esposta in una certa direzione. È una stima: non
-// tiene conto di alberi, montagne vicine né della pendenza della parete. Usato dalla
+// tiene conto di alberi né della pendenza della parete; delle montagne vicine solo se la
+// scheda ha il profilo dell'orizzonte (src/lib/horizon.js). Usato dalla
 // scheda (barra «Sole sulla parete»), dall'elenco («al sole adesso») e dai test.
+
+import { horizonAt } from './horizon.js';
 
 const RAD = Math.PI / 180;
 
@@ -48,15 +51,17 @@ const angleDiff = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 /**
  * Ore di sole su una parete nel giorno `day` (mezzanotte locale del dispositivo).
  * Restituisce alba, tramonto e intervalli al sole in minuti dalla mezzanotte.
+ * Con horizon (profilo di src/lib/horizon.js) il sole conta solo sopra le montagne.
  */
-export function sunOnWall({ lat, lng, azimuth, day, step = 5 }) {
+export function sunOnWall({ lat, lng, azimuth, day, step = 5, horizon = null, scale = 100 }) {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
   let sunrise = null, sunset = null, open = null;
   const intervals = [];
   for (let m = 0; m <= 1440; m += step) {
     const p = sunPosition(new Date(start + m * 60000), lat, lng);
     if (p.elevation > 0) { if (sunrise === null) sunrise = m; sunset = m; }
-    const on = m < 1440 && p.elevation > 2 && angleDiff(p.azimuth, azimuth) < 85;
+    const on = m < 1440 && p.elevation > 2 && angleDiff(p.azimuth, azimuth) < 85
+      && (!horizon || p.elevation > horizonAt(horizon, p.azimuth, scale));
     if (on && open === null) open = m;
     if (!on && open !== null) { intervals.push([open, m]); open = null; }
   }
