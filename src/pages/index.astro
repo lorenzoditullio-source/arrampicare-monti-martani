@@ -83,7 +83,8 @@ const mapData = {
     {/* La mappa in alto (sul computer a sinistra, ferma): bottoni del meteo, della pioggia
         e degli avvisi; «Mappa grande» la apre a tutto schermo */}
     {showMap && (
-      <section class="home-map" aria-label="Mappa delle pareti e dei parcheggi" data-home-map>
+      <section class="home-map" aria-label="Mappa delle pareti e dei parcheggi" data-home-map
+        data-radar-service={guide.reportsUrl || undefined} data-radar-more={guide.stationNetwork ? url('stazioni/') : undefined}>
         <div id="guide-map" class="home-map-canvas" data-map={JSON.stringify(mapData)} data-map-static>
           <noscript><p class="p-4 text-xs text-stone-600">La mappa richiede JavaScript.</p></noscript>
         </div>

@@ -186,3 +186,11 @@ test('pagina della falesia: le due stazioni più vicine', async ({ page }) => {
   await expect(box.locator('[data-st-row]')).toHaveCount(2);
   await expect(box.getByRole('link', { name: /Tutte le stazioni sulla mappa/ })).toHaveAttribute('href', /stazioni\/$/);
 });
+
+test('pagina «Stazioni meteo» aperta dalla Home («Ultime 24 ore»): radar già acceso', async ({ page }) => {
+  test.skip(!on, 'guida senza stazioni meteo');
+  await page.goto('stazioni/#radar');
+  await expect(page.locator('[data-radar-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-radar-bar]')).toBeVisible();
+  await expect.poll(() => radar.some(u => u.includes('radar:sri'))).toBe(true);
+});

@@ -149,3 +149,36 @@ export function radarHoursToFetch(saved, now = Date.now(), days = RADAR_POINT_DA
   for (let t = last - (days * 24 - 1) * HOUR; t <= last; t += HOUR) if (!saved.has(radarHourKey(t))) out.push(t);
   return out;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Home: «piove sulle pareti adesso?». Il telefono chiede al servizio della guida (lo stesso delle
+// segnalazioni, worker/segnalazioni) la pioggia del radar sopra le pareti: /radar?p=lat,lng;…
+
+/** Punti al massimo per richiesta (lo stesso limite del servizio) */
+export const RADAR_SERVICE_MAX = 12;
+/** Da quanti mm all'ora si dice che piove su una parete (sotto è rumore del radar) */
+export const RADAR_WET_MM = 0.2;
+
+/** Indirizzo del servizio per i punti, oppure null se il servizio non c'è o non ci sono punti */
+export function radarServiceUrl(base, points) {
+  if (!base || !points?.length) return null;
+  const p = points.slice(0, RADAR_SERVICE_MAX).map(({ lat, lng }) => `${lat.toFixed(4)},${lng.toFixed(4)}`).join(';');
+  return `${String(base).replace(/\/+$/, '')}/radar?p=${p}`;
+}
+
+/** Risposta del servizio → { t (ms dell'immagine), wet (pareti dove piove), total (pareti con il dato) }
+ *  oppure null se la risposta non va bene */
+export function radarRainCount(data, wetMm = RADAR_WET_MM) {
+  const t = Date.parse(data?.t);
+  if (!Number.isFinite(t) || !Array.isArray(data?.mm)) return null;
+  const known = data.mm.filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (!known.length) return null;
+  return { t, wet: known.filter(v => v >= wetMm).length, total: known.length };
+}
+
+/** Scritta sopra la mappa: «Piove su 3 pareti su 4», «Piove su tutte le pareti», «Piove sulla parete» */
+export function rainPillText(wet, total) {
+  if (total === 1) return 'Piove sulla parete';
+  if (wet >= total) return total === 2 ? 'Piove su tutte e due le pareti' : 'Piove su tutte le pareti';
+  return `Piove su ${wet} ${wet === 1 ? 'parete' : 'pareti'} su ${total}`;
+}
