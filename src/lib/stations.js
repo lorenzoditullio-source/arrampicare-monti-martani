@@ -64,7 +64,7 @@ export function modelUrl(points, startDay, endDay) {
     longitude: points.map(s => s.lo.toFixed(4)).join(','),
     start_date: startDay,
     end_date: endDay,
-    hourly: 'temperature_2m,relative_humidity_2m,precipitation',
+    hourly: 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m',
     timezone: 'GMT',
   });
   return `${MODEL_API}?${p}`;
@@ -76,6 +76,8 @@ export function modelUrl(points, startDay, endDay) {
  *  Gemini l'11/12/2026 mancavano i minuti dalle 06:51 alle 06:59 UTC e quello delle 07:00
  *  segnava 0,6 mm: il valore più alto di tutto il mese, nel momento di pioggia più forte. */
 export const RAIN_GAP_MIN = 10;
+/** Vento dell'ora: servono almeno tante misure ogni 10 minuti su 6 */
+export const WIND_MIN_SAMPLES = 4;
 
 /** Le stazioni con lo stesso nome a meno di tanti km sono la stessa stazione registrata due
  *  volte (a San Gemini due righe a 200 m, con le stesse misure): se ne tiene una */
@@ -88,9 +90,11 @@ function rainMinutes(trange) {
 }
 
 /**
- * Risposte MeteoHub → Map «nome|lat|lon» → { s, la, lo, hours: Map(ora → { po, to, uo }) }.
+ * Risposte MeteoHub → Map «nome|lat|lon» → { s, la, lo, hours: Map(ora → { po, to, uo, vo, go }) }.
  * Pioggia solo per le ore complete (almeno 55 minuti di misure; un buco fino a RAIN_GAP_MIN
  * minuti è coperto dal valore che lo chiude), temperatura (°C) e umidità all'ora esatta.
+ * Vento (solo alcune stazioni, km/h): vo media delle misure ogni 10 minuti dell'ora che finisce
+ * (almeno WIND_MIN_SAMPLES), go raffica più forte dell'ora.
  * Le stazioni senza pioggia né temperatura (es. solo livello del fiume) restano fuori.
  */
 export function parseMeteoHub(responses) {
@@ -105,8 +109,9 @@ export function parseMeteoHub(responses) {
       const id = `${name}|${la}|${lo}`;
       for (const prod of st.prod || []) {
         const rainStep = prod.var === 'B13011' ? rainMinutes(prod.trange) : 0;
-        if (!rainStep && !['B12101', 'B13003'].includes(prod.var)) continue;
-        if (!rainStep && prod.trange !== '254,0,0') continue;
+        const gust = prod.var === 'B11041' && prod.trange === '2,0,3600';
+        if (!rainStep && !gust && !['B12101', 'B13003', 'B11002'].includes(prod.var)) continue;
+        if (!rainStep && !gust && prod.trange !== '254,0,0') continue;
         for (const v of prod.val || []) {
           if (!Number.isFinite(v?.val) || !v.ref) continue;
           const t = parseUtc(v.ref);
@@ -124,6 +129,16 @@ export function parseMeteoHub(responses) {
             hours.set(k, row);
             if (!rainAt.has(id)) rainAt.set(id, new Map());
             rainAt.get(id).set(t.getTime(), rainStep);
+          } else if (gust || prod.var === 'B11002') {
+            // come la pioggia: (08:00, 09:00] → ora delle 09
+            const end = new Date(t.getTime() - 1);
+            end.setUTCMinutes(0, 0, 0);
+            end.setUTCHours(end.getUTCHours() + 1);
+            const k = hourKey(end);
+            const row = hours.get(k) || {};
+            if (gust) row.gust = Math.max(row.gust ?? 0, v.val);
+            else { row.wsum = (row.wsum || 0) + v.val; row.wn = (row.wn || 0) + 1; }
+            hours.set(k, row);
           } else if (t.getUTCMinutes() === 0) {
             const k = hourKey(t);
             const row = hours.get(k) || {};
@@ -159,6 +174,15 @@ export function parseMeteoHub(responses) {
         if ((minutes.get(`${id}|${k}`) || 0) >= 55 - 1e-9) row.po = round(row.rain, 2);
         delete row.rain;
       }
+      if (row.wn !== undefined) {
+        if (row.wn >= WIND_MIN_SAMPLES) row.vo = round((row.wsum / row.wn) * 3.6, 1);
+        delete row.wsum;
+        delete row.wn;
+      }
+      if (row.gust !== undefined) {
+        if (row.vo !== undefined) row.go = round(row.gust * 3.6, 1);
+        delete row.gust;
+      }
       if (row.po === undefined && row.to === undefined && row.uo === undefined) st.hours.delete(k);
     }
     if (!st.hours.size) stations.delete(id);
@@ -166,7 +190,8 @@ export function parseMeteoHub(responses) {
   return stations;
 }
 
-/** Risposta Open-Meteo (uno o più punti, nell'ordine di `points`) → Map «nome|lat|lon» → Map(ora → { pm, tm, um, z }).
+/** Risposta Open-Meteo (uno o più punti, nell'ordine di `points`) → Map «nome|lat|lon» → Map(ora → { pm, tm, um, wm, z }).
+ *  wm: vento a 10 m in km/h
  *  z: quota del terreno nel punto della stazione (m), serve a portare la temperatura alla quota delle pareti */
 export function parseModel(json, points) {
   const list = Array.isArray(json) ? json : [json];
@@ -181,6 +206,7 @@ export function parseModel(json, points) {
         pm: round(h.precipitation?.[j], 2),
         tm: round(h.temperature_2m?.[j]),
         um: round(h.relative_humidity_2m?.[j], 0),
+        wm: round(h.wind_speed_10m?.[j], 1),
         z,
       });
     });
@@ -189,7 +215,8 @@ export function parseModel(json, points) {
   return out;
 }
 
-/** Misure + modello → righe { h, s, la, lo, z, po, pm, to, tm, uo, um } (null dove manca il dato) */
+/** Misure + modello → righe { h, s, la, lo, z, po, pm, to, tm, uo, um } (null dove manca il dato);
+ *  per le stazioni che misurano il vento anche vo, go (misurati) e wm (modello), in km/h */
 export function joinRows(stations, model) {
   const rows = [];
   for (const [id, st] of stations) {
@@ -201,6 +228,7 @@ export function joinRows(stations, model) {
         po: o.po ?? null, pm: p.pm ?? null,
         to: o.to ?? null, tm: p.tm ?? null,
         uo: o.uo ?? null, um: p.um ?? null,
+        ...(o.vo !== undefined ? { vo: o.vo, go: o.go ?? null, wm: p.wm ?? null } : {}),
       });
     }
   }
@@ -643,6 +671,14 @@ export const IDW_ALONE_KM = 1;
 export const MODEL_AS_KM = 8;
 /** temperatura: -0,65 °C ogni 100 m; punto di rugiada: -0,2 °C ogni 100 m */
 export const LAPSE = 0.0065;
+/** Vento: rapporto misurato ÷ modello nelle stazioni, sulle ore da i-WIND_SPAN a i+WIND_SPAN */
+export const WIND_SPAN = 3;
+/** servono almeno tante ore con misura e modello nella finestra */
+export const WIND_MIN_HOURS = 3;
+/** e un vento medio del modello di almeno tanti km/h (con la calma il rapporto non dice niente) */
+export const WIND_MIN_KMH = 4;
+/** limiti del rapporto */
+export const WIND_RATIO_MIN = 0.4, WIND_RATIO_MAX = 2.5;
 export const DEW_LAPSE = 0.002;
 /** correzione automatica: peso del valore di partenza (mm), passo al giorno, limiti */
 export const FACTOR_PRIOR_MM = 20;
@@ -657,6 +693,7 @@ export const SUSPECT_HOURS = 6;
 const okRain = v => Number.isFinite(v) && v >= 0 && v <= 120;
 const okTemp = v => Number.isFinite(v) && v >= -35 && v <= 48;
 const okHum = v => Number.isFinite(v) && v >= 1 && v <= 100;
+const okWind = v => Number.isFinite(v) && v >= 0 && v <= 250;
 
 /** Punto di rugiada (°C) da temperatura e umidità (formula di Magnus) */
 export function dewPoint(T, RH) {
@@ -703,6 +740,7 @@ export function buildRecent(rows, now = new Date(), days = RECENT_DAYS, exclude 
   groups.forEach((list, gi) => {
     if (exclude.includes(names[gi])) return;
     const po = Array(n).fill(null), to = Array(n).fill(null), uo = Array(n).fill(null);
+    const vo = Array(n).fill(null), go = Array(n).fill(null), wm = Array(n).fill(null);
     let z = null;
     for (const r of list) {
       const i = Math.round((hourMs(r.h) - start) / 3600_000);
@@ -710,6 +748,9 @@ export function buildRecent(rows, now = new Date(), days = RECENT_DAYS, exclude 
       if (okRain(r.po)) po[i] = r.po;
       if (okTemp(r.to)) to[i] = r.to;
       if (okHum(r.uo)) uo[i] = r.uo;
+      if (okWind(r.vo)) vo[i] = r.vo;
+      if (okWind(r.go)) go[i] = r.go;
+      if (okWind(r.wm)) wm[i] = r.wm;
       if (Number.isFinite(r.z)) z = r.z;
     }
     for (const a of [to, uo]) {
@@ -718,7 +759,8 @@ export function buildRecent(rows, now = new Date(), days = RECENT_DAYS, exclude 
       }
     }
     if (!po.some(v => v !== null) && !to.some(v => v !== null)) return;
-    stations.push({ name: names[gi], la: list[0].la, lo: list[0].lo, z, po, to, uo, suspect: false });
+    const wind = vo.some(v => v !== null) ? { vo, go, wm } : {};
+    stations.push({ name: names[gi], la: list[0].la, lo: list[0].lo, z, po, to, uo, ...wind, suspect: false });
   });
   // Pluviometro forse guasto: 0 mm mentre tutte le altre (almeno 2) segnano pioggia
   const last = Math.max(0, n - 72);
@@ -807,9 +849,12 @@ export function addLive(recent, live) {
  * Le misure delle stazioni portate sul punto del meteo (weather: vedi parseRockWeather, con la
  * pioggia del modello già corretta). Per ogni ora passata con almeno una misura entro 15 km:
  * media pesata con 1 ÷ distanza², il modello come una stazione a 8 km; temperatura portata alla
- * quota del punto (-0,65 °C ogni 100 m); umidità dal punto di rugiada medio. Vento, sole e nuvole
- * restano del modello. → weather con le ore aggiornate e measured: { stations, hours, last (unix) }
- * oppure weather com'era.
+ * quota del punto (-0,65 °C ogni 100 m); umidità dal punto di rugiada medio. Vento: le poche
+ * stazioni che lo misurano sono in valle e non dicono quanto soffia sulla parete, ma dicono se il
+ * modello sbaglia: il vento (e la raffica) del modello sul punto si moltiplica per il rapporto
+ * misurato ÷ modello delle stazioni nelle ore intorno (windRatio), con la stessa media pesata.
+ * Sole e nuvole restano del modello. → weather con le ore aggiornate e measured: { stations,
+ * hours, last (unix), wind (stazioni del vento) } oppure weather com'era.
  */
 export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}) {
   if (!weather?.hours?.length || !recent?.stations?.length) return weather;
@@ -825,8 +870,9 @@ export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}
   for (const s of near) s.w = 1 / Math.max(s.km, 0.1) ** 2;
   const wModel = alone.length ? 0 : 1 / MODEL_AS_KM ** 2;
   const start = hourMs(recent.from);
-  const used = new Set();
+  const used = new Set(), usedWind = new Set();
   let count = 0, last = null;
+  const windNear = near.filter(s => Array.isArray(s.vo) && Array.isArray(s.wm));
   const hours = weather.hours.map(h => {
     if (h.unix * 1000 > now) return h;
     const i = Math.round((h.unix * 1000 - start) / 3600_000);
@@ -835,9 +881,17 @@ export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}
     const rain = near.filter(s => okRain(s.po[i]));
     const temp = near.filter(s => okTemp(s.to[i]));
     const hum = temp.filter(s => okHum(s.uo[i]));
-    if (!rain.length && !temp.length) return h;
+    const wind = windNear.map(s => ({ s, r: windRatio(s, i) })).filter(x => x.r !== null);
+    if (!rain.length && !temp.length && !wind.length) return h;
     const out = { ...h };
     const avg = (list, f, model) => (list.reduce((a, s) => a + s.w * f(s), 0) + wModel * model) / (list.reduce((a, s) => a + s.w, 0) + wModel);
+    if (wind.length) {
+      const k = (wind.reduce((a, x) => a + x.s.w * x.r, 0) + wModel) / (wind.reduce((a, x) => a + x.s.w, 0) + wModel);
+      out.wind = h.wind * k;
+      out.gust = h.gust * k;
+      out.windK = k;
+      for (const x of wind) usedWind.add(x.s.name);
+    }
     if (rain.length) out.precip = avg(rain, s => s.po[i], h.precip);
     if (temp.length) out.T = avg(temp, s => s.to[i] + LAPSE * dz(s), h.T);
     if (hum.length) {
@@ -848,14 +902,28 @@ export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}
       out.Td = Math.min(h.Td, out.T);
       out.RH = humidityFrom(out.T, out.Td);
     }
-    out.measured = rain.length + temp.length > 0;
-    for (const s of [...rain, ...temp]) used.add(s.name);
+    out.measured = rain.length + temp.length + wind.length > 0;
+    for (const s of [...rain, ...temp, ...wind.map(x => x.s)]) used.add(s.name);
     count += 1;
     last = h.unix;
     return out;
   });
   if (!count) return weather;
-  return { ...weather, hours, measured: { stations: used.size, hours: count, last } };
+  return { ...weather, hours, measured: { stations: used.size, hours: count, last, wind: usedWind.size } };
+}
+
+/** Rapporto vento misurato ÷ modello di una stazione intorno all'ora i (vedi WIND_SPAN), fra
+ *  WIND_RATIO_MIN e WIND_RATIO_MAX; null se mancano i dati o il modello dà quasi calma */
+export function windRatio(s, i) {
+  let obs = 0, mod = 0, n = 0;
+  for (let j = Math.max(0, i - WIND_SPAN); j <= Math.min(s.vo.length - 1, i + WIND_SPAN); j++) {
+    if (!okWind(s.vo[j]) || !okWind(s.wm?.[j])) continue;
+    obs += s.vo[j];
+    mod += s.wm[j];
+    n += 1;
+  }
+  if (n < WIND_MIN_HOURS || mod / n < WIND_MIN_KMH) return null;
+  return Math.min(WIND_RATIO_MAX, Math.max(WIND_RATIO_MIN, obs / mod));
 }
 
 /**

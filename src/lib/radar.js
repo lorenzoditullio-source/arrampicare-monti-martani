@@ -98,3 +98,54 @@ export const rangeEnds = day => (day === 0 ? ['24 ore fa', 'adesso'] : ['0:00', 
 
 /** Titolo della pioggia caduta */
 export const sumLabel = h => `Pioggia caduta nell${h === 1 ? "'ultima ora" : `e ultime ${h} ore`}`;
+
+// ---------------------------------------------------------------------------------------------
+// Pioggia del radar in un punto, per il workflow «Stazioni meteo» (tools/radar-pareti.mjs): il
+// servizio WMS della Protezione Civile dà il valore di un punto (GetFeatureInfo) ma solo a chi
+// non è un browser (niente CORS), quindi il telefono non può chiederlo: lo registra il workflow.
+
+export const RADAR_WMS = 'https://radar-geowebcache.protezionecivile.it/service/wms';
+/** Giorni indietro da chiedere (la pioggia oraria SRT1 resta sul server circa una settimana) */
+export const RADAR_POINT_DAYS = 6;
+/** Cartella dei dati nel ramo «stazioni-meteo» */
+export const RADAR_DIR = 'radar';
+/** Un'ora senza valore si segna come vuota (e non si richiede più) solo dopo tante ore */
+export const RADAR_EMPTY_AFTER_H = 6;
+const HOUR = 60 * MIN;
+const pad2 = n => String(n).padStart(2, '0');
+/** «2026-12-19T03» dell'istante (UTC) */
+export const radarHourKey = ms => {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}`;
+};
+
+/** Indirizzo della pioggia caduta nell'ora che finisce a `hour` (ms, ora esatta) nel punto:
+ *  SRT1 delle 09:00 = pioggia fra le 08 e le 09 (come le stazioni: ora che finisce) */
+export function radarPointUrl(lat, lng, hour) {
+  const d = 0.01;
+  const p = new URLSearchParams({
+    SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetFeatureInfo',
+    LAYERS: 'radar:srt1', QUERY_LAYERS: 'radar:srt1', SRS: 'EPSG:4326',
+    BBOX: [lng - d, lat - d, lng + d, lat + d].map(v => v.toFixed(4)).join(','),
+    WIDTH: '21', HEIGHT: '21', X: '10', Y: '10', INFO_FORMAT: 'application/json',
+    TIME: new Date(hour).toISOString().replace('.000Z', 'Z'),
+  });
+  return `${RADAR_WMS}?${p}`;
+}
+
+/** Risposta GetFeatureInfo → mm (arrotondati al decimo di decimo) oppure null se non c'è il dato */
+export function radarPointValue(json) {
+  const props = json?.features?.[0]?.properties;
+  if (!props) return null;
+  const v = Number(Object.values(props)[0]);
+  return Number.isFinite(v) && v >= 0 && v < 500 ? Math.round(v * 100) / 100 : null;
+}
+
+/** Ore da chiedere per un punto: dagli ultimi `days` giorni fino all'ultima ora già uscita
+ *  (20 minuti dopo l'ora esatta), tranne quelle in `saved` (Set di «AAAA-MM-GGTHH») */
+export function radarHoursToFetch(saved, now = Date.now(), days = RADAR_POINT_DAYS) {
+  const last = Math.floor((now - 20 * MIN) / HOUR) * HOUR;
+  const out = [];
+  for (let t = last - (days * 24 - 1) * HOUR; t <= last; t += HOUR) if (!saved.has(radarHourKey(t))) out.push(t);
+  return out;
+}

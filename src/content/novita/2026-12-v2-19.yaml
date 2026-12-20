@@ -1,0 +1,7 @@
+# Novità della versione 2.19 (compaiono una volta a chi torna sulla guida)
+version: v. 2.19
+date: 2026-12-21
+title: Il vento misurato nelle condizioni della roccia
+items:
+  - "Il **calcolo della roccia** usa anche il **vento misurato** dalle stazioni: se nelle ultime ore ha soffiato meno (o più) di quanto diceva la previsione, la roccia asciuga più piano (o più in fretta)."
+  - "Nella finestra **«perché»** c'è scritto con quante stazioni è stato corretto il vento."

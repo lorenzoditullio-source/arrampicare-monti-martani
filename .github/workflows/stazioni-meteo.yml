@@ -6,7 +6,9 @@
 # ripubblicato). Lì scrive anche recenti.json: le ultime 3 settimane che il telefono usa nel
 # calcolo delle condizioni della roccia e la correzione automatica della pioggia. Due volte al
 # giorno salva anche le previsioni di più modelli meteo (cartella previsioni/), per confrontarle
-# con le misure e scegliere il modello migliore (tools/previsioni-modelli.mjs). L'editor
+# con le misure e scegliere il modello migliore (tools/previsioni-modelli.mjs). Registra anche,
+# ora per ora, la pioggia stimata dal radar della Protezione Civile sopra pareti e stazioni
+# (cartella radar/, tools/radar-pareti.mjs): il server la tiene solo una settimana. L'editor
 # mostra il confronto in Personalizza la guida → Zona e mappa → Correzione della pioggia.
 #
 # Serve solo la rete di stazioni nella guida (stationNetwork in src/content/guida/info.yaml,
@@ -29,7 +31,7 @@ concurrency:
 jobs:
   raccolta:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -51,6 +53,9 @@ jobs:
 
       - name: Raccolta e confronto
         run: node tools/stazioni-meteo.mjs dati ${{ github.event_name == 'workflow_dispatch' && '--tutto' || '' }}
+
+      - name: Pioggia del radar sopra pareti e stazioni
+        run: node tools/radar-pareti.mjs dati
 
       - name: Previsioni di più modelli (per sceglierne uno)
         run: node tools/previsioni-modelli.mjs dati

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildRecent, updateFactor, factorFresh, addLive, mixStations, dewPoint, humidityFrom, liveHours, liveHoursMap,
-  factorInfo, distanceKm,
+  factorInfo, distanceKm, windRatio, WIND_RATIO_MAX,
 } from '../../src/lib/stations.js';
 
 const NOW = new Date('2026-12-15T12:20:00Z');
@@ -95,7 +95,7 @@ test('misure sul punto: media pesata 1/d², modello come stazione a 8 km, quota,
   const recent = buildRecent(rows(), NOW, 21, ['Lontana']);
   const w = weather();
   const out = mixStations(w, recent, { lat: 42.6, lng: 12.6, now: NOW.getTime() });
-  assert.deepEqual(out.measured, { stations: 2, hours: 10, last: Date.parse('2026-12-15T12:00:00Z') / 1000 });
+  assert.deepEqual(out.measured, { stations: 2, hours: 10, last: Date.parse('2026-12-15T12:00:00Z') / 1000, wind: 0 });
   const at = iso => out.hours.find(h => h.unix * 1000 === Date.parse(iso));
   // ora delle 09 UTC: 4 mm alla Vicina (~1,1 km), 1 mm alla Media (~4,9 km), modello 0,5
   const dV = distanceKm({ lat: 42.6, lng: 12.6 }, { lat: 42.61, lng: 12.6 });
@@ -108,7 +108,7 @@ test('misure sul punto: media pesata 1/d², modello come stazione a 8 km, quota,
   const h12 = at('2026-12-15T12:00:00Z');
   assert.ok(Math.abs(h12.T - T) < 1e-9);
   assert.ok(h12.Td <= h12.T && h12.RH > 60 && h12.RH < 90);
-  assert.equal(h12.wind, 10); // il vento resta del modello
+  assert.equal(h12.wind, 10); // senza stazioni del vento resta del modello
   // le ore future restano del modello
   const h14 = at('2026-12-15T14:00:00Z');
   assert.equal(h14.precip, 0.5);
@@ -165,4 +165,52 @@ test('testi dell\'editor per la correzione automatica', () => {
   // dal 12° giorno sale di 0,1 al giorno fino alla stima (×2), poi resta
   assert.deepEqual(info.bars.map(b => [b.value, b.changed]), [[1.6, false], [1.6, false], [2, true], [2, false], [2, false]]);
   assert.equal(factorInfo({ stations: [] }), null);
+});
+
+// Vento: una stazione in valle che lo misura (vo) con il modello nello stesso punto (wm)
+function windRows(vo, wm, extra = {}) {
+  const out = [];
+  const end = Date.parse('2026-12-15T12:00:00Z');
+  for (let i = 0; i < 48; i++) {
+    const h = key(end - i * H);
+    out.push({ h, s: 'Ventosa', la: 42.6, lo: 12.66, z: 200, po: 0, to: 10, uo: 80, vo: typeof vo === 'function' ? vo(i) : vo, go: 30, wm, ...extra });
+    out.push({ h, s: 'Senza vento', la: 42.61, lo: 12.6, z: 300, po: 0, to: 10, uo: 80 });
+  }
+  return out;
+}
+
+test('vento nelle ultime settimane: solo le stazioni che lo misurano hanno vo, go e wm', () => {
+  const r = buildRecent(windRows(6, 12), NOW, 2);
+  const v = r.stations.find(s => s.name === 'Ventosa');
+  const n = r.stations.find(s => s.name === 'Senza vento');
+  assert.equal(v.vo.at(-1), 6);
+  assert.equal(v.go.at(-1), 30);
+  assert.equal(v.wm.at(-1), 12);
+  assert.equal(n.vo, undefined);
+  // valori impossibili scartati
+  assert.equal(buildRecent(windRows(999, 12), NOW, 2).stations.find(s => s.name === 'Ventosa').vo, undefined);
+});
+
+test('vento: rapporto misurato ÷ modello intorno all\'ora, niente con la calma o pochi dati, limiti', () => {
+  const s = { vo: [6, 6, 6, 6, 6, 6, 6], wm: [12, 12, 12, 12, 12, 12, 12] };
+  assert.equal(windRatio(s, 3), 0.5);
+  assert.equal(windRatio({ vo: [2, 2, 2, 2], wm: [2, 2, 2, 2] }, 1), null); // modello quasi calmo
+  assert.equal(windRatio({ vo: [6, null, null, null, null], wm: [12, 12, 12, 12, 12] }, 2), null); // una sola ora
+  assert.equal(windRatio({ vo: [90, 90, 90], wm: [10, 10, 10] }, 1), WIND_RATIO_MAX);
+});
+
+test('vento sul punto: quello del modello per il rapporto delle stazioni (media pesata con il modello a 8 km), raffica compresa', () => {
+  const recent = buildRecent(windRows(6, 12), NOW, 2);
+  const w0 = weather();
+  const out = mixStations({ ...w0, hours: w0.hours.map(h => ({ ...h, gust: 20 })) }, recent, { lat: 42.6, lng: 12.6, now: NOW.getTime() });
+  const d = distanceKm({ lat: 42.6, lng: 12.6 }, { lat: 42.6, lng: 12.66 });
+  const w = 1 / d ** 2, wm = 1 / 64;
+  const k = (0.5 * w + 1 * wm) / (w + wm);
+  const h12 = out.hours.find(h => h.unix * 1000 === Date.parse('2026-12-15T12:00:00Z'));
+  assert.ok(Math.abs(h12.wind - 10 * k) < 1e-9);
+  assert.ok(Math.abs(h12.gust - 20 * k) < 1e-9);
+  assert.equal(out.measured.wind, 1);
+  // le ore future restano del modello
+  const h14 = out.hours.find(h => h.unix * 1000 === Date.parse('2026-12-15T14:00:00Z'));
+  assert.equal(h14.wind, 10);
 });
