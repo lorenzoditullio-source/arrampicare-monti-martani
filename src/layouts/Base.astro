@@ -140,7 +140,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
         </nav>
 
         <div class="flex items-center gap-1 sm:gap-2 shrink-0">
-          <button type="button" id="offline-status-badge" aria-haspopup="dialog" aria-controls="offline-dialog" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
+          <button type="button" id="offline-status-badge" aria-haspopup="dialog" aria-controls="offline-dialog" title="Stato della copia offline" class="whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold px-2.5 sm:px-2.5 py-1 min-h-[38px] sm:min-h-0 rounded-full bg-stone-800 text-stone-300 border border-stone-700">
             <span id="offline-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
             <span id="offline-label">Online</span>
           </button>
@@ -186,7 +186,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
             id="install-app-btn"
             type="button"
             title="Installa la guida sul telefono o sul computer"
-            class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-700 hover:bg-orange-600 active:scale-[0.98] text-white px-2 sm:px-3 py-1.5 rounded-xl transition shadow-2xs"
+            class="hidden inline-flex items-center gap-1.5 text-[11px] font-bold bg-orange-700 hover:bg-orange-600 active:scale-[0.98] text-white px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-0 rounded-xl transition shadow-2xs"
           >
             <svg class="hidden sm:block w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -195,7 +195,7 @@ const navItems = allNavItems.filter(i => i.key !== 'climbs' || show.climbs);
           </button>
           <!-- Sul telefono condividi, tema e guida d'uso stanno in questo menu -->
           <div class="relative sm:hidden" data-more>
-            <button type="button" id="more-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="Altre azioni" class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-stone-200 hover:bg-stone-800">
+            <button type="button" id="more-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu" aria-label="Altre azioni" class="inline-flex items-center justify-center w-[38px] h-[38px] rounded-xl text-stone-200 hover:bg-stone-800">
               <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
             </button>
             <div id="more-menu" role="menu" hidden class="absolute right-0 top-11 z-40 w-60 rounded-2xl bg-white text-stone-900 shadow-xl border border-stone-200 p-1.5 text-sm">

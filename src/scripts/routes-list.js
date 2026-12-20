@@ -295,11 +295,11 @@ export function initRoutesList() {
     filterBtns.forEach(b => {
       const on = b.dataset.filter === state.filter;
       b.setAttribute('aria-pressed', String(on));
-      b.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition ' +
+      b.className = 'shrink-0 px-3.5 py-1.5 min-h-[42px] rounded-xl text-xs font-bold border transition ' +
         (on ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400');
     });
     onlyBtn.setAttribute('aria-pressed', String(state.onlyCompleted));
-    onlyBtn.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition ' +
+    onlyBtn.className = 'shrink-0 px-3.5 py-1.5 min-h-[42px] rounded-xl text-xs font-bold border transition ' +
       (state.onlyCompleted ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400');
     expBtns.forEach(b => {
       const on = state.exp.includes(b.dataset.exposureFilter);

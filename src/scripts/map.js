@@ -3,6 +3,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LAYERS } from './tiles.js';
+import { spreadOffsets } from '../lib/map-spread.js';
 
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,5 +89,28 @@ export function initMap({ onPoint } = {}) {
     else m.bindPopup(popupHtml(p));
     return m;
   });
+  declutter(map, L, data.points, markers);
   return { map, markers, points: data.points, L, touch };
+}
+
+// Pin coperti: un parcheggio che finisce sotto un settore (o un parcheggio sotto un altro)
+// si sposta di lato e una linetta lo collega al punto vero. Si ricalcola a ogni zoom.
+// Si sposta solo il disegno del pin (il div interno), così il pin resta lo stesso elemento.
+function declutter(map, L, points, markers) {
+  const lines = L.layerGroup().addTo(map);
+  function run() {
+    lines.clearLayers();
+    const pts = points.map(p => ({ ...map.latLngToLayerPoint([p.lat, p.lng]), sector: p.kind === 'settore' }));
+    spreadOffsets(pts).forEach(([dx, dy], i) => {
+      const inner = markers[i].getElement()?.firstElementChild;
+      if (inner) inner.style.transform = dx || dy ? `translate(${dx}px, ${dy}px)` : '';
+      if (!dx && !dy) return;
+      const at = [points[i].lat, points[i].lng];
+      const to = map.layerPointToLatLng([pts[i].x + dx, pts[i].y + dy]);
+      L.polyline([at, to], { color: '#1d4ed8', weight: 2, interactive: false }).addTo(lines);
+      L.circleMarker(at, { radius: 3.5, color: '#fff', weight: 1.5, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false }).addTo(lines);
+    });
+  }
+  map.on('zoomend', run);
+  run();
 }
