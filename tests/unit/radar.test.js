@@ -1,7 +1,10 @@
 // Radar della Protezione Civile: ore delle immagini, indirizzi e scritte (src/lib/radar.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { radarUrl, latestFrame, dayFrames, playFrames, frameLabel, dayChip, romeMidnight, sumLabel, rangeEnds } from '../../src/lib/radar.js';
+import {
+  radarUrl, latestFrame, dayFrames, playFrames, frameLabel, dayChip, romeMidnight, sumLabel, rangeEnds,
+  radarPointUrl, radarPointValue, radarHoursToFetch, radarHourKey,
+} from '../../src/lib/radar.js';
 
 // Domenica 20 dicembre 2026, 15:27 in Italia (14:27 UTC)
 const NOW = Date.parse('2026-12-20T14:27:30Z');
@@ -54,4 +57,26 @@ test('scritte', () => {
   assert.deepEqual(rangeEnds(0), ['24 ore fa', 'adesso']);
   assert.equal(sumLabel(1), "Pioggia caduta nell'ultima ora");
   assert.equal(sumLabel(24), 'Pioggia caduta nelle ultime 24 ore');
+});
+
+test('pioggia del radar in un punto: indirizzo WMS, valore, ore da chiedere', () => {
+  const u = new URL(radarPointUrl(42.6065, 12.6069, Date.parse('2026-12-19T03:00:00Z')));
+  assert.equal(u.hostname, 'radar-geowebcache.protezionecivile.it');
+  assert.equal(u.searchParams.get('REQUEST'), 'GetFeatureInfo');
+  assert.equal(u.searchParams.get('LAYERS'), 'radar:srt1');
+  assert.equal(u.searchParams.get('BBOX'), '12.5969,42.5965,12.6169,42.6165');
+  assert.equal(u.searchParams.get('TIME'), '2026-12-19T03:00:00Z');
+  assert.equal(radarPointValue({ features: [{ properties: { PALETTE_INDEX: 11.2734 } }] }), 11.27);
+  assert.equal(radarPointValue({ features: [] }), null);
+  assert.equal(radarPointValue({ features: [{ properties: { PALETTE_INDEX: -9999 } }] }), null);
+  assert.equal(radarPointValue(null), null);
+  // alle 14:27 l'ultima ora uscita è quella delle 14 (finisce alle 14:00, pronta dalle 14:20)
+  const now = Date.parse('2026-12-20T14:27:30Z');
+  const all = radarHoursToFetch(new Set(), now, 1);
+  assert.equal(all.length, 24);
+  assert.equal(radarHourKey(all.at(-1)), '2026-12-20T14');
+  assert.equal(radarHourKey(all[0]), '2026-12-19T15');
+  const some = radarHoursToFetch(new Set(['2026-12-20T14', '2026-12-20T13']), now, 1);
+  assert.equal(some.length, 22);
+  assert.equal(radarHourKey(radarHoursToFetch(new Set(), Date.parse('2026-12-20T14:10:00Z'), 1).at(-1)), '2026-12-20T13');
 });

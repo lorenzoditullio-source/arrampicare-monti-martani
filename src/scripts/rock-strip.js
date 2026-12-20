@@ -43,13 +43,15 @@ export const creditHtml = `${GRIP_CREDIT.replace('Grip Conditions', `<a href="${
 
 const factorText = v => `×${String(Math.round(v * 100) / 100).replace('.', ',')}`;
 /** Da dove vengono i dati del calcolo: le misure delle stazioni per le ore passate (con il
- *  credito di MeteoHub) e la correzione automatica della pioggia prevista. '' se non ci sono. */
+ *  credito di MeteoHub), il vento corretto e la correzione automatica della pioggia prevista.
+ *  '' se non ci sono. */
 export function measuredHtml(weather) {
   const m = weather?.measured;
   const parts = [];
   if (m?.stations) {
     parts.push(`<span data-rock-measured>Ore passate con le misure di ${m.stations === 1 ? 'una stazione vicina' : `${m.stations} stazioni vicine`} (dati: <a href="https://meteohub.agenziaitaliameteo.it" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">MeteoHub – Agenzia ItaliaMeteo</a>, CC BY).</span>`);
   }
+  if (m?.wind) parts.push(`<span data-rock-wind>Vento delle ore passate corretto con ${m.wind === 1 ? 'la stazione che lo misura' : `le ${m.wind} stazioni che lo misurano`}.</span>`);
   if (weather?.rainAuto && Number.isFinite(weather.rainFactor)) parts.push(`<span data-rock-factor>Pioggia prevista corretta ${factorText(weather.rainFactor)} in base alle stazioni.</span>`);
   return parts.length ? ` ${parts.join(' ')}` : '';
 }

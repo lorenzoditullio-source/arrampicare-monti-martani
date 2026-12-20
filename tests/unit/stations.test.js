@@ -43,6 +43,28 @@ test('indirizzi: MeteoHub a blocchi di 12 ore attorno al centro, Open-Meteo per 
   assert.equal(m.hostname, 'historical-forecast-api.open-meteo.com');
   assert.equal(m.searchParams.get('latitude'), '42.5597,42.6081');
   assert.equal(m.searchParams.get('timezone'), 'GMT');
+  assert.match(m.searchParams.get('hourly'), /wind_speed_10m/);
+});
+
+test('vento MeteoHub: media dei 10 minuti dell\'ora che finisce in km/h, raffica dell\'ora, ore con poche misure scartate', () => {
+  const tenMin = (from, n, v) => Array.from({ length: n }, (_, i) => ({ val: v, ref: new Date(Date.parse(from) + i * 600_000).toISOString().slice(0, 19) }));
+  const st = parseMeteoHub([{ data: [station('Casigliano', 42.70694, 12.50528, [
+    { var: 'B12101', trange: '254,0,0', val: [{ val: 283.15, ref: '2026-12-19T01:00:00' }, { val: 283.15, ref: '2026-12-19T02:00:00' }] },
+    // 00:10…01:00 → ora delle 01 (6 misure); 01:10…01:30 → ora delle 02, solo 3 misure
+    { var: 'B11002', trange: '254,0,0', val: [...tenMin('2026-12-19T00:10:00Z', 6, 10), ...tenMin('2026-12-19T01:10:00Z', 3, 10)] },
+    { var: 'B11041', trange: '2,0,3600', val: [{ val: 18.7, ref: '2026-12-19T01:00:00' }, { val: 15, ref: '2026-12-19T02:00:00' }] },
+    { var: 'B11001', trange: '254,0,0', val: [{ val: 160, ref: '2026-12-19T01:00:00' }] },
+  ])] }]);
+  const h = st.get('Casigliano|42.70694|12.50528').hours;
+  assert.deepEqual(h.get('2026-12-19T01'), { to: 10, vo: 36, go: 67.3 });
+  assert.deepEqual(h.get('2026-12-19T02'), { to: 10 });
+  const om = [{ elevation: 240, hourly: { time: ['2026-12-19T01:00'], precipitation: [0], temperature_2m: [9], relative_humidity_2m: [80], wind_speed_10m: [24.04] } }];
+  const rows = joinRows(st, parseModel(om, [...st.values()]));
+  const r1 = rows.find(r => r.h === '2026-12-19T01');
+  assert.equal(r1.vo, 36);
+  assert.equal(r1.go, 67.3);
+  assert.equal(r1.wm, 24);
+  assert.equal('vo' in rows.find(r => r.h === '2026-12-19T02'), false);
 });
 
 test('misure MeteoHub: ore che finiscono, solo ore di pioggia complete, gradi e stazioni omonime', () => {

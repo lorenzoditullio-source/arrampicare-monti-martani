@@ -130,7 +130,7 @@ test('senza il meteo ora per ora: niente condizioni della roccia, il resto funzi
   await expect(page.locator('[data-rock-cond]')).toBeHidden();
 });
 
-test('pagina della via: ore passate con le misure delle stazioni vicine', async ({ context, page }) => {
+test('pagina della via: ore passate con le misure delle stazioni vicine, vento compreso', async ({ context, page }) => {
   test.skip(!guide.stationNetwork, 'nessuna rete di stazioni');
   const r = routes.find(x => x.data.type === 'falesia' && Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null)
     || routes.find(x => Number.isFinite(x.data.gps?.lat) && exposureAzimuth(x.data.exposure) !== null);
@@ -145,7 +145,8 @@ test('pagina della via: ore passate con le misure delle stazioni vicine', async 
   const recent = {
     updated: at('07:00').toISOString(), from, hours: n, exclude: [],
     stations: [
-      { name: 'Vicina', la: c.lat + 0.01, lo: c.lng, z: 500, ...series() },
+      // la Vicina misura anche il vento: metà di quello del modello
+      { name: 'Vicina', la: c.lat + 0.01, lo: c.lng, z: 500, ...series(), vo: Array(n).fill(5), go: Array(n).fill(12), wm: Array(n).fill(10) },
       { name: 'Altra', la: c.lat, lo: c.lng + 0.03, z: 300, ...series() },
     ],
     factor: { value: 1.9, base: 1.6, est: 1.9, obs: 40, mod: 20, rainy: 20, updated: at('07:00').toISOString(), note: null, history: [] },
@@ -159,6 +160,7 @@ test('pagina della via: ore passate con le misure delle stazioni vicine', async 
   await expect(box).toHaveAttribute('data-rock-state', 'ok');
   await expect(box.locator('[data-rock-measured]')).toHaveText('Ore passate con le misure di 2 stazioni vicine (dati: MeteoHub – Agenzia ItaliaMeteo, CC BY).');
   await expect(box.locator('[data-rock-measured] a')).toHaveAttribute('href', 'https://meteohub.agenziaitaliameteo.it');
+  await expect(box.locator('[data-rock-wind]')).toHaveText('Vento delle ore passate corretto con la stazione che lo misura.');
   // le stazioni non hanno visto la pioggia del modello: niente avviso delle colate
   await expect(box.locator('[data-rock-seep]')).toBeHidden();
   if (guide.rainAuto) await expect(box.locator('[data-rock-factor]')).toHaveText('Pioggia prevista corretta ×1,9 in base alle stazioni.');
