@@ -21,6 +21,11 @@ gps:
   lat: 42.6124
   lng: 12.5854
   note: Penne di Sant’Andrea
+horizon:
+  base: 53,51,47.5,41.5,34.5,30,28,26,25.5,26.5,28,29.5,30,31,31.5,32,34,36,37.5,40,42.5,44.5,48.5,50.5,52.5,53,53.5,52.5,50.5,47.5,45,41.5,38,36.5,31.5,25,18,11,6,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0.5,3.5,7.5,12,16,20,25,31,35.5,39.5,42,44.5,46,47.5,49,50.5,52.5,54,54.5
+  quota: 507
+  lat: 42.6124
+  lng: 12.5854
 summary: Calcare grigio compatto con grip eccezionale in una piccola gola sopra Cesi. Include la falesia principale (17 vie) e i Pilastri a sinistra di Rock n' Roll (10 vie).
 approach: Da Cesi imboccare la strada per S. Erasmo; dopo una curva a gomito a sinistra parcheggiare presso un casottino e seguire il sentiero a destra per pochi minuti.
 descent: Calata sportiva dagli anelli di sosta.
