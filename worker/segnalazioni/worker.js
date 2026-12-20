@@ -5,6 +5,9 @@
 // Le risposte «Com'era la roccia?» (kind: 'roccia') non diventano issue: si aggiungono, una per
 // riga, al file roccia/osservazioni-AAAA.jsonl dello stesso ramo, l'archivio che l'editor
 // confronta con il calcolo delle condizioni (src/lib/rock-observations.js).
+// GET /radar?p=lat,lng;lat,lng… risponde con la pioggia del radar della Protezione Civile
+// (immagine più recente, mm/ora) in quei punti: la Home la usa per dire «Piove su N pareti».
+// Il sito non può chiederla direttamente al radar, che non lo permette ai browser (CORS).
 // Istruzioni per metterlo in funzione: LEGGIMI.md (stessa cartella).
 //
 // Variabili (Cloudflare → Worker → Settings → Variables):
@@ -43,7 +46,7 @@ function corsFor(request, env) {
     ok,
     headers: ok ? {
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
@@ -243,10 +246,99 @@ async function appendObs(env, obs) {
   throw new Error('archivio occupato');
 }
 
+// ---------- Radar ----------
+const RADAR_WMS = 'https://radar-geowebcache.protezionecivile.it/service/wms';
+const RADAR_MAX_POINTS = 12;
+const RADAR_BOX = { s: 35, n: 48, w: 6, e: 19.5 };   // il radar copre solo l'Italia
+const RADAR_DELAY_MIN = 10;                          // l'immagine esce qualche minuto dopo
+const RADAR_TRIES = 5;                               // immagini da provare all'indietro (5 minuti l'una)
+const RADAR_CACHE_MS = 4 * 60 * 1000;
+const radarCache = new Map();                        // per istanza: stessi punti → stessa risposta per 4 minuti
+
+/** «42.6008,12.6273;42.61,12.59» → [[42.601, 12.627], …] (3 decimali, ~100 m) oppure null */
+export function parseRadarPoints(q) {
+  const parts = String(q || '').split(';').filter(Boolean);
+  if (!parts.length || parts.length > RADAR_MAX_POINTS) return null;
+  const out = [];
+  for (const part of parts) {
+    const m = part.match(/^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,2}(?:\.\d+)?)$/);
+    if (!m) return null;
+    const lat = Math.round(Number(m[1]) * 1000) / 1000;
+    const lng = Math.round(Number(m[2]) * 1000) / 1000;
+    if (lat < RADAR_BOX.s || lat > RADAR_BOX.n || lng < RADAR_BOX.w || lng > RADAR_BOX.e) return null;
+    out.push([lat, lng]);
+  }
+  return out;
+}
+
+/** Istante dell'ultima immagine che dovrebbe già esserci (multiplo di 5 minuti) */
+export function radarFrame(now = Date.now(), back = 0) {
+  const t = now - RADAR_DELAY_MIN * 60000;
+  return t - (t % 300000) - back * 300000;
+}
+
+export function radarInfoUrl(lat, lng, t) {
+  const d = 0.01;
+  const p = new URLSearchParams({
+    SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetFeatureInfo',
+    LAYERS: 'radar:sri', QUERY_LAYERS: 'radar:sri', SRS: 'EPSG:4326',
+    BBOX: [lng - d, lat - d, lng + d, lat + d].map(v => v.toFixed(4)).join(','),
+    WIDTH: '21', HEIGHT: '21', X: '10', Y: '10', INFO_FORMAT: 'application/json',
+    TIME: new Date(t).toISOString().replace('.000Z', 'Z'),
+  });
+  return `${RADAR_WMS}?${p}`;
+}
+
+/** Risposta del radar → mm/ora, null (fuori copertura) o undefined (immagine non ancora uscita) */
+export function radarInfoValue(data) {
+  const f = data?.features;
+  if (!Array.isArray(f) || !f.length) return undefined;
+  const raw = Object.values(f[0]?.properties || {})[0];
+  const v = raw === null || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(v) && v >= 0 && v < 500 ? Math.round(v * 10) / 10 : null;
+}
+
+async function radarAsk(fetcher, lat, lng, t) {
+  const res = await fetcher(radarInfoUrl(lat, lng, t), { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`radar ${res.status}`);
+  return radarInfoValue(await res.json());
+}
+
+/** { t: ISO dell'immagine, mm: [mm/ora per punto, null se non c'è il dato] } */
+export async function radarNow(points, now = Date.now(), fetcher = fetch) {
+  for (let back = 0; back < RADAR_TRIES; back++) {
+    const t = radarFrame(now, back);
+    const first = await radarAsk(fetcher, points[0][0], points[0][1], t);
+    if (first === undefined) continue;   // immagine non ancora uscita: si prova la precedente
+    const rest = await Promise.all(points.slice(1).map(([la, lo]) => radarAsk(fetcher, la, lo, t).then(v => v ?? null, () => null)));
+    return { t: new Date(t).toISOString().replace('.000Z', 'Z'), mm: [first, ...rest] };
+  }
+  return null;
+}
+
+async function radarResponse(request, cors, fetcher = fetch) {
+  const headers = { ...cors.headers, 'Cache-Control': 'public, max-age=240' };
+  const points = parseRadarPoints(new URL(request.url).searchParams.get('p'));
+  if (!points) return json({ error: 'punti' }, 400, headers);
+  const key = points.map(p => p.join(',')).join(';');
+  const hit = radarCache.get(key);
+  if (hit && Date.now() - hit.at < RADAR_CACHE_MS) return json(hit.data, 200, headers);
+  try {
+    const data = await radarNow(points, Date.now(), fetcher);
+    if (!data) return json({ error: 'radar non disponibile' }, 503, headers);
+    if (radarCache.size > 200) radarCache.clear();
+    radarCache.set(key, { at: Date.now(), data });
+    return json(data, 200, headers);
+  } catch {
+    return json({ error: 'radar non raggiungibile' }, 502, headers);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsFor(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: cors.ok ? 204 : 403, headers: cors.headers });
+    if (request.method === 'GET' && new URL(request.url).pathname.replace(/\/+$/, '') === '/radar') return radarResponse(request, cors);
     if (request.method === 'GET') return new Response('Servizio segnalazioni attivo.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (request.method !== 'POST') return json({ error: 'metodo' }, 405, cors.headers);
     if (!cors.ok) return json({ error: 'origine' }, 403, cors.headers);

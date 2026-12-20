@@ -100,6 +100,11 @@ Cloudflare: pagina del Worker → **Edit code** → cancella tutto, incolla il n
 > risposte arrivano lo stesso, come segnalazioni normali di tipo «Condizioni», ma non entrano
 > nel confronto dell'editor.
 
+> **Versione con il radar** (dicembre 2026): da questa versione il servizio risponde anche alla
+> Home, che chiede se sta piovendo sulle pareti (radar della Protezione Civile). Finché non lo
+> aggiorni, la Home funziona lo stesso: il radar compare quando le stazioni meteo dicono che sta
+> piovendo, ma senza la scritta «Piove su N pareti».
+
 ## Come funziona, in breve
 
 - **Foto**: si preparano sul telefono prima di partire: lato lungo fino a 2048 px, circa 1 MB
@@ -118,6 +123,12 @@ Cloudflare: pagina del Worker → **Edit code** → cancella tutto, incolla il n
   correzione della pioggia). Nell'editor, **Segnalazioni → Roccia osservata**, le vedi messe a
   confronto e le scarichi in un file CSV (senza note) da mandare a Grip Conditions. Da lì puoi
   anche togliere una risposta sbagliata. Un file può arrivare a circa 3000 risposte l'anno.
+- **Radar «Piove sulle pareti?»**: la Home chiede al servizio, all'indirizzo
+  `/radar?p=lat,lng;lat,lng…`, la pioggia del radar della Protezione Civile (l'immagine più
+  recente, in mm all'ora) sopra le pareti della guida. Il sito non può chiederla direttamente al
+  radar, che non risponde ai browser. Il servizio accetta al massimo 12 punti, solo in Italia, e
+  ripete la stessa risposta per 4 minuti. Non serve nessuna chiave: i dati del radar sono
+  pubblici (Radar-DPC – Protezione Civile, CC BY-SA).
 - **Protezioni contro i programmi automatici**:
   - accetta solo richieste dal sito della guida (`ALLOWED_ORIGIN`);
   - c'è un campo trappola invisibile;
