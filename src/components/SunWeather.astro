@@ -52,7 +52,7 @@ const exposureText = exposure.replace(/\s*\(([^()]*)\)/g, ', $1').replace(/^[,\s
             {hzTop && <span data-sun-base-label class="sun-row-label" hidden>Attacco</span>}
             <div data-sun-bar role="img" class="sun-bar"></div>
           </div>
-          <div data-sun-ticks class="flex justify-between text-[11px] text-stone-500 mt-1"></div>
+          <div data-sun-ticks class="text-[11px] text-stone-500 mt-1"></div>
           {hz
             ? <p data-sun-note="orizzonte" class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}), dalla data e dalle montagne intorno. Non vede gli alberi. Quote: <a href="https://tinitaly.pi.ingv.it/" target="_blank" rel="noopener" class="underline">TINITALY</a>, INGV (CC BY 4.0).</p>
             : <p data-sun-note class="text-[11px] text-stone-500 mt-2 leading-relaxed">Stima dall'esposizione ({exposureText}) e dalla data: non tiene conto di alberi e montagne vicine.</p>}
