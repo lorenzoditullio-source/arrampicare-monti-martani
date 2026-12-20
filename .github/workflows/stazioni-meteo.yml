@@ -4,7 +4,9 @@
 # ItaliaMeteo: dati aperti degli ultimi ~10 giorni) e il modello meteo della guida per gli
 # stessi punti e ore, e le salva nel ramo «stazioni-meteo» (il sito non cambia e non viene
 # ripubblicato). Lì scrive anche recenti.json: le ultime 3 settimane che il telefono usa nel
-# calcolo delle condizioni della roccia e la correzione automatica della pioggia. L'editor
+# calcolo delle condizioni della roccia e la correzione automatica della pioggia. Due volte al
+# giorno salva anche le previsioni di più modelli meteo (cartella previsioni/), per confrontarle
+# con le misure e scegliere il modello migliore (tools/previsioni-modelli.mjs). L'editor
 # mostra il confronto in Personalizza la guida → Zona e mappa → Correzione della pioggia.
 #
 # Serve solo la rete di stazioni nella guida (stationNetwork in src/content/guida/info.yaml,
@@ -49,6 +51,9 @@ jobs:
 
       - name: Raccolta e confronto
         run: node tools/stazioni-meteo.mjs dati ${{ github.event_name == 'workflow_dispatch' && '--tutto' || '' }}
+
+      - name: Previsioni di più modelli (per sceglierne uno)
+        run: node tools/previsioni-modelli.mjs dati
 
       - name: Salva nel ramo stazioni-meteo
         working-directory: dati
