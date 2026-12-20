@@ -11,7 +11,7 @@ const net = guide.stationNetwork;
 <Base title="Stazioni meteo" active={null} description={`Pioggia misurata dalle stazioni meteo vicino ai ${guide.shortTitle}: ultime 24 ore, ultimi 3 giorni, temperatura e umidità.`}>
   <div class="mx-4 mt-4 flex flex-col gap-3 max-w-3xl">
     <div>
-      <a href={url('')} class="text-sm font-bold text-stone-600 no-underline hover:text-stone-900">← Home</a>
+      <a href={url('')} class="inline-flex items-center min-h-[40px] text-[13px] font-bold text-stone-700 hover:text-stone-900 bg-white px-3.5 rounded-xl border border-stone-200 shadow-2xs no-underline">← Home</a>
       <div class="flex flex-wrap items-baseline justify-between gap-2 mt-2">
         <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Stazioni meteo</h1>
         {net && <span data-st-status class="st-chip">Carico le misure…</span>}

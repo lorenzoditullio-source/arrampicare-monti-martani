@@ -529,7 +529,7 @@ const gearFacts = r.type === 'multipitch' ? ([
     <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-4">
       <div class="min-w-0 flex-[1_1_520px]">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <a href={url(`vie/?settore=${r.sector.id}`)} class="font-bold text-stone-700 hover:text-stone-900">← Elenco vie</a>
+          <a href={url(`vie/?settore=${r.sector.id}`)} class="inline-flex items-center min-h-[40px] text-[13px] font-bold text-stone-700 hover:text-stone-900 bg-white px-3.5 rounded-xl border border-stone-200 shadow-2xs no-underline">← Elenco vie</a>
           <span class="text-stone-400" aria-hidden="true">/</span>
           <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700">{sectorTitle(r.sectorLabel)}</span>
         </div>
