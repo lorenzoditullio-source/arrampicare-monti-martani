@@ -112,7 +112,7 @@ test('pagina della via: nella stima del sole niente parentesi una dentro l’alt
 
 test('senza il meteo ora per ora: niente condizioni della roccia, il resto funziona', async ({ context, page }) => {
   await context.unroute(/api\.open-meteo\.com/);
-  await context.route(/api\.open-meteo\.com/, r => (/hourly=/.test(r.request().url()) ? r.abort()
+  await context.route(/api\.open-meteo\.com/, r => (/hourly=temperature_2m/.test(r.request().url()) ? r.abort()
     : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) })));
   await page.clock.install({ time: at('10:00') });
   await page.goto('./');

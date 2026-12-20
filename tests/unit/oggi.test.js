@@ -60,7 +60,7 @@ test('meteo: indirizzo, lettura dei dati, tipo e consiglio', () => {
   assert.equal(u.searchParams.get('past_days'), '2');
   const days = parseWeather({ daily: { time: ['2026-12-07', '2026-12-08'], weather_code: [0, 95], temperature_2m_max: [12, 9], temperature_2m_min: [2, 1], precipitation_probability_max: [0, 80], wind_speed_10m_max: [10, 20] } });
   assert.equal(days.length, 2);
-  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10, gust: null, windDir: null, precip: null });
+  assert.deepEqual(days[0], { date: '2026-12-07', code: 0, tmax: 12, tmin: 2, rain: 0, wind: 10, gust: null, windDir: null, precip: null, hours: null });
   // vento previsto: raffiche e direzione da cui soffia
   assert.match(u.searchParams.get('daily'), /wind_gusts_10m_max/);
   assert.match(u.searchParams.get('daily'), /wind_direction_10m_dominant/);

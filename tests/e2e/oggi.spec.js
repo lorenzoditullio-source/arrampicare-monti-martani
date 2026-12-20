@@ -22,6 +22,20 @@ const FORECAST = {
     wind_gusts_10m_max: [10, 32, 55],
     wind_direction_10m_dominant: [0, 150, 270],
   },
+  // Ore: oggi asciutto, domani pioggia fino alle 11, dopodomani pioggia dalle 15
+  hourly: (() => {
+    const time = [], precipitation = [], precipitation_probability = [], weather_code = [];
+    [0, 1, 2].forEach(d => {
+      for (let h = 0; h < 24; h++) {
+        time.push(`${isoDay(d)}T${String(h).padStart(2, '0')}:00`);
+        const wet = (d === 1 && h < 11) || (d === 2 && h >= 15);
+        precipitation.push(wet ? 1.2 : 0);
+        precipitation_probability.push(wet ? 80 : 5);
+        weather_code.push(wet ? 63 : 1);
+      }
+    });
+    return { time, precipitation, precipitation_probability, weather_code };
+  })(),
 };
 let forecastCalls = 0; // solo il meteo dei giorni (non quello ora per ora della roccia)
 
@@ -30,7 +44,7 @@ test.beforeEach(async ({ context, page }) => {
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at/, r => r.abort());
   // Misure delle stazioni per il calcolo della roccia (ramo «stazioni-meteo»): mai quelle vere
   await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
-  await context.route(/api\.open-meteo\.com/, r => { if (!/hourly=/.test(r.request().url())) forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
+  await context.route(/api\.open-meteo\.com/, r => { if (!/hourly=temperature_2m/.test(r.request().url())) forecastCalls++; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FORECAST) }); });
   page.on('pageerror', e => { throw e; });
 });
 
@@ -55,6 +69,28 @@ test('home: «Oggi» con meteo di 3 giorni, consiglio e novità', async ({ page 
   await page.reload();
   await expect(today.locator('.weather-day')).toHaveCount(3);
   expect(forecastCalls).toBe(1);
+});
+
+test('meteo: mattina e pomeriggio, e la pioggia ora per ora toccando il giorno', async ({ page }) => {
+  await page.goto('./');
+  const box = page.locator('[data-today] [data-weather]');
+  const days = box.locator('.weather-day');
+  await expect(days).toHaveCount(3);
+  await expect(days.nth(1).locator('.wx-half')).toHaveCount(2);
+  await expect(days.nth(1).locator('.wx-half').first()).toContainText('mattina');
+  await expect(days.nth(1).locator('.wx-half').first()).toContainText('80%');
+  await expect(days.nth(1).locator('.wx-half').nth(1)).toContainText('pomeriggio');
+  await expect(box.locator('[data-weather-hours]')).toHaveCount(0);
+  await days.nth(1).click();
+  const hours = box.locator('[data-weather-hours]');
+  await expect(hours).toContainText('Domani, ora per ora');
+  await expect(hours.locator('.wx-bar')).toHaveCount(12);
+  await expect(hours).toContainText('Pioggia fino alle 11 circa, poi asciutto.');
+  await expect(days.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await days.nth(2).click();
+  await expect(hours).toContainText('Asciutto fino alle 15 circa, poi pioggia.');
+  await days.nth(2).click();
+  await expect(box.locator('[data-weather-hours]')).toHaveCount(0);
 });
 
 test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', async ({ page }) => {

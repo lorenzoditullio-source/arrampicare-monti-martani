@@ -3,7 +3,7 @@
 // riscarica; senza rete si vede l'ultima salvata (fino a 3 giorni), con la sua ora.
 import { loadStored, storeJSON } from './app.js';
 import { localDay } from '../lib/alerts.js';
-import { weatherUrl, parseWeather, weatherElevation, weatherKind, weatherAdvice, dayLabel, windFrom, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
+import { weatherUrl, parseWeather, weatherElevation, weatherKind, weatherAdvice, dayLabel, windFrom, halfDay, rainTiming, rainTimingText, wetHour, DAY_FROM, WEATHER_DAYS, WEATHER_SOURCE } from '../lib/weather.js';
 import { storeKey } from '../lib/store.js';
 
 const FRESH = 60 * 60 * 1000;
@@ -20,7 +20,7 @@ const ICONS = {
   storm: '<path d="M7 14h10a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 2A3 3 0 0 0 7 14z"/><path d="M12 14l-2 4h3l-2 4"/>',
 };
 const COLORS = { sun: 'text-orange-600', partly: 'text-orange-500', cloud: 'text-stone-500', fog: 'text-stone-500', rain: 'text-blue-600', snow: 'text-sky-500', storm: 'text-violet-600' };
-const icon = kind => `<svg class="w-8 h-8 ${COLORS[kind] || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[kind] || ICONS.cloud}</svg>`;
+const icon = (kind, size = 'w-8 h-8') => `<svg class="${size} shrink-0 ${COLORS[kind] || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[kind] || ICONS.cloud}</svg>`;
 const round = v => (v === null ? '–' : Math.round(v));
 const time = ms => new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const dayMonth = ms => new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
@@ -66,6 +66,37 @@ function windLine(d) {
   return `<span data-weather-wind class="text-[11px] text-stone-600">vento ${round(d.wind)} km/h${dir ? ` ${dir}` : ''}</span>${gust}`;
 }
 
+// Mezza giornata: «mattina» con icona, probabilità e, se piove, i millimetri
+function halfLine(name, h) {
+  if (!h) return '';
+  const k = weatherKind(h.code);
+  const wet = h.mm >= 0.2;
+  const prob = h.prob === null ? '–' : `${h.prob}%`;
+  return `<span class="wx-half${wet ? ' wx-wet' : ''}" title="${name}: ${k.label}">${icon(k.icon, 'w-5 h-5')}<span><span class="wx-half-name">${name}</span><span class="wx-half-val">${prob}</span>${wet ? `<span class="wx-half-mm">${String(h.mm).replace('.', ',')} mm</span>` : ''}</span></span>`;
+}
+
+// Ora attuale (in Italia) per non contare le ore già passate di oggi
+const hourNow = () => Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(new Date()));
+
+// Striscia ora per ora (7–19) del giorno aperto
+function hoursStrip(d, today) {
+  const hs = d.hours;
+  const top = Math.max(1, ...hs.map(x => x.mm ?? 0));
+  const from = d.date === today ? hourNow() : DAY_FROM;
+  const bars = hs.map((x, i) => {
+    const h = DAY_FROM + i;
+    const mm = x.mm ?? 0;
+    const tip = `ore ${h}: ${mm >= 0.1 ? `${String(Math.round(mm * 10) / 10).replace('.', ',')} mm` : 'niente pioggia'}${x.prob === null ? '' : `, probabilità ${x.prob}%`}`;
+    return `<span class="wx-bar${wetHour(x) ? ' wx-bar-wet' : ''}${h < from ? ' wx-bar-past' : ''}" style="height:${mm > 0 ? Math.max(10, Math.round((mm / top) * 100)) : 4}%" title="${tip}"></span>`;
+  }).join('');
+  const labels = hs.map((x, i) => `<span>${i % 2 ? '' : DAY_FROM + i}</span>`).join('');
+  const text = rainTimingText(rainTiming(d, from), d.date === today);
+  return `<p class="wx-hours-title">${dayLabel(d.date, today)}, ora per ora</p>
+    <div class="wx-bars" role="img" aria-label="Pioggia prevista ora per ora. ${text}">${bars}</div>
+    <div class="wx-hrs" aria-hidden="true">${labels}</div>
+    ${text ? `<p class="wx-hours-text">${text}</p>` : ''}`;
+}
+
 function render(box, data) {
   const body = box.querySelector('[data-weather-body]') || box;
   const today = localDay();
@@ -75,25 +106,47 @@ function render(box, data) {
     box.dataset.weatherState = 'empty';
     return;
   }
+  const open = box.dataset.weatherOpen || '';
   const cards = days.map((d, i) => {
     const k = weatherKind(d.code);
     const first = i === 0 && d.date === today;
-    return `<div class="weather-day rounded-2xl border ${first ? 'border-orange-300 bg-orange-50' : 'border-stone-200 bg-white'} px-2 py-2.5 flex flex-col items-center gap-0.5 text-center" title="${k.label}">
-      <span class="text-[11px] font-extrabold ${first ? 'text-orange-800' : 'text-stone-600'}">${dayLabel(d.date, today)}</span>
-      ${icon(k.icon)}<span class="sr-only">${k.label}</span>
+    const halves = Array.isArray(d.hours) ? halfLine('mattina', halfDay(d, 'm')) + halfLine('pomeriggio', halfDay(d, 'p')) : '';
+    const isOpen = halves && open === d.date;
+    const inner = `<span class="text-[11px] font-extrabold ${first ? 'text-orange-800' : 'text-stone-600'}">${dayLabel(d.date, today)}</span>
+      ${halves ? '' : `${icon(k.icon)}`}<span class="sr-only">${k.label}</span>
       <span class="text-sm font-extrabold text-stone-900">${round(d.tmax)}° <span class="font-semibold text-stone-500">/ ${round(d.tmin)}°</span></span>
-      <span class="text-[11px] text-stone-600">pioggia ${d.rain === null ? '–' : `${d.rain}%`}</span>
+      ${halves || `<span class="text-[11px] text-stone-600">pioggia ${d.rain === null ? '–' : `${d.rain}%`}</span>`}
       ${windLine(d)}
-    </div>`;
+      ${halves ? `<span class="wx-more" aria-hidden="true">${isOpen ? '▲ chiudi' : '▼ ora per ora'}</span>` : ''}`;
+    const cls = `weather-day rounded-2xl border ${first || isOpen ? 'border-orange-300 bg-orange-50' : 'border-stone-200 bg-white'}${isOpen ? ' wx-open' : ''} px-1.5 py-2.5 flex flex-col items-center gap-0.5 text-center`;
+    return halves
+      ? `<button type="button" class="${cls}" data-weather-day="${d.date}" aria-expanded="${isOpen}" aria-label="${dayLabel(d.date, today)}: ${k.label}, apri la pioggia ora per ora" title="${k.label}">${inner}</button>`
+      : `<div class="${cls}" title="${k.label}">${inner}</div>`;
   }).join('');
+  const openDay = days.find(d => d.date === open && Array.isArray(d.hours));
+  const timing = days[0].date === today ? rainTimingText(rainTiming(days[0], hourNow()), true) : '';
   const advice = days[0].date === today ? weatherAdvice(days[0]) : '';
   const when = data.stale
     ? `Senza rete: previsione delle ${time(data.at)} del ${dayMonth(data.at)}`
     : `Previsioni ${WEATHER_SOURCE} · aggiornate alle ${time(data.at)}`;
   body.innerHTML = `<div class="grid grid-cols-3 gap-2">${cards}</div>
-    ${advice ? `<p data-weather-advice class="mt-2.5 text-xs sm:text-sm text-stone-700 leading-relaxed">${advice}</p>` : ''}
+    ${openDay ? `<div class="wx-hours" data-weather-hours>${hoursStrip(openDay, today)}</div>` : ''}
+    ${timing ? `<p data-weather-timing class="mt-2.5 text-xs sm:text-sm text-stone-800 font-bold leading-relaxed">Oggi: ${timing.charAt(0).toLowerCase()}${timing.slice(1)}</p>` : ''}
+    ${advice ? `<p data-weather-advice class="${timing ? 'mt-1' : 'mt-2.5'} text-xs sm:text-sm text-stone-700 leading-relaxed">${advice}</p>` : ''}
     <p class="mt-1.5 text-[11px] text-stone-500">${when}</p>`;
   box.dataset.weatherState = data.stale ? 'stale' : 'ok';
+  // Tocca un giorno: si apre (o si chiude) la pioggia ora per ora
+  if (!box.dataset.weatherBound) {
+    box.dataset.weatherBound = '1';
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-weather-day]');
+      if (!b || !box.contains(b)) return;
+      box.dataset.weatherOpen = box.dataset.weatherOpen === b.dataset.weatherDay ? '' : b.dataset.weatherDay;
+      render(box, box._weatherData);
+      box.querySelector(`[data-weather-day="${b.dataset.weatherDay}"]`)?.focus();
+    });
+  }
+  box._weatherData = data;
 }
 
 export function initWeather() {
