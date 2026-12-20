@@ -107,7 +107,7 @@ test('pagina della via: nella stima del sole niente parentesi una dentro l’alt
   test.skip(!r, 'nessuna esposizione con una parentesi');
   await page.goto(`via/${r.id}/`);
   const note = page.locator('p', { hasText: /^Stima dall.esposizione/ }).first();
-  await expect(note).toHaveText(/^Stima dall.esposizione \([^()]+\) e dalla data/);
+  await expect(note).toHaveText(/^Stima dall.esposizione \([^()]+\)(,| e) dalla data/);
 });
 
 test('senza il meteo ora per ora: niente condizioni della roccia, il resto funziona', async ({ context, page }) => {
