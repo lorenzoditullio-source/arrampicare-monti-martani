@@ -1158,5 +1158,5 @@ html[data-theme='dark'] .home-radar-leg, html[data-theme='dark'] .home-radar-cre
 html[data-theme='dark'] .home-radar-close:hover { background: #292524; }
 html[data-theme='dark'] .home-radar-more { color: #93c5fd; }
 
-/* Tasti + e − delle mappe: grandi abbastanza per il dito (anche con i guanti) */
-.leaflet-touch .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; font-size: 22px; }
+/* Tasti + e − delle mappe: sui telefoni e tablet grandi abbastanza per il dito (anche con i guanti) */
+@media (pointer: coarse) { .leaflet-touch .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; font-size: 22px; } }
