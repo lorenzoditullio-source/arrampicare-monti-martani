@@ -87,10 +87,25 @@ test('meteo: mattina e pomeriggio, e la pioggia ora per ora toccando il giorno',
   await expect(hours.locator('.wx-bar')).toHaveCount(12);
   await expect(hours).toContainText('Pioggia fino alle 11 circa, poi asciutto.');
   await expect(days.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  // un giorno solo evidenziato: quello aperto, non più oggi
+  await expect(days.nth(1)).toHaveClass(/bg-orange-50/);
+  await expect(days.nth(0)).not.toHaveClass(/bg-orange-50/);
   await days.nth(2).click();
   await expect(hours).toContainText('Asciutto fino alle 15 circa, poi pioggia.');
   await days.nth(2).click();
   await expect(box.locator('[data-weather-hours]')).toHaveCount(0);
+  await expect(days.nth(0)).toHaveClass(/bg-orange-50/);
+});
+
+test('meteo: una previsione salvata da una versione vecchia (senza ore) si riscarica', async ({ page }) => {
+  const c = guide.mapCenter;
+  const key = `${storageId}_meteo_${c.lat.toFixed(2)}_${c.lng.toFixed(2)}`;
+  // previsione di 5 minuti fa, ma senza le ore: come quelle salvate prima della v. 2.17
+  await page.addInitScript(([k, d]) => localStorage.setItem(k, JSON.stringify({ at: Date.now() - 300000, days: [{ date: d, code: 0, tmax: 1, tmin: 0, rain: 0 }] })), [key, isoDay(0)]);
+  await page.goto('./');
+  const days = page.locator('[data-today] [data-weather] .weather-day');
+  await expect(days).toHaveCount(3);
+  await expect(days.nth(1).locator('.wx-half')).toHaveCount(2);
 });
 
 test('scheda: sole sulla parete (oggi, estate, inverno) e meteo all\'attacco', async ({ page }) => {
