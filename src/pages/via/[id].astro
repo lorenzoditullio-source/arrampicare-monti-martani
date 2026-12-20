@@ -17,7 +17,7 @@ import { getRoutes, gradeBadgeClass, url, mapsDirectionsUrl, sectorTitle, script
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../../lib/alerts.js';
 import { getGuide, getApproach } from '../../lib/data.js';
 import { rockTypeOf, tiltOf, TILT_LABELS } from '../../lib/rock-conditions.js';
-import { parseAltitude } from '../../lib/where-today.js';
+import { routeAltitude } from '../../lib/where-places.js';
 import { formatDistance } from '../../lib/approach.js';
 import { gradeInfo, cragRouteIndex, cragRouteBand, cragLength, cragStats, rangeLabel } from '../../lib/crag.js';
 import { cragSectorList, showSectors, hasGps as sectorHasGps } from '../../lib/crag-sectors.js';
@@ -29,11 +29,11 @@ export const getStaticPaths = (async () => {
   const routes = await getRoutes();
   return routes.map((route, i) => ({
     params: { id: route.id },
-    props: { route, prev: routes[i - 1] ?? null, next: routes[i + 1] ?? null },
+    props: { route, routes, prev: routes[i - 1] ?? null, next: routes[i + 1] ?? null },
   }));
 }) satisfies GetStaticPaths;
 
-const { route, prev, next } = Astro.props;
+const { route, routes, prev, next } = Astro.props;
 const r = route.data;
 const isCrag = r.type === 'falesia';
 const hasGps = r.gps.lat !== undefined && r.gps.lng !== undefined;
@@ -119,7 +119,7 @@ const cragRows: CragRow[] = withSectors
   : (r.cragRoutes || []).map((cr, i) => ({ cr, i }));
 const guide = await getGuide();
 // Condizioni della roccia nel riquadro «Sole e meteo»: roccia della scheda o della guida
-const rockInfo = { center: guide.mapCenter, altitude: parseAltitude(r.altitude), type: rockTypeOf(r.rock) || guide.rockType, tilt: tiltOf(r.inclination), rainFactor: guide.rainFactor, network: guide.stationNetwork };
+const rockInfo = { center: guide.mapCenter, altitude: routeAltitude(route, routes), type: rockTypeOf(r.rock) || guide.rockType, tilt: tiltOf(r.inclination), rainFactor: guide.rainFactor, network: guide.stationNetwork };
 const tiltText = r.inclination ? TILT_LABELS[r.inclination] : '';
 // Punto per sole e meteo: l'attacco, altrimenti il parcheggio
 // Segnalazioni: modulo nella scheda solo se il servizio è configurato (vedi worker/segnalazioni)

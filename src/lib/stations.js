@@ -680,6 +680,12 @@ export const WIND_MIN_KMH = 4;
 /** limiti del rapporto */
 export const WIND_RATIO_MIN = 0.4, WIND_RATIO_MAX = 2.5;
 export const DEW_LAPSE = 0.002;
+/** Temperatura e umidità solo dalle stazioni con quota nota e a non più di tanti metri di
+ *  differenza dal punto del meteo: d'inverno le stazioni di fondovalle stanno spesso sotto
+ *  l'inversione (più fredde e umide della montagna) e la correzione con la quota non basta.
+ *  Dicembre 2026: con le stazioni di valle l'aria alla quota delle pareti risultava di notte
+ *  3 °C più fredda di Castagnacupa (769 m) e con l'umidità al 88% invece del 71% del modello. */
+export const TEMP_MAX_DZ = 300;
 /** correzione automatica: peso del valore di partenza (mm), passo al giorno, limiti */
 export const FACTOR_PRIOR_MM = 20;
 export const FACTOR_STEP = 0.1;
@@ -848,8 +854,10 @@ export function addLive(recent, live) {
 /**
  * Le misure delle stazioni portate sul punto del meteo (weather: vedi parseRockWeather, con la
  * pioggia del modello già corretta). Per ogni ora passata con almeno una misura entro 15 km:
- * media pesata con 1 ÷ distanza², il modello come una stazione a 8 km; temperatura portata alla
- * quota del punto (-0,65 °C ogni 100 m); umidità dal punto di rugiada medio. Vento: le poche
+ * media pesata con 1 ÷ distanza², il modello come una stazione a 8 km. Pioggia da tutte le
+ * stazioni; temperatura e umidità solo da quelle a quota simile al punto (TEMP_MAX_DZ),
+ * temperatura portata alla quota del punto (-0,65 °C ogni 100 m), umidità dal punto di rugiada
+ * medio; senza stazioni a quota simile restano quelle del modello. Vento: le poche
  * stazioni che lo misurano sono in valle e non dicono quanto soffia sulla parete, ma dicono se il
  * modello sbaglia: il vento (e la raffica) del modello sul punto si moltiplica per il rapporto
  * misurato ÷ modello delle stazioni nelle ore intorno (windRatio), con la stessa media pesata.
@@ -873,13 +881,14 @@ export function mixStations(weather, recent, { lat, lng, now = Date.now() } = {}
   const used = new Set(), usedWind = new Set();
   let count = 0, last = null;
   const windNear = near.filter(s => Array.isArray(s.vo) && Array.isArray(s.wm));
+  const sameLevel = s => zHere !== null && Number.isFinite(s.z) && Math.abs(s.z - zHere) <= TEMP_MAX_DZ;
   const hours = weather.hours.map(h => {
     if (h.unix * 1000 > now) return h;
     const i = Math.round((h.unix * 1000 - start) / 3600_000);
     if (i < 0 || i >= recent.hours) return h;
     const dz = s => (Number.isFinite(s.z) && zHere !== null ? s.z - zHere : 0);
     const rain = near.filter(s => okRain(s.po[i]));
-    const temp = near.filter(s => okTemp(s.to[i]));
+    const temp = near.filter(s => sameLevel(s) && okTemp(s.to[i]));
     const hum = temp.filter(s => okHum(s.uo[i]));
     const wind = windNear.map(s => ({ s, r: windRatio(s, i) })).filter(x => x.r !== null);
     if (!rain.length && !temp.length && !wind.length) return h;

@@ -46,6 +46,7 @@ for (const [name, az] of Object.entries({ sud: 180, nord: 0 })) {
       caso_max_diff_roccia: +dRock.toFixed(4), caso_max_diff_acqua: +dWet.toFixed(5), caso_ore_diverse: hourVerdicts, caso_giorni_diversi: dayDiff,
       caso_giudizio_o_finestra_diversi: verdictWindow, caso_punteggio_giorno_max_diff: scoreDiff, caso_aderenza_max_diff: gripDiff,
       roccia_entro_005_dopo_giorni: +(within / 24).toFixed(2),
+      caso_giorni_cambiati: pairs.map(([x, y], k) => ({ date: dates[k], prima: { verdict: y.verdict, window: y.window, score: y.score ?? null }, dopo: { verdict: x.verdict, window: x.window, score: x.score ?? null } })).filter(c => c.prima.verdict !== c.dopo.verdict || JSON.stringify(c.prima.window) !== JSON.stringify(c.dopo.window)),
     };
   }
   out[name] = { ore: base.length, partenza: `${base[0].date} ${base[0].hour}`, ...res };

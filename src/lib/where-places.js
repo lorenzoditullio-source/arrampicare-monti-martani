@@ -37,6 +37,32 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  *   [{ id, name, grade, g: indice del grado o null, stars: 0–5 }] (una sola per la via lunga),
  *   rock: tipo di roccia (dal campo «Roccia» della scheda, altrimenti quello della guida) }
  */
+/** Quota del punto per il calcolo della roccia (m), o null: quella scritta nella scheda; se
+ *  manca, la quota TINITALY dell'attacco salvata con l'orizzonte; se manca anche quella, la
+ *  quota del punto più vicino dello stesso settore (entro QUOTA_NEAR_KM) che ce l'ha: un'altra
+ *  via con l'orizzonte calcolato o una falesia. Senza quota il
+ *  calcolo userebbe quella del punto del modello meteo, che può essere centinaia di metri più su. */
+export const QUOTA_NEAR_KM = 1.5;
+export function routeAltitude(route, routes = [], at = route.data.gps) {
+  const d = route.data;
+  const own = parseAltitude(d.altitude);
+  if (Number.isFinite(own)) return own;
+  const q = d.horizon?.quota;
+  if (Number.isFinite(q)) return Math.round(q);
+  if (!Number.isFinite(at?.lat) || !Number.isFinite(at?.lng)) return null;
+  const sec = d.sector?.id ?? d.sector;
+  let best = null;
+  for (const r of routes) {
+    const o = r.data;
+    if (r.id === route.id || (o.sector?.id ?? o.sector) !== sec) continue;
+    const alt = Number.isFinite(o.horizon?.quota) ? Math.round(o.horizon.quota) : o.type === 'falesia' ? parseAltitude(o.altitude) : null;
+    if (!Number.isFinite(alt) || !Number.isFinite(o.gps?.lat) || !Number.isFinite(o.gps?.lng)) continue;
+    const km = Math.hypot((o.gps.lat - at.lat) * 111.2, (o.gps.lng - at.lng) * 111.2 * Math.cos(at.lat * Math.PI / 180));
+    if (km <= QUOTA_NEAR_KM && (!best || km < best.km)) best = { km, alt };
+  }
+  return best ? best.alt : null;
+}
+
 export function wherePlaces(routes, { sectors = [], points = [], now = new Date(), rockType = 'calcare' } = {}) {
   const parkings = new Map(points.filter(p => p.data.kind === 'parcheggio').map(p => [p.id, p.data]));
   const sectorOf = new Map(sectors.map(s => [s.id, s.data]));
@@ -52,6 +78,7 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
     const sector = sectorOf.get(d.sector?.id ?? d.sector);
     const grade = gradeInfo(d).label.replace(/^N\.D\.$/, '');
     const altitude = parseAltitude(d.altitude);
+    const rockAlt = routeAltitude(route, routes, at);
     const meta = crag
       ? ['Falesia', count(d.cragRoutes.length, 'via', 'vie'), grade, altitude && `${altitude} m`]
       : ['Via lunga', grade, d.length, d.pitches?.length && count(d.pitches.length, 'tiro', 'tiri')];
@@ -74,7 +101,7 @@ export function wherePlaces(routes, { sectors = [], points = [], now = new Date(
       hz: horizonOf(d.horizon)?.base ?? null,
       exposure: d.exposure || '',
       season: d.season || '',
-      altitude,
+      altitude: rockAlt,
       approach: d.approachTime || sector?.approachTime || '',
       parking: parkingName(park),
       nav: park ? [park.lat, park.lng] : [at.lat, at.lng],

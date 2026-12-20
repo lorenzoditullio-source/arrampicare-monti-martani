@@ -6,53 +6,57 @@
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.0041,
+      "caso_max_diff_roccia": 0.0037,
       "caso_max_diff_acqua": 0.00017,
       "caso_ore_diverse": 0,
       "caso_giorni_diversi": 0,
       "caso_giudizio_o_finestra_diversi": 0,
       "caso_punteggio_giorno_max_diff": 0,
       "caso_aderenza_max_diff": 0,
-      "roccia_entro_005_dopo_giorni": 4.5
+      "roccia_entro_005_dopo_giorni": 4.5,
+      "caso_giorni_cambiati": []
     },
     "piena": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.0031,
+      "caso_max_diff_roccia": 0.0028,
       "caso_max_diff_acqua": 0.00013,
       "caso_ore_diverse": 0,
       "caso_giorni_diversi": 0,
       "caso_giudizio_o_finestra_diversi": 0,
       "caso_punteggio_giorno_max_diff": 0,
       "caso_aderenza_max_diff": 0,
-      "roccia_entro_005_dopo_giorni": 0.54
+      "roccia_entro_005_dopo_giorni": 0.54,
+      "caso_giorni_cambiati": []
     },
     "piu5": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.2193,
-      "caso_max_diff_acqua": 0.00915,
-      "caso_ore_diverse": 0,
+      "caso_max_diff_roccia": 0.2019,
+      "caso_max_diff_acqua": 0.0092,
+      "caso_ore_diverse": 1,
       "caso_giorni_diversi": 3,
       "caso_giudizio_o_finestra_diversi": 0,
       "caso_punteggio_giorno_max_diff": 1,
       "caso_aderenza_max_diff": 1,
-      "roccia_entro_005_dopo_giorni": 21
+      "roccia_entro_005_dopo_giorni": 21,
+      "caso_giorni_cambiati": []
     },
     "meno5": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.2235,
-      "caso_max_diff_acqua": 0.00915,
-      "caso_ore_diverse": 2,
-      "caso_giorni_diversi": 3,
+      "caso_max_diff_roccia": 0.2052,
+      "caso_max_diff_acqua": 0.00929,
+      "caso_ore_diverse": 0,
+      "caso_giorni_diversi": 1,
       "caso_giudizio_o_finestra_diversi": 0,
       "caso_punteggio_giorno_max_diff": 0,
       "caso_aderenza_max_diff": 1,
-      "roccia_entro_005_dopo_giorni": 21
+      "roccia_entro_005_dopo_giorni": 21,
+      "caso_giorni_cambiati": []
     }
   },
   "nord": {
@@ -62,53 +66,91 @@
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.003,
-      "caso_max_diff_acqua": 0.0005,
+      "caso_max_diff_roccia": 0.0032,
+      "caso_max_diff_acqua": 0.00025,
       "caso_ore_diverse": 0,
-      "caso_giorni_diversi": 0,
+      "caso_giorni_diversi": 1,
       "caso_giudizio_o_finestra_diversi": 0,
-      "caso_punteggio_giorno_max_diff": 0,
+      "caso_punteggio_giorno_max_diff": 1,
       "caso_aderenza_max_diff": 0,
-      "roccia_entro_005_dopo_giorni": 0.5
+      "roccia_entro_005_dopo_giorni": 0.5,
+      "caso_giorni_cambiati": []
     },
     "piena": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.0024,
-      "caso_max_diff_acqua": 0.00038,
+      "caso_max_diff_roccia": 0.0025,
+      "caso_max_diff_acqua": 0.00019,
       "caso_ore_diverse": 0,
       "caso_giorni_diversi": 0,
       "caso_giudizio_o_finestra_diversi": 0,
       "caso_punteggio_giorno_max_diff": 0,
       "caso_aderenza_max_diff": 0,
-      "roccia_entro_005_dopo_giorni": 0.54
+      "roccia_entro_005_dopo_giorni": 0.54,
+      "caso_giorni_cambiati": []
     },
     "piu5": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.1683,
-      "caso_max_diff_acqua": 0.02633,
-      "caso_ore_diverse": 0,
-      "caso_giorni_diversi": 3,
-      "caso_giudizio_o_finestra_diversi": 0,
-      "caso_punteggio_giorno_max_diff": 0,
-      "caso_aderenza_max_diff": 2,
-      "roccia_entro_005_dopo_giorni": 21
+      "caso_max_diff_roccia": 0.1788,
+      "caso_max_diff_acqua": 0.01381,
+      "caso_ore_diverse": 4,
+      "caso_giorni_diversi": 4,
+      "caso_giudizio_o_finestra_diversi": 1,
+      "caso_punteggio_giorno_max_diff": 68,
+      "caso_aderenza_max_diff": 3,
+      "roccia_entro_005_dopo_giorni": 21,
+      "caso_giorni_cambiati": [
+        {
+          "date": "2026-12-10",
+          "prima": {
+            "verdict": "no",
+            "window": null,
+            "score": null
+          },
+          "dopo": {
+            "verdict": "ok",
+            "window": {
+              "from": 14,
+              "to": 17
+            },
+            "score": 68
+          }
+        }
+      ]
     },
     "meno5": {
       "uguale_da_ora": 504,
       "uguale_dopo_giorni": null,
       "uguale_dal": null,
-      "caso_max_diff_roccia": 0.17,
-      "caso_max_diff_acqua": 0.03006,
-      "caso_ore_diverse": 0,
+      "caso_max_diff_roccia": 0.1793,
+      "caso_max_diff_acqua": 0.01418,
+      "caso_ore_diverse": 7,
       "caso_giorni_diversi": 3,
-      "caso_giudizio_o_finestra_diversi": 0,
-      "caso_punteggio_giorno_max_diff": 0,
-      "caso_aderenza_max_diff": 3,
-      "roccia_entro_005_dopo_giorni": 21
+      "caso_giudizio_o_finestra_diversi": 1,
+      "caso_punteggio_giorno_max_diff": 94,
+      "caso_aderenza_max_diff": 4,
+      "roccia_entro_005_dopo_giorni": 21,
+      "caso_giorni_cambiati": [
+        {
+          "date": "2026-12-12",
+          "prima": {
+            "verdict": "perfect",
+            "window": {
+              "from": 14,
+              "to": 17
+            },
+            "score": 94
+          },
+          "dopo": {
+            "verdict": "no",
+            "window": null,
+            "score": null
+          }
+        }
+      ]
     }
   }
 }

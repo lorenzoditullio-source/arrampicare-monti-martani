@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="Sezione: il sole basso di dicembre passa sopra il costone e illumina l'uscita della via, mentre l'attacco resta nell'ombra del costone"><style>text{font:600 15px Inter,system-ui,sans-serif;fill:#18222c}.sm{font-size:13px;font-weight:500;fill:#566472}</style>
+<defs><linearGradient x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5b6b"></stop><stop offset="1" stop-color="#36434f"></stop></linearGradient></defs>
+<path d="M0 250 Q120 200 220 230 T420 215 T620 150 T800 170 V400 H0Z" fill="#b9c6d2"></path>
+<circle cx="78" cy="96" r="30" fill="#f5b400"></circle><circle cx="78" cy="96" r="44" fill="#f5b400" opacity=".2"></circle>
+<path d="M0 340 Q140 330 230 270 Q290 215 330 180 Q370 205 430 270 Q480 325 525 340 H600 V400 H0Z" fill="url(#g1)"></path>
+<path d="M330 180 Q370 205 430 270 Q480 325 525 340 H600 V247.5Z" fill="rgba(20,35,55,.30)"></path>
+<path d="M600 340 V170 L615 160 Q700 120 800 130 V400 H600Z" fill="#7d8fa1"></path>
+<path d="M600 340 V247.5" stroke="#36434f" stroke-width="7"></path>
+<path d="M600 247.5 V170" stroke="#f5b400" stroke-width="7"></path>
+<line x1="110" y1="47" x2="600" y2="170" stroke="#f5b400" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"></line>
+<line x1="110" y1="214" x2="300" y2="261" stroke="#f5b400" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"></line>
+<line x1="300" y1="261" x2="600" y2="336" stroke="#566472" stroke-width="2" stroke-dasharray="3 6" opacity=".6"></line>
+<line x1="600" y1="340" x2="330" y2="180" stroke="#e8590c" stroke-width="2.5"></line>
+<line x1="600" y1="170" x2="330" y2="176" stroke="#e8590c" stroke-width="2.5"></line>
+<circle cx="330" cy="180" r="5" fill="#e8590c"></circle>
+<circle cx="600" cy="340" r="7" fill="#ffffff" stroke="#18222c" stroke-width="3"></circle>
+<circle cx="600" cy="170" r="7" fill="#ffffff" stroke="#18222c" stroke-width="3"></circle>
+<text x="620" y="345">Attacco: ombra</text>
+<text x="625" y="198" class="sm">+100 m</text>
+<text x="620" y="160">Uscita: sole</text>
+<text x="470" y="296" fill="#e8590c" style="fill:#e8590c">31°</text>
+<text x="470" y="166" style="fill:#e8590c">1°</text>
+<text x="292" y="168">il costone</text>
+<text x="130" y="38" class="sm">sole alle 9:30 del 21 dicembre, alto 15°</text>
+</svg>

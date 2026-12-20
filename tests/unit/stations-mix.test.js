@@ -214,3 +214,19 @@ test('vento sul punto: quello del modello per il rapporto delle stazioni (media 
   const h14 = out.hours.find(h => h.unix * 1000 === Date.parse('2026-12-15T14:00:00Z'));
   assert.equal(h14.wind, 10);
 });
+
+test('misure sul punto: le stazioni di fondovalle danno la pioggia ma non temperatura e umidità', () => {
+  const recent = buildRecent(rows(), NOW, 21, ['Lontana']);
+  // il punto è a 800 m: Vicina (400 m) e Media (200 m) sono più di 300 m sotto
+  const w = { ...weather(), elevation: 800 };
+  const out = mixStations(w, recent, { lat: 42.6, lng: 12.6, now: NOW.getTime() });
+  const h9 = out.hours.find(h => h.unix * 1000 === Date.parse('2026-12-15T09:00:00Z'));
+  assert.ok(h9.precip > 1); // la pioggia delle stazioni conta
+  const h12 = out.hours.find(h => h.unix * 1000 === Date.parse('2026-12-15T12:00:00Z'));
+  assert.equal(h12.T, 8);
+  assert.equal(h12.RH, 90);
+  // stazione senza quota: niente temperatura
+  const noZ = { ...recent, stations: recent.stations.map(s => ({ ...s, z: null })) };
+  const h = mixStations(weather(), noZ, { lat: 42.6, lng: 12.6, now: NOW.getTime() }).hours.find(x => x.unix * 1000 === Date.parse('2026-12-15T12:00:00Z'));
+  assert.equal(h.T, 8);
+});

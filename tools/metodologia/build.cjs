@@ -78,11 +78,12 @@ function coverStrip() {
   const d = E.card.days[0];
   const win = d.rd.window;
   const n = d.strip.length;
-  check(d.date === '2026-12-12' && win.from === 14 && win.to === 17 && d.strip[0].hour === 7 && d.strip.at(-1).hour === 16, 'striscia di copertina');
-  check(d.strip.every(h => (h.hour < 11 ? h.kind === 'wet' : h.kind === 'top')), 'colori della copertina');
+  check(d.date === '2026-12-12' && win && d.strip[0].hour === 7 && d.strip.at(-1).hour === 16, 'striscia di copertina');
+  const dry = d.strip.find(h => h.kind !== 'wet').hour;
+  check(d.strip.every(h => (h.hour < dry ? h.kind === 'wet' : h.kind === 'top')), 'colori della copertina');
   return `<div class="cover-strip" style="--n:${n}">${d.strip.map(h => `<i class="${h.kind}${h.hour >= win.from && h.hour < win.to ? ' win' : ''}"></i>`).join('')}</div>`
     + `<div class="cover-ticks" style="--n:${n}">${d.strip.map(h => `<span>${h.hour}</span>`).join('')}</div>`
-    + '<div class="cover-caption">Sabato 12 dicembre 2026, una parete di prova esposta a sud, ora per ora dalle 7 alle 17: bagnata fino alle 11 per la pioggia del giorno prima, poi perfetta. Il bordo bianco chiude le 3 ore migliori, dalle 14 alle 17.</div>';
+    + `<div class="cover-caption">Sabato 12 dicembre 2026, una parete di prova esposta a sud, ora per ora dalle 7 alle 17: bagnata fino alle ${dry} per la pioggia del giorno prima, poi perfetta. Il bordo bianco chiude le 3 ore migliori, dalle ${win.from} alle ${win.to}.</div>`;
 }
 
 function cardHtml() {
@@ -216,7 +217,8 @@ function idwParts() {
   const wM = 1 / 64;
   const rows = d.rows;
   const ok = x => x !== null && x !== undefined && Number.isFinite(x);
-  const rain = rows.filter(r => ok(r.po)), temp = rows.filter(r => ok(r.to)), hum = rows.filter(r => ok(r.td));
+  const same = r => Math.abs(r.z - Z0) <= 300; // §6.6: temperatura e umidità solo da stazioni a quota simile
+  const rain = rows.filter(r => ok(r.po)), temp = rows.filter(r => ok(r.to) && same(r)), hum = rows.filter(r => ok(r.td) && same(r));
   const wR = rain.reduce((a, r) => a + r.w, 0) + wM;
   const pNum = rain.reduce((a, r) => a + r.w * r.po, 0) + wM * d.modelK;
   const wT = temp.reduce((a, r) => a + r.w, 0) + wM;
@@ -227,19 +229,21 @@ function idwParts() {
   check(near(Pm, d.used, 1e-9), `pioggia media ${Pm} ${d.used}`);
   check(near(Tm, d.usedT, 1e-9), 'temperatura media');
   check(near(Math.min(Tdm, Tm), d.usedTd, 1e-9), 'rugiada media');
-  check(d.usedRH === 100 && Tdm > Tm, 'umidità 100 %');
+  check(hum.length === 0 && near(d.usedTd, Math.min(Tm, d.modelTd), 1e-9), 'rugiada del modello');
+  const es = T => Math.exp(17.62 * T / (243.12 + T));
+  check(near(d.usedRH, 100 * es(d.usedTd) / es(Tm), 1e-6), 'umidità finale');
   check(near(d.modelK, d.modelRaw * K, 1e-9), 'modello corretto');
-  const tr = rows.map(r => `<tr><td>${esc(nice(r.name))}</td><td class="n">${it(r.km, 2)}</td><td class="n">${r.z}</td><td class="n">${it(r.w, 4)}</td><td class="n">${ok(r.po) ? it(r.po, 1) : '—'}</td><td class="n">${ok(r.to) ? it(r.to, 1) : '—'}</td><td class="n">${ok(r.tz) ? it(r.tz, 2) : '—'}</td><td class="n">${ok(r.td) ? it(r.td, 2) : '—'}</td></tr>`);
+  const tr = rows.map(r => `<tr><td>${esc(nice(r.name))}</td><td class="n">${it(r.km, 2)}</td><td class="n">${r.z}</td><td class="n">${it(r.w, 4)}</td><td class="n">${ok(r.po) ? it(r.po, 1) : '—'}</td><td class="n">${ok(r.to) ? it(r.to, 1) : '—'}</td><td class="n">${ok(r.tz) && same(r) ? it(r.tz, 2) : ok(r.tz) ? `<s>${it(r.tz, 2)}</s>` : '—'}</td><td class="n">${ok(r.td) && same(r) ? it(r.td, 2) : ok(r.td) ? `<s>${it(r.td, 2)}</s>` : '—'}</td></tr>`);
   tr.push(`<tr class="hl"><td>Modello (pioggia ×${it(K, 1)})</td><td class="n">8*</td><td class="n">${Z0}</td><td class="n">${it(wM, 4)}</td><td class="n">${it(d.modelRaw, 1)} × ${it(K, 1)} = ${it(d.modelK, 2)}</td><td class="n">${it(d.modelT, 1)}</td><td class="n">${it(d.modelT, 2)}</td><td class="n">${it(d.modelTd, 2)}</td></tr>`);
-  tr.push(`<tr class="sum"><td>Media pesata</td><td></td><td></td><td></td><td class="n">${it(Pm, 2)}</td><td></td><td class="n">${it(Tm, 2)}</td><td class="n">${it(Tdm, 2)} → ${it(Math.min(Tdm, Tm), 2)}</td></tr>`);
-  const table = `<table class="tight"><caption>Pioggia in mm nell’ora, temperature in °C. «T a ${Z0} m» = T + 0,0065 × (quota − ${Z0}); «T<sub>d</sub> a ${Z0} m» = punto di rugiada con la formula di Magnus + 0,002 × (quota − ${Z0}), solo per le stazioni con l’umidità. * Distanza convenzionale.</caption>
+  tr.push(`<tr class="sum"><td>Media pesata</td><td></td><td></td><td></td><td class="n">${it(Pm, 2)}</td><td></td><td class="n">${it(Tm, 2)}</td><td class="n">${it(d.usedTd, 2)}</td></tr>`);
+  const table = `<table class="tight"><caption>Pioggia in mm nell’ora, temperature in °C. «T a ${Z0} m» = T + 0,0065 × (quota − ${Z0}); «T<sub>d</sub> a ${Z0} m» = punto di rugiada con la formula di Magnus + 0,002 × (quota − ${Z0}), solo per le stazioni con l’umidità. Barrati: valori di stazioni a più di 300 m di differenza da ${Z0} m, che non entrano nella media (§6.6). * Distanza convenzionale.</caption>
 <thead><tr><th>Stazione</th><th class="n">km</th><th class="n">Quota (m)</th><th class="n">Peso <var>w</var></th><th class="n">Pioggia</th><th class="n">T misurata</th><th class="n">T a ${Z0} m</th><th class="n">T<sub>d</sub> a ${Z0} m</th></tr></thead><tbody>${tr.join('')}</tbody></table>`;
   const sg = rows.find(r => r.name === 'S.Gemini');
-  check(sg && sg.po === 4.6 && rows.length === 5 && rain.length === 5 && temp.length === 5 && hum.length === 2, 'stazioni dell’esempio');
+  check(sg && sg.po === 4.6 && rows.length === 5 && rain.length === 5 && temp.length === 1 && temp[0].name === 'Castagnacupa', 'stazioni dell’esempio');
   const share = wM / wR;
   check(near(share, E.modello.share, 1e-9), 'peso del modello nell’esempio');
-  const intro = `Venerdì 11 dicembre, l’ora fra le 7 e le 8: la riga delle 8:00 (ora italiana) di Open-Meteo e, per le stazioni, l’ora che finisce alle 7:00 UTC. In quell’ora tutte e 5 le stazioni hanno la pioggia e la temperatura, solo Terni e Narni Scalo l’umidità. A San Gemini mancano le misure dalle 6:51 alle 6:59 UTC: quella delle 7:00 (0,6 mm) copre il buco (§6.2) e l’ora vale ${it(sg.po, 1)} mm.`;
-  const after = `Pioggia: ${it(pNum, 4)} / ${it(wR, 4)} = <strong>${it(Pm, 2)} mm</strong>. Il modello, già moltiplicato per ${it(K, 1)}, conta per il ${pc(share)}, come nella tabella del §6.1, perché tutte le stazioni hanno il dato; da solo avrebbe dato ${it(d.modelK, 2)} mm. Temperatura: media delle 5 stazioni portate a ${Z0} m e del modello, <strong>${it(Tm, 2)} °C</strong>. Punto di rugiada: ${it(Tdm, 2)} °C dalle due stazioni con l’umidità e dal modello, ma non può superare la temperatura: diventa ${it(Tm, 2)} °C, e l’umidità è del <strong>100 %</strong>.`;
+  const intro = `Venerdì 11 dicembre, l’ora fra le 7 e le 8: la riga delle 8:00 (ora italiana) di Open-Meteo e, per le stazioni, l’ora che finisce alle 7:00 UTC. In quell’ora tutte e 5 le stazioni hanno la pioggia e la temperatura, solo Terni e Narni Scalo l’umidità; ma per temperatura e umidità conta solo Castagnacupa (${rows.find(r => r.name === 'Castagnacupa').z} m), l’unica a meno di 300 m di differenza da ${Z0} m. A San Gemini mancano le misure dalle 6:51 alle 6:59 UTC: quella delle 7:00 (0,6 mm) copre il buco (§6.2) e l’ora vale ${it(sg.po, 1)} mm.`;
+  const after = `Pioggia: ${it(pNum, 4)} / ${it(wR, 4)} = <strong>${it(Pm, 2)} mm</strong>. Il modello, già moltiplicato per ${it(K, 1)}, conta per il ${pc(share)}, come nella tabella del §6.1, perché tutte le stazioni hanno il dato; da solo avrebbe dato ${it(d.modelK, 2)} mm. Temperatura: media di Castagnacupa portata a ${Z0} m e del modello, <strong>${it(Tm, 2)} °C</strong>. Le stazioni con l’umidità (Terni e Narni Scalo) sono in fondovalle: il punto di rugiada resta quello del modello, ${it(d.usedTd, 2)} °C, e l’umidità diventa del <strong>${it(d.usedRH, 0)} %</strong> (il modello dava ${it(d.modelRH, 0)} %).`;
   return { table, intro, after, when: '11 dicembre, fra le 7 e le 8' };
 }
 
@@ -441,15 +445,16 @@ function casoChecks() {
   const rainy = at('2026-12-11').filter(h => h.pUsed >= 0.2).map(h => h.hour);
   check(rainy.join() === '5,6,7,8,9', 'l’11 piove fra le 5 e le 10');
   check(Math.max(...at('2026-12-11').map(h => h.sud.wet)) === 0.5 && Math.max(...at('2026-12-11').map(h => h.nord.wet)) === 0.5, 'l’11 le due pareti a 0,5 mm');
-  const sud12 = E.giorni.sud[2], nord13 = E.giorni.nord[3], sud14 = E.giorni.sud[4];
-  check(sud12.date === '2026-12-12' && sud12.verdict === 'perfect' && sud12.window.from === 14 && sud12.window.to === 17 && sud12.dryFrom === 11, 'sud il 12');
-  check(light('2026-12-12').every(h => (h.hour < 11 ? h.sud.kind === 'wet' : h.sud.kind === 'top')), 'striscia sud del 12');
-  check(light('2026-12-12').every(h => (h.hour < 14 ? h.nord.kind === 'wet' : h.nord.kind === 'hum')) && light('2026-12-12').at(-1).hour === 16, 'nord il 12: bagnata fino alle 14, poi umida');
-  check(nord13.date === '2026-12-13' && nord13.verdict === 'perfect' && nord13.window.from === 13 && nord13.window.to === 16 && nord13.dryFrom === 11, 'nord il 13');
-  check(sud14.date === '2026-12-14' && sud14.verdict === 'ok' && sud14.window.from === 12 && sud14.window.to === 15 && sud14.dryFrom === 12 && sud14.limitText === 'condensa e umidità', 'sud il 14');
-  check([4, 5].every(i => E.giorni.nord[i].verdict === 'no' && E.giorni.nord[i].limitText === 'roccia bagnata'), 'nord bagnata il 14 e il 15');
+  const sud12 = E.giorni.sud[2], nord12 = E.giorni.nord[2], nord13 = E.giorni.nord[3], sud14 = E.giorni.sud[4];
+  check(sud12.date === '2026-12-12' && sud12.verdict === 'perfect' && sud12.window.from === 10 && sud12.window.to === 13 && sud12.dryFrom === 10, 'sud il 12');
+  check(light('2026-12-12').every(h => (h.hour < 10 ? h.sud.kind === 'wet' : h.sud.kind === 'top')), 'striscia sud del 12');
+  check(light('2026-12-12').every(h => (h.hour < 12 ? h.nord.kind === 'wet' : h.hour < 14 ? h.nord.kind === 'hum' : h.nord.kind === 'top')) && light('2026-12-12').at(-1).hour === 16, 'nord il 12: bagnata fino alle 12, umida fino alle 14');
+  check(nord12.verdict === 'perfect' && nord12.window.from === 14 && nord12.window.to === 17 && nord12.dryFrom === 14, 'nord il 12');
+  check(nord13.date === '2026-12-13' && nord13.verdict === 'perfect' && nord13.window.from === 11 && nord13.window.to === 14 && nord13.allDry, 'nord il 13');
+  check(sud14.date === '2026-12-14' && sud14.verdict === 'perfect' && sud14.window.from === 14 && sud14.window.to === 17 && sud14.dryFrom === 11, 'sud il 14');
+  check(E.giorni.nord[4].verdict === 'no' && E.giorni.nord[4].limitText === 'roccia bagnata' && E.giorni.nord[5].verdict === 'no' && E.giorni.nord[5].limitText === 'condensa e umidità', 'nord il 14 e il 15');
   const days = ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15'];
-  check(Math.max(...days.flatMap(d => at(d).map(h => h.nord.rockT))) < 8, 'nord sotto gli 8 °C');
+  check(Math.max(...days.flatMap(d => at(d).map(h => h.nord.rockT))) < 8.5, 'nord intorno agli 8 °C');
   check(at('2026-12-13').filter(h => h.pUsed > 0).map(h => h.hour).join() === '19,20,21,22,23', 'il 13 piove la sera');
   const d12 = at('2026-12-12');
   return {
@@ -463,12 +468,16 @@ function partenza() {
   const P = JSON.parse(fs.readFileSync(path.join(__dirname, 'dati/partenza.json'), 'utf8'));
   const all = ['sud', 'nord'].flatMap(w => ['asciutta', 'piena', 'piu5', 'meno5'].map(k => ({ k, ...P[w][k] })));
   const store = all.filter(r => r.k === 'asciutta' || r.k === 'piena'), dT = all.filter(r => r.k === 'piu5' || r.k === 'meno5');
-  check(store.every(r => r.caso_ore_diverse === 0 && r.caso_giorni_diversi === 0 && r.caso_max_diff_roccia < 0.01), 'partenza: acqua');
-  check(dT.every(r => r.caso_giudizio_o_finestra_diversi === 0), 'partenza: giudizi del giorno uguali');
-  const mx = k => Math.max(...dT.map(r => r[k]));
-  const hours = dT.reduce((a, r) => a + r.caso_ore_diverse, 0);
-  check(mx('caso_punteggio_giorno_max_diff') === 1 && hours === 2, 'partenza: un punteggio e due ore');
-  return { 'pz.dT': it(mx('caso_max_diff_roccia'), 2), 'pz.grip': String(mx('caso_aderenza_max_diff')), 'pz.score': String(mx('caso_punteggio_giorno_max_diff')), 'pz.hours': String(hours) };
+  check(store.every(r => r.caso_ore_diverse === 0 && r.caso_giudizio_o_finestra_diversi === 0 && r.caso_max_diff_roccia < 0.01), 'partenza: acqua');
+  const mx = (list, k) => Math.max(...list.map(r => r[k]));
+  const changed = ['sud', 'nord'].flatMap(w => ['piu5', 'meno5'].flatMap(k => (P[w][k].caso_giorni_cambiati || []).map(c => ({ w, k, ...c }))));
+  const say = x => (x.verdict === 'no' ? 'No' : `${VERDICT[x.verdict].toLowerCase()} dalle ${x.window.from} alle ${x.window.to}`);
+  check(changed.length === 2 && changed.every(c => c.w === 'nord'), 'partenza: due giorni della parete nord');
+  const txt = changed.map(c => `il ${dayShort(c.date)} (${c.k === 'piu5' ? '+5' : `${MINUS}5`} °C) passa da ${say(c.prima)} a ${say(c.dopo)}`).join('; ');
+  return {
+    'pz.store': it(mx(store, 'caso_max_diff_roccia'), 3), 'pz.dT': it(mx(dT, 'caso_max_diff_roccia'), 2), 'pz.changed': txt,
+    'pz.hours': String(dT.reduce((a, r) => a + r.caso_ore_diverse, 0)),
+  };
 }
 
 // ---------------------------------------------------------------- frasi d'esempio (§9.2), dal calcolo vero
@@ -480,16 +489,16 @@ function frasi() {
   check(dry && perf && wet, 'frasi del calcolo');
   const head = dry.text.replace(/: prima non è ancora asciutta\.$/, '');
   check(head !== dry.text && /^\d+,\d mm di pioggia nei tre giorni prima, l’ultima ieri alle \d+$/.test(head), 'frase della pioggia');
-  const okDay = E.giorni.sud.find(g => g.verdict === 'ok');
-  check(okDay && okDay.limitText, 'giorno accettabile');
+  // nel caso di dicembre nessun giorno è solo accettabile: la frase si mostra con le parti variabili
+  const okDay = [...E.giorni.sud, ...E.giorni.nord].find(g => g.verdict === 'ok');
   const gw = x => (x >= 80 ? 'ottima' : x >= 60 ? 'buona' : x >= 40 ? 'discreta' : x >= 20 ? 'scarsa' : 'nulla');
   return {
     'fr.allDry': `${head}: ormai è asciutta.`,
     'fr.dryTitle': dry.title, 'fr.dry': dry.text,
     'fr.wet': wet.text,
     'fr.perfTitle': perf.title, 'fr.perf': perf.text,
-    'fr.okTitle': `Condizioni accettabili dalle ${okDay.window.from} alle ${okDay.window.to}`,
-    'fr.ok': `Il limite: ${okDay.limitText}. Aderenza ${gw(okDay.grip.value)}.`,
+    'fr.okTitle': okDay ? `Condizioni accettabili dalle ${okDay.window.from} alle ${okDay.window.to}` : 'Condizioni accettabili dalle <var>h</var> alle <var>h</var> + 3',
+    'fr.ok': okDay ? `Il limite: ${okDay.limitText}. Aderenza ${gw(okDay.grip.value)}.` : 'Il limite: <var>fattore più basso</var> (per esempio «condensa e umidità»). Aderenza <var>livello</var>.',
     'st.n': String(E.checks.meteo.measured.stations),
     'mod.share': pc(E.modello.share),
   };
@@ -502,7 +511,8 @@ function oraTable() {
   const SIGMA = 5.670374e-8, EPS = 0.95, LAMBDA = 2.45e6;
   const rock = { inertia: 2290, absorb: 0.6, film: 0.3, pores: 0.2, dryAt: 0.04, wetAt: 0.15 };
   const elev = 600, dz = elev - Z0;
-  check(o.date === '2026-12-12' && o.hour === 10 && o.utc === '2026-12-12T10:00:00.000Z', 'ora dell’esempio');
+  check(o.date === '2026-12-12' && o.hour === 9 && o.utc === '2026-12-12T09:00:00.000Z', 'ora dell’esempio');
+  const H = o.hour; // quadratino H–(H+1): riga delle H+1 ora italiana, H:00 UTC
   const gw = x => (x >= 80 ? 'ottima' : x >= 60 ? 'buona' : x >= 40 ? 'discreta' : x >= 20 ? 'scarsa' : 'nulla');
   // controlli: i numeri della tabella si ricavano dalle formule del documento
   check(near(h.T, c.T - 0.0065 * dz, 1e-9) && near(h.Td, Math.min(c.Td, h.T), 1e-9) && near(h.RH, (100 * es(h.Td)) / es(h.T), 1e-9), 'meteo a 600 m');
@@ -544,7 +554,7 @@ function oraTable() {
   const mean = tr.sum / 7;
   const rawX = 100 * (0.65 * tr.f.wet + 0.35 * mean);
   check(Math.round(rawX) === tr.raw && tr.score === tr.raw && tr.score >= 58 && tr.score < 82 && tr.verdict === 'no' && tr.blocked && state === 'bagnata', 'punteggio');
-  check(E.card.days[0].strip.find(x => x.hour === 11).kind === 'top', 'ora dopo l’esempio');
+  check(E.card.days[0].strip.find(x => x.hour === H + 1).kind === 'top', 'ora dopo l’esempio');
   const airEvap = (fu * (es(h.T) - ea)) / 24;
   const gT = curve(tr.T1, [[-5, 0.55], [0, 0.85], [4, 1], [12, 1], [18, 0.8], [24, 0.55], [30, 0.3], [38, 0.1]]);
   const gE = curve(airEvap, [[0, 0.35], [0.02, 0.5], [0.06, 0.75], [0.12, 0.95], [0.2, 1]]);
@@ -559,13 +569,13 @@ function oraTable() {
   const row = (a, b, cc) => `<tr><td>${a}</td><td>${b}</td><td class="n">${nb(cc)}</td></tr>`;
   const arrow = list => list.map(x => it(x, 2)).join(' → ');
   const rows = [
-    g('Il meteo dell’ora (riga delle 11:00 del 12 dicembre, quadratino 10–11)'),
+    g(`Il meteo dell’ora (riga delle ${H + 1}:00 del 12 dicembre, quadratino ${H}–${H + 1})`),
     row(`Modello nel punto del meteo (${Z0} m)`, `Open-Meteo: ${v('T')}, ${v('RH')}, ${sub('T', 'd')}, pioggia`, `${it(m.T, 1)} °C · ${it(m.RH, 0)} % · ${it(m.Td, 1)} °C · ${it(m.precip, 0)} mm`),
     row('Con le stazioni (§6.6)', 'media pesata delle stazioni e del modello: ora già passata, misure vere', `${it(c.T, 2)} °C · ${it(c.RH, 1)} % · ${it(c.Td, 2)} °C · ${it(c.precip, 4)} mm`),
     row('Alla quota della parete (§8.3)', `${v('dz')} = 600 − ${Z0} = ${it(dz, 0)} m; ${v('T')} = ${it(c.T, 2)} + 0,0065 × ${-dz}; ${sub('T', 'd')} = min(${it(c.Td, 2)}; ${v('T')}); ${v('RH')} = 100 · ${sub('e', 's')}(${sub('T', 'd')}) / ${sub('e', 's')}(${v('T')})`, `${it(h.T, 2)} °C · ${it(h.RH, 1)} % · ${it(h.Td, 2)} °C`),
     row('Il resto, sempre dal modello', `vento ${v('u')} e raffiche da ${h.windDir}°; nuvole ${v('N')}; luce globale ${v('G')}, diretta ${sub('D', 'n')}, diffusa ${sub('D', 'd')}; zero termico; probabilità di pioggia; neve`, `${it(h.wind, 1)} e ${it(h.gust, 1)} km/h · ${h.cloud} % · ${it(h.ghi, 0)}, ${it(h.dni, 1)}, ${it(h.dhi, 0)} W/m² · ${h.fl} m · ${h.pp} % · 0`),
     g('Il sole (§8.4)'),
-    row('Giorno dell’anno, ora UTC', 'a metà dell’ora: 10:00 UTC − 30 minuti', `${v('n')} = ${s.doy}; ${it(s.hr, 1)}`),
+    row('Giorno dell’anno, ora UTC', `a metà dell’ora: ${String(H).padStart(2, '0')}:00 UTC − 30 minuti`, `${v('n')} = ${s.doy}; ${it(s.hr, 1)}`),
     row('Angolo del giorno', `${v('g')} = 2π/365 · (${s.doy} − 1 + (${it(s.hr, 1)} − 12)/24)`, `${it(s.g, 4)} rad`),
     row('Equazione del tempo, declinazione', 'formule di Spencer (§8.4)', `${it(s.eq, 3)} min; ${it(s.decl, 3)}°`),
     row('Angolo orario', `(${it(s.hr, 1)} · 60 + ${it(s.eq, 3)} + 4 · ${it(CENTER.lng, 4)}) / 4 − 180`, `${it(s.ha, 3)}°`),
@@ -581,11 +591,11 @@ function oraTable() {
     row(`Scambio di calore ${sub('h', 'T')}`, `2,45·10<sup>6</sup> × ${it(gamma, 5)} × ${it(fu, 4)} / 86400 + 4 × 0,95 × ${v('σ')} × ${it(TK, 2)}<sup>3</sup> = ${it(hA, 3)} + ${it(hB, 3)}`, `${it(tr.hT, 3)} W m<sup>${MINUS}2</sup> K<sup>${MINUS}1</sup>`),
     row(`Perdita verso il cielo ${sub('Q', 'cielo')}`, `0,95 × (1 + cos 90°)/2 × ${v('σ')} × ${it(TK, 2)}<sup>4</sup> × (0,34 − 0,14 √${it(ea, 4)}) × (1 − 0/100)`, `${it(tr.skyLoss, 2)} W/m²`),
     g('La temperatura della roccia (§8.5)'),
-    row('Partenza: la roccia alle 10', `superficie ${sub('T', 's')}; roccia profonda ${sub('T', 'p')}`, `${it(tr.Ts0, 2)} °C; ${it(tr.deep0, 3)} °C`),
+    row(`Partenza: la roccia alle ${H}`, `superficie ${sub('T', 's')}; roccia profonda ${sub('T', 'p')}`, `${it(tr.Ts0, 2)} °C; ${it(tr.deep0, 3)} °C`),
     row('Costanti del calcare', `${sub('c', '1')} = 2√π / (2290 √86400); ${sub('c', '2')} = 2π/86400; 6 passi di 600 s`, `${sci(c1, 4)}; ${sci(c2, 4)}`),
     row('Primo calcolo, senza evaporazione', `${v('T')} ← (${v('T')} + 600 ${v('q')}) / (1 + 600 (${sub('c', '1')} ${sub('h', 'T')} + ${sub('c', '2')})), 6 volte: ${arrow(s1)}`, `${it(tr.T1a, 2)} °C`),
     g('L’acqua sulla roccia (§8.6)'),
-    row('Partenza: l’acqua alle 10', `sulla roccia ${v('W')}; nella riserva delle colate ${v('S')}`, `${it(tr.store0, 4)}; ${it(tr.seep0, 4)} mm`),
+    row(`Partenza: l’acqua alle ${H}`, `sulla roccia ${v('W')}; nella riserva delle colate ${v('S')}`, `${it(tr.store0, 4)}; ${it(tr.seep0, 4)} mm`),
     row('Goccia dalle colate', `${it(tr.seep0, 4)} × (1 − e<sup>${MINUS}1/20</sup>); la riserva scende a ${it(tr.seep0 - drip, 4)}`, `${it(drip, 4)} mm`),
     row('Acqua che può evaporare', `${it(tr.store0, 4)} + ${it(drip, 4)}`, `${it(avail, 4)} mm`),
     row('Evaporazione possibile (1)', `${it(fu, 4)} × (${sub('e', 's')}(${it(tr.T1a, 2)}) − ${it(ea, 4)}) / 24; ${sub('k', 'p')} = 1 perché ${it(avail, 4)} &gt; pori 0,2`, `${it(pot1, 4)} mm`),
@@ -604,7 +614,7 @@ function oraTable() {
     row('Punteggio', `minimo ${it(tr.f.wet, 3)}, media ${it(tr.sum, 3)}/7 = ${it(mean, 4)}; arrotonda(100 × (0,65 × ${it(tr.f.wet, 3)} + 0,35 × ${it(mean, 4)})) = arrotonda(${it(rawX, 2)})`, `<strong>${tr.score}</strong>`),
     row('Giudizio dell’ora', `con ${tr.score} punti sarebbe Accettabile (fra 58 e 81), ma l’acqua sulla roccia è ${it(tr.store, 3)} mm, da 0,15 in su: la roccia è bagnata e l’ora è No (§8.8; per la guida basterebbe la roccia umida, da 0,04). Gli altri blocchi non scattano: pioggia sotto 0,2 mm, raffiche sotto 60 km/h, roccia sopra −3 °C, niente neve`, '<strong>No</strong>'),
     row('Aderenza', `${sub('E', 'aria')} = ${it(fu, 4)} × (${sub('e', 's')}(${it(h.T, 2)}) − ${it(ea, 4)})/24 = ${it(airEvap, 4)}; ${sub('g', 'T')}(${it(tr.T1, 2)}) = ${it(gT, 3)}; ${sub('g', 'E')}(${it(airEvap, 4)}) = ${it(gE, 3)}; 100 × ${it(tr.f.wet, 3)} × ${it(tr.f.rain, 3)} × ${it(gT, 3)}<sup>0,6</sup> × ${it(gE, 3)}<sup>0,4</sup> = ${it(gripX, 2)}`, `${tr.grip}: ${gw(tr.grip)}`),
-    row('Nella striscia', 'giudizio No con la roccia bagnata → grigio (§9.3): l’ora non può entrare nella finestra del giorno. Il quadratino dopo, dalle 11 alle 12, è già asciutto e perfetto', 'bagnata'),
+    row('Nella striscia', `giudizio No con la roccia bagnata → grigio (§9.3): l’ora non può entrare nella finestra del giorno. Il quadratino dopo, dalle ${H + 1} alle ${H + 2}, è già asciutto e perfetto`, 'bagnata'),
   ];
   return `<table class="tight ora"><colgroup><col style="width:22%"><col style="width:51%"><col style="width:27%"></colgroup><thead><tr><th>Passo</th><th>Calcolo</th><th class="n">Risultato</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
@@ -638,6 +648,7 @@ function verificaList() {
   <li><strong>Il meteo delle ore</strong>, con le misure delle stazioni al posto del modello e la correzione della pioggia: ${c.meteo.hours} ore, dal 25 novembre al 15 dicembre, tutte identiche. Le misure entrano in ${c.meteo.measured.hours} ore, da ${c.meteo.measured.stations} stazioni.</li>
   <li><strong>La simulazione delle due pareti</strong>: ${c.simulazione.ore} ore. Su temperatura della roccia, acqua, punteggio, aderenza, evaporazione, condensa e meteo alla quota la differenza più grande è ${it(c.simulazione.maxDiff / 10 ** exp, 1)} · 10<sup>${MINUS}${-exp}</sup>, cioè solo gli arrotondamenti del calcolatore; nessuna ora ha un giudizio, un fattore che limita, uno stato della roccia o un’ora di luce diversi.</li>
   <li><strong>Il giudizio dei giorni</strong>: ${c.giorni.giorni} giorni (6 per parete), identici in giudizio, punteggio, finestra, fattore che limita, «asciutta dalle / fino alle» e aderenza.</li>
+  <li><strong>Il sole con l’orizzonte del terreno</strong> (§8.4): la Terza Via, ${dayShort(E.orizzonte.day)}, con il profilo di 72 direzioni; la differenza più grande è ${it(c.orizzonte.maxDiff / 10 ** Math.floor(Math.log10(c.orizzonte.maxDiff || 1e-16)), 1)} · 10<sup>${MINUS}${-Math.floor(Math.log10(c.orizzonte.maxDiff || 1e-16))}</sup>.</li>
   <li><strong>La correzione della pioggia</strong> del 16 dicembre: ×${it(c.fattore.app, 1)}, con stima ${it(c.fattore.est[0], 2)}, in tutti e due i calcoli.</li>
 </ul>`;
 }
@@ -672,6 +683,41 @@ function addMarks(html) {
     .replace(/<h3 id="([^"]+)" data-toc([^>]*)>/g, (m0, id) => m0 + mark(id));
 }
 
+// ---------------------------------------------------------------- orizzonte (§8.4)
+// I disegni dell'orizzonte sono SVG fissi in figure/. Lo stile dentro un SVG in linea vale per
+// tutta la pagina: lo si limita al disegno con la classe «oz».
+function ozSvg(name) {
+  const s = read(`figure/orizzonte-${name}.svg`);
+  check(s.startsWith('<svg') && s.includes('</svg>'), `disegno orizzonte-${name}`);
+  return s.replace('<svg ', '<svg class="oz" ').replace(/<style>text\{/, '<style>.oz text{').replace(/\}\.sm\{/, '}.oz .sm{');
+}
+function orizzonte() {
+  const o = E.orizzonte;
+  check(o && o.hz.length === 72, 'profilo dell’orizzonte di 72 valori');
+  check(E.checks.orizzonte.maxDiff < 1e-6, 'orizzonte: app e replica uguali');
+  const c = o.ore.con, n = o.ore.senza;
+  const first = a => a[0], dryFrom = rows => rows.find(r => r.wet === 'asciutta').hour;
+  const rows = c.map((a, i) => {
+    const b = n[i];
+    check(a.hour === b.hour, 'ore dell’orizzonte');
+    const cell = (r) => `<td class="n">${Math.round(r.beam)}</td><td class="n">${it(r.rockT, 1)}</td><td>${r.wet}</td><td>${r.verdict === 'no' ? 'No' : `<strong>${VERDICT[r.verdict]}</strong>`}</td>`;
+    return `<tr><td class="n"><strong>${a.hour}</strong></td>${cell(a)}${cell(b)}</tr>`;
+  });
+  const gc = o.giorno.con, gs = o.giorno.senza;
+  check(gc.window && gs.window, 'finestre dell’esempio orizzonte');
+  return {
+    'svg:oz-sezione': ozSvg('sezione'), 'svg:oz-fogli': ozSvg('fogli'), 'svg:oz-direzioni': ozSvg('direzioni'),
+    'svg:oz-linea': ozSvg('linea'), 'svg:oz-panorama': ozSvg('panorama'),
+    'oz.day': dayShort(o.day), 'oz.h90': it(o.hz[18], 1), 'oz.h135': it(o.hz[27], 1),
+    'oz.sole.con': `dalle ${first(o.sole.con)} alle ${o.sole.con.at(-1)}`, 'oz.sole.senza': `dalle ${first(o.sole.senza)} alle ${o.sole.senza.at(-1)}`,
+    'oz.dry.con': String(dryFrom(c)), 'oz.dry.senza': String(dryFrom(n)),
+    'oz.max.con': it(o.maxT.con, 1), 'oz.max.senza': it(o.maxT.senza, 1),
+    'oz.win.con': `${gc.window.from}–${gc.window.to}`, 'oz.win.senza': `${gs.window.from}–${gs.window.to}`,
+    'oz-table': `<table class="tight"><caption>La Terza Via, ${dayShort(o.day)}: lo stesso giorno calcolato con l’orizzonte del terreno e senza. Sole: radiazione diretta del sole sulla parete nell’ora (W/m²). Roccia: temperatura della superficie.</caption>
+<thead><tr><th class="n" rowspan="2">Ora</th><th colspan="4">Con l’orizzonte</th><th colspan="4">Senza orizzonte</th></tr><tr><th class="n">Sole</th><th class="n">Roccia °C</th><th>Stato</th><th>Giudizio</th><th class="n">Sole</th><th class="n">Roccia °C</th><th>Stato</th><th>Giudizio</th></tr></thead><tbody>${rows.join('')}</tbody></table>`,
+  };
+}
+
 // ---------------------------------------------------------------- montaggio e stampa
 async function main() {
   const rc = await import(`file://${REPO}/src/lib/rock-conditions.js`);
@@ -688,7 +734,7 @@ async function main() {
     'idw.when': idw.when, 'idw.intro': idw.intro, 'idw-table': idw.table, 'idw.after': idw.after,
     ...fattore(), 'fattore-casi': fattoreCasi(),
     'svg:curve': curvesSvg(), 'svg:caso': casoSvg(), 'giorni-table': giorniTable(), ...pioggia(),
-    'ora-table': oraTable(), 'controllo-table': controlloTable(), verifica: verificaList(), ...frasi(), ...partenza(),
+    'ora-table': oraTable(), 'controllo-table': controlloTable(), verifica: verificaList(), ...frasi(), ...partenza(), ...orizzonte(),
   };
   let body = PAGES.map(f => read(`pagine/${f}`)).join('\n');
   body = body.replace(/\{\{([^}]+)\}\}/g, (m0, key) => {
