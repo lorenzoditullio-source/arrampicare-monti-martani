@@ -9,7 +9,7 @@ import {
   dayWeather, tempAt, moodFor, stormy, sunChip, whenText, evaluate, laterText, suggest, moodText, bestRockText,
   climberLevel, fitPlaces,
 } from '../../src/lib/where-today.js';
-import { wherePlaces, parkingName, cragStars } from '../../src/lib/where-places.js';
+import { wherePlaces, parkingName, cragStars, routeAltitude } from '../../src/lib/where-places.js';
 
 const SPOLETO = { lat: 42.73, lng: 12.74 };
 const DEC = new Date(2026, 11, 12);
@@ -288,6 +288,11 @@ test('posti fra cui scegliere: falesie con le vie e vie lunghe con una posizione
   // senza attacco: la posizione del parcheggio
   assert.equal(b.lat, 42.7);
   assert.equal(b.meta, 'Via lunga · 6a · 200 m · 3 tiri');
+  // via lunga senza quota: quella della falesia più vicina dello stesso settore (entro 1,5 km)
+  assert.equal(b.altitude, 650);
+  const withQuota = { ...routes[2], data: { ...routes[2].data, horizon: { base: '0', quota: 512.4 } } };
+  assert.equal(routeAltitude(withQuota, routes, { lat: 42.7, lng: 12.7 }), 512);
+  assert.equal(routeAltitude(routes[2], routes, { lat: 42.9, lng: 12.9 }), null); // falesia troppo lontana
   assert.equal(b.approach, '40 min');
   assert.equal(b.closedUntil, '2027-06-30');
   assert.equal(b.closedText, 'Nidificazione');

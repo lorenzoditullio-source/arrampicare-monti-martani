@@ -43,7 +43,7 @@ const it = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d).replace('-', '−').
     const place = { ...CENTER, az, altitude: ALT, rock: 'calcare' };
     sims[name] = wt.placeSimulation(place, appW, NOW);
     const hours = R.atAltitude(repW.hours, ALT - repW.elevation);
-    const target = (i) => name === 'sud' && sims.sud[i].date === '2026-12-12' && sims.sud[i].hour === 10;
+    const target = (i) => name === 'sud' && sims.sud[i].date === '2026-12-12' && sims.sud[i].hour === 9;
     reps[name] = R.simulate({ ...repW, hours }, { ...CENTER, az, elevation: ALT, rock: 'calcare' }, NOW, name === 'sud' ? target : null);
     sims[name].forEach((h, i) => {
       const r = reps[name][i];
@@ -183,6 +183,37 @@ const it = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d).replace('-', '−').
   const rd14n = wt.rockDay(sims.nord, '2026-12-14', 7);
   out.reasons14n = wt.rockReasons(rd14n, { today: '2026-12-14', day: 'oggi', seep: null });
   out.weekday = Object.fromEntries(dates.map(d => [d, WEEK[new Date(`${d}T12:00:00Z`).getUTCDay()]]));
+
+  // --- Orizzonte (§8.4): La Terza Via con e senza il profilo delle montagne ----------------------
+  {
+    const hzMod = await import(`${REPO}/src/lib/horizon.js`);
+    const yaml = fs.readFileSync(path.join(REPO, 'src/content/vie/terza-via.yaml'), 'utf8');
+    const base = yaml.match(/^\s+base: (.+)$/m)[1];
+    const hz = hzMod.horizonOf({ base }).base;
+    const tv = { lat: 42.61266, lng: 12.5852, az: 180, altitude: 531, rock: 'calcare' };
+    const day = '2026-12-12';
+    const run = h => wt.placeSimulation({ ...tv, hz: h }, appW, NOW);
+    const withHz = run(hz), noHz = run(null);
+    const hours = (sim) => sim.filter(h => h.date === day && h.daylight).map(h => {
+      const beam = rc.wallIrradiance(h, tv.lat, tv.lng, tv.az, 90, sim === withHz ? hz : null) - rc.wallIrradiance({ ...h, dni: 0 }, tv.lat, tv.lng, tv.az, 90, null);
+      return { hour: h.hour, beam: Math.round(beam), rockT: h.rockT, T: h.T, verdict: h.verdict, wet: h.wetState };
+    });
+    const sunOn = list => list.filter(h => h.beam > 0).map(h => h.hour);
+    const a = hours(withHz), b = hours(noHz);
+    const dA = rc.dayConditions(withHz, day), dB = rc.dayConditions(noHz, day);
+    // la replica con lo stesso profilo
+    const repH = R.atAltitude(repW.hours, tv.altitude - repW.elevation);
+    const rep = R.simulate({ ...repW, hours: repH }, { lat: tv.lat, lng: tv.lng, az: tv.az, elevation: tv.altitude, rock: 'calcare', hz }, NOW);
+    let dHz = 0;
+    withHz.forEach((h, i) => { dHz = Math.max(dHz, Math.abs(h.rockT - rep[i].rockT), Math.abs(h.wet - rep[i].wet)); });
+    out.checks.orizzonte = { maxDiff: dHz };
+    out.orizzonte = {
+      day, hz, ore: { con: a, senza: b }, sole: { con: sunOn(a), senza: sunOn(b) },
+      maxT: { con: Math.max(...a.map(h => h.rockT)), senza: Math.max(...b.map(h => h.rockT)) },
+      giorno: { con: { verdict: dA.verdict, score: dA.score, window: dA.window }, senza: { verdict: dB.verdict, score: dB.score, window: dB.window } },
+    };
+    console.log('orizzonte', JSON.stringify({ sole: out.orizzonte.sole, maxT: out.orizzonte.maxT, giorno: out.orizzonte.giorno, check: out.checks.orizzonte }));
+  }
 
   fs.writeFileSync(path.join(DIR, 'dati/esempi.json'), JSON.stringify(out, null, 1));
   console.log('card', JSON.stringify(out.card.best), JSON.stringify(out.card.days.map(d => d.rd)));

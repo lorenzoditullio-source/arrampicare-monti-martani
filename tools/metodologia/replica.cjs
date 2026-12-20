@@ -108,7 +108,8 @@ function mix(weather, recent, here, now) {
     if (i < 0 || i >= recent.hours) return h;
     const dz = s => (Number.isFinite(s.z) && Number.isFinite(z0) ? s.z - z0 : 0);
     const P = near.filter(s => okP(s.po[i]));
-    const T = near.filter(s => okT(s.to[i]));
+    // §6.6: temperatura e umidità solo dalle stazioni con quota nota a non più di 300 m dal punto
+    const T = near.filter(s => Number.isFinite(s.z) && Number.isFinite(z0) && Math.abs(s.z - z0) <= 300 && okT(s.to[i]));
     const U = T.filter(s => okU(s.uo[i]));
     if (!P.length && !T.length) return h;
     const avg = (list, f, m) => (list.reduce((a, s) => a + s.w * f(s), 0) + wM * m) / (list.reduce((a, s) => a + s.w, 0) + wM);
@@ -144,12 +145,19 @@ function sun(unix, lat, lng) {
   return { cosZ, az, doy, hr, g, eq, dec, ha };
 }
 // §5.3 sole sul piano della parete
-function irradiance(h, lat, lng, az, tilt) {
+// §8.4 altezza dell'orizzonte nella direzione az (gradi): profilo di 72 valori, uno ogni 5°
+function horizon(hz, az) {
+  if (!Array.isArray(hz) || hz.length !== 72) return 0;
+  const i = (((az % 360) + 360) % 360) / 5, k = Math.floor(i);
+  const a = hz[k % 72], b = hz[(k + 1) % 72];
+  return Math.min(90, a + (b - a) * (i - k));
+}
+function irradiance(h, lat, lng, az, tilt, hz = null) {
   const b = tilt * RAD;
   let beam = 0, s = null;
   if (Number.isFinite(az) && h.dni > 0) {
     s = sun(h.unix - 1800, lat, lng);
-    if (s.cosZ > 0) {
+    if (s.cosZ > 0 && !(hz && Math.asin(Math.min(1, s.cosZ)) / RAD <= horizon(hz, s.az / RAD))) {
       const sinZ = Math.sqrt(Math.max(0, 1 - s.cosZ ** 2));
       beam = h.dni * Math.max(0, s.cosZ * Math.cos(b) + sinZ * Math.sin(b) * Math.cos(s.az - az * RAD));
     }
@@ -192,7 +200,7 @@ function simulate(weather, wall, now, trace = null, start = {}) {
     const fu = fWind(h.wind);
     const TK = h.T + 273.15;
     const hT = C.lambda * gamma * fu / C.day + 4 * C.eps * C.sigma * TK ** 3;
-    const irr = irradiance(h, wall.lat, wall.lng, wall.az, tilt);
+    const irr = irradiance(h, wall.lat, wall.lng, wall.az, tilt, wall.hz);
     const sunIn = r.absorb * irr.total;
     const skyLoss = C.eps * sky * C.sigma * TK ** 4 * Math.max(0, 0.34 - 0.14 * Math.sqrt(ea)) * (1 - h.cloud / 100);
     const Ts0 = Ts, deep0 = deep, store0 = store, seep0 = seep;

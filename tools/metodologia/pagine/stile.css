@@ -140,6 +140,9 @@ figure { margin: 3mm 0 5mm; break-inside: avoid; }
 figure svg { display: block; width: 100%; height: auto; }
 figcaption { font-size: 8pt; color: var(--ink2); margin-top: 2mm; line-height: 1.45; }
 figcaption b { color: var(--ink); }
+figure.oz-one svg { max-width: 125mm; margin: 0 auto; }
+figure.oz-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; align-items: start; }
+figure.oz-row svg { height: 48mm; width: 100%; }
 
 /* Striscia delle ore come nell'app */
 .strip { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 0.8mm; }

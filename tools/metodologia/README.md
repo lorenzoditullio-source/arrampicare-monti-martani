@@ -21,6 +21,7 @@ Calcolo delle condizioni con il metodo di [Grip Conditions](https://www.gripcond
 | `pagine/*.html`, `pagine/stile.css` | Il testo del documento, in sette parti. I numeri non sono scritti a mano: sono segnaposto `{{...}}` che `build.cjs` riempie. |
 | `dati/storico.json` | Il meteo del modello (Open-Meteo, archivio delle previsioni) dal 25/11 al 15/12/2026 nel punto centrale della guida: 504 ore, le stesse 15 grandezze che chiede l'app, più alba e tramonto. |
 | `dati/recenti.json`, `dati/riepilogo.json` | Le misure delle stazioni e il confronto modello/stazioni come li scrive il workflow «Stazioni meteo», al giro del 16/12/2026 alle 10:04 UTC (vedi «Il giro del 16 dicembre» più sotto). |
+| `figure/orizzonte-*.svg` | I cinque disegni dell'orizzonte del §8.4 (sezione, riquadri di quote, linea, 72 direzioni, panorama con il sole). Sono disegni fissi, non dipendono dai dati. |
 | `replica.cjs` | Il calcolo riscritto da zero seguendo **solo** le formule del documento. |
 | `esempi.cjs` | Calcola tutti i numeri degli esempi con il codice vero della guida (`src/lib/`) e li confronta con `replica.cjs`. Scrive `dati/esempi.json`. |
 | `partenza.cjs` | Prova quanto conta il punto di partenza inventato del calcolo (acqua e temperatura della roccia 21 giorni prima). Scrive `dati/partenza.json`. |
