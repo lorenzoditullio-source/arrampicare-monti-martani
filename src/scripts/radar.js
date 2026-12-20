@@ -6,6 +6,7 @@ import {
   radarUrl, dayFrames, playFrames, frameLabel, dayChip, rangeEnds, sumLabel,
   RADAR_DAYS, RAIN_SUMS, RADAR_CREDIT, RADAR_LINK,
 } from '../lib/radar.js';
+import { radarBoost } from './radar-boost.js';
 
 // Le immagini della Protezione Civile sono già trasparenti: si mostrano piene
 const OPACITY = 1;
@@ -18,6 +19,7 @@ const LEGEND = {
 /** Aggiunge il radar alla mappa. onToggle(acceso) serve a rimpicciolire le etichette delle stazioni. */
 export function initRadar({ map, L, wrap, group, center, onToggle = () => {} }) {
   if (!group || navigator.onLine === false) return;
+  radarBoost();
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.dataset.radarToggle = '';
@@ -156,4 +158,6 @@ export function initRadar({ map, L, wrap, group, center, onToggle = () => {} }) 
     }
     onToggle(on);
   });
+  // Dalla Home («Ultime 24 ore →»): la pagina si apre con il radar già acceso
+  if (location.hash === '#radar') btn.click();
 }

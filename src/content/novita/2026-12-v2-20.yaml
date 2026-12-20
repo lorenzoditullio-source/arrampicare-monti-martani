@@ -1,0 +1,8 @@
+# Novità della versione 2.20 (compaiono una volta a chi torna sulla guida)
+version: v. 2.20
+date: 2026-12-21
+title: Il radar della pioggia in Home
+items:
+  - "Quando **piove sulle pareti** il **radar della Protezione Civile** compare da solo sulla mappa della Home, con la scritta **«Piove su 3 pareti su 4»**."
+  - "Sotto la mappa: **▶** fa scorrere le due ore prima e **«Ultime 24 ore»** apre la mappa delle stazioni con il radar già acceso. La ✕ lo nasconde."
+  - "La **pioggia debole** ora si vede meglio, anche sulla mappa delle stazioni."

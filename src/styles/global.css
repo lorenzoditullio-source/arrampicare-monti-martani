@@ -1096,6 +1096,8 @@ html[data-theme='dark'] .wx-bar-wet { background: #60a5fa; }
 /* Radar della pioggia sotto la mappa delle stazioni (src/scripts/radar.js) */
 .st-pin-dot { min-height: 0; width: 14px; height: 14px; padding: 0; font-size: 0; gap: 0; border-width: 3px; transform: translateX(calc(42px - 50%)); }
 .st-pin-dot svg { display: none; }
+/* Pioggia debole più visibile (src/scripts/radar-boost.js) */
+.rb-layer { filter: url(#rb-boost); }
 .rb-on .leaflet-tile-pane > .leaflet-layer:not(.rb-layer) { filter: grayscale(1) brightness(1.12) contrast(0.75); }
 html[data-theme='dark'] .rb-on .leaflet-tile-pane > .leaflet-layer:not(.rb-layer) { filter: grayscale(1) brightness(0.8) contrast(0.8); }
 .rb { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 20px; border: 1px solid #e7e5e4; background: #fff; }
@@ -1126,3 +1128,28 @@ html[data-theme='dark'] .rb-tabs .rb-chip { background: #292524; color: #d6d3d1;
 html[data-theme='dark'] .rb-tabs .rb-chip[aria-pressed='true'] { background: rgb(var(--acc-600)); color: #fff; }
 html[data-theme='dark'] .rb-label { color: #f5f5f4; }
 html[data-theme='dark'] .rb-ends, html[data-theme='dark'] .rb-credit, html[data-theme='dark'] .rb-legend-txt { color: #a8a29e; }
+
+/* Home: radar sulla mappa quando piove sulle pareti (src/scripts/home-radar.js) */
+.home-radar-pill { position: absolute; z-index: 500; top: 12px; left: 12px; margin: 0; background: #1d4ed8; color: #fff; font-weight: 800; cursor: default; }
+.home-radar-pill:hover { background: #1d4ed8; color: #fff; }
+.home-radar-pill svg { color: #bfdbfe; }
+.home-map.is-full .home-radar-pill { display: none; }
+.home-radar-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'play label close' 'play leg leg' '. credit credit'; align-items: center; column-gap: 10px; row-gap: 3px; padding: 8px 8px 8px 14px; background: #fff; border-bottom: 1px solid #e7e5e4; }
+.home-radar-bar[hidden] { display: none; }
+.home-radar-play { grid-area: play; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #1c1917; color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
+.home-radar-label { grid-area: label; margin: 0; font-size: 13px; font-weight: 800; color: #1c1917; }
+.home-radar-leg { grid-area: leg; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #57534e; padding-right: 6px; }
+.home-radar-leg .rb-grad { width: 84px; height: 7px; background: linear-gradient(90deg, #7ff0f5, #3dd44a, #f4f03a, #fb8c2a, #f2413d, #c34cf0); }
+.home-radar-more { margin-left: auto; font-size: 13px; font-weight: 700; color: #1d4ed8; white-space: nowrap; text-decoration: none; }
+.home-radar-more:hover { text-decoration: underline; }
+.home-radar-close { grid-area: close; width: 36px; height: 32px; border: 0; border-radius: 10px; background: none; color: #57534e; display: grid; place-items: center; cursor: pointer; }
+.home-radar-close:hover { background: #f5f5f4; }
+.home-radar-credit { grid-area: credit; margin: 0; font-size: 10px; color: #78716c; }
+/* La scritta del radar dice già che piove: la pillola delle stazioni si toglie */
+.home-map.radar-pill-on .home-pill-rain { display: none; }
+html[data-theme='dark'] .home-radar-bar { background: #1c1917; border-color: #44403c; }
+html[data-theme='dark'] .home-radar-play { background: #f5f5f4; color: #1c1917; }
+html[data-theme='dark'] .home-radar-label { color: #f5f5f4; }
+html[data-theme='dark'] .home-radar-leg, html[data-theme='dark'] .home-radar-credit, html[data-theme='dark'] .home-radar-close { color: #a8a29e; }
+html[data-theme='dark'] .home-radar-close:hover { background: #292524; }
+html[data-theme='dark'] .home-radar-more { color: #93c5fd; }

@@ -80,3 +80,26 @@ test('pioggia del radar in un punto: indirizzo WMS, valore, ore da chiedere', ()
   assert.equal(some.length, 22);
   assert.equal(radarHourKey(radarHoursToFetch(new Set(), Date.parse('2026-12-20T14:10:00Z'), 1).at(-1)), '2026-12-20T13');
 });
+
+test('home: indirizzo del servizio radar con i punti delle pareti', async () => {
+  const { radarServiceUrl } = await import('../../src/lib/radar.js');
+  assert.equal(radarServiceUrl('https://s.example.dev/', [{ lat: 42.60081, lng: 12.6273 }, { lat: 42.61, lng: 12.59 }]),
+    'https://s.example.dev/radar?p=42.6008,12.6273;42.6100,12.5900');
+  assert.equal(radarServiceUrl('', [{ lat: 1, lng: 1 }]), null);
+  assert.equal(radarServiceUrl('https://s.example.dev', []), null);
+  const many = Array.from({ length: 20 }, (_, i) => ({ lat: 42 + i / 100, lng: 12 }));
+  assert.equal(new URL(radarServiceUrl('https://s.example.dev', many)).searchParams.get('p').split(';').length, 12);
+});
+
+test('home: pareti dove piove e scritta sopra la mappa', async () => {
+  const { radarRainCount, rainPillText } = await import('../../src/lib/radar.js');
+  assert.deepEqual(radarRainCount({ t: '2026-12-20T15:55:00Z', mm: [2.7, 1.4, 0.1, null] }),
+    { t: Date.parse('2026-12-20T15:55:00Z'), wet: 2, total: 3 });
+  assert.equal(radarRainCount({ t: 'x', mm: [1] }), null);
+  assert.equal(radarRainCount({ t: '2026-12-20T15:55:00Z', mm: [null] }), null);
+  assert.equal(rainPillText(3, 4), 'Piove su 3 pareti su 4');
+  assert.equal(rainPillText(1, 4), 'Piove su 1 parete su 4');
+  assert.equal(rainPillText(4, 4), 'Piove su tutte le pareti');
+  assert.equal(rainPillText(2, 2), 'Piove su tutte e due le pareti');
+  assert.equal(rainPillText(1, 1), 'Piove sulla parete');
+});

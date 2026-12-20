@@ -164,6 +164,8 @@ function initHomeMap(root, box) {
   const m = initMap({ onPoint: openPin });
   if (!m) return;
   const { map, markers, points, L, touch } = m;
+  // Radar della pioggia sulla mappa quando piove sulle pareti (home-radar.js)
+  import('./home-radar.js').then(r => r.initHomeRadar({ map, L, box, root, points })).catch(() => {});
 
   // --- Rotella ---------------------------------------------------------------------------
   // Con mappa e pannello affiancati (computer, da 1024 px) la mappa sta ferma e la pagina
