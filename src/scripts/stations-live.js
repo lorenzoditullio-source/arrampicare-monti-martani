@@ -167,6 +167,7 @@ export async function initStationsPage() {
 
   let period = 'r72';
   let sel = 0;
+  let radarOn = false;
   const list = data.list;
   const markers = [];
   const value = s => (period === 't' ? (s.t === null ? '–' : `${String(s.t).replace('.', ',')} °C`) : mmText(s[period]));
@@ -176,7 +177,7 @@ export async function initStationsPage() {
     markers.forEach(m => m.remove());
     markers.length = 0;
     list.forEach((s, i) => {
-      const html = `<button type="button" class="st-pin${i === sel ? ' st-pin-on' : ''}" aria-label="${esc(s.name)}: ${esc(value(s))}" aria-pressed="${i === sel}">${period === 't' ? thermo : drop}${esc(value(s))}</button>`;
+      const html = `<button type="button" class="st-pin${i === sel ? ' st-pin-on' : ''}${radarOn && i !== sel ? ' st-pin-dot' : ''}" aria-label="${esc(s.name)}: ${esc(value(s))}" aria-pressed="${i === sel}">${period === 't' ? thermo : drop}${esc(value(s))}</button>`;
       const m = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', html, iconSize: [84, 34], iconAnchor: [42, 17] }), keyboard: false })
         .on('click', () => { sel = i; draw(); panel(); })
         .addTo(map);
@@ -203,4 +204,12 @@ export async function initStationsPage() {
   draw();
   panel();
   root.querySelector('[data-st-credit]').innerHTML = CREDIT;
+  // Radar della pioggia: con il radar acceso le stazioni diventano pallini, per non coprirlo
+  const { initRadar } = await import('./radar.js');
+  initRadar({
+    map, L, center,
+    wrap: root.querySelector('.st-map-wrap'),
+    group: root.querySelector('.st-switch'),
+    onToggle: v => { radarOn = v; draw(); },
+  });
 }

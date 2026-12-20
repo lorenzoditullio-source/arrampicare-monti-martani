@@ -26,9 +26,17 @@ const HUB = {
   ],
 };
 let calls = 0;
+// Radar della Protezione Civile finto: un'immagine trasparente, e l'elenco degli indirizzi chiesti
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+let radar = [];
 
 test.beforeEach(async ({ context, page }) => {
   calls = 0;
+  radar = [];
+  await context.route(/radar-geowebcache\.protezionecivile\.it/, r => {
+    radar.push(r.request().url());
+    return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+  });
   await context.route(/tile\.opentopomap\.org|arcgisonline\.com|goatcounter\.com|gc\.zgo\.at|api\.open-meteo\.com|workers\.dev/, r => r.abort());
   await context.route(/meteohub\.agenziaitaliameteo\.it/, r => {
     calls++;
@@ -121,6 +129,46 @@ test('pagina «Stazioni meteo»: bollini sulla mappa, scelta della stazione, ari
   await expect(pins.first().locator('path')).toHaveCount(2); // termometro al posto della goccia
   await expect(page.locator('[data-st-status]')).toContainText('misure delle');
   await expect(root.locator('[data-st-credit]')).toContainText('MeteoHub');
+});
+
+test('pagina «Stazioni meteo»: radar della Protezione Civile, giorni indietro e pioggia caduta', async ({ page }) => {
+  test.skip(!on, 'guida senza stazioni meteo');
+  await page.goto('stazioni/');
+  const root = page.locator('[data-stations-page]');
+  await expect(root.locator('.st-pin')).toHaveCount(2);
+  const toggle = root.locator('[data-radar-toggle]');
+  const bar = page.locator('[data-radar-bar]');
+  await expect(bar).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('[data-radar-label]')).toHaveText(/^Radar delle \d\d:\d\d · adesso$/);
+  await expect(bar).toContainText('Radar-DPC');
+  // le stazioni non scelte diventano pallini
+  await expect(root.locator('.st-pin-dot')).toHaveCount(1);
+  await expect.poll(() => radar.some(u => /radar:sri\/sri\/EPSG:900913\/EPSG:900913:\d+\/\d+\/\d+\?format=image\/png&TIME=\d{4}-\d\d-\d\dT\d\d:\d[05]:00Z$/.test(u))).toBe(true);
+  // ieri: il cursore va dalle 0 alle 24
+  await bar.locator('[data-radar-day="1"]').click();
+  await expect(bar.locator('[data-radar-day="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(bar.locator('.rb-ends')).toHaveText('0:0024:00');
+  await bar.locator('[data-radar-range]').fill('18');
+  await expect(bar.locator('[data-radar-label]')).toHaveText(/^Radar delle 03:00 di /);
+  // ▶ fa scorrere le immagini, ❚❚ le ferma
+  await bar.locator('[data-radar-play]').click();
+  await expect(bar.locator('[data-radar-play]')).toHaveAttribute('aria-label', 'Ferma');
+  await bar.locator('[data-radar-play]').click();
+  await expect(bar.locator('[data-radar-play]')).toHaveAttribute('aria-label', /^Fai scorrere/);
+  // pioggia caduta: totale di 24 ore, poi 3 ore
+  await bar.locator('[data-radar-mode="sum"]').click();
+  await expect(bar).toContainText('Pioggia caduta nelle ultime 24 ore');
+  await bar.locator('[data-radar-sum="3"]').click();
+  await expect(bar).toContainText('Pioggia caduta nelle ultime 3 ore');
+  await expect.poll(() => radar.some(u => /radar:srt3\/srt\/EPSG:900913\/EPSG:900913:\d+\/\d+\/\d+\?format=image\/png$/.test(u))).toBe(true);
+  // spento: niente barra, etichette di nuovo intere
+  await toggle.click();
+  await expect(bar).toBeHidden();
+  await expect(root.locator('.st-pin-dot')).toHaveCount(0);
+  await expect(page.locator('.rb-layer')).toHaveCount(0, { timeout: 6000 });
 });
 
 test('pagina della falesia: le due stazioni più vicine', async ({ page }) => {

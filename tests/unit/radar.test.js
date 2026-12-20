@@ -1,0 +1,57 @@
+// Radar della Protezione Civile: ore delle immagini, indirizzi e scritte (src/lib/radar.js)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { radarUrl, latestFrame, dayFrames, playFrames, frameLabel, dayChip, romeMidnight, sumLabel, rangeEnds } from '../../src/lib/radar.js';
+
+// Domenica 20 dicembre 2026, 15:27 in Italia (14:27 UTC)
+const NOW = Date.parse('2026-12-20T14:27:30Z');
+const MIN = 60000;
+
+test('indirizzi delle tessere: radar con l\'ora e pioggia caduta', () => {
+  assert.equal(radarUrl('sri', Date.parse('2026-12-20T14:10:00Z')),
+    'https://radar-geowebcache.protezionecivile.it/gwc/service/wmts/rest/radar:sri/sri/EPSG:900913/EPSG:900913:{z}/{y}/{x}?format=image/png&TIME=2026-12-20T14:10:00Z');
+  assert.match(radarUrl(24), /radar:srt24\/srt\/EPSG:900913\/EPSG:900913:\{z\}\/\{y\}\/\{x\}\?format=image\/png$/);
+});
+
+test('ultima immagine: 15 minuti fa, su un multiplo di 5 minuti', () => {
+  assert.equal(new Date(latestFrame(NOW)).toISOString(), '2026-12-20T14:10:00.000Z');
+});
+
+test('mezzanotte italiana', () => {
+  assert.equal(new Date(romeMidnight(NOW)).toISOString(), '2026-12-19T23:00:00.000Z');
+});
+
+test('oggi: le ultime 24 ore, una immagine ogni 10 minuti, l\'ultima è adesso', () => {
+  const { frames } = dayFrames(0, NOW);
+  assert.equal(frames.length, 145);
+  assert.equal(frames.at(-1), latestFrame(NOW));
+  assert.equal(frames[1] - frames[0], 10 * MIN);
+});
+
+test('ieri: dalle 0 alle 23:50 di sabato', () => {
+  const { frames } = dayFrames(1, NOW);
+  assert.equal(new Date(frames[0]).toISOString(), '2026-12-18T23:00:00.000Z');
+  assert.equal(new Date(frames.at(-1)).toISOString(), '2026-12-19T22:50:00.000Z');
+  assert.equal(frames.length, 144);
+});
+
+test('animazione: le 2 ore che finiscono all\'istante scelto', () => {
+  const { frames } = dayFrames(0, NOW);
+  const p = playFrames(frames.at(-1), frames);
+  assert.equal(p.length, 12);
+  assert.equal(p.at(-1), frames.at(-1));
+});
+
+test('scritte', () => {
+  const last = latestFrame(NOW);
+  assert.equal(frameLabel(last, NOW), 'Radar delle 15:10 · adesso');
+  assert.equal(frameLabel(last - 40 * MIN, NOW), 'Radar delle 14:30 · 40 min fa');
+  assert.equal(frameLabel(last - 90 * MIN, NOW), 'Radar delle 13:40 · 1 h 30 min fa');
+  assert.equal(frameLabel(Date.parse('2026-12-19T02:00:00Z'), NOW), 'Radar delle 03:00 di sabato 19 dicembre');
+  assert.equal(dayChip(0, NOW), 'oggi');
+  assert.equal(dayChip(1, NOW), 'ieri');
+  assert.equal(dayChip(2, NOW), 'ven 18');
+  assert.deepEqual(rangeEnds(0), ['24 ore fa', 'adesso']);
+  assert.equal(sumLabel(1), "Pioggia caduta nell'ultima ora");
+  assert.equal(sumLabel(24), 'Pioggia caduta nelle ultime 24 ore');
+});

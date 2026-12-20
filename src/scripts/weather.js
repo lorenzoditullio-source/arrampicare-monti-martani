@@ -39,7 +39,9 @@ export function getForecast(lat, lng) {
 
 async function loadForecast(lat, lng, key) {
   const cached = loadStored(key, null);
-  if (cached && Array.isArray(cached.days) && Date.now() - cached.at < FRESH) return cached;
+  // Una previsione salvata da una versione vecchia della guida (senza le ore) si riscarica
+  const current = cached && Array.isArray(cached.days) && cached.days.length && 'hours' in cached.days[0];
+  if (current && Date.now() - cached.at < FRESH) return cached;
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -107,18 +109,21 @@ function render(box, data) {
     return;
   }
   const open = box.dataset.weatherOpen || '';
+  const openOk = days.some(d => d.date === open && Array.isArray(d.hours));
   const cards = days.map((d, i) => {
     const k = weatherKind(d.code);
     const first = i === 0 && d.date === today;
     const halves = Array.isArray(d.hours) ? halfLine('mattina', halfDay(d, 'm')) + halfLine('pomeriggio', halfDay(d, 'p')) : '';
     const isOpen = halves && open === d.date;
-    const inner = `<span class="text-[11px] font-extrabold ${first ? 'text-orange-800' : 'text-stone-600'}">${dayLabel(d.date, today)}</span>
+    // Evidenziato un giorno solo: quello aperto, altrimenti oggi
+    const lit = openOk ? isOpen : first;
+    const inner = `<span class="text-[11px] font-extrabold ${lit ? 'text-orange-800' : 'text-stone-600'}">${dayLabel(d.date, today)}</span>
       ${halves ? '' : `${icon(k.icon)}`}<span class="sr-only">${k.label}</span>
       <span class="text-sm font-extrabold text-stone-900">${round(d.tmax)}° <span class="font-semibold text-stone-500">/ ${round(d.tmin)}°</span></span>
       ${halves || `<span class="text-[11px] text-stone-600">pioggia ${d.rain === null ? '–' : `${d.rain}%`}</span>`}
       ${windLine(d)}
       ${halves ? `<span class="wx-more" aria-hidden="true">${isOpen ? '▲ chiudi' : '▼ ora per ora'}</span>` : ''}`;
-    const cls = `weather-day rounded-2xl border ${first || isOpen ? 'border-orange-300 bg-orange-50' : 'border-stone-200 bg-white'}${isOpen ? ' wx-open' : ''} px-1.5 py-2.5 flex flex-col items-center gap-0.5 text-center`;
+    const cls = `weather-day rounded-2xl border ${lit ? 'border-orange-300 bg-orange-50' : 'border-stone-200 bg-white'}${isOpen ? ' wx-open' : ''} px-1.5 py-2.5 flex flex-col items-center gap-0.5 text-center`;
     return halves
       ? `<button type="button" class="${cls}" data-weather-day="${d.date}" aria-expanded="${isOpen}" aria-label="${dayLabel(d.date, today)}: ${k.label}, apri la pioggia ora per ora" title="${k.label}">${inner}</button>`
       : `<div class="${cls}" title="${k.label}">${inner}</div>`;
