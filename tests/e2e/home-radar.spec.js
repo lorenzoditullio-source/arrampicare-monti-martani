@@ -1,5 +1,5 @@
-// Home (v. 2.20): quando piove sulle pareti il radar compare da solo sulla mappa, con la scritta
-// «Piove su N pareti su M» e la barra sotto la mappa. Il servizio della guida (/radar) e le
+// Home (v. 2.21): il radar si accende con il pulsante «Radar» sulla mappa; quando piove sulle
+// pareti compare la scritta «Piove su N pareti su M», che accende il radar se la tocchi. Il servizio della guida (/radar) e le
 // immagini del radar sono finti: nessuna richiesta vera.
 import { test, expect, devices } from '@playwright/test';
 import { guide, points } from './content.js';
@@ -34,7 +34,49 @@ test.beforeEach(async ({ context, page }) => {
   page.on('pageerror', e => { throw e; });
 });
 
-test('piove su alcune pareti: radar sulla mappa, scritta, barra, ▶ e «nascondi»', async ({ page, context }) => {
+const toggle = page => page.locator('[data-home-radar-toggle]');
+
+test('pulsante «Radar»: accende e spegne il radar, ▶, ✕', async ({ page, context }) => {
+  test.skip(!mapOn, 'guida senza mappa');
+  await service(context, () => 0);
+  await page.goto('./');
+  const map = page.locator('[data-home-map]');
+  const bar = page.locator('[data-home-radar-bar]');
+  // Spento all'inizio: niente immagini del radar
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await page.waitForTimeout(500);
+  await expect(bar).toBeHidden();
+  expect(tiles).toHaveLength(0);
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(map).toHaveClass(/rb-on/);
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('[data-home-radar-label]')).toHaveText(/^Radar delle \d\d:\d\d · adesso$/);
+  await expect(bar).toContainText('Radar-DPC');
+  await expect.poll(() => tiles.some(u => u.includes('radar:sri'))).toBe(true);
+  if (guide.stationNetwork) {
+    await expect(bar.getByRole('link', { name: /Ultime 24 ore/ })).toHaveAttribute('href', /stazioni\/#radar$/);
+  }
+  // ▶ fa scorrere le 2 ore prima; si ferma con lo stesso tasto
+  const play = bar.locator('[data-home-radar-play]');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', 'Ferma');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-label', /Fai scorrere/);
+  // Lo stesso pulsante lo spegne; poi si riaccende e la ✕ lo spegne
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(bar).toBeHidden();
+  await expect(map).not.toHaveClass(/rb-on/);
+  await toggle(page).click();
+  await bar.getByRole('button', { name: 'Spegni il radar' }).click();
+  await expect(bar).toBeHidden();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  // Non pioveva sulle pareti: nessuna scritta
+  await expect(page.locator('[data-home-radar-pill]')).toBeHidden();
+});
+
+test('piove su alcune pareti: la scritta avvisa, il radar resta spento finché non lo accendi', async ({ page, context }) => {
   test.skip(!mapOn || !guide.reportsUrl, 'guida senza mappa o senza servizio');
   await service(context, i => (i === 0 ? 0 : 2.5));
   await page.goto('./');
@@ -42,49 +84,33 @@ test('piove su alcune pareti: radar sulla mappa, scritta, barra, ▶ e «nascond
   const total = crags.length;
   const expected = total === 1 ? 'Piove sulla parete' : total === 2 ? 'Piove su 1 parete su 2' : `Piove su ${total - 1} pareti su ${total}`;
   await expect(pill).toHaveText(expected);
-  await expect(page.locator('[data-home-map]')).toHaveClass(/rb-on/);
-  const bar = page.locator('[data-home-radar-bar]');
-  await expect(bar).toBeVisible();
-  await expect(bar.locator('[data-home-radar-label]')).toContainText('Radar delle');
-  await expect(bar).toContainText('Radar-DPC');
-  // «Ultime 24 ore»: la mappa delle stazioni con il radar acceso
-  if (guide.stationNetwork) {
-    await expect(bar.getByRole('link', { name: /Ultime 24 ore/ })).toHaveAttribute('href', /stazioni\/#radar$/);
-  }
   // Una sola richiesta al servizio, con i punti delle pareti
   expect(asked).toHaveLength(1);
   expect(new URL(asked[0]).searchParams.get('p').split(';')).toHaveLength(total);
-  // Le immagini del radar sono quelle dell'ora indicata dal servizio
-  await expect.poll(() => tiles.some(u => u.includes('radar:sri') && u.includes(`TIME=${frame}`))).toBe(true);
-  // ▶ fa scorrere le 2 ore prima; si ferma con lo stesso tasto
-  const play = bar.locator('[data-home-radar-play]');
-  await play.click();
-  await expect(play).toHaveAttribute('aria-label', 'Ferma');
-  await play.click();
-  await expect(play).toHaveAttribute('aria-label', /Fai scorrere/);
-  // ✕ nasconde il radar
-  await bar.getByRole('button', { name: 'Nascondi il radar' }).click();
-  await expect(bar).toBeHidden();
-  await expect(pill).toBeHidden();
-  await expect(page.locator('[data-home-map]')).not.toHaveClass(/rb-on/);
-});
-
-test('non piove sulle pareti: niente radar', async ({ page, context }) => {
-  test.skip(!mapOn || !guide.reportsUrl, 'guida senza mappa o senza servizio');
-  await service(context, () => 0);
-  await page.goto('./');
-  await expect.poll(() => asked.length).toBe(1);
-  await page.waitForTimeout(500);
   await expect(page.locator('[data-home-radar-bar]')).toBeHidden();
-  await expect(page.locator('[data-home-radar-pill]')).toBeHidden();
   expect(tiles).toHaveLength(0);
+  // Toccando la scritta si accende il radar, all'ora indicata dal servizio
+  await pill.click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-home-radar-bar]')).toBeVisible();
+  await expect.poll(() => tiles.some(u => u.includes('radar:sri') && u.includes(`TIME=${frame}`))).toBe(true);
 });
 
-test('senza servizio (o se non risponde) e senza pioggia misurata: niente radar', async ({ page, context }) => {
+test('servizio che non risponde: niente scritta, il pulsante funziona lo stesso', async ({ page, context }) => {
   test.skip(!mapOn, 'guida senza mappa');
   if (guide.reportsUrl) await context.route(guide.reportsUrl.replace(/\/?$/, '/*'), r => r.abort());
   await page.goto('./');
-  await page.waitForTimeout(1500);
-  await expect(page.locator('[data-home-radar-bar]')).toBeHidden();
-  expect(tiles).toHaveLength(0);
+  await page.waitForTimeout(1000);
+  await expect(page.locator('[data-home-radar-pill]')).toBeHidden();
+  await toggle(page).click();
+  await expect(page.locator('[data-home-radar-bar]')).toBeVisible();
+});
+
+test('senza rete il pulsante «Radar» non c\'è', async ({ page }) => {
+  test.skip(!mapOn, 'guida senza mappa');
+  await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => false }));
+  await page.goto('./');
+  await expect(page.locator('[data-home-map]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(toggle(page)).toHaveCount(0);
 });
