@@ -60,7 +60,7 @@ export async function mockRockWeather(context, page) {
   await context.route(/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/stazioni-meteo\//, r => r.abort());
   await context.route(/api\.open-meteo\.com/, r => r.fulfill({
     status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-    body: JSON.stringify(/hourly=/.test(r.request().url()) ? HOURLY : FORECAST),
+    body: JSON.stringify(/hourly=temperature_2m/.test(r.request().url()) ? HOURLY : FORECAST),
   }));
   page.on('pageerror', e => { throw e; });
   await page.addInitScript(k => {
