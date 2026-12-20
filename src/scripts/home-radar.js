@@ -1,10 +1,10 @@
-// Home: quando piove sulle pareti il radar della Protezione Civile compare da solo sulla mappa
-// in alto (mappa sotto in grigio), con la scritta «Piove su N pareti su M» e, sotto la mappa,
-// una barra: ▶ (le 2 ore prima), ora dell'immagine, colori della pioggia e «Ultime 24 ore»
-// (la mappa delle stazioni con il radar acceso).
-// Chi decide se piove: il servizio della guida (worker/segnalazioni, /radar) legge il radar
-// sopra le pareti. Senza servizio, o se non risponde, basta che le stazioni meteo dicano
-// «Sta piovendo» (evento stations-ready): il radar compare, ma senza contare le pareti.
+// Home: il radar della pioggia della Protezione Civile sulla mappa in alto si accende con il
+// pulsante «Radar» (in alto a destra, sotto il meteo): mappa sotto in grigio, radar sopra e, sotto
+// la mappa, una barra con ▶ (le 2 ore prima), ora dell'immagine, colori della pioggia,
+// «Ultime 24 ore» (la mappa delle stazioni con il radar acceso) e ✕ per spegnerlo.
+// Quando piove sulle pareti compare la scritta «Piove su N pareti su M»: toccandola si accende
+// il radar. Chi lo sa: il servizio della guida (worker/segnalazioni, /radar) legge il radar
+// sopra le pareti; senza servizio la scritta non c'è, ma il pulsante funziona lo stesso.
 // Senza rete non compare niente. Dati: Radar-DPC (src/lib/radar.js).
 import {
   radarUrl, latestFrame, dayFrames, playFrames, frameLabel, radarServiceUrl, radarRainCount,
@@ -26,12 +26,24 @@ export function initHomeRadar({ map, L, box, root, points }) {
   const attribution = `<a href="${RADAR_LINK}" target="_blank" rel="noopener">Radar-DPC</a> (CC BY-SA)`;
   const layerOf = t => L.tileLayer(radarUrl('sri', t), { opacity: 1, zIndex: 5, maxZoom: 18, attribution, className: 'rb-layer' });
 
-  let on = false, frame = 0, main = null, play = null, closed = false, lastCheck = 0, fromService = false;
+  let on = false, frame = 0, main = null, play = null, lastCheck = 0;
+  const ICON = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 12L19 5"/><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>';
 
-  const pill = document.createElement('p');
+  // Pulsante «Radar» nella colonna dei bottoni in alto a destra
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'home-pill home-radar-btn';
+  btn.dataset.homeRadarToggle = '';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.title = 'Radar della pioggia (Protezione Civile)';
+  btn.innerHTML = `${ICON}<span>Radar</span>`;
+  (box.querySelector('[data-home-chips]') || box).appendChild(btn);
+
+  // «Piove su N pareti su M»: avviso; toccandolo si accende il radar
+  const pill = document.createElement('button');
+  pill.type = 'button';
   pill.className = 'home-pill home-radar-pill';
   pill.dataset.homeRadarPill = '';
-  pill.setAttribute('role', 'status');
   pill.hidden = true;
   box.appendChild(pill);
 
@@ -84,50 +96,53 @@ export function initHomeRadar({ map, L, box, root, points }) {
       <p class="home-radar-label" data-home-radar-label aria-live="polite"></p>
       <div class="home-radar-leg"><span class="rb-grad" aria-hidden="true"></span><span aria-hidden="true">debole</span><span aria-hidden="true">forte</span>
         ${more ? `<a class="home-radar-more" href="${more}#radar">Ultime 24 ore →</a>` : ''}</div>
-      <button type="button" class="home-radar-close" data-home-radar-close aria-label="Nascondi il radar">
+      <button type="button" class="home-radar-close" data-home-radar-close aria-label="Spegni il radar">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <p class="home-radar-credit">${RADAR_CREDIT}</p>`;
     label(frame);
   }
 
-  function show(t, count) {
-    if (closed) return;
-    const changed = t !== frame;
-    frame = t;
-    if (count) {
+  function drawPill(count) {
+    if (count && count.wet > 0) {
       pill.innerHTML = `${DROP}<span>${rainPillText(count.wet, count.total)}</span>`;
+      pill.setAttribute('aria-label', `${rainPillText(count.wet, count.total)}: tocca per vedere il radar`);
       pill.hidden = false;
       box.classList.add('radar-pill-on');
-    }
-    if (!on) {
-      on = true;
-      box.classList.add('rb-on');
-      drawBar();
-      bar.hidden = false;
-      showMain();
-      setTimeout(() => map.invalidateSize(), 0);
-    } else if (changed) {
-      stop();
-      showMain();
-      label(frame);
+    } else {
+      pill.hidden = true;
+      box.classList.remove('radar-pill-on');
     }
   }
-  function hide() {
+
+  function radarOn() {
+    if (on) return;
+    on = true;
+    if (!frame || frame < latestFrame() - 15 * 60 * 1000) frame = latestFrame();
+    btn.setAttribute('aria-pressed', 'true');
+    box.classList.add('rb-on');
+    drawBar();
+    bar.hidden = false;
+    showMain();
+    setTimeout(() => map.invalidateSize(), 0);
+  }
+  function radarOff() {
     if (!on) return;
     on = false;
     stop();
     main?.remove();
     main = null;
+    btn.setAttribute('aria-pressed', 'false');
     box.classList.remove('rb-on');
     bar.hidden = true;
-    pill.hidden = true;
-    box.classList.remove('radar-pill-on');
+    setTimeout(() => map.invalidateSize(), 0);
   }
 
+  btn.addEventListener('click', () => (on ? radarOff() : radarOn()));
+  pill.addEventListener('click', radarOn);
   bar.addEventListener('click', e => {
     if (e.target.closest('[data-home-radar-play]')) (play ? stop() : start());
-    else if (e.target.closest('[data-home-radar-close]')) { closed = true; hide(); }
+    else if (e.target.closest('[data-home-radar-close]')) { radarOff(); btn.focus({ preventScroll: true }); }
   });
 
   async function check() {
@@ -138,17 +153,14 @@ export function initHomeRadar({ map, L, box, root, points }) {
       if (!res.ok) return;
       const count = radarRainCount(await res.json());
       if (!count) return;
-      fromService = true;
-      if (count.wet > 0) show(count.t, count);
-      else hide();
-    } catch { /* il servizio non risponde: decidono le stazioni */ }
+      drawPill(count);
+      // Immagine più nuova: se il radar è acceso si aggiorna
+      if (count.t > frame) {
+        frame = count.t;
+        if (on) { stop(); showMain(); label(frame); }
+      }
+    } catch { /* il servizio non risponde: niente scritta, il pulsante funziona lo stesso */ }
   }
-
-  // Le stazioni dicono che sta piovendo: il radar compare anche senza il servizio
-  root.addEventListener('stations-ready', e => {
-    if (fromService || e.detail?.headline !== 'Sta piovendo') return;
-    show(latestFrame(), null);
-  });
 
   check();
   document.addEventListener('visibilitychange', () => {
