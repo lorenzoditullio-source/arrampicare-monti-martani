@@ -193,11 +193,11 @@ export function whenText(iso, today) {
   return weekdayOf(iso);
 }
 
-/** Parte della giornata al sole (da 0 a 1), nelle ore in cui si arrampica da adesso in poi;
- *  se oggi resta meno di un'ora, sull'intera giornata (come dice la frase del sole) */
-function sunShare(info, nowMin) {
-  let win = climbWindow(info, nowMin);
-  if (win[1] - win[0] < LATE) win = climbWindow(info);
+/** Parte della giornata al sole (da 0 a 1), nelle ore in cui si arrampica, sull'intera
+ *  giornata: oggi si giudica come domani (le ore già passate pesano a parte, nel calcolo
+ *  della roccia), così le schede dei due giorni restano uguali */
+function sunShare(info) {
+  const win = climbWindow(info);
   return win[1] > win[0] ? sunMinutes(info, win) / (win[1] - win[0]) : 0;
 }
 
@@ -244,7 +244,7 @@ export function evaluate(place, ctx) {
   let frac = null;
   if (Number.isFinite(place.az) && Number.isFinite(place.lat) && Number.isFinite(place.lng)) {
     info = sunOnWall({ lat: place.lat, lng: place.lng, azimuth: place.az, day, horizon: place.hz });
-    frac = sunShare(info, nowMin);
+    frac = sunShare(info);
     if (wooded) frac *= 0.4;
     chips.push({ kind: 'sun', text: sunChip(info, mood, wooded) });
   }
@@ -303,6 +303,11 @@ export function evaluate(place, ctx) {
     score += r.delta;
     reasons.push(...r.reasons);
     chips.push(...r.chips);
+    // Oggi, a ore migliori già passate: la scheda resta uguale, ma prima le falesie ancora buone
+    if (date === today && Number.isFinite(nowMin) && rd.window && nowMin >= rd.window.to * 60) {
+      score -= 0.25;
+      reasons.push({ kind: 'warn', title: 'Ore migliori già passate', text: `Oggi le ore migliori per la roccia erano dalle ${rd.window.from} alle ${rd.window.to}.` });
+    }
   } else if (wet) {
     const when = wet.last ? whenText(wet.last, today) : 'nei giorni prima';
     const mm = String(wet.mm).replace('.', ',');

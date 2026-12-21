@@ -65,10 +65,11 @@ function tryHtml(p, done) {
 
 // Una proposta: nome e giudizio, ore migliori per la roccia, avviso, striscia delle ore di luce
 // e le vie da provare
-function hoursHtml(rd) {
+function hoursHtml(rd, nowHour) {
   if (!rd?.strip?.length) return '';
+  const past = rd.window && Number.isFinite(nowHour) && nowHour >= rd.window.to;
   return rd.window
-    ? `<span class="where-hours" data-where-hours>Ore migliori: ${rd.window.from}–${rd.window.to}</span>`
+    ? `<span class="where-hours${past ? ' past' : ''}" data-where-hours>Ore migliori: ${rd.window.from}–${rd.window.to}${past ? ' (già passate)' : ''}</span>`
     : '<span class="where-hours none" data-where-hours>Nessuna ora buona per la roccia</span>';
 }
 
@@ -92,7 +93,7 @@ function pickHtml(e, i, done, nowHour) {
     <span class="where-num ${e.verdict}" aria-hidden="true">${i + 1}</span>
     <span class="where-main flex-1 min-w-0 flex flex-col gap-1.5">
       <span class="flex items-start justify-between gap-2"><span class="text-[15px] font-extrabold text-stone-900 leading-snug">${esc(p.name)}</span><span class="where-only-phone">${badge}</span></span>
-      ${hoursHtml(p.rockDay)}
+      ${hoursHtml(p.rockDay, nowHour)}
       ${p.meta || stars ? `<span class="text-xs text-stone-600">${esc(p.meta)}${stars ? ` · ${starsHtml(stars)}` : ''}</span>` : ''}
       ${chips ? `<span class="where-only-phone where-chips">${chips}</span>` : ''}
       ${warnHtml(p.warn)}
@@ -150,10 +151,11 @@ export function initWhereToday() {
   const withRock = (list, date) => {
     const w = state.rock?.weather;
     if (!w) return list;
-    const fromHour = state.day ? null : new Date().getHours();
+    // Oggi e domani si calcolano allo stesso modo, sull'intera giornata: la scheda di oggi
+    // resta uguale a quella di domani (le ore già passate sono grigie nella striscia)
     return list.map(p => {
       if (!sims.has(p.id)) sims.set(p.id, placeSimulation(p, w));
-      return { ...p, rockDay: rockDay(sims.get(p.id), date, fromHour), seep: seepWarning(w.hours, date, p.rock) };
+      return { ...p, rockDay: rockDay(sims.get(p.id), date), seep: seepWarning(w.hours, date, p.rock) };
     });
   };
   let shown = new Map();    // giudizi mostrati, per la finestra «perché»
