@@ -564,7 +564,8 @@ export const laterText = ev => [...new Set(ev.reasons.filter(r => r.kind === 'ba
 /**
  * Proposte per il giorno scelto.
  * → { mood, picks: le migliori (al massimo 3), later: quelle da rimandare, con un motivo
- *     chiaro (al massimo 3), late: oggi resta meno di un'ora per arrampicare, storm, windy }
+ *     chiaro (al massimo 3), late: oggi resta meno di un'ora per arrampicare, dark: oggi la
+ *     luce utile è finita, storm, windy }
  */
 export function suggest(places, ctx, { picks = 3, later = 3 } = {}) {
   const evals = places.map(p => evaluate(p, ctx));
@@ -581,13 +582,15 @@ export function suggest(places, ctx, { picks = 3, later = 3 } = {}) {
   const tmax = weather?.tmax ?? null;
   const mood = ctx.prefer === 'sole' || ctx.prefer === 'ombra' ? ctx.prefer : moodFor(tmax, ctx.day);
   // Oggi è quasi sera: meno di un'ora di luce utile
-  let late = false;
+  // Oggi è già buio (o comunque finita la luce utile): per oggi non c'è più niente da proporre
+  let late = false, dark = false;
   if (Number.isFinite(ctx.nowMin)) {
     const ref = evals.find(e => e.info)?.info;
     const end = Math.min(WINDOW[1], ref?.sunset ?? WINDOW[1]);
     late = end - ctx.nowMin < LATE;
+    dark = ctx.nowMin >= end;
   }
-  return { mood, picks: top, later: rest, late, storm: stormy(weather), windy: !!weather && (weather.wind ?? 0) >= WINDY };
+  return { mood, picks: top, later: rest, late, dark, storm: stormy(weather), windy: !!weather && (weather.wind ?? 0) >= WINDY };
 }
 
 /** Frase in cima, in poche parole: «Freddo: pareti al sole». Sta in una riga con il bottone

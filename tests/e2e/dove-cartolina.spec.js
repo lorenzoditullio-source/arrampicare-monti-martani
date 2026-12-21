@@ -141,13 +141,28 @@ test('home: «Dove vado oggi?» senza meteo e quando è già sera', async ({ con
   await expect(box).toHaveAttribute('data-where-state', 'noweather');
   // Di sera si passa da soli a domani; si torna a oggi con il pulsante
   await expect(box.locator('[data-where-title]')).toHaveText('Dove vado domani?');
-  await expect(box).toContainText('Oggi è quasi sera: ti mostro le proposte per domani.');
+  await expect(box).toContainText('Oggi è già buio: ti mostro le proposte per domani.');
   await expect(box).toContainText('Senza meteo: conto il sole sulla parete e la stagione.');
+  // Tornando a oggi col buio: niente proposte per ore passate, solo l'invito a guardare domani
   await box.locator('[data-where-day="0"]').click();
   await expect(box.locator('[data-where-title]')).toHaveText('Dove vado oggi?');
-  await expect(box).toContainText('Oggi resta meno di un’ora di luce.');
+  await expect(box.locator('[data-where-dark]')).toContainText('Oggi è già buio.');
+  await expect(box.locator('[data-where-open]')).toHaveCount(0);
   await box.locator('[data-where-day-go="1"]').click();
   await expect(box.locator('[data-where-title]')).toHaveText('Dove vado domani?');
+  await expect(box.locator('[data-where-open]').first()).toBeVisible();
+});
+
+test('home: «Dove vado oggi?» con l’ultima ora di luce', async ({ context, page }) => {
+  await context.route(/api\.open-meteo\.com/, r => r.abort());
+  await page.clock.install({ time: at('16:10') });
+  await page.goto('./');
+  const box = page.locator('[data-where]');
+  await expect(box).toHaveAttribute('data-where-state', 'noweather');
+  await expect(box).toContainText('Oggi è quasi sera: ti mostro le proposte per domani.');
+  await box.locator('[data-where-day="0"]').click();
+  await expect(box).toContainText('Oggi resta meno di un’ora di luce.');
+  await expect(box.locator('[data-where-dark]')).toHaveCount(0);
 });
 
 // --- Cartolina della salita -------------------------------------------------------------

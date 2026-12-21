@@ -141,6 +141,7 @@ export function initWhereToday() {
     forecast: null,
     ready: false,
     autoTomorrow: false,    // oggi è già sera: si è passati da soli a domani
+    autoDark: false,        // … ed è già buio
     rock: null,             // meteo orario per le condizioni della roccia (getRockWeather)
   };
   let sims = new Map();     // calcolo ora per ora di ogni posto, rifatto quando cambia il meteo
@@ -183,10 +184,18 @@ export function initWhereToday() {
     dayButtons.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.whereDay) === state.day)));
     typeButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.whereType === state.type)));
 
+    // Oggi è già buio: niente proposte (sarebbero per ore passate), solo l'invito a guardare domani
+    if (!state.day && s.dark) {
+      shown = new Map();
+      side.innerHTML = '';
+      body.innerHTML = `<div class="where-dark" data-where-dark>${ICON.moon}<p class="m-0"><strong>Oggi è già buio.</strong> Per arrampicare ti propongo dove andare domani.</p><button type="button" data-where-day-go="1" class="where-dark-go">Guarda domani</button></div>`;
+      box.dataset.whereState = 'dark';
+      return;
+    }
     const parts = [];  // pannello del giorno: avvisi, sole o ombra, livello
     const rows = [];   // le proposte
     // Avvisi in cima: sera, maltempo, vento
-    if (state.day === 1 && state.autoTomorrow) parts.push(noteHtml(ICON.moon, 'Oggi è quasi sera: ti mostro le proposte per domani.'));
+    if (state.day === 1 && state.autoTomorrow) parts.push(noteHtml(ICON.moon, state.autoDark ? 'Oggi è già buio: ti mostro le proposte per domani.' : 'Oggi è quasi sera: ti mostro le proposte per domani.'));
     else if (state.day === 0 && s.late) parts.push(noteHtml(ICON.moon, 'Oggi resta meno di un’ora di luce. <button type="button" data-where-day-go="1" class="font-bold underline underline-offset-2">Guarda domani</button>'));
     if (s.storm) {
       const rain = ctx.weather?.rain;
@@ -345,7 +354,8 @@ export function initWhereToday() {
     state.forecast = forecast;
     state.ready = true;
     // Oggi è già sera: meglio guardare domani (si torna a oggi con il pulsante)
-    if (suggest(places.filter(p => p.type === state.type), contextFor(0)).late) { state.day = 1; state.autoTomorrow = true; }
+    const tonight = suggest(places.filter(p => p.type === state.type), contextFor(0));
+    if (tonight.late) { state.day = 1; state.autoTomorrow = true; state.autoDark = tonight.dark; }
     render();
   };
   if (Number.isFinite(center.lat) && Number.isFinite(center.lng)) {
