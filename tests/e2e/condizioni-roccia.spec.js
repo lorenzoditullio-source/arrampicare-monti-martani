@@ -43,7 +43,7 @@ test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perch�
   // le ore prima delle 10 sono già passate
   expect(await strip.locator('.rock-h.past').count()).toBeGreaterThan(0);
   // Le ore migliori stanno subito sotto il nome della falesia
-  await expect(first.locator('[data-where-hours]')).toHaveText(/^Ore migliori: \d+–\d+$|^Nessuna ora buona per la roccia$/);
+  await expect(first.locator('[data-where-hours]')).toHaveText(/^Ore migliori: \d+–\d+( \(già passate\))?$|^Nessuna ora buona per la roccia$/);
   expect(await first.locator('.where-main > *').nth(1).getAttribute('data-where-hours')).not.toBeNull();
   await expect(first.locator('.where-only-phone .where-chip.drip')).toHaveText('Controlla le colate');
   await expect(box.locator('.rock-legend').first()).toBeVisible();
@@ -78,6 +78,29 @@ test('home: «Dove vado oggi?» con la striscia delle ore, le colate e il perch�
   const tomorrow = box.locator('.where-pick [data-where-rock] .rock-strip').first();
   await expect(tomorrow).toBeVisible();
   await expect(tomorrow.locator('.rock-h.past')).toHaveCount(0);
+});
+
+test('home: nel pomeriggio «Oggi» ha le stesse schede del mattino, con ore migliori e striscia', async ({ page }) => {
+  test.skip(guide.sections?.whereToday === false, 'senza «Dove vado oggi?»');
+  // Le proposte di oggi alle 10 e alle 15:30: si calcolano sull'intera giornata, come domani
+  const namesAt = async hhmm => {
+    await page.clock.setFixedTime(at(hhmm));
+    await page.goto('./');
+    const box = page.locator('[data-where]');
+    await expect(box).toHaveAttribute('data-where-state', 'ok');
+    await box.locator('[data-where-day="0"]').click();
+    await expect(box.locator('[data-where-title]')).toHaveText('Dove vado oggi?');
+    const picks = box.locator('.where-pick');
+    const n = await picks.count();
+    for (let i = 0; i < n; i++) {
+      await expect(picks.nth(i).locator('[data-where-hours]')).toBeVisible();
+      await expect(picks.nth(i).locator('[data-where-rock] .rock-strip')).toBeVisible();
+    }
+    return (await box.locator('.where-pick .text-\\[15px\\]').allTextContents()).sort();
+  };
+  const morning = await namesAt('10:00');
+  const afternoon = await namesAt('15:30');
+  expect(afternoon).toEqual(morning);
 });
 
 test('pagina della via: condizioni della roccia per oggi e i due giorni dopo', async ({ page }) => {

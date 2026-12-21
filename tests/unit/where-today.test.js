@@ -215,6 +215,10 @@ test('proposte: le migliori, quelle da rimandare, sera e maltempo', () => {
   // alle 16:10 di dicembre resta meno di un'ora di luce
   assert.equal(suggest(places, ctxDec({ nowMin: 16 * 60 + 10 })).late, true);
   assert.equal(suggest(places, ctxDec({ nowMin: 10 * 60 + 30 })).late, false);
+  // Dopo il tramonto: buio, oggi non c'è più niente da proporre
+  assert.equal(suggest(places, ctxDec({ nowMin: 16 * 60 + 10 })).dark, false);
+  assert.equal(suggest(places, ctxDec({ nowMin: 20 * 60 })).dark, true);
+  assert.equal(suggest(places, ctxDec({ nowMin: 10 * 60 + 30 })).dark, false);
   const storm = suggest(places, ctxDec({ weather: { ...cold, code: 95, rain: 80 } }));
   assert.equal(storm.storm, true);
   assert.equal(suggest(places, ctxDec({ weather: { ...cold, wind: 55 } })).windy, true);
