@@ -1,6 +1,7 @@
 // Accesso all'editor: login con password e configurazione iniziale.
 import { useState } from 'preact/hooks';
 import { Button, Field, ErrorList, Icon, icons } from './ui.jsx';
+import { KeyGuide } from './KeyGuide.jsx';
 import { encryptSecret, decryptSecret, passwordProblems } from '../lib/crypto.js';
 import { createGitHub } from '../lib/github.js';
 import { PATHS } from '../lib/content.js';
@@ -29,6 +30,7 @@ function Card({ children }) {
 export function Login({ config, access, onToken, onSetup }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [badKey, setBadKey] = useState(false); // la password è giusta, la chiave non vale più
   const [busy, setBusy] = useState(false);
 
   async function submit(e) {
@@ -39,10 +41,16 @@ export function Login({ config, access, onToken, onSetup }) {
       const token = await decryptSecret(access, password);
       const gh = createGitHub({ token, owner: config.owner, repo: config.repo, branch: config.branch });
       const { canWrite } = await gh.checkAccess();
-      if (!canWrite) throw new Error('La chiave GitHub non ha il permesso di scrittura: configurane una nuova.');
+      if (!canWrite) {
+        setBadKey(true);
+        throw new Error('La chiave GitHub non ha il permesso di scrittura: configurane una nuova.');
+      }
       onToken(token);
     } catch (err) {
-      setError(err.message || String(err));
+      if (err.status === 401) {
+        setBadKey(true);
+        setError('La password è giusta, ma la chiave GitHub è scaduta: rinnovala con i passi qui sotto.');
+      } else setError(err.message || String(err));
       setBusy(false);
     }
   }
@@ -66,9 +74,7 @@ export function Login({ config, access, onToken, onSetup }) {
           {busy ? 'Verifica in corso…' : 'Entra'}
         </Button>
       </form>
-      <p class="mt-6 text-xs text-stone-500 leading-relaxed">
-        Password dimenticata? <button type="button" onClick={onSetup} class="font-bold text-orange-800 underline">Configura di nuovo l'accesso</button> con una nuova chiave GitHub.
-      </p>
+      <div class="mt-6"><KeyGuide open={badKey} onReconfigure={onSetup} /></div>
     </Card>
   );
 }

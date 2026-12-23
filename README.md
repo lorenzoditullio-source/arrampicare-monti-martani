@@ -124,7 +124,8 @@ dopo averlo aperto, l'editor non lo sovrascrive e chiede di ricaricare.
 2. Crea su GitHub una chiave *fine-grained* (il link nella pagina precompila i campi):
    - *Repository access*: solo `arrampicare-monti-martani`
    - *Permissions*: **Contents → Read and write**, **Actions → Read-only**
-   - scadenza: fino a un anno (alla scadenza basta crearne una nuova e ripetere la configurazione)
+   - scadenza: fino a un anno (per rinnovarla segui «Chiave scaduta o password dimenticata?»,
+     nella pagina di ingresso dell'editor e in Accesso e sicurezza)
 3. Incolla la chiave, scegli la password dell'editor (almeno 12 caratteri) e premi **Salva e entra**.
 
 ### Come è protetto

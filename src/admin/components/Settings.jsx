@@ -2,6 +2,7 @@
 // la guida» (embedded) e si apre anche da #/impostazioni.
 import { useState } from 'preact/hooks';
 import { Button, ErrorList, Field, Icon, icons, Section } from './ui.jsx';
+import { KeyGuide } from './KeyGuide.jsx';
 import { decryptSecret, encryptSecret, passwordProblems } from '../lib/crypto.js';
 import { PATHS } from '../lib/content.js';
 import { localAccessCopy } from '../lib/session.js';
@@ -65,11 +66,8 @@ export function Settings({ gh, save, access, onAccessChange, onReconfigure, onLo
         {keyExpiry && (
           <p class="text-sm mb-3"><strong>Scadenza{keyExpiry.estimated ? ' stimata' : ''}:</strong> {keyExpiry.date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}{keyExpiry.days > 0 ? ` (tra ${keyExpiry.days} giorni)` : ' — scaduta'}. L'editor ti avvisa 30 giorni prima.</p>
         )}
-        <p class="text-sm text-stone-600 mb-3">Se la chiave è scaduta o pensi che la password sia stata scoperta: revoca la chiave su GitHub, creane una nuova e configura di nuovo l'accesso.</p>
-        <div class="flex flex-wrap gap-2">
-          <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl px-4 min-h-[44px] text-sm font-bold bg-white border border-stone-300 text-stone-700 no-underline">Le tue chiavi su GitHub <Icon d={icons.external} size={14} /></a>
-          <Button onClick={onReconfigure}>Configura una nuova chiave</Button>
-        </div>
+        <KeyGuide open={!!keyExpiry && keyExpiry.days <= 30} onReconfigure={onReconfigure} />
+        <p class="text-sm text-stone-600 mt-3">Pensi che qualcuno abbia scoperto la password? Segui gli stessi passi e scegli una password diversa: rinnovando la chiave, quella vecchia smette di funzionare.</p>
       </Section>
 
       <Section title="Sessione">
