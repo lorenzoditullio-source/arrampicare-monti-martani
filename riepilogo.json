@@ -1,11 +1,11 @@
 {
   "network": "dpcn-umbria",
-  "updated": "2026-12-22T21:51:31.333Z",
+  "updated": "2026-12-23T01:23:34.076Z",
   "days": 60,
   "from": "2026-12-07T00",
-  "to": "2026-12-22T21",
+  "to": "2026-12-23T01",
   "total": {
-    "hours": 1905,
+    "hours": 1920,
     "obs": 553.8,
     "mod": 428,
     "ratio": 1.29,
@@ -14,15 +14,15 @@
     "hits": 183,
     "tBias": -0.4,
     "uBias": -2,
-    "tHours": 1910,
-    "uHours": 764
+    "tHours": 1925,
+    "uHours": 772
   },
   "stations": [
     {
       "name": "Casigliano",
       "la": 42.70694,
       "lo": 12.50528,
-      "hours": 381,
+      "hours": 384,
       "obs": 106,
       "mod": 77.2,
       "ratio": 1.37,
@@ -31,14 +31,14 @@
       "hits": 33,
       "tBias": 0.2,
       "uBias": null,
-      "tHours": 382,
+      "tHours": 385,
       "uHours": 0
     },
     {
       "name": "Castagnacupa",
       "la": 42.67028,
       "lo": 12.65417,
-      "hours": 381,
+      "hours": 384,
       "obs": 184.6,
       "mod": 111.1,
       "ratio": 1.66,
@@ -47,14 +47,14 @@
       "hits": 41,
       "tBias": -1.5,
       "uBias": null,
-      "tHours": 382,
+      "tHours": 385,
       "uHours": 0
     },
     {
       "name": "Narni Scalo",
       "la": 42.55111,
       "lo": 12.54278,
-      "hours": 381,
+      "hours": 384,
       "obs": 88,
       "mod": 53.9,
       "ratio": 1.63,
@@ -63,14 +63,14 @@
       "hits": 30,
       "tBias": -0.2,
       "uBias": -2,
-      "tHours": 382,
-      "uHours": 382
+      "tHours": 385,
+      "uHours": 386
     },
     {
       "name": "S.Gemini",
       "la": 42.6081,
       "lo": 12.5428,
-      "hours": 381,
+      "hours": 384,
       "obs": 126.6,
       "mod": 117.6,
       "ratio": 1.08,
@@ -79,14 +79,14 @@
       "hits": 48,
       "tBias": -0.1,
       "uBias": null,
-      "tHours": 382,
+      "tHours": 385,
       "uHours": 0
     },
     {
       "name": "Terni",
       "la": 42.55967,
       "lo": 12.65037,
-      "hours": 381,
+      "hours": 384,
       "obs": 48.6,
       "mod": 68.2,
       "ratio": 0.71,
@@ -95,8 +95,8 @@
       "hits": 31,
       "tBias": -0.3,
       "uBias": -2,
-      "tHours": 382,
-      "uHours": 382
+      "tHours": 385,
+      "uHours": 386
     }
   ],
   "exclude": [],
