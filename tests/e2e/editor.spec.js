@@ -255,6 +255,32 @@ test('chiave scaduta durante la sessione: si torna alla password, non alla prima
   await expect(page.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
 });
 
+test('ingresso: con la chiave scaduta si apre la guida per rinnovarla', async () => {
+  await page.goto('admin/');
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  const guide = page.locator('[data-key-guide]');
+  // Di solito è chiusa: si apre toccandola
+  await expect(guide.getByText('Regenerate token')).toBeHidden();
+  await guide.locator('summary').click();
+  await expect(guide.getByText('Regenerate token')).toBeVisible();
+  await guide.locator('summary').click();
+  // Password giusta ma chiave scaduta: messaggio chiaro e guida già aperta
+  const expired = r => r.fulfill({ status: 401, contentType: 'application/json', body: '{"message":"Bad credentials"}' });
+  await context.route('https://api.github.com/**', expired);
+  await page.fill('input[type=password]', PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('alert')).toContainText('La password è giusta, ma la chiave GitHub è scaduta');
+  await expect(guide.getByText('Regenerate token')).toBeVisible();
+  await guide.getByRole('button', { name: 'Inserisci la chiave nuova' }).click();
+  await expect(page.getByRole('heading', { name: "Configura l'accesso" })).toBeVisible();
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await context.unroute('https://api.github.com/**', expired);
+  await page.fill('input[type=password]', PASSWORD);
+  await page.click('button:has-text("Entra")');
+  await expect(page.getByRole('heading', { name: 'Vie e falesie' })).toBeVisible({ timeout: 60_000 });
+});
+
 test('scadenza della chiave: avviso 30 giorni prima', async () => {
   const soon = new Date(Date.now() + 10 * 24 * 3600 * 1000);
   state.tokenExpiration = soon.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
