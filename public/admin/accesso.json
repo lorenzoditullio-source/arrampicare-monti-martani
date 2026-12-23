@@ -2,9 +2,9 @@
   "version": 1,
   "kdf": "PBKDF2-SHA256",
   "iterations": 600000,
-  "salt": "Kij45nTvyTauviKbkpv4UQ==",
-  "iv": "mi0NbjFe4roXYqtG",
-  "data": "Fs0BKrhEWwFRLFWTmUXXaXK6YnxxkPIOX8S9YzucL3O0j+tY4AuUTa7O73YwMx2tkMWDBR3xvO6zF+yHWbJjvjqCBYIYCabCqDEV+Lka1ONz6TerYU+g7siK+enOIOHjg16YYZcJ3RbfGQtsLg==",
+  "salt": "zgfpXv+cwOA/VKxWDysH+g==",
+  "iv": "ROIAZ9+XrcJhaaoV",
+  "data": "mqcJpn8m8TNYpzoIKxv7N3VPms8vJCcYHNBoUFOkVSIsBDpLVMA2CrvnMNzfLwGTUDjQTqbX61IbWr0duokHoB/nhyiuvjiS1YTlj/LVYvLzlCH5ICiwFFvrI8MijNmoZy75GOsr+CjXWhLE7Q==",
   "repository": "lorenzoditullio-source/arrampicare-monti-martani",
-  "createdAt": "2026-11-30T12:36:55.892Z"
+  "createdAt": "2026-12-23T13:49:53.666Z"
 }
