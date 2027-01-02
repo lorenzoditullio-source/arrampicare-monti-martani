@@ -15,7 +15,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${port}${base}`,
-    // «Prima di usarla» già letto: coprirebbe la Home in ogni prova (lo provano i suoi test)
+    // Benvenuto già letto: coprirebbe la Home in ogni prova (lo provano i suoi test)
     storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: `${storageId}_intro_seen`, value: INTRO_VERSION }] }] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

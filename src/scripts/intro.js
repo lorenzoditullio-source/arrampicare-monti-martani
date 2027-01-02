@@ -1,4 +1,4 @@
-// «Prima di usarla»: si apre sulla Home finché non lo si legge, poi non torna più.
+// Benvenuto: si apre sulla Home finché non lo si legge, poi non torna più.
 // Viene prima delle novità (news.js), che in quel caso compaiono alla visita dopo.
 import { storeKey } from '../lib/store.js';
 
@@ -11,6 +11,6 @@ export function initIntro() {
   try { if (localStorage.getItem(INTRO_SEEN) === version) return; } catch { return; }
   const seen = () => { try { localStorage.setItem(INTRO_SEEN, version); } catch { /* storage non disponibile */ } };
   dialog.addEventListener('close', seen);
-  dialog.querySelector('[data-intro-help]').addEventListener('click', seen);
+  dialog.querySelectorAll('[data-intro-help]').forEach(a => a.addEventListener('click', seen));
   if (!document.querySelector('dialog[open]')) dialog.showModal();
 }
