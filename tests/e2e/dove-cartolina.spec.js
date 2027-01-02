@@ -52,12 +52,14 @@ const todayOf = page => page.evaluate(() => {
 // risulta già visto (altrimenti si aprirebbe sopra la cartolina)
 async function seed(page, ascents) {
   await page.evaluate(({ ascents, k }) => {
+    const intro = localStorage.getItem(k.intro); // benvenuto già letto
     localStorage.clear();
+    if (intro) localStorage.setItem(k.intro, intro);
     const news = document.getElementById('news-dialog')?.dataset.news;
     if (news) localStorage.setItem(k.seen, news);
     localStorage.setItem(k.completed, JSON.stringify(Object.keys(ascents)));
     localStorage.setItem(k.ascents, JSON.stringify(ascents));
-  }, { ascents, k: { seen: key('news_seen'), completed: key('completed'), ascents: key('ascents') } });
+  }, { ascents, k: { intro: key('intro_seen'), seen: key('news_seen'), completed: key('completed'), ascents: key('ascents') } });
   await page.reload();
 }
 

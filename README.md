@@ -192,6 +192,14 @@ quando il modulo delle segnalazioni è attivo; con `requires: salite` solo se «
 attiva; con `requires: dove` solo se in home c'è «Dove vado oggi?». Ricorda di aggiornare anche l'**Edizione** in
 `src/content/guida/info.yaml`.
 
+## Benvenuto e «Come si usa»
+
+Alla prima apertura della Home un riquadro dice che cosa contiene la guida; si chiude una volta
+per tutte (`src/components/IntroDialog.astro`). Per farlo rivedere a tutti, per esempio se ne
+cambi il testo, alza `INTRO_VERSION` in `src/lib/intro.js`. La prima parte di «Come si usa»
+(`src/components/HowToStart.astro`) presenta i settori e spiega come si leggono le schede: numeri,
+foto ed esempi vengono dai contenuti e si aggiornano da soli.
+
 ## Aggiornare la guida senza editor
 
 Tutti i contenuti sono file di testo in `src/content/`. Si possono modificare anche direttamente
