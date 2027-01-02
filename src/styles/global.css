@@ -1234,7 +1234,7 @@ html[data-theme='dark'] .start-sos { background: #292524; }
 @media (min-width: 640px) { .start-words > div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; } }
 html[data-theme='dark'] .start-sub, html[data-theme='dark'] .start-areas h3, html[data-theme='dark'] .start-facts dd, html[data-theme='dark'] .start-words dt, html[data-theme='dark'] .start-climbs td:first-child { color: #fafaf9; }
 html[data-theme='dark'] .start-areas .start-meta, html[data-theme='dark'] .start-chapters span, html[data-theme='dark'] .start-facts dt, html[data-theme='dark'] .start-climbs th { color: #a8a29e; }
-html[data-theme='dark'] .start-areas a, html[data-theme='dark'] .start-chapters a, html[data-theme='dark'] .start-climbs td, html[data-theme='dark'] .start-words > div { border-color: #3a3532; }
+html[data-theme='dark'] .start-areas a, html[data-theme='dark'] .start-chapters a, html[data-theme='dark'] .start-climbs td, html[data-theme='dark'] .start-words > div, html[data-theme='dark'] .start-qa details { border-color: #3a3532; }
 html[data-theme='dark'] .start-facts { background: #44403c; border-color: #44403c; }
 html[data-theme='dark'] .start-facts > div { background: #1c1917; }
 html[data-theme='dark'] .start-pitch { background: #292524; border-color: #44403c; }
