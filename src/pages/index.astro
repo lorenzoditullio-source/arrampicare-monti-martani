@@ -1,4 +1,5 @@
 ---
+import IntroDialog from '../components/IntroDialog.astro';
 import Base from '../layouts/Base.astro';
 import { getGuide, getRoutes, getSectors, getChapters, getMapPoints, getNews, url, mapsDirectionsUrl, scriptJson } from '../lib/data.js';
 import { ALERT_LEVELS, activeAlerts, formatDate, isoDay } from '../lib/alerts.js';
@@ -370,6 +371,7 @@ const mapData = {
       </dialog>
     )}
   </div>
+  <IntroDialog />
   {obsOn && <RockObsForm url={guide.reportsUrl} center={guide.mapCenter} rainFactor={guide.rainFactor} />}
 </Base>
 

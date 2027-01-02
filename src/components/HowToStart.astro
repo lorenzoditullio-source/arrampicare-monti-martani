@@ -1,0 +1,152 @@
+---
+// La prima parte di «Come si usa»: tre passi con le figure, i colori della roccia, le domande
+// e la lista «Prima di partire». Le figure usano gli stessi pezzi delle schermate vere, con
+// dati d'esempio. Le parti spente in «Personalizza la guida» non si nominano.
+interface Props { guide: any; hasLong: boolean; hasCrags: boolean; reportsOn: boolean }
+const { guide, hasLong, hasCrags, reportsOn } = Astro.props;
+const on = guide.sections;
+const where = !!on.whereToday;
+
+// Striscia d'esempio: dalle 8 alle 17, le ore migliori sono 11–14
+const KINDS = ['wet', 'hum', 'ok', 'top', 'top', 'top', 'ok', 'ok', 'cold'];
+const strip = KINDS.map((k, i) => ({ k, h: 8 + i, win: k === 'top' }));
+
+const colors = [
+  ['top', 'Perfetta', 'Vai', 'Roccia asciutta e temperatura giusta.'],
+  ['ok', 'Accettabile', 'Si può andare', 'Asciutta, ma non è il momento migliore della giornata.'],
+  ['hum', 'Umida', 'Aspetta', 'Non è ancora asciutta: si scivola. Guarda a che ora cambia colore.'],
+  ['wet', 'Bagnata', 'Non si arrampica', 'Ha piovuto da poco, o piove.'],
+  ['hot', 'Troppo calda', "Cerca l'ombra", 'Le mani sudano e le scarpette tengono meno.'],
+  ['cold', 'Troppo fredda', 'Cerca il sole', 'Le dita perdono sensibilità.'],
+  ['wind', 'Troppo vento', 'Meglio un posto riparato', 'In parete si sente di più, soprattutto sulle creste.'],
+];
+
+const more = (id: string, t: string) => `<a href="#${id}" class="start-more">${t}</a>`;
+type QA = [string, string];
+const groups: [string, QA[]][] = [
+  ['Scegliere dove andare', [
+    ...(where ? [
+      ['Perché mi propone proprio quei posti?', `<p>Conta le ore di sole sulla parete, la temperatura, la pioggia dei giorni prima e la stagione. I posti chiusi o con la roccia bagnata restano fuori.</p><p><strong>Tocca una proposta</strong>: si apre il perché, voce per voce.</p>${more('dove', 'Tutto su «Dove vado oggi?»')}`],
+      ['Oggi non mi propone niente', '<p>Vuol dire che nessun posto è consigliato: roccia bagnata, troppo caldo o poca luce rimasta. Prova con <strong>Domani</strong>, oppure apri tu la scheda di una parete e guarda le condizioni.</p>'],
+    ] as QA[] : []),
+    ['Come trovo una via del mio grado?', `<p>Apri <strong>Elenco</strong> nella barra, poi «Filtri e ordine» → <strong>«Filtri avanzati»</strong>: scegli il grado da… a…. ${on.climbs !== false && where ? 'Se spunti le vie che hai salito, anche «Dove vado oggi?» ti propone quelle del tuo livello.' : ''}</p>${more('cercare', 'Tutti i modi per cercare')}`],
+    ['Come arrivo alla parete?', `<p>Apri la scheda e scendi a <strong>«Come arrivare»</strong>: parcheggio, sentiero e attacco sulla mappa. «Al parcheggio» apre il navigatore, e con <strong>«Dove sono»</strong> ti ritrovi sul sentiero anche senza campo.</p>`],
+  ]],
+  ['Capire le condizioni', [
+    ['Quanto mi posso fidare delle «ore migliori»?', `<p>Sono un calcolo fatto con il meteo ora per ora, non una misura. Per oggi e domani è una buona indicazione, per dopodomani solo un'idea. Ricontrolla la sera prima e la mattina stessa.</p>${more('roccia', 'Come si calcolano le condizioni')}`],
+    ['Che cosa vuol dire «Controlla le colate»?', "<p>Dopo molta pioggia l'acqua può uscire da colate e buchi per giorni, anche se la parete intorno è asciutta. Il calcolo non lo vede: guarda bene quando arrivi.</p>"],
+    ['Quando batte il sole sulla parete?', `<p>Nella scheda, in <strong>«Sole e meteo»</strong>, la barra gialla segna le ore di sole di oggi. Con «In estate» e «In inverno» confronti le stagioni.</p>${more('meteo', 'Tutto su sole e meteo')}`],
+  ]],
+  ['In parete', [
+    ['Funziona senza campo?', `<p>Sì, se l'hai aperta almeno una volta con internet. Per avere anche foto, schizzi e mappe tocca <strong>«Scarica tutto per l'offline»</strong> a casa, con il Wi-Fi.</p>${more('offline', "Usarla senza internet")}`],
+    ...(hasLong ? [['Come seguo i tiri mentre salgo?', `<p>Nella scheda di una via lunga tocca <strong>«In parete»</strong>: vedi un tiro alla volta, scritto grande, con lo schermo sempre acceso.</p>${more('parete', 'Come funziona «In parete»')}`]] as QA[] : []),
+    ...(on.climbs !== false ? [['Chi vede le salite che segno?', `<p>Nessuno: restano solo sul tuo telefono. Ogni tanto tocca <strong>«Esporta le mie salite»</strong>, così non le perdi se cambi telefono.</p>${more('salite', 'Le mie salite e il diario')}`]] as QA[] : []),
+  ]],
+  ['Se qualcosa non va', [
+    ['Come la metto tra le app del telefono?', `<p>Bastano pochi tocchi e non serve nessuno store.</p>${more('installa', 'I passi per iPhone, Android e computer')}`],
+    ...(reportsOn ? [['Ho trovato un problema su una via', `<p>Chiodo che si muove, sosta rovinata, sentiero chiuso, errore nella scheda: in fondo alla scheda tocca <strong>«Segnala un problema su questa via»</strong>. Puoi aggiungere foto, non serve registrarsi.</p>${more('segnala', 'Come si fa una segnalazione')}`]] as QA[] : []),
+    ['In alto c\'è scritto «Copia parziale»', `<p>Le pagine sono salvate, ma mancano ancora foto e mappe. Con internet tocca la scritta e poi <strong>«Scarica tutto per l'offline»</strong>.</p>`],
+  ]],
+];
+
+const jumps = [['passi', 'In tre passi'], ['colori', 'I colori'], ['domande', 'Domande'], ['partire', 'Prima di partire'], ['installa', 'Installa'], ['funzioni', 'Tutte le funzioni']];
+---
+<div class="start-warn" role="note"><strong>La guida stima, non vede la parete.</strong> Le condizioni vengono dal meteo; chiodi e soste possono essere cambiati. Decidi sempre sul posto.</div>
+
+<nav aria-label="In questa pagina" class="start-jump">{jumps.map(([id, t]) => <a href={`#${id}`}>{t}</a>)}</nav>
+
+<section id="passi" aria-labelledby="passi-title" class="start-box">
+  <h2 id="passi-title">In tre passi</h2>
+  <ol class="start-steps">
+    <li>
+      <h3>Scegli dove andare</h3>
+      {where ? (
+        <Fragment>
+          <p>Nella Home, «Dove vado oggi?» propone fino a 3 posti adatti al giorno. Scegli <strong>Oggi</strong> o <strong>Domani</strong> e guarda quattro cose:</p>
+          <div class="start-fig" role="img" aria-label="Esempio di proposta: Falesia d'esempio, giudizio Ottima, ore migliori dalle 11 alle 14, un avviso e la striscia colorata delle ore">
+            <div class="flex items-start justify-between gap-2"><b class="text-[15px] text-stone-900">Falesia d'esempio</b><span class="flex items-center gap-1.5"><span class="where-badge ottima">Ottima</span><i class="start-n">1</i></span></div>
+            <div class="flex items-center gap-1.5 mt-1"><span class="where-hours">Ore migliori: 11–14</span><i class="start-n">2</i></div>
+            <div class="flex items-center gap-1.5 mt-2"><span class="where-warn flex-1">⚠️ Avviso: masso instabile sopra la via 3</span><i class="start-n">3</i></div>
+            <div class="flex items-start gap-1.5 mt-3">
+              <span class="flex-1 min-w-0">
+                <span class="rock-strip" style={`--n:${strip.length}`}>{strip.map(s => <i class:list={['rock-h', s.k, s.win && 'win']} />)}</span>
+                <span class="rock-ticks" style={`--n:${strip.length}`}>{strip.map(s => <span>{s.h % 2 === 0 ? s.h : ''}</span>)}</span>
+              </span><i class="start-n">4</i>
+            </div>
+          </div>
+          <dl class="start-key">
+            <div><dt class="start-n">1</dt><dd><strong>Il giudizio</strong>: Ottima, Buona o Meglio di no.</dd></div>
+            <div><dt class="start-n">2</dt><dd><strong>Le ore migliori</strong> per la roccia.</dd></div>
+            <div><dt class="start-n">3</dt><dd><strong>Gli avvisi</strong>: leggili sempre.</dd></div>
+            <div><dt class="start-n">4</dt><dd><strong>Com'è la roccia</strong> ora per ora. I colori sono spiegati più sotto.</dd></div>
+          </dl>
+        </Fragment>
+      ) : <p>{on.map !== false ? <Fragment>Tocca un segnaposto sulla <strong>mappa</strong> della Home, oppure apri <strong>Elenco</strong> e cerca per nome, settore o grado.</Fragment> : <Fragment>Apri <strong>Elenco</strong> e cerca per nome, settore o grado.</Fragment>}</p>}
+    </li>
+    <li>
+      <h3>Apri la scheda</h3>
+      <p>Trovi esposizione, condizioni dei prossimi giorni, avvicinamento e mappa.{hasCrags && <Fragment> In <strong>falesia</strong> c'è l'elenco delle vie con il grado.</Fragment>}{hasLong && <Fragment> Nelle <strong>vie lunghe</strong> c'è lo schizzo della parete:</Fragment>}</p>
+      {hasLong && (
+        <Fragment>
+          <div class="start-fig p-0 overflow-hidden">
+            <svg viewBox="0 0 340 210" class="block w-full h-auto" role="img" aria-label="Esempio di schizzo: la linea della via con due soste, il grado di un tiro e la discesa tratteggiata">
+              <rect width="340" height="210" fill="#57534e" />
+              <path d="M40 196 L62 120 L92 84 L118 34 L150 18 L196 24 L226 62 L252 78 L270 132 L298 196Z" fill="#a8a29e" stroke="#292524" stroke-width="2" stroke-linejoin="round" />
+              <path d="M92 84 L112 130 L104 196 M196 24 L204 78 L236 120 L240 196 M118 34 L142 70" fill="none" stroke="#78716c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M0 196H340V210H0Z" fill="#4d5b34" />
+              <path d="M198 26 Q262 44 282 110 T304 196" fill="none" stroke="#1c1917" stroke-width="5" stroke-linecap="round" />
+              <path d="M198 26 Q262 44 282 110 T304 196" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-dasharray="7 6" stroke-linecap="round" />
+              <path d="M146 196 Q140 160 158 134 T160 78 T178 24" fill="none" stroke="#1c1917" stroke-width="6.5" stroke-linecap="round" />
+              <path d="M146 196 Q140 160 158 134 T160 78 T178 24" fill="none" stroke="#f97316" stroke-width="3.6" stroke-linecap="round" />
+              {[[158, 134], [160, 78], [178, 24]].map(([x, y]) => <circle cx={x} cy={y} r="5.5" fill="#fff" stroke="#1c1917" stroke-width="2.2" />)}
+              <g font-size="14" font-weight="800" fill="#fff" stroke="#1c1917" stroke-width="3.4" paint-order="stroke" stroke-linejoin="round"><text x="136" y="139" text-anchor="end">S1</text><text x="138" y="83" text-anchor="end">S2</text><text x="176" y="112">5c</text></g>
+              {[[122, 172, 1], [102, 78, 2], [208, 107, 3], [306, 92, 4]].map(([x, y, n]) => <g><circle cx={x} cy={y} r="11" fill="#1c1917" stroke="#fff" stroke-width="1.5" /><text x={x} y={y + 4.5} text-anchor="middle" font-size="13" font-weight="800" fill="#fff">{n}</text></g>)}
+            </svg>
+          </div>
+          <dl class="start-key">
+            <div><dt class="start-n">1</dt><dd><strong>La via</strong>, dall'attacco all'uscita.</dd></div>
+            <div><dt class="start-n">2</dt><dd><strong>Le soste</strong>: S1, S2…</dd></div>
+            <div><dt class="start-n">3</dt><dd><strong>Il tiro</strong> con il grado: toccalo per leggere la relazione.</dd></div>
+            <div><dt class="start-n">4</dt><dd><strong>La discesa</strong>: guardala prima di partire.</dd></div>
+          </dl>
+        </Fragment>
+      )}
+    </li>
+    <li>
+      <h3>Salvala e ricontrolla la sera prima</h3>
+      <p>{on.offline !== false && <Fragment>Con il Wi-Fi tocca <strong>«Scarica tutto per l'offline»</strong>, nella linguetta Guida della Home: alle pareti spesso non c'è campo. In alto deve comparire <strong>«Pronta offline»</strong>.{' '}</Fragment>}Il meteo cambia, e la stima con lui: riapri la scheda la sera prima. Poi <strong>decidi davanti alla parete</strong>. Se quello che vedi non torna con la guida, ha ragione quello che vedi.</p>
+    </li>
+  </ol>
+</section>
+
+<section id="colori" aria-labelledby="colori-title" class="start-box">
+  <h2 id="colori-title">I colori della roccia, e che cosa fare</h2>
+  <p>Ogni quadratino della striscia è un'ora di luce. Le 3 ore migliori sono riquadrate.</p>
+  <ul class="start-colors">
+    {colors.map(([k, name, act, why]) => <li><i class={`rock-h ${k}`} aria-hidden="true" /><div><span>{name}</span><strong>{act}</strong><p>{why}</p></div></li>)}
+  </ul>
+</section>
+
+<section id="domande" aria-labelledby="domande-title" class="start-box">
+  <h2 id="domande-title">Domande</h2>
+  {groups.map(([t, list]) => (
+    <Fragment>
+      <h3 class="start-group">{t}</h3>
+      <div class="start-qa">{list.map(([q, a]) => <details><summary>{q}</summary><div set:html={a} /></details>)}</div>
+    </Fragment>
+  ))}
+</section>
+
+<section id="partire" aria-labelledby="partire-title" class="start-box">
+  <h2 id="partire-title">Prima di partire</h2>
+  <ul class="start-list">
+    <li>Ho guardato il meteo di oggi e gli avvisi sulla scheda.</li>
+    <li>La difficoltà è alla portata di tutta la cordata.</li>
+    <li>Abbiamo casco e materiale giusto{hasLong && ', e la corda basta per le calate'}.</li>
+    <li>So come si arriva e come si scende.</li>
+    <li>La guida è salvata sul telefono, e la batteria è carica.</li>
+    <li>Qualcuno sa dove andiamo e quando torniamo.</li>
+    <li>Abbiamo un'alternativa, e siamo pronti a tornare indietro.</li>
+  </ul>
+  <p class="start-sos"><strong>In caso di incidente chiama il 112</strong> e chiedi del Soccorso Alpino. Le coordinate dell'attacco, se indicate, sono nella scheda: funziona anche senza campo.</p>
+</section>
