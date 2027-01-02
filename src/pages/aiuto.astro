@@ -1,7 +1,9 @@
 ---
-// "Come si usa": installazione sulla Home del telefono e guida rapida alle funzioni.
+// "Come si usa": contenuti della guida e come si leggono le schede, installazione sulla Home del
+// telefono e tutte le funzioni.
 import Base from '../layouts/Base.astro';
 import { getGuide, url } from '../lib/data.js';
+import HowToStart from '../components/HowToStart.astro';
 import { iconPaths } from '../lib/icons.js';
 import { appNameOf } from '../lib/theme.js';
 import { methodDoc, docCardHtml } from '../lib/method-doc.js';
@@ -143,8 +145,10 @@ const sections = [
   <div class="fade-in px-4 pt-5 pb-10 max-w-3xl mx-auto w-full flex flex-col gap-4">
     <div>
       <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Come si usa</h1>
-      <p class="text-xs text-stone-500 mt-0.5">Due minuti per metterla sul telefono e conoscerla.</p>
+      <p class="text-xs text-stone-500 mt-0.5">Che cosa c'è nella guida e come si leggono le schede.</p>
     </div>
+
+    <HowToStart guide={guide} reportsOn={reportsOn} />
 
     <section id="installa" aria-labelledby="installa-title" class="bg-white rounded-3xl p-5 border-2 border-orange-300 shadow-2xs scroll-mt-20">
       <div class="flex items-start gap-3 mb-3">
@@ -195,8 +199,8 @@ const sections = [
       </div>
     </section>
 
-    <section aria-labelledby="funzioni-title" class="flex flex-col gap-2">
-      <h2 id="funzioni-title" class="text-base font-extrabold text-stone-900 px-1 mt-2">Cosa puoi fare</h2>
+    <section id="funzioni" aria-labelledby="funzioni-title" class="scroll-mt-20 flex flex-col gap-2">
+      <h2 id="funzioni-title" class="text-base font-extrabold text-stone-900 px-1 mt-2">Tutte le funzioni</h2>
       {sections.map(s => (
         <details id={s.id} class="help-item bg-white rounded-2xl border border-stone-200 shadow-2xs scroll-mt-20">
           <summary class="flex items-center gap-3 p-4 cursor-pointer list-none">

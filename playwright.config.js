@@ -1,7 +1,8 @@
 // Test nel browser del sito e dell'editor (npm run test:e2e).
 // In GitHub Actions girano dopo la build e prima della pubblicazione.
 import { defineConfig, devices } from '@playwright/test';
-import { base } from './site-config.mjs';   // stesso percorso della build
+import { base, storageId } from './site-config.mjs';   // stesso percorso della build
+import { INTRO_VERSION } from './src/lib/intro.js';
 const port = 4329;
 
 export default defineConfig({
@@ -14,6 +15,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${port}${base}`,
+    // Benvenuto già letto: coprirebbe la Home in ogni prova (lo provano i suoi test)
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${port}`, localStorage: [{ name: `${storageId}_intro_seen`, value: INTRO_VERSION }] }] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // Nessuna richiesta vera verso internet: quello che serve ai test (GitHub, meteo, stazioni,

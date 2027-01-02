@@ -215,6 +215,8 @@ test('documento del metodo nel perché di «Dove vado oggi?»; senza rete un avv
   await expect(link).toContainText(/PDF · \d+ pagine · \d+,\d MB/);
   // Senza rete, con il documento mai aperto: un avviso dentro la finestra (non sotto di lei)
   // e nessuna pagina nuova
+  // Prima la copia offline finisce di installarsi: senza rete a metà non riproverebbe più
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const pages = context.pages().length;
   await context.setOffline(true);
   await link.click();

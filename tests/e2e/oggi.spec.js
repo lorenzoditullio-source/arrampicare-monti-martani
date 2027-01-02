@@ -216,6 +216,41 @@ test('novità: riquadro una volta sola per chi aveva già la guida, pagina Novit
   if (!guide.reportsUrl) await expect(page.locator('[data-news-entry]').first()).not.toContainText('Segnala un problema');
 });
 
+test('benvenuto: alla prima apertura dice che cosa contiene la guida, una volta sola', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(k => localStorage.removeItem(k), `${storageId}_intro_seen`);
+  await page.reload();
+  const dialog = page.locator('#intro-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Che cosa trovi nella guida');
+  const falesie = routes.filter(r => r.data.type === 'falesia').length;
+  if (falesie) await expect(dialog).toContainText(falesie === 1 ? '1 falesia' : `${falesie} falesie`);
+  await dialog.locator('[data-intro-ok]').click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeHidden();
+  // «Come si legge» porta a «Come si usa» e vale come letto
+  await page.evaluate(k => localStorage.removeItem(k), `${storageId}_intro_seen`);
+  await page.reload();
+  await dialog.getByRole('link', { name: 'Come si legge' }).click();
+  await expect(page).toHaveURL(/aiuto\/$/);
+  await page.goto('./');
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeHidden();
+});
+
+test('come si usa: settori, esempi dalle schede e domande', async ({ page }) => {
+  await page.goto('aiuto/');
+  await expect(page.locator('#contenuti .start-areas a').first()).toHaveAttribute('href', /vie\/\?settore=/);
+  if (routes.some(r => r.data.type === 'multipitch')) await expect(page.locator('#via-lunga .start-link')).toHaveAttribute('href', /via\//);
+  if (routes.some(r => r.data.type === 'falesia')) await expect(page.locator('#una-falesia .start-link')).toHaveAttribute('href', /via\//);
+  // Una domanda si apre e rimanda alla funzione, che si apre
+  await page.locator('#domande summary', { hasText: 'Come trovo una via' }).click();
+  await page.locator('#domande a[href="#cercare"]').click();
+  await expect(page.locator('details#cercare')).toHaveAttribute('open', '');
+});
+
 test('segnalazione: foto grandi (max 2048 px, ~1 MB) e permesso di usarle nella guida', async ({ page, context }) => {
   test.skip(!guide.reportsUrl, 'servizio delle segnalazioni non configurato');
   let sent = null;

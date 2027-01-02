@@ -1,0 +1,183 @@
+---
+// La prima parte di «Come si usa»: che cosa contiene la guida e come si legge. Gli esempi sono
+// schede vere, scelte fra quelle più complete; le voci che la guida non usa non compaiono.
+import { getImage } from 'astro:assets';
+import { getRoutes, getSectors, getChapters, gradeBadgeClass, url } from '../lib/data.js';
+import { buildRouteSketch } from '../lib/route-sketch.js';
+import { inlineMarkup } from '../lib/disclaimer.js';
+import { cragRouteBand, cragStats, rangeLabel } from '../lib/crag.js';
+interface Props { guide: any; reportsOn: boolean }
+const { guide, reportsOn } = Astro.props;
+const on = guide.sections;
+const routes = await getRoutes();
+const chapters = await getChapters();
+const longs = routes.filter(r => r.data.type === 'multipitch');
+const crags = routes.filter(r => r.data.type === 'falesia');
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// Settori, con la prima foto che c'è nelle loro schede
+const areas = await Promise.all((await getSectors()).map(async s => {
+  const own = routes.filter(r => r.data.sector.id === s.id);
+  const photo = own.find(r => r.data.photo)?.data.photo?.src;
+  const l = own.filter(r => r.data.type === 'multipitch').length, c = own.length - l;
+  return {
+    id: s.id, ...s.data,
+    first: inlineMarkup((s.data.description || '').split(/\n\s*\n/)[0]),
+    count: [l && plural(l, 'via lunga', 'vie lunghe'), c && plural(c, 'falesia', 'falesie')].filter(Boolean).join(' · '),
+    img: photo ? (await getImage({ src: photo, width: Math.min(800, photo.width), format: 'webp', quality: 72 })).src : null,
+  };
+}));
+
+// Via lunga d'esempio: quella con lo schizzo sulla foto e più dati compilati
+const score = d => ['overallGrade', 'gradeObbl', 'boltScale', 'length', 'exposure', 'climbTime', 'descentTime', 'gear'].filter(k => d[k]).length;
+let ex = null, sk = null;
+for (const r of [...longs].sort((a, b) => score(b.data) - score(a.data))) {
+  const built = await buildRouteSketch(r.data, { className: 'absolute inset-0 w-full h-full' });
+  if (!ex || built.sketch[0]?.photo) { ex = r; sk = built; }
+  if (built.sketch[0]?.photo) break;
+}
+const e = ex?.data;
+const pitch = e?.pitches.find(p => p.desc && p.grade) || e?.pitches[0];
+const marks = e ? [
+  e.gradeMax && ['Max ' + e.gradeMax, 'Grado massimo', 'il passaggio più difficile.', gradeBadgeClass(e.gradeMax)],
+  e.overallGrade && [e.overallGrade, 'Difficoltà complessiva', 'tiene conto anche di lunghezza, ambiente e protezioni.', gradeBadgeClass(e.overallGrade)],
+  e.gradeObbl && [`${e.gradeObbl} obbligatorio`, 'Grado obbligatorio', 'quello che devi saper fare senza aiutarti con i chiodi.', ''],
+  e.boltScale && [`Chiodatura ${e.boltScale}`, 'Chiodatura', 'com’è protetta la via. Le sigle sono spiegate più sotto.', ''],
+].filter(Boolean) : [];
+const facts = e ? [['Sviluppo', e.length], ['Tiri', e.pitches.length], ['Esposizione', e.exposure], ['Salita', e.climbTime], ['Discesa', e.descentTime]].filter(f => f[1]) : [];
+
+// Falesia d'esempio: quella con più vie descritte per intero
+const full = r => r.data.cragRoutes.filter(c => c.grade && c.stars && parseInt(c.meters, 10));
+const crag = [...crags].sort((a, b) => full(b).length - full(a).length)[0];
+const climbs = crag ? (full(crag).length >= 3 ? full(crag) : crag.data.cragRoutes).slice(0, 3) : [];
+
+// Gradi e sigle: solo quelli usati nella guida
+const grades = [...longs.flatMap(r => [r.data.gradeMax, ...r.data.pitches.map(p => p.grade)]), ...crags.flatMap(r => r.data.cragRoutes.map(c => c.grade))].join(' ');
+const all = (k: string) => longs.map(r => r.data[k] || '').join(' ');
+const gear = routes.map(r => `${r.data.gear || ''} ${r.data.protectionType || ''} ${(r.data.pitches || []).map(p => p.bolts).join(' ')}`).join(' ');
+const words = [
+  /\d[abc]/.test(grades) && ['5c, 6a+, 7a', 'Scala francese: è quella delle falesie e delle vie moderne.'],
+  /[IV]{1,4}/.test(grades) && ['IV, V+, VI', 'Scala UIAA, in numeri romani: è quella delle vie classiche.'],
+  /\b(F|PD|AD|D|TD|ED)\b/.test(all('overallGrade')) && ['F, PD, AD, D, TD', 'Difficoltà complessiva di una via lunga, da facile a molto difficile.'],
+  /S\d/.test(`${all('boltScale')} ${gear}`) && ['S1, S2…', 'Via protetta a fix. Più il numero è alto, più i fix sono lontani fra loro.'],
+  /R\d/.test(`${all('boltScale')} ${gear}`) && ['R1, R2…', 'Via da proteggere anche con friend e nut. Più il numero è alto, più è difficile proteggersi.'],
+  /fix/i.test(gear) && ['Fix', 'Tassello con piastrina, già fissato nella roccia.'],
+  /NDA/.test(gear) && ['NDA', 'Normale dotazione alpinistica: friend, nut, cordini e martello se serve. La scheda dice che cosa portare.'],
+  /clessidr/i.test(gear) && ['Clessidra', 'Foro naturale nella roccia: ci passi un cordino per proteggerti.'],
+  /spunton/i.test(gear) && ['Spuntone', 'Sporgenza di roccia su cui mettere un cordino.'],
+].filter(Boolean);
+
+const more = (id: string, t: string) => `<a href="#${id}" class="start-more">${t}</a>`;
+type QA = [string, string];
+const questions: QA[] = [
+  ['Come trovo una via del mio grado?', `<p>Apri <strong>Elenco</strong> nella barra, poi «Filtri e ordine» → <strong>«Filtri avanzati»</strong>: scegli il grado da… a… e l'esposizione.</p>${more('cercare', 'Tutti i modi per cercare')}`],
+  ['Come arrivo alla parete?', `<p>In fondo alla scheda c'è <strong>«Come arrivare»</strong>: parcheggio, sentiero e attacco sulla mappa. «Al parcheggio» apre il navigatore, e con <strong>«Dove sono»</strong> ti ritrovi sul sentiero anche senza campo.</p>`],
+  ...(longs.length ? [
+    ['Posso portare la relazione in parete?', `<p>Sì, in due modi. Con <strong>«In parete»</strong> leggi un tiro alla volta, scritto grande. Con il pulsante della stampante hai la scheda su un foglio A4, anche in PDF.</p>${more('parete', 'Come funziona «In parete»')}<br>${more('stampa', 'Stampare la scheda')}`],
+  ] as QA[] : []),
+  ['Funziona senza campo?', `<p>Sì, se l'hai aperta almeno una volta con internet. ${on.offline !== false ? 'Per avere anche foto, schizzi e mappe tocca <strong>«Scarica tutto per l\'offline»</strong> a casa, con il Wi-Fi.' : ''}</p>${more('offline', 'Usarla senza internet')}`],
+  ...(on.climbs !== false ? [['Posso segnare le vie che ho fatto?', `<p>Sì: nella scheda tocca <strong>«Segna come salita»</strong>, o spunta le singole vie in falesia. Le ritrovi in <strong>Salite</strong>, con data e compagni. Restano solo sul tuo telefono.</p>${more('salite', 'Le mie salite e il diario')}`]] as QA[] : []),
+  ['Ci sono avvisi su vie chiuse o pericolose?', `<p>Sì: li vedi in rosso o in giallo nella scheda e nell'elenco${on.alerts !== false ? ', e tutti insieme nella linguetta Guida della Home' : ''}. Leggili sempre prima di partire.</p>`],
+  ...(reportsOn ? [['Ho trovato un errore o un problema', `<p>In fondo alla scheda tocca <strong>«Segnala un problema su questa via»</strong>. Puoi aggiungere foto e non serve registrarsi.</p>${more('segnala', 'Come si fa una segnalazione')}`]] as QA[] : []),
+  ['E il meteo?', `<p>Ogni scheda ha anche le previsioni, le ore di sole e una stima di quando la roccia è asciutta. Sono un aiuto in più: conta quello che vedi sul posto.</p>${more('roccia', 'Condizioni della roccia')}`],
+];
+const jumps = [['contenuti', 'Che cosa contiene'], e && ['via-lunga', 'Una via lunga'], crag && ['una-falesia', 'Una falesia'], words.length && ['sigle', 'Gradi e sigle'], ['domande', 'Domande'], ['installa', 'Installa'], ['funzioni', 'Tutte le funzioni']].filter(Boolean);
+---
+<nav aria-label="In questa pagina" class="start-jump">{jumps.map(([id, t]) => <a href={`#${id}`}>{t}</a>)}</nav>
+
+<section id="contenuti" aria-labelledby="contenuti-title" class="start-box">
+  <h2 id="contenuti-title">Che cosa contiene la guida</h2>
+  <p>{[longs.length && plural(longs.length, 'via lunga', 'vie lunghe'), crags.length && plural(crags.length, 'falesia', 'falesie')].filter(Boolean).join(' e ')}{areas.length > 1 && ` in ${areas.length} settori`}. Tocca un settore per vedere le sue schede.</p>
+  <ul class="start-areas">
+    {areas.map(a => (
+      <li><a href={url(`vie/?settore=${a.id}`)}>
+        {a.img && <img src={a.img} alt="" loading="lazy" decoding="async" />}
+        <div>
+          <h3>{a.name}</h3>
+          <p class="start-meta"><strong>{a.count}</strong>{[a.exposure, a.approachTime && `${a.approachTime} a piedi`].filter(Boolean).map(t => ` · ${t}`)}</p>
+          <p set:html={a.first} />
+        </div>
+      </a></li>
+    ))}
+  </ul>
+  {chapters.length > 0 && (
+    <Fragment>
+      <h3 class="start-sub">Da leggere con calma</h3>
+      <ul class="start-chapters">{chapters.map(c => <li><a href={url(`introduzione/#${c.id}`)}><strong>{c.data.title}</strong>{c.data.subtitle && <span>{c.data.subtitle}</span>}</a></li>)}</ul>
+    </Fragment>
+  )}
+</section>
+
+{e && (
+  <section id="via-lunga" aria-labelledby="via-lunga-title" class="start-box">
+    <h2 id="via-lunga-title">Come si legge una via lunga</h2>
+    <p>L'esempio è <a href={url(`via/${ex.id}/`)} class="start-link">{e.name}</a>.</p>
+    <ol class="start-steps">
+      <li>
+        <h3>I dati in alto</h3>
+        {marks.length > 0 && (
+          <dl class="start-marks">
+            {marks.map(([t, name, why, cls]) => <div><dt><span class:list={[cls ? `font-mono text-sm font-extrabold px-2.5 py-0.5 rounded-lg border ${cls}` : 'route-chip']}>{t}</span></dt><dd><strong>{name}</strong>: {why}</dd></div>)}
+          </dl>
+        )}
+        <dl class="start-facts">{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </li>
+      {sk.sketch[0] && (
+        <li>
+          <h3>Lo schizzo</h3>
+          <p>La linea della via sulla parete, con le soste. Nella scheda <strong>tocca un tiro</strong> e si apre la sua relazione.</p>
+          <div class="start-sketch">
+            {sk.sketch[0].photo && <img src={sk.sketch[0].photo.img.src} alt="" loading="lazy" decoding="async" style={sk.sketch[0].photo.style} />}
+            <Fragment set:html={sk.sketch[0].svg} />
+          </div>
+          {sk.legend.length > 0 && <ul class="start-legend">{sk.legend.map(it => <li><span set:html={it.svg} />{it.label}</li>)}</ul>}
+        </li>
+      )}
+      {pitch && (
+        <li>
+          <h3>La relazione, tiro per tiro</h3>
+          <div class="start-pitch">
+            <p><strong>{pitch.num}</strong>{[pitch.grade, pitch.length, pitch.bolts].filter(Boolean).map(t => <span class="route-chip">{t}</span>)}</p>
+            {pitch.desc && <p>{pitch.desc}</p>}
+          </div>
+          <p>Di ogni tiro trovi grado, lunghezza e protezioni, poi dove si passa.</p>
+        </li>
+      )}
+      <li>
+        <h3>Discesa, accesso e materiale</h3>
+        <p>Dopo l'ultimo tiro c'è la <strong>discesa</strong>: leggila prima di partire. Più sotto trovi <strong>come arrivare</strong> all'attacco e il <strong>materiale</strong> da portare.</p>
+      </li>
+    </ol>
+  </section>
+)}
+
+{crag && (
+  <section id="una-falesia" aria-labelledby="una-falesia-title" class="start-box">
+    <h2 id="una-falesia-title">Come si legge una falesia</h2>
+    <p>L'esempio è <a href={url(`via/${crag.id}/`)} class="start-link">{crag.data.name}</a>: {plural(crag.data.cragRoutes.length, 'via', 'vie')}{rangeLabel(cragStats(crag.data.cragRoutes)) && `, ${rangeLabel(cragStats(crag.data.cragRoutes))}`}.</p>
+    {climbs.length > 0 && (
+      <table class="start-climbs">
+        <thead><tr><th>Via</th><th>Grado</th><th>Metri</th><th>Bellezza</th></tr></thead>
+        <tbody>{climbs.map(c => { const b = cragRouteBand(c.grade); return <tr><td>{c.name}</td><td><span class:list={['font-mono font-bold px-2 py-0.5 rounded-md whitespace-nowrap band-badge', b && `band-${b.key}`]}>{c.grade}</span></td><td>{c.meters || '-'}</td><td class="start-stars">{c.stars}</td></tr>; })}</tbody>
+      </table>
+    )}
+    <ul class="start-points">
+      <li><strong>Il colore del grado</strong>: verde fino al 5c, giallo per il 6, blu per il 7, rosso dall'8a.</li>
+      <li><strong>La bellezza</strong>: più segni ci sono, più la via merita.</li>
+      <li><strong>«Vie per grado»</strong>: tocca una barra del grafico per vedere solo le vie di quel grado.</li>
+    </ul>
+  </section>
+)}
+
+{words.length > 0 && (
+  <section id="sigle" aria-labelledby="sigle-title" class="start-box">
+    <h2 id="sigle-title">Gradi e sigle</h2>
+    <dl class="start-words">{words.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+  </section>
+)}
+
+<section id="domande" aria-labelledby="domande-title" class="start-box">
+  <h2 id="domande-title">Domande</h2>
+  <div class="start-qa">{questions.map(([q, a]) => <details><summary>{q}</summary><div set:html={a} /></details>)}</div>
+  <p class="start-sos"><strong>In caso di incidente chiama il 112</strong> e chiedi del Soccorso Alpino. Le coordinate dell'attacco, se indicate, sono nella scheda.</p>
+</section>
